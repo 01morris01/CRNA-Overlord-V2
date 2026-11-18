@@ -48,32 +48,52 @@ export async function mountExhibits({ world, state }) {
     // Hover and labels for named nerves
     const labelGroup = new THREE.Group(); g.add(labelGroup); let showLabels = false, hovered = null;
     if (hasNamed) {
-      // Find the 12 longest nerves by bounding box diagonal (proxy for curve length)
-      const lengths = nerves.map((n) => { const b = new THREE.Box3().setFromObject(n); return { mesh: n, len: b.min.distanceTo(b.max) }; }).sort((a, b) => b.len - a.len);
-      const top12 = lengths.slice(0, 12);
-
+      // The 12 longest named nerve structures by bounding box diagonal (proxy for length). Only atlas names that say they are a nerve, plexus, trunk, cord or root
+      // qualify for a label; every mesh keeps its hover name (the atlas files some non-nerve structures, such as the ciliary body, among the nerves).
+      const NERVE_WORD = /nerve|plexus|trunk|cord|root/i;
+      const lengths = nerves.filter((n) => NERVE_WORD.test(n.userData.zaName)).map((n) => { const b = new THREE.Box3().setFromObject(n); return { mesh: n, len: b.min.distanceTo(b.max) }; }).sort((a, b) => b.len - a.len);
+      const top12 = lengths.slice(0, 12), skins = []; src.traverse((o) => { if (o.userData.skin) skins.push(o); });
+      // What a pointer can land on: the nerves, and the body surface where it is intact (a nerve behind intact surface is not hovered; above the cut plane the surface is gone)
+      const cutY = () => cut.constant, skinBlocks = (hit) => hit.object.visible && hit.point.y <= cutY();
+      world.hoverTargets = [...nerves, ...skins];
+      const pickNerve = (cx, cy) => { for (const hit of world.hoverPick(cx, cy)) { if (hit.object.userData.nerve) return hit.object; if (hit.object.userData.skin && skinBlocks(hit)) return null; } return null; };
       world.onHover = (intersects) => {
         if (hovered) { hovered.material.emissive.setHex(0x4a2c05); hovered.material.emissiveIntensity = 0.35; hovered = null; }
         for (const hit of intersects) {
-          if (hit.object.userData.nerve) {
-            hovered = hit.object; hovered.material.emissive.setHex(0xffa040); hovered.material.emissiveIntensity = 0.9;
-            world.tooltip(hovered.userData.displayName); break;
-          }
+          if (hit.object.userData.nerve) { hovered = hit.object; hovered.material.emissive.setHex(0xffa040); hovered.material.emissiveIntensity = 0.9; world.tooltip(hovered.userData.displayName); return; }
+          if (hit.object.userData.skin && skinBlocks(hit)) break;
         }
+        world.tooltip(null);
       };
 
       api.figure = {
-        g, k: 0.62, auto: true, t: 11, skin: true, labels: false, hasNamed, nerves: top12.map((n) => n.mesh.userData.displayName),
+        g, k: 0.62, auto: true, t: 11, skin: true, labels: false, hasNamed, nerves: top12.map((n) => n.mesh.userData.displayName), nerveMeshes: nerves, pickNerve,
         set(k) { api.figure.k = Math.max(0.04, Math.min(1, k)); const y = m.y + api.figure.k * H; const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); }); for (const p of planes) p.constant = y; ring.position.y = api.figure.k * H; disc.position.y = api.figure.k * H; },
         showSkin(on) { api.figure.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); },
         showLabels(on) {
           api.figure.labels = on; labelGroup.visible = on;
           if (on && !labelGroup.children.length) {
+            // Each label sits in a column beside the figure (left or right, by which side its nerve is on), at its nerve's height, pushed apart so that no two overlap.
+            // The leader runs from the label to the vertex of the nerve mesh nearest the mesh's middle, so it always lands on the nerve.
+            g.updateMatrixWorld(true); const v = new THREE.Vector3(), mid = new THREE.Vector3(), rows = [];
             for (const { mesh } of top12) {
-              const box = new THREE.Box3().setFromObject(mesh), center = box.getCenter(new THREE.Vector3()), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-              canvas.width = 512; canvas.height = 64; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(0, 0, 512, 64); ctx.fillStyle = '#1a1c20'; ctx.font = '500 18px "Inter Tight", system-ui'; ctx.textAlign = 'center'; ctx.fillText(mesh.userData.displayName, 256, 40);
-              const tex = new THREE.CanvasTexture(canvas), sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sprite.scale.set(0.28, 0.035, 1); sprite.position.copy(center); sprite.position.y += 0.08; labelGroup.add(sprite);
-              const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([center, new THREE.Vector3(center.x, center.y + 0.065, center.z)]), new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.6, transparent: true, depthTest: false })); labelGroup.add(line);
+              mesh.updateWorldMatrix(true, false); const box = new THREE.Box3().setFromObject(mesh), pos = mesh.geometry.attributes.position; box.getCenter(mid); let best = Infinity, anchor = new THREE.Vector3();
+              for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld); const d = v.distanceToSquared(mid); if (d < best) { best = d; anchor.copy(v); } }
+              rows.push({ mesh, anchor: g.worldToLocal(anchor.clone()) });
+            }
+            // One column, on whichever side of the figure is farther from the panel (the panel is on the screen's right), so that no label stands under it.
+            const LH = 0.07, COL = 0.78, GAP = LH * 1.12, ndc = (x) => g.localToWorld(new THREE.Vector3(x, 1, 0)).project(world.camera).x, side = ndc(-COL) < ndc(COL) ? -1 : 1;
+            rows.sort((p, q) => p.anchor.y - q.anchor.y); for (const r of rows) { r.y = r.anchor.y; r.side = side; }
+            for (let pass = 0; pass < 80; pass++) for (let i = 0; i + 1 < rows.length; i++) { const d = rows[i + 1].y - rows[i].y; if (d < GAP) { const push = (GAP - d) / 2; rows[i].y -= push; rows[i + 1].y += push; } }
+            for (const r of rows) {
+              const text = r.mesh.userData.displayName, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), font = '600 40px "Inter Tight", system-ui, sans-serif';
+              ctx.font = font; const tw = Math.ceil(ctx.measureText(text).width) + 36; canvas.width = tw; canvas.height = 64; ctx.font = font;
+              ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.fillRect(0, 0, tw, 64); ctx.fillStyle = '#ff5a3c'; ctx.fillRect(0, 0, 6, 64); ctx.fillStyle = '#14161a'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(text, 20, 34);
+              const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+              const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, toneMapped: false })), w = LH * tw / 64;
+              sprite.scale.set(w, LH, 1); sprite.renderOrder = 20; sprite.center.set(r.side > 0 ? 0 : 1, 0.5); const lx = r.side * COL; sprite.position.set(lx, r.y, r.anchor.z); labelGroup.add(sprite);
+              const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([r.anchor, new THREE.Vector3(lx, r.y, r.anchor.z)]), new THREE.LineBasicMaterial({ color: 0xff5a3c, depthTest: false, toneMapped: false })); line.renderOrder = 19; labelGroup.add(line);
+              const dot = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff5a3c, depthTest: false, toneMapped: false })); dot.position.copy(r.anchor); dot.renderOrder = 21; labelGroup.add(dot);
             }
           }
         }
