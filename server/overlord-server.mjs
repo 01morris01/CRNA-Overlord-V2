@@ -24,7 +24,7 @@ import tls from 'node:tls';
 import { createReadStream, statSync, existsSync, realpathSync, readFileSync } from 'node:fs';
 import { join, extname, normalize, sep, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { openStore } from './store.mjs';
+import { openStore, openWorldStore } from './store.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -68,7 +68,7 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
   const send = (res, code, obj) => {
     const body = JSON.stringify(obj);
     res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -143,9 +143,63 @@ export function createHandler(store, { root = ROOT } = {}) {
         }
         const r = store.write(who.userId, slot, body.baseRev, body.data);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error, server: r.server });
+        // Recompute standing from the world save every time it is written successfully.
+        if (slot === 'world' && worldStore) {
+          worldStore.standingRecompute(who.userId, who.displayName, body.data);
+        }
         return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt });
       }
       return send(res, 405, { ok: false, error: 'Method not allowed.' });
+    }
+
+    // ---- /api/world/* — requires worldStore ----
+    if (worldStore && p.startsWith('/api/world/')) {
+      // GET /api/world/board — list all non-deleted notes
+      if (p === '/api/world/board' && req.method === 'GET') {
+        return send(res, 200, { ok: true, notes: worldStore.boardList() });
+      }
+
+      // POST /api/world/board — post a new note
+      if (p === '/api/world/board' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = worldStore.boardPost(who.userId, who.displayName, body.text);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
+        return send(res, 201, { ok: true, note: r.note });
+      }
+
+      // DELETE /api/world/board/:noteId — delete a note (own note only; server never parses who is "owner")
+      const boardDeleteMatch = p.match(/^\/api\/world\/board\/([a-f0-9]{24})$/);
+      if (boardDeleteMatch && req.method === 'DELETE') {
+        const r = worldStore.boardDelete(boardDeleteMatch[1], who.userId);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
+        return send(res, 200, { ok: true });
+      }
+
+      // GET /api/world/standing — all standing records
+      if (p === '/api/world/standing' && req.method === 'GET') {
+        return send(res, 200, { ok: true, standing: worldStore.standingAll() });
+      }
+
+      // GET /api/world/trail/:district — ghost trails for a district
+      const trailMatch = p.match(/^\/api\/world\/trail\/([a-z0-9_-]{1,64})$/);
+      if (trailMatch && req.method === 'GET') {
+        return send(res, 200, { ok: true, trails: worldStore.trailsForDistrict(trailMatch[1]) });
+      }
+
+      // POST /api/world/trail/:district — append position samples for the signed-in user
+      if (trailMatch && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        if (!Array.isArray(body.samples)) return send(res, 400, { ok: false, error: 'samples must be an array.' });
+        const r = worldStore.trailAppend(who.userId, trailMatch[1], body.samples);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
+        return send(res, 200, { ok: true, count: r.count });
+      }
+
+      return send(res, 404, { ok: false, error: 'No such world endpoint.' });
     }
 
     return send(res, 404, { ok: false, error: 'No such endpoint.' });
@@ -160,7 +214,7 @@ export function createHandler(store, { root = ROOT } = {}) {
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
-    if (p.startsWith('/api/sync')) {
+    if (p.startsWith('/api/sync') || p.startsWith('/api/world')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -211,7 +265,8 @@ function sendFile(file, res, req) {
 export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root = ROOT,
   cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY } = {}) {
   const store = openStore(data);
-  const handle = createHandler(store, { root });
+  const worldStore = openWorldStore(data);
+  const handle = createHandler(store, { root, worldStore });
   const servers = [];
 
   const plain = http.createServer(handle);
