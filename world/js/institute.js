@@ -62,7 +62,7 @@ export function patchDynamic(mats, light) {
 
 export async function createWorld({ host, state, touch = false, els, onStation, onProgress = () => {} }) {
   const t0 = performance.now(), bytes = { n: 0 };
-  const prefs = Object.assign({ quality: touch ? 'low' : 'high', fov: 62, sens: 1, view: 'third', captions: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, diag: false }, state.game.prefs || {}); state.game.prefs = prefs;
+  const prefs = Object.assign({ quality: touch ? 'low' : 'high', fov: 62, sens: 1, mouseLook: !touch, view: 'third', captions: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, diag: false }, state.game.prefs || {}); state.game.prefs = prefs;
   const Q = () => ({ high: { dpr: 2, shadow: 4096, lm: 'lightmap.jpg', mirror: 1024, aniso: 8 }, medium: { dpr: 1.5, shadow: 2048, lm: 'lightmap.jpg', mirror: 512, aniso: 4 }, low: { dpr: 1, shadow: 1024, lm: 'lightmap-2k.jpg', mirror: 0, aniso: 2 } })[prefs.quality];
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr));
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = EXPOSURE; renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
@@ -203,14 +203,14 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   const blocked = (x, y, z, pad = 0.16) => { for (const c of L.colliders) if (x > c[0] - pad && x < c[2] + pad && z > c[1] - pad && z < c[3] + pad && y > c[4] - pad && y < c[5] + pad) return true; return false; };
 
   // ------------------------------------------------------------------ input
-  const keys = new Set(), el = renderer.domElement; let drag = null, moveTo = null, stick = { x: 0, y: 0 }, enabled = true, near = null;
+  const keys = new Set(), el = renderer.domElement; let drag = null, moveTo = null, stick = { x: 0, y: 0 }, look = { x: 0, y: 0 }, enabled = true, near = null;
   const onKey = (e) => { const k = (e.key || '').toLowerCase(), down = e.type === 'keydown'; if (e.target.closest && e.target.closest('input, textarea, select')) { if (!down) keys.delete(k); return; }      /* typing is not walking; a key let go while typing is still let go */
     if (['w', 'a', 's', 'd', 'q', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { down ? keys.add(k) : keys.delete(k); if (down) { moveTo = null; if (!enabled && k !== 'shift' && cam.glide && cam.glide.hold && api.onWalkAway) api.onWalkAway(); } e.preventDefault(); }      /* a movement key while a panel holds the camera means "let me go" */
     if (down && (k === 'e' || k === 'enter') && near && enabled) { e.preventDefault(); use(near); }
     if (down && k === 'v' && enabled) { if (clinical() && prefs.clinicalView !== 'same') { prefs.clinicalView = 'same'; api.setPref('view', 'third'); } else if (clinical() && prefs.view !== 'first') prefs.clinicalView = 'first'; else api.setPref('view', prefs.view === 'first' ? 'third' : 'first'); } };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => keys.clear());
   const lookBy = (dx, dy, k) => { cam.yaw -= dx * k; cam.pitch = THREE.MathUtils.clamp(cam.pitch - dy * k, -1.25, 0.9); };
-  let locked = false; addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === el; document.body.classList.toggle('mouselook', locked); if (!locked) keys.clear(); });
+  let locked = false; document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === el; document.body.classList.toggle('mouselook', locked); if (!locked) keys.clear(); });
   addEventListener('mousemove', (e) => { if (locked && enabled && !(api.grabbing && api.grabbing())) lookBy(e.movementX, e.movementY, 0.0024 * prefs.sens); });      /* while your hand is on a knob or a plunger the mouse belongs to the hand */
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('pointerdown', (e) => { if (!enabled) return; if (api.onGrab && api.onGrab(e)) { e.preventDefault(); return; }      /* a press on something you turn or hold (js/hands.js) is not the start of looking round */
@@ -223,15 +223,22 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   el.addEventListener('wheel', (e) => { if (!enabled) return; e.preventDefault(); if (clinical() && prefs.clinicalView !== 'same') { if (e.deltaY > 0) { prefs.clinicalView = 'same'; cam.dist = Math.max(cam.dist, 1.2); prefs.view = 'third'; } return; } cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.003, 0, 4.6); prefs.view = cam.dist < 0.5 ? 'first' : 'third'; }, { passive: false });
   /** In the rooms where you work with your hands (pre-op, the operating room, the block bay and the procedure rooms) you look through your own eyes unless you choose otherwise. */
   const CLINICAL = new Set(['or', 'preop', 'regional', 'endo', 'procedure', 'labor']), clinical = () => CLINICAL.has(P.room), eyes = () => prefs.view === 'first' || (clinical() && prefs.clinicalView !== 'same');
-  if (els.stick) { const k = els.stick.firstElementChild; let id = null; const set = (e) => { const r = els.stick.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } stick = { x, y }; k.style.transform = `translate(${x * 34}px, ${y * 34}px)`; };
-    els.stick.addEventListener('pointerdown', (e) => { id = e.pointerId; els.stick.setPointerCapture(id); moveTo = null; set(e); }); els.stick.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e); });
-    const end = () => { id = null; stick = { x: 0, y: 0 }; k.style.transform = ''; }; els.stick.addEventListener('pointerup', end); els.stick.addEventListener('pointercancel', end); }
+  /** A thumbstick on the glass: the knob follows the finger inside the ring and the pair (x, y) in -1..1 goes to `out`. Each stick keeps its own pointerId, so two thumbs work at once. */
+  function thumb(ring, out, down) { if (!ring) return; const k = ring.firstElementChild; let id = null; const R = 34;
+    const set = (e) => { const r = ring.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } out.x = x; out.y = y; k.style.transform = `translate(${x * R}px, ${y * R}px)`; };
+    ring.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; ring.setPointerCapture(id); down && down(); set(e); e.preventDefault(); }); ring.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e); });
+    const end = (e) => { if (e && e.pointerId !== id) return; id = null; out.x = out.y = 0; k.style.transform = ''; }; ring.addEventListener('pointerup', end); ring.addEventListener('pointercancel', end); ring.addEventListener('lostpointercapture', end); }
+  thumb(els.stick, stick, () => { moveTo = null; }); thumb(els.look, look);      /* left walks, right looks */
+  /** A gamepad (standard mapping: Xbox, PlayStation): the left stick walks and the right stick looks, with a dead zone so a resting thumb does nothing. */
+  const DEAD = 0.15, dead = (v) => Math.abs(v) < DEAD ? 0 : Math.sign(v) * (Math.abs(v) - DEAD) / (1 - DEAD);
+  function pad() { const out = { lx: 0, ly: 0, rx: 0, ry: 0 }; const list = (navigator.getGamepads && navigator.getGamepads()) || []; for (const g of list) { if (!g || !g.connected || g.mapping !== 'standard') continue; const a = g.axes; out.lx = dead(a[0] || 0); out.ly = dead(a[1] || 0); out.rx = dead(a[2] || 0); out.ry = dead(a[3] || 0); if (out.lx || out.ly || out.rx || out.ry) break; } return out; }
   if (els.act) els.act.addEventListener('click', () => near && enabled && use(near));
   if (els.prompt) els.prompt.addEventListener('click', () => near && enabled && use(near));
 
   // ------------------------------------------------------------------ using a station: the camera settles on it, then main.js opens it
   let invited = null, hideWalker = false;
-  function use(s) { if (!enabled) return; enabled = false; moveTo = null; keys.clear(); els.prompt && els.prompt.classList.remove('on'); sound.sfx('tap');
+  function use(s) { if (!enabled) return; enabled = false; moveTo = null; keys.clear(); if (document.pointerLockElement) document.exitPointerLock();      /* a panel needs the cursor back */
+    els.prompt && els.prompt.classList.remove('on'); sound.sfx('tap');
     const eye = new THREE.Vector3(s.pos.x, 1.52, s.pos.z), look = new THREE.Vector3(...s.look); P.yaw = Math.atan2(look.x - s.pos.x, look.z - s.pos.z);      // a station may name its own viewpoint (`eye`, `fov`): a bedside, not the ring you walked to
     let from = s.eye ? new THREE.Vector3(...s.eye) : eye.clone().lerp(look, 0.12), to = look;
     if (matchMedia('(max-width: 820px)').matches) { const d = from.distanceTo(look) * 1.3; from = look.clone().add(from.sub(look).setLength(d)); to = look.clone(); to.y -= 0.5 * d * Math.tan(THREE.MathUtils.degToRad((s.fov || 46) / 2)); }      // on a narrow screen the panel covers the lower half: stand back a little and aim lower, so the subject sits in the half that is left
@@ -270,8 +277,10 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   const head = new THREE.Vector3(), want = new THREE.Vector3(), dir = new THREE.Vector3(), tmpV = new THREE.Vector3();
   function step(dt) {
     // --- move
-    let ix = 0, iz = 0; if (enabled && !cam.glide) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a')) ix -= 1; if (keys.has('d')) ix += 1; ix += stick.x; iz -= stick.y;
-      const turn = (keys.has('arrowleft') || keys.has('q') ? 1 : 0) - (keys.has('arrowright') ? 1 : 0); if (turn) cam.yaw += turn * 2.1 * dt; }      /* W S walk, A D step sideways, the left and right arrows (and Q) turn: where you look is never tied to where you walk */
+    let ix = 0, iz = 0; if (enabled && !cam.glide) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a') || keys.has('arrowleft')) ix -= 1; if (keys.has('d') || keys.has('arrowright')) ix += 1; ix += stick.x; iz -= stick.y;
+      const gp = pad(); ix += gp.lx; iz -= gp.ly; if (gp.lx || gp.ly) moveTo = null;
+      const turn = keys.has('q') ? 1 : 0; if (turn) cam.yaw += turn * 2.1 * dt;      /* W/S or up/down walk, A/D or left/right step sideways, the mouse (or the right stick) looks; Q still turns left */
+      const rx = look.x + gp.rx, ry = look.y + gp.ry; if (rx || ry) { const mag = Math.min(1, Math.hypot(rx, ry)), gain = mag * mag / Math.max(mag, 1e-4) * 2.4 * prefs.sens * dt; cam.yaw -= rx * gain; cam.pitch = THREE.MathUtils.clamp(cam.pitch - ry * gain * 0.75, -1.25, 0.9); } }      /* a stick is a turning speed, not a position: the further you push, the faster the view goes round */
     let wx = 0, wz = 0, top = keys.has('shift') ? 1.15 : 2.05;
     if (ix || iz) { const m = Math.min(1, Math.hypot(ix, iz)), a = Math.atan2(ix, iz), f = cam.yaw - a; wx = Math.sin(f) * m; wz = Math.cos(f) * m; }
     else if (moveTo && enabled) { const dx = moveTo.x - P.x, dz = moveTo.z - P.z, d = Math.hypot(dx, dz); moveTo.t += dt; if (d < 0.12 || moveTo.t > 14) { const s = moveTo.then; moveTo = null; if (s && d < 0.5) use(s); } else { const m = Math.min(1, d / 0.7 + 0.25); wx = dx / d * m; wz = dz / d * m; } }
@@ -312,7 +321,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     regional: [[-5.7, 1.6, -17.5], [-9.2, 1.0, -13.4], 60], bay: [[-7.6, 1.6, -15.6], [-9.3, 1.05, -13.0], 48], oranes: [[9.55, 1.55, -18.7], [7.6, 1.08, -17.3], 46], oreast: [[11.2, 1.62, -13.4], [7.6, 1.1, -16.9], 62], preop: [[-5.6, 1.62, -6.1], [-9.6, 1.0, -7.4], 62], preop2: [[-9.9, 1.6, -5.0], [-6.6, 0.9, -8.6], 60], pool: [[-0.8, 1.62, 12.9], [-5.6, 0.0, 8.4], 62], or: [[5.75, 1.62, -13.75], [9.0, 1.05, -16.3], 66], orwork: [[8.55, 1.6, -18.25], [8.75, 0.95, -15.2], 62], studio: [[5.8, 1.6, -3.8], [8.6, 1.25, -8.3], 62], collection: [[7.6, 1.5, -6.6], [7.6, 1.3, -8.4], 50], portal: [[0.3, 1.62, -17.6], [0, 1.6, -26], 55] };
   const api = {
     renderer, scene, camera, level: L, prefs, place, move, unplace, solid, unsolid, free, nearestFree, actors, loadModel, lightAt, newLight, patchDynamic, setScreen, signs, roomAt, stations, P, boxes, dynMats, captureRooms,
-    get enabled() { return enabled; }, get locked() { return locked; }, get firstPerson() { return eyes(); }, onRoom: null, onFrame: null,
+    get cam() { return cam; }, get enabled() { return enabled; }, get locked() { return locked; }, get firstPerson() { return eyes(); }, onRoom: null, onFrame: null,
     /** Called when a movement key is pressed while a panel holds the camera (js/places.js closes the panel). */
     onWalkAway: null,
     /** Called with a click on the picture (the pointer event, or null when the mouse is captured and the center of the view is meant). Return true to keep the click. */

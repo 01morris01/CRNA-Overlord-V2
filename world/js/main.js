@@ -71,7 +71,7 @@ async function openWorld({ fresh = false, from = null } = {}) {
   if (!world) {
     veil(true, 'Loading the building', 0.03); const { createWorld } = await import('./institute.js'); await loadVoice();
     if (Q.get('q')) (state.game.prefs ||= {}).quality = Q.get('q');
-    world = await createWorld({ host: $('worldStage'), state, touch, els: { prompt: $('wPrompt'), toast: $('wToast'), stick: $('stick'), act: $('padAct'), diag: $('wDiag') }, onStation: (key) => places.open(key), onProgress: (t, k) => veil(true, t, k) });
+    world = await createWorld({ host: $('worldStage'), state, touch, els: { prompt: $('wPrompt'), toast: $('wToast'), stick: $('stick'), look: $('lookstick'), act: $('padAct'), diag: $('wDiag') }, onStation: (key) => places.open(key), onProgress: (t, k) => veil(true, t, k) });
     await world.start(); veil(true, 'Setting out the exhibits', 0.9); const [{ mountPlaces }, { mountExhibits }] = await Promise.all([import('./places.js'), import('./exhibits.js')]);
     exhibits = await mountExhibits({ world, state }); world.onFrame = (dt) => exhibits.update(dt);
     const { mountHands } = await import('./hands.js'); hands = mountHands({ world, sound: { sfx }, layer: $('wHands') }); world.onPick = (e) => hands.pick(e); world.onGrab = (e) => hands.grab(e); world.grabbing = () => hands.busy;      // what you can pick up, turn, press and hold
