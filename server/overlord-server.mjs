@@ -145,7 +145,8 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error, server: r.server });
         // Recompute standing from the world save every time it is written successfully.
         if (slot === 'world' && worldStore) {
-          worldStore.standingRecompute(who.userId, who.displayName, body.data);
+          try { worldStore.standingRecompute(who.userId, who.displayName, body.data); }
+          catch (e) { console.error('[overlord] standing recompute failed', e.message); }   // never fail a save that was stored
         }
         return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt });
       }
@@ -153,24 +154,24 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
     }
 
     // ---- /api/world/* — requires worldStore ----
-    if (worldStore && p.startsWith('/api/world/')) {
+    if (worldStore && path.startsWith('/api/world/')) {
       // GET /api/world/board — list all non-deleted notes
-      if (p === '/api/world/board' && req.method === 'GET') {
+      if (path === '/api/world/board' && req.method === 'GET') {
         return send(res, 200, { ok: true, notes: worldStore.boardList() });
       }
 
       // POST /api/world/board — post a new note
-      if (p === '/api/world/board' && req.method === 'POST') {
+      if (path === '/api/world/board' && req.method === 'POST') {
         let body;
         try { body = await readBody(req); }
         catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
-        const r = worldStore.boardPost(who.userId, who.displayName, body.text);
+        const r = worldStore.boardPost(who.userId, who.displayName, body && body.text);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
         return send(res, 201, { ok: true, note: r.note });
       }
 
       // DELETE /api/world/board/:noteId — delete a note (own note only; server never parses who is "owner")
-      const boardDeleteMatch = p.match(/^\/api\/world\/board\/([a-f0-9]{24})$/);
+      const boardDeleteMatch = path.match(/^\/api\/world\/board\/([a-f0-9]{24})$/);
       if (boardDeleteMatch && req.method === 'DELETE') {
         const r = worldStore.boardDelete(boardDeleteMatch[1], who.userId);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
@@ -178,12 +179,12 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
       }
 
       // GET /api/world/standing — all standing records
-      if (p === '/api/world/standing' && req.method === 'GET') {
+      if (path === '/api/world/standing' && req.method === 'GET') {
         return send(res, 200, { ok: true, standing: worldStore.standingAll() });
       }
 
       // GET /api/world/trail/:district — ghost trails for a district
-      const trailMatch = p.match(/^\/api\/world\/trail\/([a-z0-9_-]{1,64})$/);
+      const trailMatch = path.match(/^\/api\/world\/trail\/([a-z0-9_-]{1,64})$/);
       if (trailMatch && req.method === 'GET') {
         return send(res, 200, { ok: true, trails: worldStore.trailsForDistrict(trailMatch[1]) });
       }
@@ -193,7 +194,7 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
         let body;
         try { body = await readBody(req); }
         catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
-        if (!Array.isArray(body.samples)) return send(res, 400, { ok: false, error: 'samples must be an array.' });
+        if (!body || !Array.isArray(body.samples)) return send(res, 400, { ok: false, error: 'samples must be an array.' });
         const r = worldStore.trailAppend(who.userId, trailMatch[1], body.samples);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
         return send(res, 200, { ok: true, count: r.count });

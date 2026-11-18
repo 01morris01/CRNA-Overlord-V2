@@ -25,9 +25,11 @@ function tmpDir() {
 async function startServer() {
   const data = tmpDir();
   const { servers, store } = start({ port: 0, data, root: join(import.meta.dirname, '..') });
+  // listen() is asynchronous: address() is null until the server reports it is listening.
+  if (!servers[0].listening) await new Promise((ok) => servers[0].once('listening', ok));
   const addr = servers[0].address();
   const base = `http://127.0.0.1:${addr.port}`;
-  const cleanup = () => { servers.forEach((s) => s.close()); rmSync(data, { recursive: true, force: true }); };
+  const cleanup = () => { servers.forEach((s) => { s.close(); s.closeAllConnections?.(); }); rmSync(data, { recursive: true, force: true }); };
   return { base, store, cleanup };
 }
 
@@ -220,11 +222,13 @@ test('standing: recomputed from save, not client-writable', async () => {
     // Sync a world save with progress.
     const worldSave = {
       version: 3,
-      collection: { 'regional-patch-cardio': true, 'regional-patch-neuro': true },
-      objectives: [
-        { items: [{ attempted: 10, delayed: 8 }, { attempted: 5, delayed: 4 }] },
-      ],
-      or: { cases: [{ id: 'case1' }, { id: 'case2' }] },
+      // The real shape from world/js/save.js: game.collection is an array of { id }, learning.objectives
+      // is a map with delayed / delayedCorrect counts, game.cases maps case id -> { attempts: [] }.
+      game: {
+        collection: [{ id: 'regional-patch' }, { id: 'regional-patch-2' }, { id: 'plexus-specimen' }],
+        cases: { case1: { attempts: [{}] }, case2: { attempts: [{}] }, empty: { attempts: [] } },
+      },
+      learning: { objectives: { a: { delayed: 10, delayedCorrect: 8 }, b: { delayed: 5, delayedCorrect: 4 } } },
     };
     const save1 = await req('PUT', `${base}/api/sync/save?slot=world`, { baseRev: 0, data: worldSave }, token);
     assert.equal(save1.status, 200);
@@ -234,12 +238,12 @@ test('standing: recomputed from save, not client-writable', async () => {
     assert.equal(list2.body.standing.length, 1);
     const st = list2.body.standing[0];
     assert.equal(st.userId, 'hannah');
-    assert.equal(st.seriesTicks, 2, 'two regional-patch items');
+    assert.equal(st.seriesTicks, 2, 'two regional-patch ids; other items do not count');
     assert.equal(st.delayedPct, 80, '(8+4)/(10+5) = 12/15 = 80%');
-    assert.equal(st.casesFinished, 2);
+    assert.equal(st.casesFinished, 2, 'a case with no attempts is not finished');
 
     // A second sync with updated progress should overwrite.
-    const worldSave2 = { ...worldSave, or: { cases: [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }] } };
+    const worldSave2 = { ...worldSave, game: { ...worldSave.game, cases: { ...worldSave.game.cases, case3: { attempts: [{}] } } } };
     const save2 = await req('PUT', `${base}/api/sync/save?slot=world`, { baseRev: 1, data: worldSave2 }, token);
     assert.equal(save2.status, 200);
 
@@ -368,4 +372,65 @@ test('trail: multiple users in same district', async () => {
   } finally {
     cleanup();
   }
+});
+
+test('trail: district named a__hospital does not leak into hospital', async () => {
+  const { base, cleanup } = await startServer();
+  try {
+    const token = (await req('POST', `${base}/api/sync/register`, { username: 'pam', password: 'pass1234' })).body.token;
+    await req('POST', `${base}/api/world/trail/a__hospital`, { samples: [{ x: 1, y: 0, z: 1, t: 1 }] }, token);
+    const get = await req('GET', `${base}/api/world/trail/hospital`, null, token);
+    assert.equal(get.body.trails.length, 0);
+  } finally { cleanup(); }
+});
+
+test('trail: malformed samples and oversize requests are rejected', async () => {
+  const { base, cleanup } = await startServer();
+  try {
+    const token = (await req('POST', `${base}/api/sync/register`, { username: 'quinn', password: 'pass1234' })).body.token;
+    const bad = await req('POST', `${base}/api/world/trail/hub`, { samples: [{ x: 'a', y: 0, z: 0, t: 1 }] }, token);
+    assert.equal(bad.status, 400);
+    const big = await req('POST', `${base}/api/world/trail/hub`, { samples: Array.from({ length: 201 }, (_, i) => ({ x: i, y: 0, z: 0, t: i })) }, token);
+    assert.equal(big.status, 400);
+    const extra = await req('POST', `${base}/api/world/trail/hub`, { samples: [{ x: 1, y: 2, z: 3, t: 4, evil: 'x'.repeat(1000) }] }, token);
+    assert.equal(extra.status, 200);
+    const get = await req('GET', `${base}/api/world/trail/hub`, null, token);
+    assert.deepEqual(get.body.trails[0].samples[0], { x: 1, y: 2, z: 3, t: 4 });
+    assert.equal(get.body.trails[0].id.includes('quinn'), false);
+  } finally { cleanup(); }
+});
+
+test('board: deleted note body is scrubbed from disk and the rate slot is not refunded', async () => {
+  const { base, cleanup } = await startServer();
+  try {
+    const token = (await req('POST', `${base}/api/sync/register`, { username: 'rob', password: 'pass1234' })).body.token;
+    const ids = [];
+    for (let i = 0; i < 5; i++) ids.push((await req('POST', `${base}/api/world/board`, { text: `secret-${i}` }, token)).body.note.noteId);
+    await req('DELETE', `${base}/api/world/board/${ids[0]}`, null, token);
+    const again = await req('POST', `${base}/api/world/board`, { text: 'more' }, token);
+    assert.equal(again.status, 429, 'deleting must not reset the rate limit');
+    const list = await req('GET', `${base}/api/world/board`, null, token);
+    assert.equal(list.body.notes.length, 4);
+    assert.equal(JSON.stringify(list.body).includes('secret-0'), false);
+  } finally { cleanup(); }
+});
+
+test('isolation: world routes take no user id, and another user cannot read or touch a save', async () => {
+  const { base, cleanup } = await startServer();
+  try {
+    const a = (await req('POST', `${base}/api/sync/register`, { username: 'sam', password: 'pass1234' })).body.token;
+    const b = (await req('POST', `${base}/api/sync/register`, { username: 'tina', password: 'pass1234' })).body.token;
+    await req('PUT', `${base}/api/sync/save?slot=world`, { baseRev: 0, data: { v: 3, secret: 'sam-private' } }, a);
+    const bRead = await req('GET', `${base}/api/sync/save?slot=world`, null, b);
+    assert.equal(bRead.body.data, null);
+    for (const path of ['/api/world/board', '/api/world/standing', '/api/world/trail/hub']) {
+      const r = await req('GET', base + path, null, b);
+      assert.equal(JSON.stringify(r.body).includes('sam-private'), false, path);
+    }
+    // a client cannot write standing directly
+    const w = await req('POST', `${base}/api/world/standing`, { seriesTicks: 99 }, b);
+    assert.equal(w.status, 404);
+    const w2 = await req('PUT', `${base}/api/world/standing`, { seriesTicks: 99 }, b);
+    assert.equal(w2.status, 404);
+  } finally { cleanup(); }
 });

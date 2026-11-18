@@ -12,7 +12,7 @@
 //   3. Nothing is ever overwritten without a copy. A rejected write is kept under conflicts/ before the
 //      409 goes back, so a confused client cannot destroy work that a second device did.
 import { createHash, randomBytes, pbkdf2, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // OWASP's current floor for PBKDF2-HMAC-SHA512. Raising it later is safe: the cost is recorded in each
@@ -231,6 +231,12 @@ const TRAIL_MAX_SAMPLES = 200;
 // Rate limit: at most 5 posts per user per 10-minute window.
 const BOARD_RATE_WINDOW = 10 * 60000;
 const BOARD_RATE_MAX = 5;
+const BOARD_LIST_MAX = 100;       // newest notes returned; the board is not an archive
+
+// Trails: at most 60 appends a minute per user, 24 ghosts returned per district.
+const TRAIL_RATE_WINDOW = 60000;
+const TRAIL_RATE_MAX = 60;
+const TRAIL_GHOSTS_MAX = 24;
 
 export function openWorldStore(dir) {
   const boardDir = join(dir, 'world', 'board');
@@ -238,8 +244,8 @@ export function openWorldStore(dir) {
   const trailsDir = join(dir, 'world', 'trails');
   for (const d of [boardDir, standingDir, trailsDir]) mkdirSync(d, { recursive: true });
 
-  // In-memory rate-limit map.  Keys are userId; value is { n, windowStart }.
-  const boardRateLimits = new Map();
+  // Trail POST throttle, per user, in memory (a restart clearing it is not worth a file).
+  const trailHits = new Map();
 
   // ---- helpers ----
   const noteFile = (noteId) => join(boardDir, `${noteId}.json`);
@@ -252,14 +258,18 @@ export function openWorldStore(dir) {
     return files.map((f) => readJSON(join(boardDir, f), null)).filter(Boolean).sort((a, b) => a.createdAt - b.createdAt);
   }
 
+  // The board limit is counted from the notes on disk, so it survives a restart and deleting a note does
+  // not hand the slot back (a deleted note stays on disk as a tombstone with its createdAt).
   function boardRateLimited(userId) {
+    const since = Date.now() - BOARD_RATE_WINDOW;
+    return allNotes().filter((n) => n.userId === userId && n.createdAt > since).length >= BOARD_RATE_MAX;
+  }
+
+  function trailRateLimited(userId) {
     const now = Date.now();
-    const rec = boardRateLimits.get(userId);
-    if (!rec || now - rec.windowStart > BOARD_RATE_WINDOW) {
-      boardRateLimits.set(userId, { n: 1, windowStart: now });
-      return false;
-    }
-    if (rec.n >= BOARD_RATE_MAX) return true;
+    const rec = trailHits.get(userId);
+    if (!rec || now - rec.start > TRAIL_RATE_WINDOW) { trailHits.set(userId, { n: 1, start: now }); return false; }
+    if (rec.n >= TRAIL_RATE_MAX) return true;
     rec.n++;
     return false;
   }
@@ -269,7 +279,7 @@ export function openWorldStore(dir) {
 
     /** All non-deleted notes, oldest first. */
     boardList() {
-      return allNotes().filter((n) => !n.deleted);
+      return allNotes().filter((n) => !n.deleted).slice(-BOARD_LIST_MAX);
     },
 
     /** Post a new note.  Returns { ok, note } or { ok: false, error, code }. */
@@ -295,9 +305,11 @@ export function openWorldStore(dir) {
       const file = noteFile(noteId);
       const note = readJSON(file, null);
       if (!note) return { ok: false, code: 404, error: 'Note not found.' };
-      if (note.deleted) return { ok: false, code: 410, error: 'Note already deleted.' };
       if (!isOwner && note.userId !== userId) return { ok: false, code: 403, error: 'Not your note.' };
-      writeAtomic(file, JSON.stringify({ ...note, deleted: true, deletedAt: Date.now() }));
+      if (note.deleted) return { ok: false, code: 410, error: 'Note already deleted.' };
+      // Keep a tombstone (id, owner, createdAt for the rate limit) but not the words.
+      writeAtomic(file, JSON.stringify({ noteId: note.noteId, userId: note.userId, displayName: note.displayName,
+        body: '', createdAt: note.createdAt, deleted: true, deletedAt: Date.now() }));
       return { ok: true };
     },
 
@@ -308,45 +320,37 @@ export function openWorldStore(dir) {
       return readJSON(standingFile(userId), null);
     },
 
-    /** Recompute and persist standing from a world-save blob.
+    /** Recompute and persist standing from a world-save blob (the shape world/js/save.js writes).
      *
-     *  The server never trusts a client-supplied standing value: it derives
-     *  the numbers from the same save it already stores, and the client just
-     *  reads the result back.
+     *  The server never accepts a standing value from a client: it derives the numbers from the save it
+     *  just stored, and no route writes a standing record directly.
      *
-     *  What counts:
-     *    seriesTicks   – number of keys in save.collection where the item id
-     *                   starts with "regional-patch" (the existing convention)
-     *    delayedPct    – ratio of delayed-correct answers to total attempted,
-     *                   from save.objectives[].items[].delayed / .attempted
-     *    casesFinished – save.or.cases length (array of finished case records)
+     *    seriesTicks   – distinct game.collection ids starting "regional-patch" (a further series adds a tick)
+     *    delayedPct    – sum(delayedCorrect) / sum(delayed) over learning.objectives, as save.js summary()
+     *    casesFinished – game.cases entries with at least one recorded attempt
      *
-     *  Any field missing from the save produces 0 / null for that field.
-     */
+     *  Anything missing or malformed counts as 0 / null; a hostile save can zero its own standing, no more. */
     standingRecompute(userId, displayName, worldSaveData) {
-      const save = worldSaveData ?? {};
+      const save = worldSaveData && typeof worldSaveData === 'object' ? worldSaveData : {};
+      const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 
-      let seriesTicks = 0;
-      if (save.collection && typeof save.collection === 'object') {
-        seriesTicks = Object.keys(save.collection).filter((k) => k.startsWith('regional-patch')).length;
-      }
+      const col = Array.isArray(save.game?.collection) ? save.game.collection : [];
+      const seriesTicks = new Set(col.map((c) => c?.id).filter((id) => typeof id === 'string' && id.startsWith('regional-patch'))).size;
 
-      let delayedCorrect = 0;
-      let totalAttempted = 0;
-      if (Array.isArray(save.objectives)) {
-        for (const obj of save.objectives) {
-          if (Array.isArray(obj.items)) {
-            for (const item of obj.items) {
-              totalAttempted += Number(item.attempted ?? 0);
-              delayedCorrect += Number(item.delayed ?? 0);
-            }
-          }
+      let delayed = 0, delayedOk = 0;
+      const objs = save.learning?.objectives;
+      if (objs && typeof objs === 'object') {
+        for (const o of Object.values(objs)) {
+          if (!o || typeof o !== 'object') continue;
+          delayed += num(o.delayed);
+          delayedOk += num(o.delayedCorrect);
         }
       }
-      const delayedPct = totalAttempted > 0 ? Math.round((delayedCorrect / totalAttempted) * 100) : null;
+      const delayedPct = delayed > 0 ? Math.min(100, Math.round((100 * delayedOk) / delayed)) : null;
 
-      let casesFinished = 0;
-      if (Array.isArray(save.or?.cases)) casesFinished = save.or.cases.length;
+      const cases = save.game?.cases;
+      const casesFinished = cases && typeof cases === 'object'
+        ? Object.values(cases).filter((c) => Array.isArray(c?.attempts) && c.attempts.length > 0).length : 0;
 
       const record = { userId, displayName, seriesTicks, delayedPct, casesFinished, updatedAt: Date.now() };
       writeAtomic(standingFile(userId), JSON.stringify(record));
@@ -365,12 +369,23 @@ export function openWorldStore(dir) {
 
     // ---- trails ----
 
-    /** Append position samples for a user in a district.  Trims to the last TRAIL_MAX_SAMPLES. */
+    /** Append position samples for a user in a district. Trims to the last TRAIL_MAX_SAMPLES.
+     *  Samples are rebuilt as { x, y, z, t } finite numbers; anything else in them is dropped, and a
+     *  request of more than TRAIL_MAX_SAMPLES samples or with a malformed sample is refused. */
     trailAppend(userId, district, samples) {
       if (!Array.isArray(samples) || samples.length === 0) return { ok: false, code: 400, error: 'No samples.' };
+      if (samples.length > TRAIL_MAX_SAMPLES) return { ok: false, code: 400, error: `At most ${TRAIL_MAX_SAMPLES} samples per request.` };
+      const clean = [];
+      for (const p of samples) {
+        const x = Number(p?.x), y = Number(p?.y), z = Number(p?.z), t = Number(p?.t);
+        if (![x, y, z, t].every(Number.isFinite) || Math.abs(x) > 1e5 || Math.abs(y) > 1e5 || Math.abs(z) > 1e5) {
+          return { ok: false, code: 400, error: 'Each sample needs numeric x, y, z and t.' };
+        }
+        clean.push({ x, y, z, t });
+      }
+      if (trailRateLimited(userId)) return { ok: false, code: 429, error: 'Too many trail updates. Slow down.' };
       const file = trailFile(userId, district);
-      const existing = readJSON(file, []);
-      const combined = existing.concat(samples);
+      const combined = readJSON(file, []).concat(clean);
       const trimmed = combined.length > TRAIL_MAX_SAMPLES ? combined.slice(combined.length - TRAIL_MAX_SAMPLES) : combined;
       writeAtomic(file, JSON.stringify(trimmed));
       return { ok: true, count: trimmed.length };
@@ -381,19 +396,24 @@ export function openWorldStore(dir) {
       return readJSON(trailFile(userId, district), []);
     },
 
-    /** All trails for a district, keyed by userId (using their hash for privacy). */
+    /** Trails for one district only, newest first, at most TRAIL_GHOSTS_MAX. The id is opaque: derived from
+     *  the owner's hash with a label, so it cannot be turned back into a username by hashing guesses. */
     trailsForDistrict(district) {
       let files;
-      try { files = readdirSync(trailsDir).filter((f) => f.endsWith(`__${district}.json`)); } catch { return []; }
-      return files.map((f) => {
-        const samples = readJSON(join(trailsDir, f), []);
-        // Strip the hash from the filename to use as an opaque id.
-        const id = f.replace(`__${district}.json`, '');
-        return { id, samples };
-      }).filter((t) => t.samples.length > 0);
+      try { files = readdirSync(trailsDir); } catch { return []; }
+      // File names are <64 hex of sha256(userId)>__<district>. Match the whole name, not a suffix: a district
+      // called "a__hospital" must not be mistaken for "hospital".
+      const suffix = `__${district}.json`;
+      const mine = files.filter((f) => f.length === 64 + suffix.length && f.endsWith(suffix) && /^[a-f0-9]{64}$/.test(f.slice(0, 64)));
+      return mine
+        .map((f) => { let m = 0; try { m = statSync(join(trailsDir, f)).mtimeMs; } catch { /* gone */ } return { f, m }; })
+        .sort((a, b) => b.m - a.m)
+        .slice(0, TRAIL_GHOSTS_MAX)
+        .map(({ f }) => ({ id: sha256(`ghost:${f.slice(0, 64)}`).slice(0, 16), samples: readJSON(join(trailsDir, f), []) }))
+        .filter((t) => t.samples.length > 0);
     },
   };
 }
 
 export const _internals = { ITERATIONS, MAX_BLOB, TOKEN_TTL, FAIL_MAX, SLOTS, existsSync,
-  NOTE_MAX_CHARS, TRAIL_MAX_SAMPLES, BOARD_RATE_MAX, BOARD_RATE_WINDOW };
+  NOTE_MAX_CHARS, TRAIL_MAX_SAMPLES, BOARD_RATE_MAX, BOARD_RATE_WINDOW, TRAIL_GHOSTS_MAX };
