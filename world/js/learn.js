@@ -26,10 +26,6 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
   const persist = () => save(state), nameOf = (id) => atlas.nameOf(id), lc = (id) => nameOf(id).replace(/^(C\d|T\d)/, (m) => m).replace(/^([A-Z])(?![0-9])/, (m) => m.toLowerCase());
   const P = (state.game.progress ||= {}), rewards = state.game.rewards, api = { where: 'gallery' }, mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 
-  // Navigation history for the journey stages (all non-menu stages that can be visited in sequence)
-  const journeyStages = ['film', 'lesson', 'challenge', 'items', 'r-intro', 'r-explore', 'r-identify', 'r-case', 'r-questions', 'results'];
-  let stageHistory = [];
-
   // ---------- labels beside structures, nudged apart ----------
   function setLabels(ids = [], extra = {}) { labels.innerHTML = ids.map((id) => `<span data-id="${id}">${extra[id] || nameOf(id)}</span>`).join(''); }
   atlas.onFrame = (dt) => { filmTick(dt); const live = [];
@@ -174,14 +170,10 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     S.earned = earned; S.pass = pass; persist(); if (earned.items.length) sfx('reward'); onReward && onReward(earned);
   }
 
-  function go(mode, skipHistory = false) {
+  function go(mode) {
     clearTimeout(narrT); vo.stop(); film.playing = false; film.ui = null;
-    // Track stage history for navigation
-    if (!skipHistory && journeyStages.includes(mode)) {
-      stageHistory.push(S.mode);
-    }
     S.mode = mode; S.picked = null; S.nudge = ''; S.stim = null; atlas.select(null); atlas.glow([]); setLabels([]); atlas.ghost([]); atlas.isolate(null); atlas.setMarkers([]);
-    if (mode === 'menu' || mode === 'explore') { atlas.showAll(); if (mode === 'menu') atlas.view('whole'); stageHistory = []; }
+    if (mode === 'menu' || mode === 'explore') { atlas.showAll(); if (mode === 'menu') atlas.view('whole'); }
     if (mode === 'lesson') { S.step = 0; S.prog = []; S.done = false; applyStep(); }
     if (mode === 'film') { film.t = 0; film.cue = -1; film.pred = {}; film.playing = true; S.voice = S.voice !== false; filmApply(0, true); speak(FILM.cues[0].say); }
     if (mode === 'challenge') return startItems(pickItems(CHALLENGE, CHALLENGE_LENGTH, { relation: 4, find: 2 }), 'plexus');
@@ -195,39 +187,19 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     document.body.dataset.learn = mode; drawBar(); draw();
   }
 
+  /** Back: one cue or step earlier inside film, lesson and the four-ways narration; otherwise the stage before this one. It never re-opens a question that was already answered, so nothing is scored twice. */
   function goBack() {
-    if (S.mode === 'lesson') {
-      if (S.step > 0) {
-        // Go back to previous lesson step
-        S.step--; S.prog = []; S.done = false; S.nudge = ''; applyStep(); draw();
-      } else if (stageHistory.length > 0) {
-        const prevStage = stageHistory.pop(); go(prevStage, true);
-      } else { go('menu'); }
-    } else if (S.mode === 'film') {
-      if (film.cue > 0) {
-        // Go back to previous film cue
-        film.playing = false; film.t = FILM.cues[film.cue - 1].t; filmApply(film.t, true); draw();
-      } else if (stageHistory.length > 0) {
-        const prevStage = stageHistory.pop(); go(prevStage, true);
-      } else { go('menu'); }
-    } else if (S.mode === 'items') {
-      if (S.i > 0) {
-        // Go back to previous item (phase: ask, so the person gets a fresh question)
-        S.i--; presentItem(); draw();
-      } else if (stageHistory.length > 0) {
-        const prevStage = stageHistory.pop(); go(prevStage, true);
-      } else { go('menu'); }
-    } else if (S.mode === 'r-intro') {
-      if (S.n > 0) {
-        S.playing = false; narrStep(S.n - 1);
-      } else if (stageHistory.length > 0) {
-        const prevStage = stageHistory.pop(); go(prevStage, true);
-      } else { go('menu'); }
-    } else if (stageHistory.length > 0) {
-      const prevStage = stageHistory.pop(); go(prevStage, true);
-    } else {
-      go('menu');
+    const m = S.mode;
+    if (m === 'film') { film.playing = false; vo.stop(); film.t = film.cue > 0 ? FILM.cues[film.cue - 1].t : 0; filmApply(film.t, true); draw(); }
+    else if (m === 'lesson') { if (S.step > 0) { S.step--; S.prog = []; S.done = false; S.nudge = ''; applyStep(); draw(); } }
+    else if (m === 'r-intro') { if (S.n > 0) { S.playing = false; narrStep(S.n - 1); } }
+    else if (m === 'r-explore') go('r-intro');
+    else if (m === 'items') go(S.run === 'regional' ? 'r-explore' : 'menu');
+    else if (m === 'r-case') {
+      if (S.cphase === 'reasons') { S.cphase = 'approach'; draw(); } else if (S.cphase === 'explain') { S.cphase = 'reasons'; draw(); } else go('r-explore');
     }
+    else if (m === 'questions') go('r-case');
+    else go('menu');
   }
   const afterItems = () => S.run === 'regional' ? go('r-case') : go('results');
 
@@ -254,7 +226,7 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     } else if (S.mode === 'film') {
       const c = FILM.cues[Math.max(0, film.cue)], pr = c.predict, picked = film.pred[film.cue], waiting = pr && picked === undefined && !film.playing && film.t < FILM.seconds - 0.2 && film.t >= (FILM.cues[film.cue + 1]?.t ?? FILM.seconds) - 0.2, over = film.t >= FILM.seconds - 0.05, voice = vo.recorded(c.say) || 'speechSynthesis' in window;
       head.innerHTML = `<small>Film · ${FILM.title} · ${film.cue + 1} of ${FILM.cues.length}</small><h1 class="stem caption">${c.say}</h1>`;
-      h = `${navBar(film.cue === 0 && film.t < 0.5)}<div class="scrub"><button class="chip on" data-act="fplay">${film.playing ? 'Pause' : over ? 'Replay' : 'Play'}</button><input type="range" id="fRange" min="0" max="${FILM.seconds}" step="0.1" value="${film.t.toFixed(1)}" aria-label="Position in the film"><span id="fTime">${mmss(film.t)} / ${mmss(FILM.seconds)}</span></div>
+      h = `${navBar(film.cue <= 0 && film.t < 0.5)}<div class="scrub"><button class="chip on" data-act="fplay">${film.playing ? 'Pause' : over ? 'Replay' : 'Play'}</button><input type="range" id="fRange" min="0" max="${FILM.seconds}" step="0.1" value="${film.t.toFixed(1)}" aria-label="Position in the film"><span id="fTime">${mmss(film.t)} / ${mmss(FILM.seconds)}</span></div>
         <div class="tools">${FILM.cues.map((q, i) => `<button class="chip ${i === film.cue ? 'on' : ''}" data-cue="${i}" title="${q.say.slice(0, 60)}">${i + 1}</button>`).join('')}${voice ? `<button class="chip ${S.voice ? 'on' : ''}" data-act="nvoice">Voice ${S.voice ? 'on' : 'off'}</button>` : ''}</div>
         ${waiting ? `<h2>Your prediction</h2><p class="fine">Not scored. It is here so that you commit before you are shown.</p><div class="opts">${pr.options.map((o, i) => `<button class="opt" data-pred="${i}">${o}</button>`).join('')}</div>` : ''}
         ${pr && picked !== undefined ? `<p class="${picked === pr.answer ? 'stim' : 'nudge'}">${picked === pr.answer ? '<b>You predicted it.</b>' : `You predicted the ${pr.options[picked].toLowerCase()}.`} Watch where it goes.</p>` : ''}
@@ -276,8 +248,7 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     } else if (S.mode === 'items') {
       const it = S.items[S.i], kind = { find: 'name it', relation: 'work it out', apply: 'apply it' }[it.kind], runName = { plexus: 'Challenge', regional: 'Identify', review: 'Review' }[S.run];
       head.innerHTML = `<small>${runName} · ${S.i + 1} of ${S.items.length} · ${kind}</small><h1 class="${it.ask.length > 40 ? 'stem' : ''}">${it.ask}</h1><p>${S.phase === 'feedback' ? '' : 'No labels. Turn it and peel what is in your way.'}</p>`;
-      const itemsBackDisabled = S.i === 0 && S.phase !== 'feedback';
-      if (S.phase === 'ask') h = `${navBar(itemsBackDisabled)}<h2>${S.retry ? 'Again, from this side.' : 'Select the structure.'}</h2><p>${S.retry ? 'A different view and dressing. This second try is recorded as assisted.' : 'You can change your mind before you commit.'}</p>${S.hint ? `<p class="nudge">${STRUCTURES[it.answer[0]]?.tell || 'No hint is written for this one.'}</p>` : !S.retry ? '<button class="chip quiet" data-act="hint">Show a hint (the answer is then recorded as assisted)</button>' : ''}`;
+            if (S.phase === 'ask') h = `${navBar(false)}<h2>${S.retry ? 'Again, from this side.' : 'Select the structure.'}</h2><p>${S.retry ? 'A different view and dressing. This second try is recorded as assisted.' : 'You can change your mind before you commit.'}</p>${S.hint ? `<p class="nudge">${STRUCTURES[it.answer[0]]?.tell || 'No hint is written for this one.'}</p>` : !S.retry ? '<button class="chip quiet" data-act="hint">Show a hint (the answer is then recorded as assisted)</button>' : ''}`;
       else if (S.phase === 'sure') h = `${navBar(false)}<h2>Selected. How sure are you?</h2><p>The name stays hidden until you commit.</p><div class="sure"><button class="btn alt" data-conf="1">Guess</button><button class="btn alt" data-conf="2">Think so</button><button class="btn" data-conf="3">Sure</button></div>`;
       else { const r = S.results[S.results.length - 1], last = S.i === S.items.length - 1, nextLabel = !last ? 'Next' : S.run === 'regional' ? 'On to the case' : 'See how you did';
         if (r.retry) h = `${navBar(false)}<div class="verdict ${r.retry.correct ? 'yes' : 'no'}">${r.retry.correct ? 'Found it this time' : 'Still not it'}</div><h2>${nameOf(it.answer[0])}</h2>${r.retry.correct ? `<p>${it.why}</p>` : mistake(it, r.retry.picked)}<p class="fine">Second try after seeing the answer: recorded as assisted. The first answer is the one that counts, and it comes back tomorrow.</p>${srcHtml(['ZA', ...it.src])}<button class="btn" data-act="inext">${nextLabel}</button>`;
@@ -288,7 +259,7 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
       const st = NARRATION[S.n], voice = vo.recorded(st.say) || 'speechSynthesis' in window;
       head.innerHTML = `<small>Four ways in · ${S.n + 1} of ${NARRATION.length}</small><h1 class="stem caption">${st.say}</h1>`;
       h = `${navBar(S.n === 0)}<div class="dots">${NARRATION.map((_, i) => `<i class="${i < S.n ? 'past' : i === S.n ? 'now' : ''}"></i>`).join('')}</div>
-        <div class="tools"><button class="chip" data-act="nprev" ${S.n ? '' : 'disabled'}>Back</button><button class="chip on" data-act="nplay">${S.playing ? 'Pause' : S.n === NARRATION.length - 1 ? 'Replay' : 'Play'}</button><button class="chip" data-act="nnext" ${S.n < NARRATION.length - 1 ? '' : 'disabled'}>Next</button>${voice ? `<button class="chip ${S.voice ? 'on' : ''}" data-act="nvoice">Voice ${S.voice ? 'on' : 'off'}</button>` : ''}</div>
+        <div class="tools"><button class="chip" data-act="nprev" ${S.n ? '' : 'disabled'}>Previous</button><button class="chip on" data-act="nplay">${S.playing ? 'Pause' : S.n === NARRATION.length - 1 ? 'Replay' : 'Play'}</button><button class="chip" data-act="nnext" ${S.n < NARRATION.length - 1 ? '' : 'disabled'}>Next</button>${voice ? `<button class="chip ${S.voice ? 'on' : ''}" data-act="nvoice">Voice ${S.voice ? 'on' : 'off'}</button>` : ''}</div>
         <button class="btn" data-go="r-explore">${S.n === NARRATION.length - 1 ? 'Explore the four levels' : 'Skip to exploring'}</button>${srcHtml(st.src)}<p class="fine">${DISCLAIMER}</p>`;
     } else if (S.mode === 'r-explore') {
       const L = S.level && LEVELS[S.level], n = S.visited?.size || 0;
@@ -313,7 +284,7 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
       const body = q.type === 'match' ? `<div class="match">${q.left.map((l, i) => `<label><span>${l}</span><select data-match="${i}" ${S.qdone ? 'disabled' : ''} class="${S.qdone ? (+S.qmatch[i] === q.correct[i] ? 'right' : 'wrong') : ''}"><option value="">Choose</option>${(S.qorder ||= shuffle(q.right.map((_, j) => j))).map((j) => `<option value="${j}" ${+S.qmatch[i] === j && S.qmatch[i] !== undefined && S.qmatch[i] !== '' ? 'selected' : ''}>${q.right[j]}</option>`).join('')}</select>${S.qdone && +S.qmatch[i] !== q.correct[i] ? `<em>${q.right[q.correct[i]]}</em>` : ''}</label>`).join('')}</div>`
         : `<div class="opts">${q.options.map((o, i) => `<button class="opt ${S.qsel.has(i) ? 'sel' : ''} ${S.qdone ? (q.correct.includes(i) ? 'right' : S.qsel.has(i) ? 'wrong' : '') : ''}" data-opt="${i}" ${S.qdone ? 'disabled' : ''}>${o}</button>`).join('')}</div>`;
       const ready = q.type === 'match' ? q.left.every((_, i) => S.qmatch[i] !== undefined && S.qmatch[i] !== '') : S.qsel.size > 0;
-      h = `${navBar(S.q === 0 && !S.qdone)}<p class="fine">Original practice question written for Overlord. Not an NBCRNA item, and not a predictor of any exam score.</p>${body}
+      h = `${navBar(false)}<p class="fine">Original practice question written for Overlord. Not an NBCRNA item, and not a predictor of any exam score.</p>${body}
         ${S.qdone ? `<div class="verdict ${S.qres[S.q] ? 'yes' : 'no'}">${S.qres[S.q] ? 'Correct' : 'Not this time'}</div><p>${q.why}</p>${srcHtml(q.src)}<button class="btn" data-act="qnext">${S.q === S.qs.length - 1 ? 'See how you did' : 'Next question'}</button>` : `<button class="btn" data-act="qsubmit" ${ready ? '' : 'disabled'}>Submit</button>`}`;
     } else if (S.mode === 'results') {
       const R = S.results || [], own = R.filter((r) => !r.assist), by = (k) => own.filter((r) => r.it.kind === k), n = (xs) => `${xs.filter((r) => r.correct).length} of ${xs.length}`, missed = R.filter((r) => !r.correct), sureWrong = missed.filter((r) => r.conf === 3).length, regional = S.run === 'regional', c = S.caseResult, helped = R.filter((r) => r.assist).length, retried = R.filter((r) => r.retry).length;
@@ -357,15 +328,14 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     panel.querySelectorAll('[data-match]').forEach((s) => s.onchange = () => { S.qmatch[+s.dataset.match] = s.value; draw(); });
     on('[data-act=qsubmit]', submitQ); on('[data-act=qnext]', () => { if (S.q === S.qs.length - 1) go('results'); else { S.q++; S.qsel = new Set(); S.qmatch = {}; S.qorder = null; S.qdone = false; draw(); } });
   }
-  function leave() { clearTimeout(narrT); vo.stop(); stageHistory = []; onExit(); }
+  function leave() { clearTimeout(narrT); vo.stop(); onExit(); }
 
   atlas.setRoom('dark'); document.body.dataset.room = 'dark'; go('menu');
 
-  // Escape key: leave the exhibit from any journey stage (only while journey panel is open)
-  const onKeyDown = (e) => {
-    if (e.key !== 'Escape') return;
-    if (S.mode !== 'menu') { e.stopPropagation(); leave(); }
-  };
-  document.addEventListener('keydown', onKeyDown, true);
+  // Escape leaves the exhibit from any stage, but only while the exhibit screen is the one showing: the hall stays mounted after you leave, and Escape elsewhere belongs to those screens.
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || document.body.dataset.screen !== 'hall') return;
+    e.stopPropagation(); leave();
+  }, true);
   return Object.assign(api, { voice: vo, go, state: S, film, outlineSummary: () => Object.entries(OUTLINE) });
 }
