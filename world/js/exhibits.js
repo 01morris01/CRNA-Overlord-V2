@@ -26,19 +26,63 @@ export async function mountExhibits({ world, state }) {
     p.position.set(0.05, 0.16, 0.02); rod.position.set(0, 0.25, -0.06); base.position.y = 0.006; g.add(p, rod, base); g.position.copy(m); stand(g, m.clone().add(new THREE.Vector3(0, 0.38, 0)), 'gallery'); api.plexus = g; }
   // ---------------------------------------------------------------- the atrium's sectioned figure: skeleton and nerves inside a body surface that a moving plane cuts away
   try {
-    const src = (await world.loadModel('models/figure/figure-zanatomy.glb')).scene, m = V(ST.atrium.mount), g = new THREE.Group(), K = 1.3, cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -m.y - 0.002);
+    // Try the named model first (individual nerve meshes), fall back to the merged model
+    let modelPath = 'models/figure/figure-zanatomy-named.glb', hasNamed = false;
+    try { const r = await fetch(new URL(modelPath, import.meta.url), { method: 'HEAD' }); hasNamed = r.ok; } catch (e) { hasNamed = false; }
+    if (!hasNamed) modelPath = 'models/figure/figure-zanatomy.glb';
+
+    const src = (await world.loadModel(modelPath)).scene, m = V(ST.atrium.mount), g = new THREE.Group(), K = 1.3, cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -m.y - 0.002);
+    const nerves = [], displayName = (n) => n.replace(/\.([lr])$/i, (_, s) => s === 'l' ? ' (left)' : ' (right)');
     src.traverse((o) => { if (!o.isMesh) return; o.geometry.computeVertexNormals();
-      if (o.name.startsWith('skeleton')) o.material = new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.58 });
-      else if (o.name.startsWith('nerves')) o.material = new THREE.MeshStandardMaterial({ color: 0xe2a93c, roughness: 0.45, emissive: 0x4a2c05, emissiveIntensity: 0.35, clippingPlanes: [floor] });
-      else { o.material = new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true }); o.userData.skin = true; } });
+      if (o.name.startsWith('skeleton') || o.name === 'skeleton') o.material = new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.58 });
+      else if (o.name.startsWith('nerves') || (hasNamed && !o.name.startsWith('skin') && o.name !== 'skin')) {
+        o.material = new THREE.MeshStandardMaterial({ color: 0xe2a93c, roughness: 0.45, emissive: 0x4a2c05, emissiveIntensity: 0.35, clippingPlanes: [floor] });
+        if (hasNamed && !o.name.startsWith('nerves')) { o.userData.nerve = true; o.userData.zaName = o.name; o.userData.displayName = displayName(o.name); nerves.push(o); }
+      } else { o.material = new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true }); o.userData.skin = true; }
+    });
     src.scale.setScalar(K); g.add(src); const H = 1.71 * K;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.0055, 10, 96), brass()), disc = new THREE.Mesh(new THREE.CircleGeometry(0.52, 64), new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false })), posts = new THREE.Group();
     ring.rotation.x = Math.PI / 2; disc.rotation.x = -Math.PI / 2; for (const a of [0.9, 2.5, 4.1, 5.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, H + 0.12, 8), steel()); p.position.set(Math.cos(a) * 0.52, (H + 0.12) / 2, Math.sin(a) * 0.52); posts.add(p); }
     g.add(ring, disc, posts); g.position.copy(m); stand(g, m.clone().add(new THREE.Vector3(0, 1.2, 0)), 'court');
-    // the placed copies have cloned materials: fetch the planes back from them
-    const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); });
-    const fig = { k: 0.62, auto: true, t: 11, skin: true, set(k) { fig.k = Math.max(0.04, Math.min(1, k)); const y = m.y + fig.k * H; for (const p of planes) p.constant = y; ring.position.y = fig.k * H; disc.position.y = fig.k * H; }, showSkin(on) { fig.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); } };
-    fig.set(0.62); api.figure = fig;
+
+    // Hover and labels for named nerves
+    const labelGroup = new THREE.Group(); g.add(labelGroup); let showLabels = false, hovered = null;
+    if (hasNamed) {
+      // Find the 12 longest nerves by bounding box diagonal (proxy for curve length)
+      const lengths = nerves.map((n) => { const b = new THREE.Box3().setFromObject(n); return { mesh: n, len: b.min.distanceTo(b.max) }; }).sort((a, b) => b.len - a.len);
+      const top12 = lengths.slice(0, 12);
+
+      world.onHover = (intersects) => {
+        if (hovered) { hovered.material.emissive.setHex(0x4a2c05); hovered.material.emissiveIntensity = 0.35; hovered = null; }
+        for (const hit of intersects) {
+          if (hit.object.userData.nerve) {
+            hovered = hit.object; hovered.material.emissive.setHex(0xffa040); hovered.material.emissiveIntensity = 0.9;
+            world.tooltip(hovered.userData.displayName); break;
+          }
+        }
+      };
+
+      api.figure = {
+        k: 0.62, auto: true, t: 11, skin: true, labels: false, hasNamed, nerves: top12.map((n) => n.mesh.userData.displayName),
+        set(k) { api.figure.k = Math.max(0.04, Math.min(1, k)); const y = m.y + api.figure.k * H; const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); }); for (const p of planes) p.constant = y; ring.position.y = api.figure.k * H; disc.position.y = api.figure.k * H; },
+        showSkin(on) { api.figure.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); },
+        showLabels(on) {
+          api.figure.labels = on; labelGroup.visible = on;
+          if (on && !labelGroup.children.length) {
+            for (const { mesh } of top12) {
+              const box = new THREE.Box3().setFromObject(mesh), center = box.getCenter(new THREE.Vector3()), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+              canvas.width = 512; canvas.height = 64; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(0, 0, 512, 64); ctx.fillStyle = '#1a1c20'; ctx.font = '500 18px "Inter Tight", system-ui'; ctx.textAlign = 'center'; ctx.fillText(mesh.userData.displayName, 256, 40);
+              const tex = new THREE.CanvasTexture(canvas), sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sprite.scale.set(0.28, 0.035, 1); sprite.position.copy(center); sprite.position.y += 0.08; labelGroup.add(sprite);
+              const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([center, new THREE.Vector3(center.x, center.y + 0.065, center.z)]), new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.6, transparent: true, depthTest: false })); labelGroup.add(line);
+            }
+          }
+        }
+      };
+    } else {
+      const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); });
+      api.figure = { k: 0.62, auto: true, t: 11, skin: true, hasNamed: false, set(k) { api.figure.k = Math.max(0.04, Math.min(1, k)); const y = m.y + api.figure.k * H; for (const p of planes) p.constant = y; ring.position.y = api.figure.k * H; disc.position.y = api.figure.k * H; }, showSkin(on) { api.figure.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); } };
+    }
+    api.figure.set(0.62);
   } catch (e) { console.warn('figure', e); }
   // ---------------------------------------------------------------- the studio: what you hold, where you can see it
   const shelfGroup = new THREE.Group(); world.scene.add(shelfGroup); let shelfBuilt = '';
