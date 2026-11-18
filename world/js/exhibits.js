@@ -28,7 +28,7 @@ export async function mountExhibits({ world, state }) {
   try {
     // Try the named model first (individual nerve meshes), fall back to the merged model
     let modelPath = 'models/figure/figure-zanatomy-named.glb', hasNamed = false;
-    try { const r = await fetch(new URL(modelPath, import.meta.url), { method: 'HEAD' }); hasNamed = r.ok; } catch (e) { hasNamed = false; }
+    try { const r = await fetch(new URL('../../assets/' + modelPath, import.meta.url), { method: 'HEAD' }); hasNamed = r.ok; } catch (e) { hasNamed = false; }
     if (!hasNamed) modelPath = 'models/figure/figure-zanatomy.glb';
 
     const src = (await world.loadModel(modelPath)).scene, m = V(ST.atrium.mount), g = new THREE.Group(), K = 1.3, cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -m.y - 0.002);
@@ -37,7 +37,7 @@ export async function mountExhibits({ world, state }) {
       if (o.name.startsWith('skeleton') || o.name === 'skeleton') o.material = new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.58 });
       else if (o.name.startsWith('nerves') || (hasNamed && !o.name.startsWith('skin') && o.name !== 'skin')) {
         o.material = new THREE.MeshStandardMaterial({ color: 0xe2a93c, roughness: 0.45, emissive: 0x4a2c05, emissiveIntensity: 0.35, clippingPlanes: [floor] });
-        if (hasNamed && !o.name.startsWith('nerves')) { o.userData.nerve = true; o.userData.zaName = o.name; o.userData.displayName = displayName(o.name); nerves.push(o); }
+        if (hasNamed && !o.name.startsWith('nerves')) { o.userData.nerve = true; o.userData.zaName = o.userData.za_name || o.name; o.userData.displayName = displayName(o.userData.zaName); nerves.push(o); }
       } else { o.material = new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true }); o.userData.skin = true; }
     });
     src.scale.setScalar(K); g.add(src); const H = 1.71 * K;
@@ -63,7 +63,7 @@ export async function mountExhibits({ world, state }) {
       };
 
       api.figure = {
-        k: 0.62, auto: true, t: 11, skin: true, labels: false, hasNamed, nerves: top12.map((n) => n.mesh.userData.displayName),
+        g, k: 0.62, auto: true, t: 11, skin: true, labels: false, hasNamed, nerves: top12.map((n) => n.mesh.userData.displayName),
         set(k) { api.figure.k = Math.max(0.04, Math.min(1, k)); const y = m.y + api.figure.k * H; const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); }); for (const p of planes) p.constant = y; ring.position.y = api.figure.k * H; disc.position.y = api.figure.k * H; },
         showSkin(on) { api.figure.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); },
         showLabels(on) {

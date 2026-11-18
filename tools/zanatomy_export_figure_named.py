@@ -71,6 +71,7 @@ for name in nerve_names:
     while nerve_me.materials: nerve_me.materials.pop()
 
     nerve_ob = bpy.data.objects.new(name, nerve_me)
+    nerve_ob['za_name'] = name   # exact Z-Anatomy name; Blender adds .001 to the object and three.js sanitizes node names, so the label reads this
     bpy.context.scene.collection.objects.link(nerve_ob)
     nerve_objs.append(nerve_ob)
     made.append(nerve_ob)
@@ -117,7 +118,7 @@ for o in bpy.data.objects: o.select_set(False)
 for o in made: o.hide_set(False); o.select_set(True)
 bpy.context.view_layer.objects.active = made[0]
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
-                          export_normals=True, export_texcoords=False, export_materials='NONE',
+                          export_normals=True, export_texcoords=False, export_materials='NONE', export_extras=True,
                           export_draco_mesh_compression_enable=True, export_draco_position_quantization=14,
                           export_draco_normal_quantization=10)
 size = os.path.getsize(OUT)
