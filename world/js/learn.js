@@ -26,6 +26,10 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
   const persist = () => save(state), nameOf = (id) => atlas.nameOf(id), lc = (id) => nameOf(id).replace(/^(C\d|T\d)/, (m) => m).replace(/^([A-Z])(?![0-9])/, (m) => m.toLowerCase());
   const P = (state.game.progress ||= {}), rewards = state.game.rewards, api = { where: 'gallery' }, mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 
+  // Navigation history for the journey stages (all non-menu stages that can be visited in sequence)
+  const journeyStages = ['film', 'lesson', 'challenge', 'items', 'r-intro', 'r-explore', 'r-identify', 'r-case', 'r-questions', 'results'];
+  let stageHistory = [];
+
   // ---------- labels beside structures, nudged apart ----------
   function setLabels(ids = [], extra = {}) { labels.innerHTML = ids.map((id) => `<span data-id="${id}">${extra[id] || nameOf(id)}</span>`).join(''); }
   atlas.onFrame = (dt) => { filmTick(dt); const live = [];
@@ -170,10 +174,14 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     S.earned = earned; S.pass = pass; persist(); if (earned.items.length) sfx('reward'); onReward && onReward(earned);
   }
 
-  function go(mode) {
+  function go(mode, skipHistory = false) {
     clearTimeout(narrT); vo.stop(); film.playing = false; film.ui = null;
+    // Track stage history for navigation
+    if (!skipHistory && journeyStages.includes(mode)) {
+      stageHistory.push(S.mode);
+    }
     S.mode = mode; S.picked = null; S.nudge = ''; S.stim = null; atlas.select(null); atlas.glow([]); setLabels([]); atlas.ghost([]); atlas.isolate(null); atlas.setMarkers([]);
-    if (mode === 'menu' || mode === 'explore') { atlas.showAll(); if (mode === 'menu') atlas.view('whole'); }
+    if (mode === 'menu' || mode === 'explore') { atlas.showAll(); if (mode === 'menu') atlas.view('whole'); stageHistory = []; }
     if (mode === 'lesson') { S.step = 0; S.prog = []; S.done = false; applyStep(); }
     if (mode === 'film') { film.t = 0; film.cue = -1; film.pred = {}; film.playing = true; S.voice = S.voice !== false; filmApply(0, true); speak(FILM.cues[0].say); }
     if (mode === 'challenge') return startItems(pickItems(CHALLENGE, CHALLENGE_LENGTH, { relation: 4, find: 2 }), 'plexus');
@@ -186,7 +194,45 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     if (mode === 'results') finishRun();
     document.body.dataset.learn = mode; drawBar(); draw();
   }
+
+  function goBack() {
+    if (S.mode === 'lesson') {
+      if (S.step > 0) {
+        // Go back to previous lesson step
+        S.step--; S.prog = []; S.done = false; S.nudge = ''; applyStep(); draw();
+      } else if (stageHistory.length > 0) {
+        const prevStage = stageHistory.pop(); go(prevStage, true);
+      } else { go('menu'); }
+    } else if (S.mode === 'film') {
+      if (film.cue > 0) {
+        // Go back to previous film cue
+        film.playing = false; film.t = FILM.cues[film.cue - 1].t; filmApply(film.t, true); draw();
+      } else if (stageHistory.length > 0) {
+        const prevStage = stageHistory.pop(); go(prevStage, true);
+      } else { go('menu'); }
+    } else if (S.mode === 'items') {
+      if (S.i > 0) {
+        // Go back to previous item (phase: ask, so the person gets a fresh question)
+        S.i--; presentItem(); draw();
+      } else if (stageHistory.length > 0) {
+        const prevStage = stageHistory.pop(); go(prevStage, true);
+      } else { go('menu'); }
+    } else if (S.mode === 'r-intro') {
+      if (S.n > 0) {
+        S.playing = false; narrStep(S.n - 1);
+      } else if (stageHistory.length > 0) {
+        const prevStage = stageHistory.pop(); go(prevStage, true);
+      } else { go('menu'); }
+    } else if (stageHistory.length > 0) {
+      const prevStage = stageHistory.pop(); go(prevStage, true);
+    } else {
+      go('menu');
+    }
+  }
   const afterItems = () => S.run === 'regional' ? go('r-case') : go('results');
+
+  // Nav bar: Back and Leave exhibit, shown at the top of every non-menu stage
+  const navBar = (backDisabled = false) => `<div class="tools" data-nav-bar><button class="chip" data-act="navback" ${backDisabled ? 'disabled' : ''}>Back</button><button class="chip quiet" data-act="navleave">Leave exhibit</button></div>`;
 
   function draw() {
     const due = dueNow(state).length, g = state.game; let h = '';
@@ -208,12 +254,12 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     } else if (S.mode === 'film') {
       const c = FILM.cues[Math.max(0, film.cue)], pr = c.predict, picked = film.pred[film.cue], waiting = pr && picked === undefined && !film.playing && film.t < FILM.seconds - 0.2 && film.t >= (FILM.cues[film.cue + 1]?.t ?? FILM.seconds) - 0.2, over = film.t >= FILM.seconds - 0.05, voice = vo.recorded(c.say) || 'speechSynthesis' in window;
       head.innerHTML = `<small>Film · ${FILM.title} · ${film.cue + 1} of ${FILM.cues.length}</small><h1 class="stem caption">${c.say}</h1>`;
-      h = `<div class="scrub"><button class="chip on" data-act="fplay">${film.playing ? 'Pause' : over ? 'Replay' : 'Play'}</button><input type="range" id="fRange" min="0" max="${FILM.seconds}" step="0.1" value="${film.t.toFixed(1)}" aria-label="Position in the film"><span id="fTime">${mmss(film.t)} / ${mmss(FILM.seconds)}</span></div>
+      h = `${navBar(film.cue === 0 && film.t < 0.5)}<div class="scrub"><button class="chip on" data-act="fplay">${film.playing ? 'Pause' : over ? 'Replay' : 'Play'}</button><input type="range" id="fRange" min="0" max="${FILM.seconds}" step="0.1" value="${film.t.toFixed(1)}" aria-label="Position in the film"><span id="fTime">${mmss(film.t)} / ${mmss(FILM.seconds)}</span></div>
         <div class="tools">${FILM.cues.map((q, i) => `<button class="chip ${i === film.cue ? 'on' : ''}" data-cue="${i}" title="${q.say.slice(0, 60)}">${i + 1}</button>`).join('')}${voice ? `<button class="chip ${S.voice ? 'on' : ''}" data-act="nvoice">Voice ${S.voice ? 'on' : 'off'}</button>` : ''}</div>
         ${waiting ? `<h2>Your prediction</h2><p class="fine">Not scored. It is here so that you commit before you are shown.</p><div class="opts">${pr.options.map((o, i) => `<button class="opt" data-pred="${i}">${o}</button>`).join('')}</div>` : ''}
         ${pr && picked !== undefined ? `<p class="${picked === pr.answer ? 'stim' : 'nudge'}">${picked === pr.answer ? '<b>You predicted it.</b>' : `You predicted the ${pr.options[picked].toLowerCase()}.`} Watch where it goes.</p>` : ''}
         ${over ? `<h2>Now do it with your hands.</h2><p>Lift the muscle, find the roots, name the trunks. Then try it without labels.</p><button class="btn" data-go="lesson">Hands-on, six steps</button><button class="btn alt" data-go="challenge">Straight to the challenge</button>` : ''}
-        ${srcHtml(c.src)}<button class="chip quiet" data-go="menu">Leave the film</button>`;
+        ${srcHtml(c.src)}`;
     } else if (S.mode === 'explore') {
       head.innerHTML = `<small>Explore · free, never recorded</small><h1>Turn it. Peel it.</h1><p>Select a structure. Switch names off to test yourself.</p>`;
       const id = S.picked, st = STRUCTURES[id], part = id && atlas.parts.get(id), o = part && ORIGIN[part.origin];
@@ -225,38 +271,39 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     } else if (S.mode === 'lesson') {
       const st = LESSON[S.step], last = S.step === LESSON.length - 1;
       head.innerHTML = `<small>Hands-on · step ${S.step + 1} of ${LESSON.length} · guided, not scored</small><h1>${st.title}</h1><p>${st.say}</p>`;
-      h = `<div class="dots">${LESSON.map((_, i) => `<i class="${i < S.step ? 'past' : i === S.step ? 'now' : ''}"></i>`).join('')}</div><h2>${S.done ? 'Yes.' : st.do}</h2>${S.nudge && !S.done ? `<p class="nudge">${S.nudge}</p>` : ''}
-        ${S.done ? `<button class="btn" data-act="next">${last ? 'Finish the lesson' : 'Next'}</button>` : ''}${srcHtml(st.src)}<button class="chip quiet" data-go="menu">Leave</button>`;
+      h = `${navBar(S.step === 0)}<div class="dots">${LESSON.map((_, i) => `<i class="${i < S.step ? 'past' : i === S.step ? 'now' : ''}"></i>`).join('')}</div><h2>${S.done ? 'Yes.' : st.do}</h2>${S.nudge && !S.done ? `<p class="nudge">${S.nudge}</p>` : ''}
+        ${S.done ? `<button class="btn" data-act="next">${last ? 'Finish the lesson' : 'Next'}</button>` : ''}${srcHtml(st.src)}`;
     } else if (S.mode === 'items') {
       const it = S.items[S.i], kind = { find: 'name it', relation: 'work it out', apply: 'apply it' }[it.kind], runName = { plexus: 'Challenge', regional: 'Identify', review: 'Review' }[S.run];
       head.innerHTML = `<small>${runName} · ${S.i + 1} of ${S.items.length} · ${kind}</small><h1 class="${it.ask.length > 40 ? 'stem' : ''}">${it.ask}</h1><p>${S.phase === 'feedback' ? '' : 'No labels. Turn it and peel what is in your way.'}</p>`;
-      if (S.phase === 'ask') h = `<h2>${S.retry ? 'Again, from this side.' : 'Select the structure.'}</h2><p>${S.retry ? 'A different view and dressing. This second try is recorded as assisted.' : 'You can change your mind before you commit.'}</p>${S.hint ? `<p class="nudge">${STRUCTURES[it.answer[0]]?.tell || 'No hint is written for this one.'}</p>` : !S.retry ? '<button class="chip quiet" data-act="hint">Show a hint (the answer is then recorded as assisted)</button>' : ''}`;
-      else if (S.phase === 'sure') h = `<h2>Selected. How sure are you?</h2><p>The name stays hidden until you commit.</p><div class="sure"><button class="btn alt" data-conf="1">Guess</button><button class="btn alt" data-conf="2">Think so</button><button class="btn" data-conf="3">Sure</button></div>`;
+      const itemsBackDisabled = S.i === 0 && S.phase !== 'feedback';
+      if (S.phase === 'ask') h = `${navBar(itemsBackDisabled)}<h2>${S.retry ? 'Again, from this side.' : 'Select the structure.'}</h2><p>${S.retry ? 'A different view and dressing. This second try is recorded as assisted.' : 'You can change your mind before you commit.'}</p>${S.hint ? `<p class="nudge">${STRUCTURES[it.answer[0]]?.tell || 'No hint is written for this one.'}</p>` : !S.retry ? '<button class="chip quiet" data-act="hint">Show a hint (the answer is then recorded as assisted)</button>' : ''}`;
+      else if (S.phase === 'sure') h = `${navBar(false)}<h2>Selected. How sure are you?</h2><p>The name stays hidden until you commit.</p><div class="sure"><button class="btn alt" data-conf="1">Guess</button><button class="btn alt" data-conf="2">Think so</button><button class="btn" data-conf="3">Sure</button></div>`;
       else { const r = S.results[S.results.length - 1], last = S.i === S.items.length - 1, nextLabel = !last ? 'Next' : S.run === 'regional' ? 'On to the case' : 'See how you did';
-        if (r.retry) h = `<div class="verdict ${r.retry.correct ? 'yes' : 'no'}">${r.retry.correct ? 'Found it this time' : 'Still not it'}</div><h2>${nameOf(it.answer[0])}</h2>${r.retry.correct ? `<p>${it.why}</p>` : mistake(it, r.retry.picked)}<p class="fine">Second try after seeing the answer: recorded as assisted. The first answer is the one that counts, and it comes back tomorrow.</p>${srcHtml(['ZA', ...it.src])}<button class="btn" data-act="inext">${nextLabel}</button>`;
-        else h = `<div class="verdict ${r.correct ? 'yes' : 'no'}">${r.correct ? (r.assist ? 'Correct, with a hint' : 'Correct') : 'Not this time'}</div><h2>${nameOf(r.correct ? r.picked : it.answer[0])}</h2>${r.correct ? `<p>${it.why}</p>` : mistake(it, r.picked)}
+        if (r.retry) h = `${navBar(false)}<div class="verdict ${r.retry.correct ? 'yes' : 'no'}">${r.retry.correct ? 'Found it this time' : 'Still not it'}</div><h2>${nameOf(it.answer[0])}</h2>${r.retry.correct ? `<p>${it.why}</p>` : mistake(it, r.retry.picked)}<p class="fine">Second try after seeing the answer: recorded as assisted. The first answer is the one that counts, and it comes back tomorrow.</p>${srcHtml(['ZA', ...it.src])}<button class="btn" data-act="inext">${nextLabel}</button>`;
+        else h = `${navBar(false)}<div class="verdict ${r.correct ? 'yes' : 'no'}">${r.correct ? (r.assist ? 'Correct, with a hint' : 'Correct') : 'Not this time'}</div><h2>${nameOf(r.correct ? r.picked : it.answer[0])}</h2>${r.correct ? `<p>${it.why}</p>` : mistake(it, r.picked)}
           ${r.assist ? '<p class="fine">You used the hint, so this is recorded as assisted and does not count as recall.</p>' : r.correct && r.conf === 1 ? '<p class="fine">Right, but a guess, so it comes back in two days.</p>' : !r.correct ? `<p class="fine">${r.conf === 3 ? 'You were sure. That is the kind to distrust. ' : ''}It comes back tomorrow. Both are lit on the model now: what you chose in white, the answer in coral.</p>` : ''}${srcHtml(['ZA', ...it.src])}
           ${!r.correct ? `<button class="btn" data-act="iretry">Find it again from another view</button><button class="chip quiet" data-act="inext">Skip the second try</button>` : `<button class="btn" data-act="inext">${nextLabel}</button>`}`; }
     } else if (S.mode === 'r-intro') {
       const st = NARRATION[S.n], voice = vo.recorded(st.say) || 'speechSynthesis' in window;
       head.innerHTML = `<small>Four ways in · ${S.n + 1} of ${NARRATION.length}</small><h1 class="stem caption">${st.say}</h1>`;
-      h = `<div class="dots">${NARRATION.map((_, i) => `<i class="${i < S.n ? 'past' : i === S.n ? 'now' : ''}"></i>`).join('')}</div>
+      h = `${navBar(S.n === 0)}<div class="dots">${NARRATION.map((_, i) => `<i class="${i < S.n ? 'past' : i === S.n ? 'now' : ''}"></i>`).join('')}</div>
         <div class="tools"><button class="chip" data-act="nprev" ${S.n ? '' : 'disabled'}>Back</button><button class="chip on" data-act="nplay">${S.playing ? 'Pause' : S.n === NARRATION.length - 1 ? 'Replay' : 'Play'}</button><button class="chip" data-act="nnext" ${S.n < NARRATION.length - 1 ? '' : 'disabled'}>Next</button>${voice ? `<button class="chip ${S.voice ? 'on' : ''}" data-act="nvoice">Voice ${S.voice ? 'on' : 'off'}</button>` : ''}</div>
-        <button class="btn" data-go="r-explore">${S.n === NARRATION.length - 1 ? 'Explore the four levels' : 'Skip to exploring'}</button>${srcHtml(st.src)}<p class="fine">${DISCLAIMER}</p><button class="chip quiet" data-go="menu">Leave</button>`;
+        <button class="btn" data-go="r-explore">${S.n === NARRATION.length - 1 ? 'Explore the four levels' : 'Skip to exploring'}</button>${srcHtml(st.src)}<p class="fine">${DISCLAIMER}</p>`;
     } else if (S.mode === 'r-explore') {
       const L = S.level && LEVELS[S.level], n = S.visited?.size || 0;
       head.innerHTML = `<small>Four ways in · explore</small><h1>${L ? L.name + '.' : 'Four levels.'}</h1><p>${L ? 'Aimed at ' + L.targets + '.' : 'Select a ring on the model, or a level below.'}</p>`;
-      h = `<div class="tools">${LEVEL_ORDER.map((k) => `<button class="chip ${S.level === k ? 'on' : ''}" data-level="${k}">${LEVELS[k].name}${S.visited?.has(k) ? ' ✓' : ''}</button>`).join('')}</div>
+      h = `${navBar(false)}<div class="tools">${LEVEL_ORDER.map((k) => `<button class="chip ${S.level === k ? 'on' : ''}" data-level="${k}">${LEVELS[k].name}${S.visited?.has(k) ? ' ✓' : ''}</button>`).join('')}</div>
         ${L ? `<h3>Used for</h3><p>${L.usedFor}</p><h3>What it misses</h3><p>${L.misses}</p><h3>What lies beside it</h3><p>${L.near}</p>${srcHtml(L.src)}` : `<p>Each ring marks where an approach is aimed. Everything else on the model still works: turn, peel, select.</p>`}
-        <button class="btn" data-go="r-identify">${n >= 4 ? 'Identify without labels' : `Continue (${n} of 4 visited)`}</button><p class="fine">${DISCLAIMER}</p><button class="chip quiet" data-go="menu">Leave</button>`;
+        <button class="btn" data-go="r-identify">${n >= 4 ? 'Identify without labels' : `Continue (${n} of 4 visited)`}</button><p class="fine">${DISCLAIMER}</p>`;
     } else if (S.mode === 'r-case') {
       const c = S.case;
       head.innerHTML = `<small>Four ways in · case</small><h1 class="stem">${c.stem}</h1><p>${S.cphase === 'approach' ? 'The four rings are the four levels. They are not labeled.' : ''}</p>`;
-      if (S.cphase === 'approach') h = `<h2>${S.chosen ? 'That level?' : 'Select the level you would choose.'}</h2><p>${S.chosen ? 'You can select another ring before you commit.' : 'Select a ring on the model.'}</p><button class="btn" data-act="ccommit" ${S.chosen ? '' : 'disabled'}>Commit</button>`;
-      else if (S.cphase === 'reasons') h = `<h2>Which of these are true and support a choice here?</h2><p class="fine">Select every one that applies.</p><div class="opts">${S.reasonOrder.map((i) => `<button class="opt ${S.rsel.has(i) ? 'sel' : ''}" data-reason="${i}">${c.reasons[i][0]}</button>`).join('')}</div><button class="btn" data-act="creasons">Submit</button>`;
-      else if (S.cphase === 'explain') h = `<h2>In one sentence: why that approach?</h2><textarea id="why" rows="3" placeholder="Type it before you look.">${S.typed}</textarea><button class="btn" data-act="cexplain">Compare with a model answer</button><button class="chip quiet" data-act="cskip">Skip</button>`;
+      if (S.cphase === 'approach') h = `${navBar(false)}<h2>${S.chosen ? 'That level?' : 'Select the level you would choose.'}</h2><p>${S.chosen ? 'You can select another ring before you commit.' : 'Select a ring on the model.'}</p><button class="btn" data-act="ccommit" ${S.chosen ? '' : 'disabled'}>Commit</button>`;
+      else if (S.cphase === 'reasons') h = `${navBar(false)}<h2>Which of these are true and support a choice here?</h2><p class="fine">Select every one that applies.</p><div class="opts">${S.reasonOrder.map((i) => `<button class="opt ${S.rsel.has(i) ? 'sel' : ''}" data-reason="${i}">${c.reasons[i][0]}</button>`).join('')}</div><button class="btn" data-act="creasons">Submit</button>`;
+      else if (S.cphase === 'explain') h = `${navBar(false)}<h2>In one sentence: why that approach?</h2><textarea id="why" rows="3" placeholder="Type it before you look.">${S.typed}</textarea><button class="btn" data-act="cexplain">Compare with a model answer</button><button class="chip quiet" data-act="cskip">Skip</button>`;
       else { const r = S.caseResult, [gr, why] = c.grade[S.chosen], best = Object.keys(c.grade).find((k) => c.grade[k][0] === 'best');
-        h = `<div class="verdict ${gr === 'no' ? 'no' : 'yes'}">${gr === 'best' ? 'The approach the source prefers' : gr === 'ok' ? 'Defensible' : 'Not this approach'}</div><h2>You chose ${LEVELS[S.chosen].name.toLowerCase()}.</h2><p>${why}</p>${gr !== 'best' ? `<p><b>${LEVELS[best].name}:</b> ${c.grade[best][1]}</p>` : ''}
+        h = `${navBar(false)}<div class="verdict ${gr === 'no' ? 'no' : 'yes'}">${gr === 'best' ? 'The approach the source prefers' : gr === 'ok' ? 'Defensible' : 'Not this approach'}</div><h2>You chose ${LEVELS[S.chosen].name.toLowerCase()}.</h2><p>${why}</p>${gr !== 'best' ? `<p><b>${LEVELS[best].name}:</b> ${c.grade[best][1]}</p>` : ''}
           <h3>Your reasons</h3>${r.picks.map((p) => `<p class="reason ${p.sel === p.truth ? 'ok' : 'bad'}"><b>${p.sel === p.truth ? '✓' : '✗'}</b> ${c.reasons[p.i][0]} <span>${c.reasons[p.i][2]}${p.sel !== p.truth ? (p.truth ? ' You left it out.' : ' You selected it.') : ''}</span></p>`).join('')}
           ${S.typed ? `<h3>Your sentence</h3><p class="fine">"${S.typed.replace(/</g, '&lt;')}"</p><h3>A model answer</h3><p>${c.model}</p><div class="sure two-b"><button class="btn alt" data-self="0">I missed part of it</button><button class="btn" data-self="1">Mine said this</button></div>` : `<h3>A model answer</h3><p>${c.model}</p>`}${srcHtml(c.src)}
           ${state.game.cases[c.id]?.attempts.length > 1 ? `<p class="fine">This is attempt ${state.game.cases[c.id].attempts.length}. Your earlier ones are in the archive on your studio desk, side by side with this one.</p>` : ''}<button class="btn" data-go="r-questions">On to the questions</button>`; }
@@ -266,7 +313,7 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
       const body = q.type === 'match' ? `<div class="match">${q.left.map((l, i) => `<label><span>${l}</span><select data-match="${i}" ${S.qdone ? 'disabled' : ''} class="${S.qdone ? (+S.qmatch[i] === q.correct[i] ? 'right' : 'wrong') : ''}"><option value="">Choose</option>${(S.qorder ||= shuffle(q.right.map((_, j) => j))).map((j) => `<option value="${j}" ${+S.qmatch[i] === j && S.qmatch[i] !== undefined && S.qmatch[i] !== '' ? 'selected' : ''}>${q.right[j]}</option>`).join('')}</select>${S.qdone && +S.qmatch[i] !== q.correct[i] ? `<em>${q.right[q.correct[i]]}</em>` : ''}</label>`).join('')}</div>`
         : `<div class="opts">${q.options.map((o, i) => `<button class="opt ${S.qsel.has(i) ? 'sel' : ''} ${S.qdone ? (q.correct.includes(i) ? 'right' : S.qsel.has(i) ? 'wrong' : '') : ''}" data-opt="${i}" ${S.qdone ? 'disabled' : ''}>${o}</button>`).join('')}</div>`;
       const ready = q.type === 'match' ? q.left.every((_, i) => S.qmatch[i] !== undefined && S.qmatch[i] !== '') : S.qsel.size > 0;
-      h = `<p class="fine">Original practice question written for Overlord. Not an NBCRNA item, and not a predictor of any exam score.</p>${body}
+      h = `${navBar(S.q === 0 && !S.qdone)}<p class="fine">Original practice question written for Overlord. Not an NBCRNA item, and not a predictor of any exam score.</p>${body}
         ${S.qdone ? `<div class="verdict ${S.qres[S.q] ? 'yes' : 'no'}">${S.qres[S.q] ? 'Correct' : 'Not this time'}</div><p>${q.why}</p>${srcHtml(q.src)}<button class="btn" data-act="qnext">${S.q === S.qs.length - 1 ? 'See how you did' : 'Next question'}</button>` : `<button class="btn" data-act="qsubmit" ${ready ? '' : 'disabled'}>Submit</button>`}`;
     } else if (S.mode === 'results') {
       const R = S.results || [], own = R.filter((r) => !r.assist), by = (k) => own.filter((r) => r.it.kind === k), n = (xs) => `${xs.filter((r) => r.correct).length} of ${xs.length}`, missed = R.filter((r) => !r.correct), sureWrong = missed.filter((r) => r.conf === 3).length, regional = S.run === 'regional', c = S.caseResult, helped = R.filter((r) => r.assist).length, retried = R.filter((r) => r.retry).length;
@@ -283,6 +330,8 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     panel.innerHTML = h; panel.scrollTop = 0;
     panel.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { sfx('tap'); b.dataset.go === 'exit' ? leave() : go(b.dataset.go); });
     const on = (sel, fn) => { const b = panel.querySelector(sel); if (b) b.onclick = fn; };
+    on('[data-act=navback]', () => { sfx('tap'); goBack(); });
+    on('[data-act=navleave]', () => { sfx('tap'); leave(); });
     on('[data-act=names]', () => { S.names = !S.names; S.revealed = S.names; draw(); }); on('[data-act=reveal]', () => { S.revealed = true; draw(); });
     on('[data-act=isolate]', () => { atlas.isolate(atlas.isIsolated() ? null : [S.picked]); draw(); }); on('[data-act=hide]', () => { atlas.hide(S.picked); S.picked = null; draw(); }); on('[data-act=focus]', () => atlas.focus(S.picked));
     on('[data-act=stim]', () => { const r = STIM[S.picked]; sfx(r ? 'correct' : 'tap'); S.stim = r ? `<b>Stimulated.</b> ${r.says} <span>${cite(r.src)[0]}</span>` : '<b>Stimulated.</b> No response for this structure is stated in the sources checked so far, so none is shown.'; draw(); });
@@ -308,7 +357,15 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
     panel.querySelectorAll('[data-match]').forEach((s) => s.onchange = () => { S.qmatch[+s.dataset.match] = s.value; draw(); });
     on('[data-act=qsubmit]', submitQ); on('[data-act=qnext]', () => { if (S.q === S.qs.length - 1) go('results'); else { S.q++; S.qsel = new Set(); S.qmatch = {}; S.qorder = null; S.qdone = false; draw(); } });
   }
-  function leave() { clearTimeout(narrT); vo.stop(); onExit(); }
+  function leave() { clearTimeout(narrT); vo.stop(); stageHistory = []; onExit(); }
+
   atlas.setRoom('dark'); document.body.dataset.room = 'dark'; go('menu');
+
+  // Escape key: leave the exhibit from any journey stage (only while journey panel is open)
+  const onKeyDown = (e) => {
+    if (e.key !== 'Escape') return;
+    if (S.mode !== 'menu') { e.stopPropagation(); leave(); }
+  };
+  document.addEventListener('keydown', onKeyDown, true);
   return Object.assign(api, { voice: vo, go, state: S, film, outlineSummary: () => Object.entries(OUTLINE) });
 }
