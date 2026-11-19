@@ -328,6 +328,7 @@ export function openWorldStore(dir) {
      *    seriesTicks   – distinct game.collection ids starting "regional-patch" (a further series adds a tick)
      *    delayedPct    – sum(delayedCorrect) / sum(delayed) over learning.objectives, as save.js summary()
      *    casesFinished – game.cases entries with at least one recorded attempt
+     *    shared        – true if data.settings.shareStanding === true, false otherwise
      *
      *  Anything missing or malformed counts as 0 / null; a hostile save can zero its own standing, no more. */
     standingRecompute(userId, displayName, worldSaveData) {
@@ -352,18 +353,21 @@ export function openWorldStore(dir) {
       const casesFinished = cases && typeof cases === 'object'
         ? Object.values(cases).filter((c) => Array.isArray(c?.attempts) && c.attempts.length > 0).length : 0;
 
-      const record = { userId, displayName, seriesTicks, delayedPct, casesFinished, updatedAt: Date.now() };
+      const shared = save.settings?.shareStanding === true;
+
+      const record = { userId, displayName, seriesTicks, delayedPct, casesFinished, shared, updatedAt: Date.now() };
       writeAtomic(standingFile(userId), JSON.stringify(record));
       return record;
     },
 
-    /** All standing records for the board display.  Sorted by casesFinished desc. */
+    /** All standing records for the board display, filtered to only shared records.  Sorted by casesFinished desc. */
     standingAll() {
       let files;
       try { files = readdirSync(standingDir).filter((f) => f.endsWith('.json')); } catch { return []; }
       return files
         .map((f) => readJSON(join(standingDir, f), null))
         .filter(Boolean)
+        .filter((rec) => rec.shared === true)
         .sort((a, b) => (b.casesFinished ?? 0) - (a.casesFinished ?? 0));
     },
 

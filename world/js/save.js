@@ -14,12 +14,13 @@ const fresh = () => ({
   character: null,                                   // { name, person, colour }  (saved key: kept as written so existing saves load)
   game: { pos: null, prefs: null, rewards: [], collection: [], cases: {}, notes: {}, best: {}, progress: {}, lessonDone: false, filmDone: false },
   learning: { objectives: {}, attempts: [], due: [] },
+  settings: { shareStanding: false },
 });
 export const key = () => getUserSaveKey() + '::world';
 export function load() {
   if (!getSession()) return null;
   try { let raw = JSON.parse(localStorage.getItem(key())); if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
-    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning } }; ensureLook(state); return state; }
+    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); return state; }
     if (raw && raw.v > VERSION) return { ...raw, _readonly: true, _needsUpdate: true }; } catch (e) { /* fall through to a fresh save */ }
   return fresh();
 }
