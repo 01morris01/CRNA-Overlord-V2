@@ -19,7 +19,8 @@ export const key = () => getUserSaveKey() + '::world';
 export function load() {
   if (!getSession()) return null;
   try { let raw = JSON.parse(localStorage.getItem(key())); if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
-    if (raw && raw.v === VERSION) return { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning } }; } catch (e) { /* fall through to a fresh save */ }
+    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning } }; ensureLook(state); return state; }
+    if (raw && raw.v > VERSION) return { ...raw, _readonly: true, _needsUpdate: true }; } catch (e) { /* fall through to a fresh save */ }
   return fresh();
 }
 export function migrate1to2(raw) { const g = raw.game || {}; return { ...raw, v: 2, migratedFrom: 1, game: { ...g, pos: null } }; }
@@ -71,3 +72,73 @@ export function summary(state) {
 }
 export const has = (state, id) => state.game.collection.some((c) => c.id === id);
 export function grant(state, id, from) { if (has(state, id)) return false; state.game.collection.push({ id, at: Date.now(), from }); return true; }
+
+// --- look defaults and migration ------------------------------------------------
+
+const DEFAULT_LOOK = {
+  v: 1, form: 'a', build: 1, height: 1.0,
+  skin: { tone: 0.42, undertone: 0.5 },
+  face: { preset: 'a3', s: [0, 0, 0, 0, 0] },
+  eyes: 'brown',
+  hair: { style: 'h07', colour: [0.8, 0.2], grey: 0 },
+  brows: 'b2', facial: null,
+  wear: { top: 'scrub-v', bottom: 'scrub', colour: 'ceil', cap: null, coat: null, shoes: 'clog', acc: ['badge'] },
+};
+
+// Free-tier wear items that any character has without earning.
+const FREE_WEAR = { top: 'scrub-v', bottom: 'scrub', colour: 'ceil', cap: null, coat: null, shoes: 'clog', acc: ['badge'] };
+
+// Map old character.person values to form and coat.
+function _personToLook(person, colour) {
+  const form = (person === 'scrubs' || person === 'longcoat') ? 'b' : 'a';
+  const coat = (person === 'coat') ? 'coat-short' : (person === 'longcoat') ? 'coat-long' : null;
+  const top = (person === 'scrubs' || person === 'longcoat') ? 'scrub-v' : 'scrub-v';
+  return { form, coat, top, colour: colour || 'ceil' };
+}
+
+/** Attach a valid `look` to `state` if it is missing or incomplete.
+ *  Called from `load()` after every successful migration. Mutates `state` in place.
+ *  Old code that does not know about `look` will read back the state it wrote
+ *  (spread keeps unknown keys), so this is purely additive. */
+export function ensureLook(state) {
+  if (state.look && typeof state.look === 'object' && state.look.v) {
+    // look exists: validate wear ids, fall back any unearned ones to free defaults.
+    const w = state.look.wear || {};
+    const freeWear = { ...FREE_WEAR };
+    // Earned-only items: cap and coat.  acc items other than 'badge' are also earned.
+    if (w.cap && !has(state, w.cap)) w.cap = freeWear.cap;
+    if (w.coat && !has(state, w.coat)) w.coat = freeWear.coat;
+    if (Array.isArray(w.acc)) {
+      w.acc = w.acc.filter((id) => id === 'badge' || has(state, id));
+      if (!w.acc.includes('badge')) w.acc.unshift('badge');
+    } else {
+      w.acc = freeWear.acc;
+    }
+    state.look.wear = { ...freeWear, ...w };
+    return;
+  }
+
+  // Build look from character.person / colour if present, otherwise full default.
+  const ch = state.character;
+  if (ch && ch.person) {
+    const { form, coat, top, colour } = _personToLook(ch.person, ch.colour);
+    // Grant the coat for free because the learner had it already.
+    if (coat && !has(state, coat)) grant(state, coat, 'migrated from character.person');
+    state.look = {
+      ...DEFAULT_LOOK,
+      form,
+      skin: { ...DEFAULT_LOOK.skin },
+      face: { ...DEFAULT_LOOK.face, s: [...DEFAULT_LOOK.face.s] },
+      hair: { ...DEFAULT_LOOK.hair, colour: [...DEFAULT_LOOK.hair.colour] },
+      wear: { ...FREE_WEAR, top, colour, coat, acc: [...FREE_WEAR.acc] },
+    };
+  } else {
+    state.look = {
+      ...DEFAULT_LOOK,
+      skin: { ...DEFAULT_LOOK.skin },
+      face: { ...DEFAULT_LOOK.face, s: [...DEFAULT_LOOK.face.s] },
+      hair: { ...DEFAULT_LOOK.hair, colour: [...DEFAULT_LOOK.hair.colour] },
+      wear: { ...FREE_WEAR, acc: [...FREE_WEAR.acc] },
+    };
+  }
+}
