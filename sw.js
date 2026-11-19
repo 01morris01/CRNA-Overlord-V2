@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v71-save-sync-2026-11-17';
+const CACHE_VERSION = 'v72-twin-stick-2026-11-18';
 const CACHE_NAME = `overlord-${CACHE_VERSION}`;
 
 const APP_SHELL = [
