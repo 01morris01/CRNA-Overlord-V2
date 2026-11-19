@@ -14,6 +14,7 @@
 //   OVERLORD_TLS_CERT    PEM certificate chain, the DEFAULT one  (optional)
 //   OVERLORD_TLS_KEY     its private key                          (optional)
 //   OVERLORD_TLS_TAILNET_CERT / _TAILNET_KEY   served instead when the client asks for a *.ts.net name
+//   OVERLORD_COMMIT / OVERLORD_BRANCH   last-resort version reporting when there is no .git and no VERSION file
 //
 // A password crossing a LAN in clear text is a password anyone on that LAN can read, so point
 // OVERLORD_TLS_* at a real certificate wherever one exists. Over Tailscale the tunnel is already
@@ -32,6 +33,44 @@ const DATA = process.env.OVERLORD_DATA || join(ROOT, '..', 'overlord-data');
 const PORT = Number(process.env.OVERLORD_PORT || 8800);
 const HTTPS_PORT = Number(process.env.OVERLORD_HTTPS_PORT || 8801);
 const MAX_BODY = 5 * 1024 * 1024;
+
+// ---- which version is actually running -------------------------------------
+// A liveness check cannot tell a current world from a world that was rolled
+// back a month ago, which is how a bad deploy stays invisible. The process
+// reads the commit it was started from, once, and reports it on
+// /api/sync/health, so a deploy can assert that the server now answering is
+// the version it meant to ship.
+//
+// Ground truth is the checkout's own .git, because that is what the static
+// half is serving. VERSION is the fallback for a deploy that strips .git, and
+// OVERLORD_COMMIT the last resort for running from somewhere else entirely.
+function readGitHead(root) {
+  const head = readFileSync(join(root, '.git', 'HEAD'), 'utf8').trim();
+  if (!head.startsWith('ref: ')) return { commit: head, branch: null };
+  const ref = head.slice(5).trim();
+  const branch = ref.replace(/^refs\/heads\//, '');
+  try {
+    return { commit: readFileSync(join(root, '.git', ref), 'utf8').trim(), branch };
+  } catch {
+    // A fresh clone packs its refs, so refs/heads/<name> may not exist as a file.
+    const packed = readFileSync(join(root, '.git', 'packed-refs'), 'utf8');
+    for (const line of packed.split('\n')) {
+      const m = line.match(/^([0-9a-f]{40})\s+(.+)$/);
+      if (m && m[2].trim() === ref) return { commit: m[1], branch };
+    }
+    return { commit: null, branch };
+  }
+}
+const VERSION = (() => {
+  const sha = (v) => (typeof v === 'string' && /^[0-9a-f]{7,40}$/.test(v.trim()) ? v.trim() : null);
+  let commit = null, branch = null;
+  try { const g = readGitHead(ROOT); commit = sha(g.commit); branch = g.branch; } catch { /* no .git */ }
+  if (!commit) { try { commit = sha(readFileSync(join(ROOT, 'VERSION'), 'utf8')); } catch { /* none */ } }
+  if (!commit) commit = sha(process.env.OVERLORD_COMMIT);
+  if (!branch) branch = (process.env.OVERLORD_BRANCH || '').trim() || null;
+  return { commit, branch, started: new Date().toISOString() };
+})();
+
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -99,7 +138,9 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
   async function api(req, res, path, url) {
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
-      return send(res, 200, { ok: true, sync: true, users: store.userCount });
+      return send(res, 200, { ok: true, sync: true, users: store.userCount,
+                             commit: VERSION.commit, branch: VERSION.branch,
+                             started: VERSION.started });
     }
 
     if ((path === '/api/sync/register' || path === '/api/sync/login') && req.method === 'POST') {
