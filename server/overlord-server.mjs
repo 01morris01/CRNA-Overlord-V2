@@ -178,9 +178,15 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
         return send(res, 200, { ok: true });
       }
 
-      // GET /api/world/standing — all standing records
+      // GET /api/world/standing — all standing records (shared only)
       if (path === '/api/world/standing' && req.method === 'GET') {
         return send(res, 200, { ok: true, standing: worldStore.standingAll() });
+      }
+
+      // GET /api/world/standing/me — authenticated user's own standing record
+      if (path === '/api/world/standing/me' && req.method === 'GET') {
+        const record = worldStore.standingRead(who.userId);
+        return send(res, 200, { ok: true, standing: record });
       }
 
       // GET /api/world/trail/:district — ghost trails for a district
