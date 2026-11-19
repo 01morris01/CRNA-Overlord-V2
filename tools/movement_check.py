@@ -110,7 +110,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     # test setup: the throwaway account, a fresh save (so the walk starts where a new student starts), sound off
     pg.goto(B + "blank.html"); pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
-      const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'tunic', colour: 'ceil' }; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
+      const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'tunic', colour: 'ceil' }; st.game.prefs = Object.assign(st.game.prefs || {}, { mouseLook: false }); s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
     pg.goto(B); pg.wait_for_function("window.__ov && __ov.world && __ov.periop && document.getElementById('veil').classList.contains('off')", timeout=180000); pg.wait_for_function("__ov.exhibits && __ov.exhibits.hasClinical", timeout=120000); pg.evaluate("__ov.periop.ready"); pg.wait_for_timeout(2500)
     LV = pg.evaluate("({ rooms: __ov.world.level.rooms, bounds: __ov.world.level.bounds, st: __ov.world.level.stations })"); ROOMS = LV["rooms"]
     st = lambda: pg.evaluate(STATE)
@@ -118,17 +118,14 @@ with sync_playwright() as p:
     def shot(name): shots[0] += 1; pg.wait_for_timeout(350); pg.screenshot(path=f"{OUT}/{shots[0]:02d}-{name}.jpg", type="jpeg", quality=88)
 
     # ---------------------------------------------------------------- the keyboard
+    NUDGE = "(d) => { __ov.world.cam.yaw += d; }"
     def turn_to(yaw, tol=0.05, timeout=6.0):
-        held = None; t0 = time.time()
+        """Arrows no longer turn (they walk), so the aim is made the way the mouse makes it: small changes of where you look, closed on the error."""
+        t0 = time.time()
         while time.time() - t0 < timeout:
             e = ang(yaw - st()["yaw"])
             if abs(e) < tol: break
-            want = "ArrowLeft" if e > 0 else "ArrowRight"
-            if held != want:
-                if held: pg.keyboard.up(held)
-                pg.keyboard.down(want); held = want
-            pg.wait_for_timeout(8 if abs(e) < 0.35 else 30)
-        if held: pg.keyboard.up(held)
+            pg.evaluate(NUDGE, max(-0.12, min(0.12, e))); pg.wait_for_timeout(16)
         return abs(ang(yaw - st()["yaw"]))
     def walk_to(x, z, near=0.3, label=""):
         s = st(); d = math.hypot(x - s["x"], z - s["z"])
@@ -141,11 +138,7 @@ with sync_playwright() as p:
                 if d < near: ok = True; break
                 e = ang(math.atan2(dx, dz) - s["yaw"])
                 if abs(e) > 1.3: break                                   # gone past: stop and aim again
-                want = None if abs(e) < 0.05 else ("ArrowLeft" if e > 0 else "ArrowRight")
-                if want != held:
-                    if held: pg.keyboard.up(held)
-                    if want: pg.keyboard.down(want)
-                    held = want
+                if abs(e) >= 0.05: pg.evaluate(NUDGE, max(-0.04, min(0.04, e)))
                 now = time.time()
                 if math.hypot(s["x"] - mark[0], s["z"] - mark[1]) > 0.1: mark = (s["x"], s["z"], now)
                 elif now - mark[2] > 1.3: snags.append({"at": [round(s["x"], 2), round(s["z"], 2)], "toward": [round(x, 2), round(z, 2)], "on": label}); break
@@ -231,10 +224,11 @@ with sync_playwright() as p:
 
     # ---------------------------------------------------------------- 3b. turning, backing up, stepping sideways, looking while walking
     go(T[0] - 1.6, T[2] + 0.4, "open floor west of the table"); pg.wait_for_timeout(900)      # standing quite still before the turns are measured
-    a = st(); pg.keyboard.down("ArrowLeft"); pg.wait_for_timeout(700); pg.keyboard.up("ArrowLeft"); pg.wait_for_timeout(120); bq = st()
-    check("left arrow turns you left on the spot", 1.0 < ang(bq["yaw"] - a["yaw"]) < 2.0 and math.hypot(bq["x"] - a["x"], bq["z"] - a["z"]) < 0.03, f"turned {math.degrees(ang(bq['yaw'] - a['yaw'])):.0f} degrees, moved {math.hypot(bq['x'] - a['x'], bq['z'] - a['z']) * 100:.0f} cm")
-    pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(700); pg.keyboard.up("ArrowRight"); pg.wait_for_timeout(120); c = st()
-    check("right arrow turns you right on the spot", -2.0 < ang(c["yaw"] - bq["yaw"]) < -1.0 and math.hypot(c["x"] - a["x"], c["z"] - a["z"]) < 0.03, f"turned {math.degrees(-ang(c['yaw'] - bq['yaw'])):.0f} degrees, moved {math.hypot(c['x'] - a['x'], c['z'] - a['z']) * 100:.0f} cm")
+    a = st(); pg.keyboard.down("ArrowLeft"); pg.wait_for_timeout(700); pg.keyboard.up("ArrowLeft"); pg.wait_for_timeout(120); bq = st(); dl = (bq["x"] - a["x"]) * math.cos(a["yaw"]) - (bq["z"] - a["z"]) * math.sin(a["yaw"])
+    check("left arrow steps you left and does not turn you", dl > 0.5 and abs(ang(bq["yaw"] - a["yaw"])) < 0.01, f"stepped left {dl:.2f} m, turned {math.degrees(abs(ang(bq['yaw'] - a['yaw']))):.1f} degrees")
+    pg.keyboard.down("ArrowRight"); pg.wait_for_timeout(700); pg.keyboard.up("ArrowRight"); pg.wait_for_timeout(120); c = st(); dr = (c["x"] - bq["x"]) * math.cos(a["yaw"]) - (c["z"] - bq["z"]) * math.sin(a["yaw"])
+    check("right arrow steps you right and does not turn you", dr < -0.5 and abs(ang(c["yaw"] - bq["yaw"])) < 0.01, f"stepped right {-dr:.2f} m, turned {math.degrees(abs(ang(c['yaw'] - bq['yaw']))):.1f} degrees")
+    pg.wait_for_timeout(600); a = st()
     y0 = st()["yaw"]; err = turn_to(ang(y0 + math.pi)); d = st()
     check("you can turn to look straight behind you without taking a step", err < 0.08 and math.hypot(d["x"] - a["x"], d["z"] - a["z"]) < 0.03, f"within {math.degrees(err):.1f} degrees of behind; moved {math.hypot(d['x'] - a['x'], d['z'] - a['z']) * 100:.0f} cm")
     pg.keyboard.down("KeyQ"); pg.wait_for_timeout(400); pg.keyboard.up("KeyQ"); pg.wait_for_timeout(100); e = st(); check("Q also turns left", ang(e["yaw"] - d["yaw"]) > 0.5, f"{math.degrees(ang(e['yaw'] - d['yaw'])):.0f} degrees")
