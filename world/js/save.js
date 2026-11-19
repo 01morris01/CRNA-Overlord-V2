@@ -7,6 +7,7 @@
 // Accounts come from core/auth.js. With a sync server behind the page the save is pulled down at sign-in
 // and pushed back as you work, so it follows you to another device; without one it stays in this browser.
 import { getSession, getUserSaveKey, noteSaved } from '../../core/auth.js';
+import { ensureWardrobe, settle } from './wardrobe.js';
 
 const VERSION = 3;   // 3: the institute. The island's plot and blocks are retired; what was earned there is kept.
 const fresh = () => ({
@@ -20,9 +21,9 @@ export const key = () => getUserSaveKey() + '::world';
 export function load() {
   if (!getSession()) return null;
   try { let raw = JSON.parse(localStorage.getItem(key())); if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
-    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); return state; }
+    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); ensureWardrobe(state); settle(state); return state; }   // wardrobe: additive fields under game; a save that already meets the rule is settled here
     if (raw && raw.v > VERSION) return { ...raw, _readonly: true, _needsUpdate: true }; } catch (e) { /* fall through to a fresh save */ }
-  return fresh();
+  const state = fresh(); ensureWardrobe(state); return state;
 }
 export function migrate1to2(raw) { const g = raw.game || {}; return { ...raw, v: 2, migratedFrom: 1, game: { ...g, pos: null } }; }
 /** Version 2 saves were made on the block island. Learning records are kept untouched. What was earned becomes its
