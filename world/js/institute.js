@@ -383,6 +383,11 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   const VIEWS = {    // fixed camera positions for review screenshots: [eye, look, fov]
     arrival: [[1.1, 1.62, 13.4], [-0.3, 2.3, 0], 60], atrium: [[-2.6, 1.62, -4.6], [0.2, 1.5, -9.9], 50], court: [[2.4, 1.62, -2.2], [-1.2, 2.6, -19], 66], gallery: [[0.9, 1.55, -26.3], [-0.2, 1.4, -28.6], 44],
     regional: [[-5.7, 1.6, -17.5], [-9.2, 1.0, -13.4], 60], bay: [[-7.6, 1.6, -15.6], [-9.3, 1.05, -13.0], 48], oranes: [[9.55, 1.55, -18.7], [7.6, 1.08, -17.3], 46], oreast: [[11.2, 1.62, -13.4], [7.6, 1.1, -16.9], 62], preop: [[-5.6, 1.62, -6.1], [-9.6, 1.0, -7.4], 62], preop2: [[-9.9, 1.6, -5.0], [-6.6, 0.9, -8.6], 60], pool: [[-0.8, 1.62, 12.9], [-5.6, 0.0, 8.4], 62], or: [[5.75, 1.62, -13.75], [9.0, 1.05, -16.3], 66], orwork: [[8.55, 1.6, -18.25], [8.75, 0.95, -15.2], 62], studio: [[5.8, 1.6, -3.8], [8.6, 1.25, -8.3], 62], collection: [[7.6, 1.5, -6.6], [7.6, 1.3, -8.4], 50], portal: [[0.3, 1.62, -17.6], [0, 1.6, -26], 55] };
+  // hover: a mesh list in api.hoverTargets and a callback api.onHover(intersections) (js/exhibits.js); api.tooltip(text) shows a small label at the pointer
+  const tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); let tipX = 0, tipY = 0, hoverAt = 0; const hoverRay = new THREE.Raycaster();
+  const hoverPick = (cx, cy) => { if (!api.hoverTargets || !api.hoverTargets.length) return []; const r = el.getBoundingClientRect(); hoverRay.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), camera); return hoverRay.intersectObjects(api.hoverTargets, false); };
+  el.addEventListener('pointermove', (e) => { tipX = e.clientX; tipY = e.clientY; if (tipEl.classList.contains('on')) { tipEl.style.left = tipX + 'px'; tipEl.style.top = tipY + 'px'; } if (drag || locked || !api.onHover || e.buttons) return; if (hoverAt) return; hoverAt = requestAnimationFrame(() => { hoverAt = 0; if (!drag && !locked && api.onHover) api.onHover(hoverPick(tipX, tipY)); }); });      /* at most once a frame, always with the latest pointer position */
+  el.addEventListener('pointerleave', () => { api.tooltip(null); api.onHover && api.onHover([]); });
   const api = {
     renderer, scene, camera, level: L, prefs, place, move, unplace, solid, unsolid, free, nearestFree, actors, loadModel, lightAt, newLight, patchDynamic, setScreen, signs, roomAt, stations, P, boxes, dynMats, captureRooms,
     get enabled() { return enabled; }, get locked() { return locked; }, get firstPerson() { return eyes(); }, onRoom: null, onFrame: null,
@@ -390,6 +395,8 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     onWalkAway: null,
     /** Called with a click on the picture (the pointer event, or null when the mouse is captured and the center of the view is meant). Return true to keep the click. */
     onPick: null,
+    /** Meshes the pointer can hover, the callback that gets their hits, and the tooltip itself (text, or null to hide). */
+    hoverTargets: null, onHover: null, hoverPick, tooltip(text) { if (text) { tipEl.textContent = text; tipEl.style.left = tipX + 'px'; tipEl.style.top = tipY + 'px'; tipEl.classList.add('on'); } else tipEl.classList.remove('on'); },
     /** Called when a button goes down on the picture; return true to take the press (a knob, a plunger). grabbing() says whether one is still held. */
     onGrab: null, grabbing: null,
     /** Tell the camera what part of the screen a panel covers, so that what you look at sits in the middle of the rest. */

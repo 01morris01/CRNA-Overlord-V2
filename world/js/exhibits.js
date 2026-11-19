@@ -26,19 +26,83 @@ export async function mountExhibits({ world, state }) {
     p.position.set(0.05, 0.16, 0.02); rod.position.set(0, 0.25, -0.06); base.position.y = 0.006; g.add(p, rod, base); g.position.copy(m); stand(g, m.clone().add(new THREE.Vector3(0, 0.38, 0)), 'gallery'); api.plexus = g; }
   // ---------------------------------------------------------------- the atrium's sectioned figure: skeleton and nerves inside a body surface that a moving plane cuts away
   try {
-    const src = (await world.loadModel('models/figure/figure-zanatomy.glb')).scene, m = V(ST.atrium.mount), g = new THREE.Group(), K = 1.3, cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -m.y - 0.002);
+    // Try the named model first (individual nerve meshes), fall back to the merged model
+    let modelPath = 'models/figure/figure-zanatomy-named.glb', hasNamed = false;
+    try { const r = await fetch(new URL('../../assets/' + modelPath, import.meta.url), { method: 'HEAD' }); hasNamed = r.ok; } catch (e) { hasNamed = false; }
+    if (!hasNamed) modelPath = 'models/figure/figure-zanatomy.glb';
+
+    const src = (await world.loadModel(modelPath)).scene, m = V(ST.atrium.mount), g = new THREE.Group(), K = 1.3, cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -m.y - 0.002);
+    const nerves = [], displayName = (n) => n.replace(/\.([lr])$/i, (_, s) => s === 'l' ? ' (left)' : ' (right)');
     src.traverse((o) => { if (!o.isMesh) return; o.geometry.computeVertexNormals();
-      if (o.name.startsWith('skeleton')) o.material = new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.58 });
-      else if (o.name.startsWith('nerves')) o.material = new THREE.MeshStandardMaterial({ color: 0xe2a93c, roughness: 0.45, emissive: 0x4a2c05, emissiveIntensity: 0.35, clippingPlanes: [floor] });
-      else { o.material = new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true }); o.userData.skin = true; } });
+      if (o.name.startsWith('skeleton') || o.name === 'skeleton') o.material = new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.58 });
+      else if (o.name.startsWith('nerves') || (hasNamed && !o.name.startsWith('skin') && o.name !== 'skin')) {
+        o.material = new THREE.MeshStandardMaterial({ color: 0xe2a93c, roughness: 0.45, emissive: 0x4a2c05, emissiveIntensity: 0.35, clippingPlanes: [floor] });
+        if (hasNamed && !o.name.startsWith('nerves')) { o.userData.nerve = true; o.userData.zaName = o.userData.za_name || o.name; o.userData.displayName = displayName(o.userData.zaName); nerves.push(o); }
+      } else { o.material = new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true }); o.userData.skin = true; }
+    });
     src.scale.setScalar(K); g.add(src); const H = 1.71 * K;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.0055, 10, 96), brass()), disc = new THREE.Mesh(new THREE.CircleGeometry(0.52, 64), new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false })), posts = new THREE.Group();
     ring.rotation.x = Math.PI / 2; disc.rotation.x = -Math.PI / 2; for (const a of [0.9, 2.5, 4.1, 5.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, H + 0.12, 8), steel()); p.position.set(Math.cos(a) * 0.52, (H + 0.12) / 2, Math.sin(a) * 0.52); posts.add(p); }
     g.add(ring, disc, posts); g.position.copy(m); stand(g, m.clone().add(new THREE.Vector3(0, 1.2, 0)), 'court');
-    // the placed copies have cloned materials: fetch the planes back from them
-    const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); });
-    const fig = { k: 0.62, auto: true, t: 11, skin: true, set(k) { fig.k = Math.max(0.04, Math.min(1, k)); const y = m.y + fig.k * H; for (const p of planes) p.constant = y; ring.position.y = fig.k * H; disc.position.y = fig.k * H; }, showSkin(on) { fig.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); } };
-    fig.set(0.62); api.figure = fig;
+
+    // Hover and labels for named nerves
+    const labelGroup = new THREE.Group(); g.add(labelGroup); let showLabels = false, hovered = null;
+    if (hasNamed) {
+      // The 12 longest named nerve structures by bounding box diagonal (proxy for length). Only atlas names that say they are a nerve, plexus, trunk, cord or root
+      // qualify for a label; every mesh keeps its hover name (the atlas files some non-nerve structures, such as the ciliary body, among the nerves).
+      const NERVE_WORD = /nerve|plexus|trunk|cord|root/i;
+      const lengths = nerves.filter((n) => NERVE_WORD.test(n.userData.zaName)).map((n) => { const b = new THREE.Box3().setFromObject(n); return { mesh: n, len: b.min.distanceTo(b.max) }; }).sort((a, b) => b.len - a.len);
+      const top12 = lengths.slice(0, 12), skins = []; src.traverse((o) => { if (o.userData.skin) skins.push(o); });
+      // What a pointer can land on: the nerves, and the body surface where it is intact (a nerve behind intact surface is not hovered; above the cut plane the surface is gone)
+      const cutY = () => cut.constant, skinBlocks = (hit) => hit.object.visible && hit.point.y <= cutY();
+      world.hoverTargets = [...nerves, ...skins];
+      const pickNerve = (cx, cy) => { for (const hit of world.hoverPick(cx, cy)) { if (hit.object.userData.nerve) return hit.object; if (hit.object.userData.skin && skinBlocks(hit)) return null; } return null; };
+      world.onHover = (intersects) => {
+        if (hovered) { hovered.material.emissive.setHex(0x4a2c05); hovered.material.emissiveIntensity = 0.35; hovered = null; }
+        for (const hit of intersects) {
+          if (hit.object.userData.nerve) { hovered = hit.object; hovered.material.emissive.setHex(0xffa040); hovered.material.emissiveIntensity = 0.9; world.tooltip(hovered.userData.displayName); return; }
+          if (hit.object.userData.skin && skinBlocks(hit)) break;
+        }
+        world.tooltip(null);
+      };
+
+      api.figure = {
+        g, k: 0.62, auto: true, t: 11, skin: true, labels: false, hasNamed, nerves: top12.map((n) => n.mesh.userData.displayName), nerveMeshes: nerves, pickNerve,
+        set(k) { api.figure.k = Math.max(0.04, Math.min(1, k)); const y = m.y + api.figure.k * H; const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); }); for (const p of planes) p.constant = y; ring.position.y = api.figure.k * H; disc.position.y = api.figure.k * H; },
+        showSkin(on) { api.figure.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); },
+        showLabels(on) {
+          api.figure.labels = on; labelGroup.visible = on;
+          if (on && !labelGroup.children.length) {
+            // Each label sits in a column beside the figure (left or right, by which side its nerve is on), at its nerve's height, pushed apart so that no two overlap.
+            // The leader runs from the label to the vertex of the nerve mesh nearest the mesh's middle, so it always lands on the nerve.
+            g.updateMatrixWorld(true); const v = new THREE.Vector3(), mid = new THREE.Vector3(), rows = [];
+            for (const { mesh } of top12) {
+              mesh.updateWorldMatrix(true, false); const box = new THREE.Box3().setFromObject(mesh), pos = mesh.geometry.attributes.position; box.getCenter(mid); let best = Infinity, anchor = new THREE.Vector3();
+              for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld); const d = v.distanceToSquared(mid); if (d < best) { best = d; anchor.copy(v); } }
+              rows.push({ mesh, anchor: g.worldToLocal(anchor.clone()) });
+            }
+            // One column, on whichever side of the figure is farther from the panel (the panel is on the screen's right), so that no label stands under it.
+            const LH = 0.07, COL = 0.78, GAP = LH * 1.12, ndc = (x) => g.localToWorld(new THREE.Vector3(x, 1, 0)).project(world.camera).x, side = ndc(-COL) < ndc(COL) ? -1 : 1;
+            rows.sort((p, q) => p.anchor.y - q.anchor.y); for (const r of rows) { r.y = r.anchor.y; r.side = side; }
+            for (let pass = 0; pass < 80; pass++) for (let i = 0; i + 1 < rows.length; i++) { const d = rows[i + 1].y - rows[i].y; if (d < GAP) { const push = (GAP - d) / 2; rows[i].y -= push; rows[i + 1].y += push; } }
+            for (const r of rows) {
+              const text = r.mesh.userData.displayName, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), font = '600 40px "Inter Tight", system-ui, sans-serif';
+              ctx.font = font; const tw = Math.ceil(ctx.measureText(text).width) + 36; canvas.width = tw; canvas.height = 64; ctx.font = font;
+              ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.fillRect(0, 0, tw, 64); ctx.fillStyle = '#ff5a3c'; ctx.fillRect(0, 0, 6, 64); ctx.fillStyle = '#14161a'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(text, 20, 34);
+              const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+              const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, toneMapped: false })), w = LH * tw / 64;
+              sprite.scale.set(w, LH, 1); sprite.renderOrder = 20; sprite.center.set(r.side > 0 ? 0 : 1, 0.5); const lx = r.side * COL; sprite.position.set(lx, r.y, r.anchor.z); labelGroup.add(sprite);
+              const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([r.anchor, new THREE.Vector3(lx, r.y, r.anchor.z)]), new THREE.LineBasicMaterial({ color: 0xff5a3c, depthTest: false, toneMapped: false })); line.renderOrder = 19; labelGroup.add(line);
+              const dot = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff5a3c, depthTest: false, toneMapped: false })); dot.position.copy(r.anchor); dot.renderOrder = 21; labelGroup.add(dot);
+            }
+          }
+        }
+      };
+    } else {
+      const planes = []; g.traverse((o) => { if (o.isMesh && o.material.clippingPlanes && o.material.clippingPlanes.length && o.userData.skin) planes.push(o.material.clippingPlanes[0]); });
+      api.figure = { k: 0.62, auto: true, t: 11, skin: true, hasNamed: false, set(k) { api.figure.k = Math.max(0.04, Math.min(1, k)); const y = m.y + api.figure.k * H; for (const p of planes) p.constant = y; ring.position.y = api.figure.k * H; disc.position.y = api.figure.k * H; }, showSkin(on) { api.figure.skin = on; g.traverse((o) => { if (o.userData.skin) o.visible = on; }); } };
+    }
+    api.figure.set(0.62);
   } catch (e) { console.warn('figure', e); }
   // ---------------------------------------------------------------- the studio: what you hold, where you can see it
   const shelfGroup = new THREE.Group(); world.scene.add(shelfGroup); let shelfBuilt = '';
