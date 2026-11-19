@@ -45,7 +45,7 @@ export async function createAtlas(host, { url = '../assets/models/plexus/plexus-
   }
 
   // --- the specimen
-  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  const draco = new DRACOLoader().setDecoderPath('/vendor/three@0.170.0/libs/draco/gltf/');
   const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(url);
   const root = gltf.scene; scene.add(root);
   const parts = new Map();   // id -> { mesh, layer, selectable, anchor, samples, shown, alpha, glow }
