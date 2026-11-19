@@ -6,7 +6,7 @@
 .backups/
 
 # node
-node_modules/
+node_modules
 assets/level/_tex/
 assets/level/institute-props.glb
 assets/level/institute-clinical.glb
