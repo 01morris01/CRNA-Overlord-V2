@@ -254,16 +254,89 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   /** Add a model (already loaded) at a spot, lit by the probes there. Returns { root, light, mats }. */
   const placed = [], SEES = { forecourt: ['forecourt', 'arrival', 'court', 'outside'], arrival: ['forecourt', 'arrival', 'court', 'gallery', 'outside'], court: ['arrival', 'court', 'gallery', 'or', 'regional', 'preop', 'studio', 'endo', 'labor', 'procedure', 'forecourt', 'outside'], gallery: ['gallery', 'court'], or: ['or', 'court'], regional: ['regional', 'court', 'outside'], preop: ['preop', 'court'], studio: ['studio', 'court', 'outside'], endo: ['endo', 'court'], labor: ['labor', 'court', 'outside'], procedure: ['procedure', 'court'], outside: ['forecourt', 'arrival', 'court', 'outside'] };
   let viewRoom = null; const showFor = (r) => { viewRoom = r; const ok = SEES[r] || SEES.court; for (const q of placed) q.root.visible = ok.includes(q.room); };      // things in rooms you cannot see from here are not drawn
-  function place(root, { at, room = null, envI = 0.8, shadow = true, solid: hard = false }) { const r = room || roomAt(at.x, at.y, at.z), lit = litCopy(root, at, r); if (hard) solid(root); for (const m of lit.mats) { m.userData.envI = envI; dynMats.push(m); } root.traverse((o) => { if (o.isMesh) { o.castShadow = shadow && prefs.quality !== 'low'; } }); scene.add(root); placed.push({ root, room: r, light: lit.light, mats: lit.mats });      /* lower cost: only the building and you cast sun shadows */ if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(r); applyEnv(); return { root, ...lit }; }
+  function place(root, { at, room = null, envI = 0.8, shadow = true, solid: hard = false }) { const r = room || roomAt(at.x, at.y, at.z), lit = litCopy(root, at, r); if (hard) solid(root); for (const m of lit.mats) { m.userData.envI = envI; dynMats.push(m); } root.traverse((o) => { if (o.isMesh) { o.castShadow = shadow && prefs.quality !== 'low'; } }); scene.add(root); placed.push({ root, room: r, light: lit.light, mats: lit.mats }); shadows.dirty(); warmSoon();      /* lower cost: only the building and you cast sun shadows */ if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(r); applyEnv(); return { root, ...lit }; }
   async function loadModel(path) { const g = await parse(await get(path)); return g; }
   /** Carry something already placed to another spot (a patient from a bay to the table): it takes the light and the reflections of where it now is. */
-  function move(root, { at, room = null }) { const q = placed.find((p) => p.root === root); if (!q) return false; if (solids.has(root)) solid(root); q.room = room || roomAt(at.x, at.y, at.z); if (q.light) lightAt(q.light, at, q.room); for (const m of q.mats || []) m.userData.room = q.room; if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(q.room); applyEnv(); return true; }
+  function move(root, { at, room = null }) { const q = placed.find((p) => p.root === root); if (!q) return false; if (solids.has(root)) solid(root); q.room = room || roomAt(at.x, at.y, at.z); if (q.light) lightAt(q.light, at, q.room); for (const m of q.mats || []) m.userData.room = q.room; shadows.dirty(); if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(q.room); applyEnv(); return true; }
   /** Take something out of the level for good and free what it held (never a room's shared reflection). */
-  function unplace(root) { unsolid(root); const i = placed.findIndex((p) => p.root === root); if (i < 0) return; const q = placed.splice(i, 1)[0], mine = new Set(q.mats || []); scene.remove(root); for (let k = dynMats.length - 1; k >= 0; k--) if (mine.has(dynMats[k])) dynMats.splice(k, 1);
+  function unplace(root) { unsolid(root); const i = placed.findIndex((p) => p.root === root); if (i < 0) return; const q = placed.splice(i, 1)[0], mine = new Set(q.mats || []); scene.remove(root); shadows.dirty(); for (let k = dynMats.length - 1; k >= 0; k--) if (mine.has(dynMats[k])) dynMats.splice(k, 1);
     root.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const [k, v] of Object.entries(m)) if (k !== 'envMap' && v && v.isTexture) v.dispose(); m.dispose(); } }); }
-  (async () => {     // furniture arrives after the first frame
+  const propsIn = (async () => {     // furniture arrives after the first frame
     try { const g = await loadModel('level/props.glb'); const kids = [...g.scene.children]; for (const k of kids) { k.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(k).getCenter(new THREE.Vector3()); place(k, { at: c, envI: 0.6, shadow: Math.abs(c.x) < (c.z > SUN.zSplit ? SUN.x : SUN.xCourt) && c.z > SUN.zMin }); } captureRooms(); } catch (e) { console.warn('props', e); }
   })();
+
+  // ------------------------------------------------------------------ shadows: what stands still is drawn into the shadow maps once
+  // The sun's map and the gallery spot's map were redrawn every frame from every caster: the whole building and all its furniture,
+  // about 550 draws in the court, for a picture that only changes where something moves. The maps of the casters that stand still
+  // are kept, and each frame starts from that copy (color and depth) and draws only what moves (people, the sectioned figure,
+  // anything carried) on top, with the same depth test, so the map is the same one a full redraw makes.
+  // Each frame every kept caster is checked (matrix, visibility, geometry, material, layers); one that moved is drawn every frame
+  // from then on, and any change rebuilds the kept maps. Nothing here changes what the shadows look like.
+  const shadows = (() => {
+    const gl = renderer.getContext(), sm = renderer.shadowMap, base = sm.render, clearAll = renderer.clear, kept = new Map(), byMap = new Map(), moving = new WeakSet();
+    const ver = (m) => [].concat(m).reduce((a, x) => a + x.version + (x.visible ? 0 : 1e6) + x.alphaTest + x.side * 1e3, 0);
+    let still = [], sigs = [], dirty = true, swap = false, drawnAt = -1, rebuilds = 0;
+    const shown = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
+    const av = (a) => (a ? (a.isInterleavedBufferAttribute ? a.data.version : a.version) : 0), geoV = (g) => av(g.index) + av(g.attributes.position);      /* the building's vertices are interleaved: their version is on the shared buffer */
+    const snap = (m) => ({ e: m.matrixWorld.elements.slice(), g: m.geometry, gv: geoV(m.geometry), mt: m.material, mv: ver(m.material), v: shown(m), l: m.layers.mask, fc: m.frustumCulled });
+    const changed = (m, s) => { const e = m.matrixWorld.elements; for (let i = 0; i < 16; i++) if (e[i] !== s.e[i]) return 2; if (m.geometry !== s.g || geoV(m.geometry) !== s.gv) return 2;
+      if (!m.castShadow || m.material !== s.mt || ver(m.material) !== s.mv || m.layers.mask !== s.l || m.frustumCulled !== s.fc || shown(m) !== s.v) return 1; return 0; };
+    const keepable = (o) => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || moving.has(o) || (o.morphTargetInfluences && o.morphTargetInfluences.length)) return false;
+      for (const m of [].concat(o.material)) if (m.clippingPlanes && m.clippingPlanes.length) return false; for (let q = o; q; q = q.parent) if (q === camera) return false; return true; };
+    const blit = (from, to) => { const st = renderer.state, p = renderer.properties; st.buffers.color.setMask(true); st.buffers.depth.setMask(true); st.setScissorTest(false);
+      st.bindFramebuffer(gl.READ_FRAMEBUFFER, p.get(from).__webglFramebuffer); st.bindFramebuffer(gl.DRAW_FRAMEBUFFER, p.get(to).__webglFramebuffer);
+      gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); };
+    // during the "moving things only" pass, a shadow map about to be cleared is filled from its kept copy instead
+    renderer.clear = function (c = true, d = true, s = true) { if (swap) { const rt = renderer.getRenderTarget(), k = rt && byMap.get(rt); if (k) { blit(k, rt); renderer.state.bindFramebuffer(gl.FRAMEBUFFER, renderer.properties.get(rt).__webglFramebuffer); return; } } return clearAll.call(this, c, d, s); };
+    const AB = new URLSearchParams(location.search);      // ?nokeep: the old full redraw, for A/B runs (tools/perf_probe.py)
+    sm.render = function (lights, sc, cam) {
+      if (AB.has('nokeep') || !this.enabled || !lights.length || (this.autoUpdate === false && this.needsUpdate === false) || sc !== scene) return base.call(this, lights, sc, cam);
+      for (let i = 0; i < still.length; i++) { const c = changed(still[i], sigs[i]); if (c) { dirty = true; if (c === 2) moving.add(still[i]); } }
+      for (const l of lights) { const k = kept.get(l); if (!k || k.src !== l.shadow.map) dirty = true; }
+      if (!dirty && drawnAt === frame && this.autoUpdate && running) return;      // a second render in the same frame (the pool's mirror) finds the maps already current
+      if (dirty) {
+        const off = []; still = []; sc.traverse((o) => { if (!o.isMesh || !o.castShadow) return; if (keepable(o)) still.push(o); else { off.push(o); o.castShadow = false; } });
+        try { base.call(this, lights, sc, cam); } finally { for (const o of off) o.castShadow = true; }
+        const cur = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(); byMap.clear();      /* a cube camera may be mid-capture: give it back the face it was on */
+        for (const l of lights) { const map = l.shadow.map; if (!map) continue; let k = kept.get(l);
+          if (!k || k.rt.width !== map.width || k.rt.height !== map.height) { k && k.rt.dispose(); k = { rt: new THREE.WebGLRenderTarget(map.width, map.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) }; kept.set(l, k); renderer.setRenderTarget(k.rt); }
+          k.src = map; blit(map, k.rt); byMap.set(map, k.rt); }
+        renderer.setRenderTarget(cur, face, mip); sigs = still.map(snap); dirty = false; rebuilds++; this.needsUpdate = true;
+      }
+      for (const o of still) o.castShadow = false; swap = true;
+      try { base.call(this, lights, sc, cam); } finally { swap = false; for (const o of still) o.castShadow = true; } drawnAt = frame;
+    };
+    return { dirty() { dirty = true; }, get kept() { return still.length; }, get rebuilds() { return rebuilds; }, has: (o) => still.includes(o), moved: (o) => moving.has(o) };      // kept and rebuilds: for checks
+  })();
+
+  // ------------------------------------------------------------------ warm-up: every shader and texture made before it is first seen
+  // Rooms you could not see were never drawn, so their programs were compiled and their textures uploaded in the frame you first
+  // looked through the door (a quarter-second stall on the way into the court). They are made while loading instead, and again in
+  // the background shortly after something new is placed (a patient brought in, the equipment arriving).
+  const warmed = new WeakSet(); let warmT = 0, warming = null;
+  async function warm(first = false) {
+    if (new URLSearchParams(location.search).has('nowarm')) return;      // for A/B runs (tools/perf_probe.py)
+    // A room's lamps are hidden with the room's things, and the number of lamps shining is part of every lit shader: compile once for
+    // each set of rooms that can be in view, as the walk will show them; where the pool is in view, also as its mirror draws them (into
+    // a picture of its own: no tone mapping, linear color, so shaders of their own). Each set is shown only for the synchronous part of
+    // the compile and put back before anything is drawn; the waiting for the compiles happens afterwards.
+    const was = viewRoom, side = new THREE.WebGLRenderTarget(4, 4), waits = [];
+    // three's own compileAsync throws from a timer (and never settles) when a material is disposed while it waits, as when a patient
+    // is changed: so compile() here, and wait for the programs with a guard and a time limit of our own
+    const ready = (mats) => new Promise((res) => { const t0 = performance.now(); (function check() { for (const m of mats) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t0 > 6000) res(); else setTimeout(check, 10); })(); });
+    const compile = (rt) => { const cur = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { waits.push(ready(renderer.compile(scene, camera))); } finally { renderer.setRenderTarget(cur); } };
+    const restore = () => { if (was) showFor(was); else { viewRoom = null; for (const q of placed) q.root.visible = true; } };
+    try { for (const r of Object.keys(SEES)) { showFor(r); compile(null); if (water.mesh.isReflector && SEES[r].includes('forecourt')) compile(side); } } catch (e) { console.warn('warm-up compile', e); } finally { restore(); }
+    await Promise.all(waits);
+    // While loading only: one draw of everything, culling off, behind the veil, so every mesh's buffers are on the graphics card and
+    // the driver has built its pipeline for each shader as drawn to the screen before the walk starts.
+    if (first) { const culled = []; try { viewRoom = null; for (const q of placed) q.root.visible = true; scene.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } }); renderer.render(scene, camera); }
+      catch (e) { console.warn('warm-up draw', e); } finally { for (const o of culled) o.frustumCulled = true; restore(); } }
+    side.dispose();
+    const tex = []; scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture && !warmed.has(v) && v.image) { warmed.add(v); tex.push(v); } });
+    for (let i = 0; i < tex.length;) { const t0 = performance.now(); while (i < tex.length && performance.now() - t0 < 8) renderer.initTexture(tex[i++]); if (i < tex.length) await new Promise((r) => setTimeout(r, 0)); }      // in short slices, so the page keeps answering
+  }
+  const warmSoon = () => { if (!warming) return; clearTimeout(warmT); warmT = setTimeout(() => { warming = warming.then(() => warm(false)); }, 600); };
 
   // ------------------------------------------------------------------ frame
   const clock = new THREE.Clock(); let running = false, raf = 0, exposure = EXPOSURE, saveT = 0, frame = 0; const times = []; let lastRoom = null, pulseT = 0;
@@ -330,9 +403,11 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
       g.fillStyle = 'rgba(255,90,60,.28)'; const st = 0.08; for (let z = z0 + st / 2; z < z1; z += st) for (let x = x0 + st / 2; x < x1; x += st) if (push(x, z, RADIUS)) g.fillRect((x - st / 2 - x0) * scale, (z - st / 2 - z0) * scale, st * scale, st * scale);      /* where your center cannot be */
       g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc((P.x - x0) * scale, (P.z - z0) * scale, RADIUS * scale, 0, 7); g.fill(); return c; },
     async start() { await setPerson(state.character || { person: 'tunic', colour: 'ceil' }); captureRooms(); },
+    /** Compile every shader and upload every texture in the level now (called while the loading veil is up); later arrivals are warmed in the background. */
+    warm() { warming = (warming || Promise.resolve()).then(() => propsIn).then(() => warm(true)); return warming; }, shadows,
     setPerson, invite(key) { invited = key; },
     /** Register something that lights itself (a rigged person): it is shown and hidden with its room and takes that room's reflections. */
-    adopt(root, room, mats) { for (const m of mats) { m.userData.room = room; m.userData.envI = 0.35; dynMats.push(m); } placed.push({ root, room }); applyEnv(); }, addCollider(c) { cols.push(c); L.colliders.push(c); }, get room() { return P.room; }, water,
+    adopt(root, room, mats) { for (const m of mats) { m.userData.room = room; m.userData.envI = 0.35; dynMats.push(m); } placed.push({ root, room }); applyEnv(); warmSoon(); }, addCollider(c) { cols.push(c); L.colliders.push(c); }, get room() { return P.room; }, water,
     resume() { if (running) return; running = true; clock.getDelta(); const tick = () => { if (!running) return; fpsTick(); requestAnimationFrame(tick); }; tick(); loop(); },
     pause() { running = false; cancelAnimationFrame(raf); sound.quiet(); }, keep() { state.game.pos = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(2) }; },
     /** Give the walker back control after a station closes. */
