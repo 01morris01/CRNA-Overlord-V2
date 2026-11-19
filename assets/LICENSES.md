@@ -68,4 +68,4 @@ plan; the owner should confirm the plan in force covers the use they intend befo
 
 | Files | From | Licence |
 |---|---|---|
-| `world/mirror/x-ray-mirror.html` | The owner's own X-Ray Mirror page (built with Claude Fable 5). Its anatomy meshes are from BodyParts3D, © The Database Center for Life Science, simplified and re-aligned; it loads MediaPipe tracking and three.js from public CDNs at run time | Page: the owner's. Embedded anatomy: CC BY-SA 2.1 Japan (https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en), credited inside the page; changed from the originals |
+| `world/mirror/x-ray-mirror.html` | The owner's own X-Ray Mirror page (built with Claude Fable 5). Its anatomy meshes are from BodyParts3D, © The Database Center for Life Science, simplified and re-aligned; three.js and MediaPipe are loaded from `vendor/` (see `vendor/README.md`) | Page: the owner's. Embedded anatomy: CC BY-SA 2.1 Japan (https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en), credited inside the page; changed from the originals |

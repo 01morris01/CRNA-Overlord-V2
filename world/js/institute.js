@@ -18,7 +18,7 @@ import * as sound from './audio.js';
 const LM_RANGE = 6, EXPOSURE = 2.0, SUN_GAIN = 0.6, EXPO = {},      // exposure overrides on top of the level file, for tuning between bakes
   SUN = { x: 9.6, xCourt: 4.95, zSplit: 4.5, zMin: -25.6, zMax: 16.2 },   // where direct sun can reach: the forecourt, the arrival, the court and the gallery's threshold. Elsewhere it is never drawn.
   A = (p) => new URL('../../assets/' + p, import.meta.url).href;
-const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const draco = new DRACOLoader().setDecoderPath('/vendor/three@0.170.0/libs/draco/gltf/');
 export const loader = () => new GLTFLoader().setDRACOLoader(draco);
 const SHEEN = { or_floor: 0.4, clinical_floor: 0.7 };      // how much of its room a polished surface mirrors, by material: a sheet floor should carry a soft sheen, not a picture of the ceiling lights
 const C = THREE.ShaderChunk, SUN_MASK = `float ovSun = step( abs( vOvPos.x ), vOvPos.z > ${SUN.zSplit.toFixed(2)} ? ${SUN.x.toFixed(2)} : ${SUN.xCourt.toFixed(2)} ) * step( ${SUN.zMin.toFixed(2)}, vOvPos.z );\n`, SUN_USE = ['getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= ovSun;'];

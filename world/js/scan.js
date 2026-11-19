@@ -47,7 +47,7 @@ export function sliceImage(V, axis, index, [level, width], tint = 0) {
 }
 
 export async function mountScan({ state, touch = false, persist, els, onExit }) {
-  const { stage, head, panel, bar, slices, labels, tip } = els, draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  const { stage, head, panel, bar, slices, labels, tip } = els, draco = new DRACOLoader().setDecoderPath('/vendor/three@0.170.0/libs/draco/gltf/');
   const [V, rec, gltf] = await Promise.all([loadVolume(), fetch(new URL('structures.json', SCAN_BASE)).then((r) => r.json()), new GLTFLoader().setDRACOLoader(draco).loadAsync(new URL('headneck.glb', SCAN_BASE).href)]);
   const { vol, NI, NJ, NK } = V, M = new THREE.Matrix4().set(...vol.grid.voxel_to_frame.flat()), Minv = M.clone().invert(), B = vol.grid.bounds_m, bmin = new THREE.Vector3(...B.min), bmax = new THREE.Vector3(...B.max), size = bmax.clone().sub(bmin), centre = bmin.clone().add(bmax).multiplyScalar(0.5);
   const byLabel = {}, R = {}; for (const s of rec.structures) { R[s.id] = s; byLabel[s.label_id] = s.id; }
