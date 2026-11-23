@@ -81,7 +81,9 @@ function appShellEntries() {
 
 describe('live simulation PWA contract', () => {
   it('bumps the service worker version for installed clients', () => {
-    expect(sw).toContain("const CACHE_VERSION = 'v71-save-sync-2026-11-17';");
+    expect(sw).toContain("const CACHE_VERSION = 'v73-labels-optin-2026-11-18';");
+    expect(sw).not.toContain("const CACHE_VERSION = 'v72-twin-stick-2026-11-18';");
+    expect(sw).not.toContain("const CACHE_VERSION = 'v71-save-sync-2026-11-17';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v70-complete-model-care-plans-2026-10-20';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v65-voices-timing-2026-10-19';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v64-interview-proxy-2026-10-19';");
@@ -92,7 +94,7 @@ describe('live simulation PWA contract', () => {
     expect(sw).not.toContain("const CACHE_VERSION = 'v58-sim-operator-booth-2026-10-14';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v57-voice-patient-interview-2026-07-26';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v61-instructor-student-sim-2026-10-18';");
-    expect(sw).toContain('save-sync');
+    expect(sw).toContain('labels-optin');
     expect(sw).not.toContain("const CACHE_VERSION = 'v69-drugs-fluids-booth-orders-2026-10-20';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v68-remote-link-2026-10-20';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v67-cn-rubric-patients-2026-10-20';");
@@ -163,6 +165,8 @@ describe('live simulation PWA contract', () => {
     runInNewContext(sw, {
       caches: {
         keys: async () => [
+          'overlord-v73-labels-optin-2026-11-18',
+          'overlord-v72-twin-stick-2026-11-18',
           'overlord-v71-save-sync-2026-11-17',
           'overlord-v70-complete-model-care-plans-2026-10-20',
           'overlord-v65-voices-timing-2026-10-19',
@@ -194,6 +198,8 @@ describe('live simulation PWA contract', () => {
     listeners.get('activate')({ waitUntil: (promise) => { activation = promise; } });
     await activation;
     expect(deleted).toEqual([
+      'overlord-v72-twin-stick-2026-11-18',
+      'overlord-v71-save-sync-2026-11-17',
       'overlord-v70-complete-model-care-plans-2026-10-20',
       'overlord-v65-voices-timing-2026-10-19',
       'overlord-v64-interview-proxy-2026-10-19',
