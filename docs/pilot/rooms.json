@@ -1,0 +1,74 @@
+[
+ {
+  "name": "Anatomy gallery",
+  "opens": "yes",
+  "responds": "yes, four stations",
+  "complete": "none of its own",
+  "can": "Walk in; open the plexus plinth, the airway mount, the stone table and the mirror",
+  "missing": "The camera mirror opens a separate page that is not linked to the record"
+ },
+ {
+  "name": "Plexus journey",
+  "opens": "yes, 3.4 s",
+  "responds": "yes",
+  "complete": "yes",
+  "can": "78 s narrated film with one prediction; 6 hands-on steps; 8 unlabeled items (6 of 8 unaided passes); saves each answer, due dates, best round and the specimen",
+  "missing": "One lesson line to reword (R12)"
+ },
+ {
+  "name": "CT airway exhibit",
+  "opens": "yes, 3.7 s",
+  "responds": "yes",
+  "complete": "yes",
+  "can": "5-step tour from scan to structure; identify 8 structures, half on the model and half on bare slices; saves answers and the section set",
+  "missing": "No epiglottis, vocal folds or nerves in this scan; says so"
+ },
+ {
+  "name": "Regional bay",
+  "opens": "yes",
+  "responds": "yes",
+  "complete": "yes, but on the plexus model, not at the stretcher",
+  "can": "77 s explanation, four levels, 5 identifications, a case, 4 questions; opens the older recorded-clip ultrasound trainer in a new tab",
+  "missing": "Ultrasound screen is a drawn picture marked \"not a scan\"; no block is performed; clips have no recorded licence (R9)"
+ },
+ {
+  "name": "Operating room",
+  "opens": "yes",
+  "responds": "yes",
+  "complete": "yes",
+  "can": "A whole general anesthetic with a tube against two rubrics, from brief to debrief; saves scores, pass flags, aided or from memory, planned or not, lowest SpO2, attempts. 41 patients today, 38 after the population guard",
+  "missing": "No crisis; 26 actions are recorded only; 17 patients run a plainer technique than booked; rubrics and charts need permission (R4, R5)"
+ },
+ {
+  "name": "Endoscopy suite",
+  "opens": "yes",
+  "responds": "yes",
+  "complete": "for one patient only, as a converted general anesthetic",
+  "can": "Decide sedation, convert or postpone at the bay; \"convert\" runs a rapid-sequence case here",
+  "missing": "Sedation is recorded and not run (S2)"
+ },
+ {
+  "name": "Labor room",
+  "opens": "yes",
+  "responds": "one button: Step back",
+  "complete": "no",
+  "can": "Walk in and read what is not built",
+  "missing": "Epidural placement; the two obstetric patients are not offered here"
+ },
+ {
+  "name": "Procedure room",
+  "opens": "yes",
+  "responds": "one button: Step back",
+  "complete": "no",
+  "can": "Walk in and read what is not built",
+  "missing": "Central line placement"
+ },
+ {
+  "name": "(also) Pre-op holding and study studio",
+  "opens": "yes",
+  "responds": "yes",
+  "complete": "pre-op: chart, interview and care plan feed the OR case; studio: none",
+  "can": "Schedule of 56, four bays, Student Workstation; collection shelf, case archive, wardrobe",
+  "missing": "Interview is keyword-matched with no voice on this server; care plan does not sync (J3)"
+ }
+]
