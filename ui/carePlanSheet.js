@@ -17,6 +17,7 @@
 
 import { completeModelPlan } from './modelCarePlan.js';
 
+import { planKey } from '../core/userScope.js';
 export const CARE_PLAN_STORAGE_PREFIX = 'overlord.careplan.v1.';
 
 const MED_ROWS = 8;
@@ -637,15 +638,16 @@ export function buildPlanReviewContext({ patient, chartDigest, values, answerKey
 
 /* ---------- storage ---------- */
 
+// Keyed by the signed-in user (core/userScope.js), so a second student on the same computer starts with no plan.
 export function loadStoredPlan(storage, patientId) {
   try {
-    const raw = storage?.getItem?.(`${CARE_PLAN_STORAGE_PREFIX}${patientId}`);
+    const raw = storage?.getItem?.(planKey(storage, patientId));
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
 
 export function saveStoredPlan(storage, patientId, record) {
-  try { storage?.setItem?.(`${CARE_PLAN_STORAGE_PREFIX}${patientId}`, JSON.stringify(record)); return true; } catch { return false; }
+  try { storage?.setItem?.(planKey(storage, patientId), JSON.stringify(record)); return true; } catch { return false; }
 }
 
 /* ---------- markup ---------- */

@@ -311,8 +311,11 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
     ui.wide(true); E.querySelector('[data-m=leave]').onclick = () => { sfx('tap'); ui.close(); }; }
   function clear(next = true) { if (!C) return; kits('end'); OWNED.clear(); if (hands) hands.clear('case'); C.dispose(); if (rec) try { rec.stop(); } catch (e) { /* not listening */ } if (P) world.unplace(P.root); for (const o of [tube, ...hoseTube, ...hoseMask, scope, maskG, ...tapes]) if (o) o.visible = false; if (scopeHome) scopeHome.visible = true; if (dressing) dressing.visible = true; for (const o of [...syr.children]) syr.remove(o);
     C = null; P = null; entry = null; run = null; lastM = null; G.inOR = null; api.case = null; api.away = false; world.release(); world.inset(0, 0, 0, 0); const cl = clinical(); if (cl) cl.live = null; H.hidden = true; H.innerHTML = ''; delete document.body.dataset.case; refresh(); persist();
+    api.resync();
     if (next) { const nx = order.find((p) => canRun(p) && !G.bays.includes(p.id) && !last(p.id)), free = G.bays.findIndex((q) => !q); if (nx && free >= 0) setBay(free + 1, nx.id).then(() => { persist(); refresh(); }); } }
   Object.assign(api, { begin, finish, tell, start, cancel, setView, setBay: (n, id) => setBay(n, id).then(() => { persist(); refresh(); }), bayPeople: () => bays.map((b) => b.p), props: { maskG, tapes, syr, get tube() { return tube; }, get scope() { return scope; }, get hoses() { return [...hoseTube, ...hoseMask]; } } });
+  /** The save was merged with another device's (core/sync.js): set each bay out as the save now has it. Not during a case; clear() calls it again afterwards. */
+  api.resync = async () => { if (C || starting) return false; for (const b of bays) if ((G.bays[b.n - 1] || null) !== (b.id || null)) await setBay(b.n, G.bays[b.n - 1] || null); refresh(); return true; };
   Object.defineProperties(api, { run: { get: () => run }, patient: { get: () => P } }); api.exits = EXITS; api.table = TABLE; api.room = 'or'; api.caseRooms = CASE_ROOMS; api.roomFor = roomFor;
   /** A room's own station. With a case running there it takes you back to the head of the table. */
   function roomPanel(key) { if (C) { world.release(); if (world.room !== ROOM) { const d = doorOf(ROOM); world.standLook(d.x, d.z, [TABLE.x, 1.2, TABLE.z]); } toHead(); return; }

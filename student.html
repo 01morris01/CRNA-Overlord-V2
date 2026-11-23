@@ -141,5 +141,7 @@
   </div>
 
   <script type="module" src="ui/studentWorkflow.js"></script>
+  <!-- Opened on its own, this page sends the pre-op work to the server itself. Inside the building, the building does. -->
+  <script type="module">import { startPreopWatch } from './core/preopWatch.js'; if (window.parent === window) startPreopWatch();</script>
 </body>
 </html>

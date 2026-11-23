@@ -18,6 +18,7 @@
  */
 
 import * as sync from './sync.js';
+import * as preop from './preop.js';
 
 const USERS_KEY = 'hemodynamic_overlord_users';
 const SESSION_KEY = 'hemodynamic_overlord_session';
@@ -26,11 +27,40 @@ const SAVE_PREFIX = 'hemodynamic_overlord_save_';
 // Legacy key — used for migration
 const LEGACY_SAVE_KEY = 'hemodynamic_overlord_save';
 
-/** The two save blobs, and the slot name the server files each under. */
+/** The save blobs, and the slot name the server files each under. The third is the pre-op work (core/preop.js): the
+ *  Student Workstation writes one key per patient, and this slot's key holds them gathered into one object. */
 export const SLOTS = [
   { slot: 'app', key: (userId) => SAVE_PREFIX + userId },
   { slot: 'world', key: (userId) => SAVE_PREFIX + userId + '::world' },
+  { slot: 'preop', key: (userId) => SAVE_PREFIX + userId + '::preop' },
 ];
+const PREOP = SLOTS[2];
+
+/** Gather the workstation's keys into the pre-op slot's key. Returns true when that changed what the slot holds. */
+function gatherPreop(userId) {
+  try {
+    const blob = preop.collect(localStorage, userId), key = PREOP.key(userId), text = JSON.stringify(blob), had = localStorage.getItem(key);
+    if (had === text) return false;
+    if (had === null && !Object.keys(blob.plans).length && !Object.keys(blob.interviews).length && !blob.session) return false;      // nothing done yet: nothing to store
+    localStorage.setItem(key, text); return true;
+  } catch { return false; }
+}
+/** When a merged or newer pre-op object lands in the slot's key, write it out to the keys the workstation reads. */
+sync.setLive('preop', {
+  current() { const s = getSession(); return s ? preop.collect(localStorage, s.userId) : null; },
+  adopt(data) { const s = getSession(); if (s) preop.apply(localStorage, data, s.userId); },
+});
+/**
+ * Called on a timer by any page where pre-op work can change (core/preopWatch.js): if the workstation has written anything
+ * since the last look, it is queued for the server like any other save. Returns true when something was queued.
+ */
+export function notePreop() {
+  const session = getSession();
+  if (!session) return false;
+  if (!gatherPreop(session.userId)) return false;
+  if (session.token) sync.queuePush(session.userId, 'preop', PREOP.key(session.userId), session.token);
+  return true;
+}
 
 /**
  * Hash a password using SHA-256. Local mode only — the server never sees this, and uses PBKDF2 instead.
@@ -167,14 +197,18 @@ export const isSynced = () => !!(getSession() || {}).token;
  * load as usual. Awaited by loginUser/registerUser so the app never reads a save that is about to change
  * under it. Returns a per-slot report, or null when there is nothing to sync.
  */
-export async function syncSession() {
+export async function syncSession({ running = false } = {}) {
   const session = getSession();
   if (!session || !session.token) return null;
   const out = {};
   for (const { slot, key } of SLOTS) {
     try {
-      const r = await sync.pullSlot(session.userId, slot, key(session.userId), session.token);
+      // The pre-op slot's key is a gathered copy of the workstation's keys: gather before asking, so work done since the
+      // last look counts as unsent, and write the settled result back out to those keys afterwards.
+      if (slot === 'preop' && gatherPreop(session.userId)) sync.markDirty(session.userId, 'preop');
+      const r = await sync.pullSlot(session.userId, slot, key(session.userId), session.token, { running });
       out[slot] = r;
+      if (slot === 'preop' && r && (r.source === 'server' || r.source === 'merged')) { try { preop.apply(localStorage, JSON.parse(localStorage.getItem(key(session.userId))), session.userId); } catch { /* nothing stored */ } }
       // The token was rejected: the account is gone or the token expired. Drop it and carry on
       // browser-local rather than leaving the app signed in to a server that disowns it.
       if (r && r.unauthorized) { delete session.token; localStorage.setItem(SESSION_KEY, JSON.stringify(session)); return out; }
@@ -184,6 +218,25 @@ export async function syncSession() {
   }
   return out;
 }
+
+/**
+ * The page is being looked at again (the tab came back, the window got focus). Another device may have saved since, so ask
+ * before anything here is sent: what it recorded is brought in, and the page is told (onBehind). Never more often than
+ * every few seconds, and never two at once.
+ */
+let catching = null, caughtAt = 0;
+export function catchUp({ minGap = 4000 } = {}) {
+  if (catching) return catching;
+  if (!isSynced() || Date.now() - caughtAt < minGap) return Promise.resolve(null);
+  caughtAt = Date.now();
+  catching = syncSession({ running: true }).catch(() => null).finally(() => { catching = null; });
+  return catching;
+}
+
+/** Hand the sync layer the page's in-memory copy of a slot: see sync.setLive. */
+export const setLive = (slot, hook) => sync.setLive(slot, hook);
+/** Be told when this browser's copy was behind another device's: fn({ slot, behind, arrivals, text, source }). */
+export const onBehind = (fn) => sync.onNotice(fn);
 
 /**
  * Called by the apps' save paths right after they write localStorage. Debounced, non-blocking, and a
@@ -205,7 +258,7 @@ export function flushSaves() {
 }
 
 /**
- * Log out — clear session but keep user data.
+ * Log out. The save stays in this browser for the next sign-in, as it always did.
  */
 export function logout() {
   const session = getSession();
@@ -214,6 +267,33 @@ export function logout() {
     sync.remoteLogout(session.token);
   }
   localStorage.removeItem(SESSION_KEY);
+}
+
+/**
+ * Sign out of a computer other people use. Everything unsent is sent first and the answer waited for; then the pre-op
+ * work (care plans, interviews, chart ticks) is cleared from this browser, so the next student does not find it.
+ *
+ * It is cleared only when the server is known to hold it. With no server behind the page, or when the send failed, it is
+ * left in place under this user's own keys: nobody else is shown it (the keys carry the user id), and removing the only
+ * copy would be worse than leaving it. Returns { sent, cleared }.
+ */
+export async function signOut() {
+  const session = getSession();
+  let sent = false, cleared = [];
+  if (session && session.token) {
+    gatherPreop(session.userId) && sync.markDirty(session.userId, 'preop');
+    sent = true;
+    for (const { slot, key } of SLOTS) {
+      try { const r = await sync.pushNow(session.userId, slot, key(session.userId), session.token); if (!r.ok && !r.empty) sent = false; }
+      catch { sent = false; }
+    }
+    if (sent) { cleared = preop.clear(localStorage, session.userId); try { localStorage.removeItem(PREOP.key(session.userId)); } catch { /* storage blocked */ } sync.forget(session.userId, 'preop'); }
+    await sync.remoteLogout(session.token);
+  } else {
+    cleared = preop.clear(localStorage, null);      // nobody's keys from before they carried a user
+  }
+  localStorage.removeItem(SESSION_KEY);
+  return { sent, cleared: cleared.length };
 }
 
 /**

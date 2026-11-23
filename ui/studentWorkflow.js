@@ -30,6 +30,7 @@ import {
   writeStudentSession,
 } from './studentChannel.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
+import { interviewKey } from '../core/userScope.js';
 
 export const STEPS = Object.freeze(['patient', 'chart', 'interview', 'plan', 'grade', 'or']);
 export const REVIEW_ITEMS = Object.freeze(['allergies', 'meds', 'labs', 'history', 'logistics', 'notes']);
@@ -38,13 +39,13 @@ export const INTERVIEW_STORAGE_PREFIX = 'overlord.interview.v1.';
 
 export function readInterview(storage, patientId) {
   try {
-    const parsed = JSON.parse(storage?.getItem?.(`${INTERVIEW_STORAGE_PREFIX}${patientId}`) ?? '[]');
+    const parsed = JSON.parse(storage?.getItem?.(interviewKey(storage, patientId)) ?? '[]');
     return Array.isArray(parsed) ? parsed.slice(-80) : [];
   } catch { return []; }
 }
 
 export function writeInterview(storage, patientId, turns) {
-  try { storage?.setItem?.(`${INTERVIEW_STORAGE_PREFIX}${patientId}`, JSON.stringify(turns.slice(-80))); } catch { /* storage blocked */ }
+  try { storage?.setItem?.(interviewKey(storage, patientId), JSON.stringify(turns.slice(-80))); } catch { /* storage blocked */ }
 }
 
 /* Pure: may the student leave this step for the next one? */

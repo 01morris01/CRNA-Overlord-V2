@@ -173,6 +173,10 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
 
       if (req.method === 'GET') {
         const cur = store.read(who.userId, slot);
+        // ?have=N: the caller already holds revision N and only wants to know whether anything moved (asked on every
+        // return to the tab, so it must be cheap). The blob is left out when it has not.
+        const have = url.searchParams.get('have');
+        if (have !== null && Number(have) === cur.rev) return send(res, 200, { ok: true, slot, rev: cur.rev, updatedAt: cur.updatedAt, unchanged: true });
         return send(res, 200, { ok: true, slot, rev: cur.rev, updatedAt: cur.updatedAt, data: cur.data });
       }
       if (req.method === 'PUT') {
@@ -184,11 +188,13 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
         }
         const r = store.write(who.userId, slot, body.baseRev, body.data);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error, server: r.server });
-        // Recompute standing from the world save every time it is written successfully.
+        // Recompute standing from the world save every time it is written successfully (from the merged copy, when the
+        // write was behind and was merged: that is what is stored).
         if (slot === 'world' && worldStore) {
-          try { worldStore.standingRecompute(who.userId, who.displayName, body.data); }
+          try { worldStore.standingRecompute(who.userId, who.displayName, r.merged ? r.data : body.data); }
           catch (e) { console.error('[overlord] standing recompute failed', e.message); }   // never fail a save that was stored
         }
+        if (r.merged) return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt, merged: true, behind: r.behind, data: r.data });
         return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt });
       }
       return send(res, 405, { ok: false, error: 'Method not allowed.' });

@@ -18,6 +18,7 @@ import { SimRunner } from '../../crisis-sim/ui/simRunner.js';
 import { parseStudentOrders, resolveDose, ORDER_DRUGS, describeOrders } from '../../ui/boothOrders.js';
 import { createWaveformRenderer } from '../../ui/liveWaveformRenderer.js';
 import { readStudentSession, writeStudentSession } from '../../ui/studentChannel.js';
+import { planKey } from '../../core/userScope.js';
 import { assessPopulation, applyPopulationRuleToIndex } from '../../crisis-sim/sim/supportedPopulation.js';
 
 const ROOT = new URL('../../', import.meta.url), memo = new Map();
@@ -27,7 +28,7 @@ export const loadChart = (id, f) => J(`data/mock-or-day/patients/${id}.json`, f)
 export const loadKey = (id, f) => J(`data/mock-or-day/answer-keys/${id}.json`, f).catch(() => null);
 /** Where the learner's pre-op work on a patient stands, read from what the Student Workstation itself saved. */
 export function planStatus(id, storage = globalThis.localStorage) {
-  try { const r = JSON.parse(storage.getItem('overlord.careplan.v1.' + id) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }
+  try { const r = JSON.parse(storage.getItem(planKey(storage, id)) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }
 }
 /** Point the Student Workstation at a patient, keeping any progress already made with that patient. */
 export function pointWorkstationAt(id, storage = globalThis.localStorage) { const s = readStudentSession(storage); if (!s || s.patientId !== id) writeStudentSession(storage, { patientId: id, step: 'chart', reviewed: {}, questions: 0, autoInterview: false, updatedAt: Date.now() }); }

@@ -3,8 +3,9 @@
 // direct route to study without walking.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { getSession, loginUser, registerUser, logout, syncSession, flushSaves, syncAvailable, isSynced } from '../../core/auth.js';
-import { load, save, summary, dueNow } from './save.js';
+import { getSession, loginUser, registerUser, signOut, syncSession, flushSaves, syncAvailable, isSynced, catchUp, setLive, onBehind, notePreop } from '../../core/auth.js';
+import { startPreopWatch } from '../../core/preopWatch.js';
+import { load, save, adopt, summary, dueNow } from './save.js';
 import { loadPerson, PEOPLE, COLOURS, DEFAULT_LOOK, peopleMeta } from './person.js';
 import { markSVG, wordmarkSVG } from './brand.js';
 import { isMuted, setMuted, sfx, onCaption } from './audio.js';
@@ -20,7 +21,20 @@ function screen(name) { for (const s of ['gate', 'character', 'world', 'hall', '
 function wipe(change) { const w = $('wipe'); if (calm()) { change(); return Promise.resolve(); }
   return new Promise((done) => { w.className = 'in'; setTimeout(async () => { await change(); w.className = 'out'; setTimeout(() => { w.className = ''; done(); }, 360); }, 350); }); }
 const persist = () => { world && world.keep(); save(state); };
-addEventListener('pagehide', () => { if (state) persist(); flushSaves(); });
+addEventListener('pagehide', () => { if (state) persist(); notePreop(); flushSaves(); });
+
+// ---------- more than one device ----------
+// The save is merged, not replaced (core/merge.js). The sync layer is given the copy this page is working on, so that what
+// another device recorded is put into it in place; and the page asks the server what moved each time it is looked at again,
+// before it sends anything. Whoever was behind is told, in words, what arrived.
+function syncNote(text) { let n = $('syncNote'); if (!n) { n = document.createElement('div'); n.id = 'syncNote'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:min(92vw,560px);padding:10px 16px;border-radius:10px;background:#10202b;color:#eef3f5;font:500 14px/1.4 "Inter Tight",system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14)'; document.body.appendChild(n); }
+  n.textContent = text; n.hidden = false; clearTimeout(syncNote.t); syncNote.t = setTimeout(() => { n.hidden = true; }, 12000); }
+setLive('world', { current: () => { if (!state || state._readonly) return null; world && world.keep(); return JSON.parse(JSON.stringify(state)); },
+  adopt: (data) => { if (!state || !adopt(state, data)) return; if (periop && periop.resync) periop.resync(); if (places && places.goal) places.goal(); } });
+onBehind((n) => { if (!state) return; const what = n.text || (n.slot === 'preop' ? 'pre-op work' : ''); if (!what && !n.behind) return;
+  syncNote(what ? `This device was behind another one you used. Brought in: ${what}. Nothing was replaced.` : 'This device was behind another one you used. It is up to date now; nothing was replaced.'); });
+const lookedAt = () => { if (state && document.visibilityState === 'visible') catchUp(); };
+document.addEventListener('visibilitychange', lookedAt); addEventListener('focus', lookedAt); startPreopWatch();
 
 // ---------- sign in ----------
 // Say which it is before anyone types a password: an account kept on the server follows them to a phone,
@@ -113,7 +127,7 @@ $('mark').addEventListener('click', () => {
   m.querySelectorAll('[data-m]').forEach((b) => b.onclick = async () => { m.remove(); const k = b.dataset.m;
     if (k === 'mute') return setMuted(!isMuted());
     if (k === 'study' || k === 'record' || k === 'settings' || k === 'credits') { if (document.body.dataset.screen !== 'world') { hall && hall.atlas.stop(); scan && scan.stop(); await enterWorld(); } return places.sheet(k); }
-    if (k === 'character') { world && world.pause(); hall && hall.atlas.stop(); scan && scan.stop(); showCharacter(true); } else if (k === 'classic') { persist(); location.href = '../index.html'; } else { persist(); logout(); location.reload(); } });
+    if (k === 'character') { world && world.pause(); hall && hall.atlas.stop(); scan && scan.stop(); showCharacter(true); } else if (k === 'classic') { persist(); location.href = '../index.html'; } else { persist(); veil(true, 'Sending your work to the server'); await signOut(); location.reload(); } });
 });
 
 // A resumed session may be behind another device, so settle the save before anything loads it.
