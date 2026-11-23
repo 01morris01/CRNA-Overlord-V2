@@ -1,0 +1,7 @@
+{
+  "about": "Crisis drills offered at the operating room station and in the menu's study list. Each file is one declarative case read by world/js/crisis.js. Written by an AI from open primary sources; no drill has been reviewed by faculty.",
+  "drills": [
+    { "id": "malignant-hyperthermia", "file": "malignant-hyperthermia.json", "title": "Malignant hyperthermia", "blurb": "A ventilated adult under sevoflurane. Something changes on the monitor; what you do and when is the drill.", "status": "playable" },
+    { "id": "anaphylaxis", "file": "anaphylaxis.json", "title": "Perioperative anaphylaxis", "blurb": "A ventilated adult shortly after an antibiotic. Pressure and airway change; what you do and when is the drill.", "status": "playable" }
+  ]
+}

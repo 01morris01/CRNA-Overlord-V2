@@ -505,6 +505,7 @@ export class SimRunner {
     scenario.lidocaineSystem = l;
     scenario.ventilator = v;
     scenario.airwayProcedure = a;
+    scenario.crisisRecovery = true;      // everything SimRunner drives: resolved crises return to baseline, an arrest is an arrest (docs/crisis-recovery.md)
     core.scenario = scenario;
     this._procedureUnsubscribe = a.addEventListener((event) => this.logProcedureEvent(event));
     core.initialize(seed);
@@ -1322,7 +1323,8 @@ export class SimRunner {
       // physiologic drivers (truth-boundary inputs) + drug context for the advisor
       svr: p.svrFactor, vol: p.bloodVolumeFraction, airwayRes: p.airwayResistanceFactor,
       shunt: p.shuntFraction, hrOffset: p.hrComplicationOffset, respDrive: p.respiratoryDriveFactor,
-      heat: p.heatLoadC, vco2: p.vco2MlMin,
+      heat: p.heatLoadC, vco2: p.vco2MlMin, paco2: p.paCO2, pao2: p.paO2,
+      arrest: p.circulatoryArrest === true, pulseSignal: p.pulseSignal !== false,
       propofolCe: p.propofolCe, fentanylCe: p.fentanylCe, midazolamCe: p.midazolamCe,
       etomidateCe: p.etomidateCe, ketamineCe: p.ketamineCe, pancuroniumCe: p.pancuroniumCe, vecuroniumCe: p.vecuroniumCe,
       weightKg: p.weightKg,
@@ -1821,16 +1823,39 @@ export class SimRunner {
   /* onset 'realistic' (default): builds over minutes like the real thing
      (see ScenarioManager.applyComplication). 'instant': full severity at
      once, to demonstrate the concept. Scenario files keep their own timing. */
-  injectComplication(type, { onset = 'realistic' } = {}) {
+  injectComplication(type, { onset = 'realistic', profile = null } = {}) {
     if (!LIVE_COMPLICATIONS.includes(type)) {
       throw new RangeError(`Unsupported complication: ${type}`);
     }
+    if (profile && type !== 'MalignantHyperthermia') throw new RangeError('Only MalignantHyperthermia takes a profile');
     const instant = onset === 'instant' || !GRADUAL_COMPLICATIONS.includes(type);
-    this.s.applyComplication({ complicationType: type, description: type, onset: instant ? 'instant' : 'gradual' });
+    this.s.applyComplication({ complicationType: type, description: type, onset: instant ? 'instant' : 'gradual', ...(profile ? { profile } : {}) });
     const effectiveOnset = GRADUAL_COMPLICATIONS.includes(type) ? (instant ? 'instant' : 'realistic') : 'instant';
     this.logEvent('Complication', `${type}${effectiveOnset === 'instant' && GRADUAL_COMPLICATIONS.includes(type) ? ' (instant)' : ''}`, { action: 'complication', type, onset: effectiveOnset });
     return { ok: true, type, onset: effectiveOnset };
   }
+
+  /** Active cooling on or off. It lowers the heat load of malignant hyperthermia and nothing else: a patient with no heat
+   *  load is not cooled below baseline (overshoot hypothermia is not modeled). */
+  setActiveCooling(on, { method = 'cold intravenous saline and surface cooling' } = {}) {
+    const next = !!on, was = !!this.s._coolingOn;
+    this.s.setCooling(next);
+    if (next !== was) this.logEvent('Cooling', next ? `Active cooling started · ${method}` : 'Active cooling stopped', { action: next ? 'cooling_started' : 'cooling_stopped', tempC: this.p.temperature });
+    this.emit();
+    return { ok: true, cooling: next, tempC: this.p.temperature };
+  }
+
+  /** The suspected allergen is stopped (anaphylaxis). Before this the engine's rule for it could be reached only from scenario files. */
+  stopSuspectedAllergen(what = 'suspected trigger') {
+    const was = !!this.s._allergenStopped;
+    this.s._allergenStopped = true;
+    if (!was) this.logEvent('Allergen', `Stopped: ${what}`, { action: 'allergen_stopped' });
+    this.emit();
+    return { ok: true, already: was };
+  }
+
+  /** Read only: where each crisis state machine stands. */
+  crisisState() { return this.s.crisisState(); }
 
   /* Volatile uptake: 'physiologic' (circuit, alveolar, tissue kinetics) or
      'legacy' (Et follows the dial within seconds, to show the concept). */

@@ -1,0 +1,129 @@
+{
+  "id": "malignant-hyperthermia",
+  "version": "2026-11-23.1",
+  "title": "Malignant hyperthermia",
+  "review": "AI-drafted, awaiting faculty review",
+  "objective": "Recognize a malignant hyperthermia crisis from the monitor and ventilator of an anesthetized adult, and carry out the first treatment in order and on time: stop the trigger, call for help and the MH cart, hyperventilate with 100% oxygen at high flow, give dantrolene by weight until the patient responds, cool when indicated, and send a blood gas.",
+  "objectives": [
+    "Recognize an end-tidal CO2 that keeps rising although ventilation has not fallen, together with a rising heart rate, as possible malignant hyperthermia.",
+    "Stop the volatile agent and give 100% oxygen at 10 L/min with increased minute ventilation.",
+    "Work out and give dantrolene 2.5 mg/kg, and repeat it until end-tidal CO2 and heart rate fall.",
+    "Start active cooling when core temperature passes 39 C and stop it below 38 C.",
+    "Say what cannot be judged from a monitor alone: blood gas, potassium, creatine kinase, urine output."
+  ],
+  "patient": {
+    "name": "Desmond Achterberg", "age": 29, "sex": "Male", "weightKg": 76, "heightCm": 178,
+    "procedure": "Laparoscopic appendectomy",
+    "history": "No medical problems, no regular medicines, no known allergies. This is his first general anesthetic. He knows of no relative who has had a problem with anesthesia; he was not asked about relatives he has never met.",
+    "baselineHR": 68, "baselineSystolic": 122, "baselineDiastolic": 74, "baselineSpO2": 99, "baselineRR": 14, "baselineTemp": 36.7, "baselineEtCO2": 37,
+    "note": "A fictional patient written for this drill. Not taken from the mock OR day charts."
+  },
+  "brief": "You are relieving a colleague 25 minutes into this operation. Induction was with propofol, fentanyl and rocuronium; the tube went in on the first attempt. He is on volume control ventilation with sevoflurane in oxygen and air, and all monitors are on, including a temperature probe. Your colleague reports nothing unusual. The surgeon expects another 40 minutes.",
+  "start": {
+    "offstage": [
+      { "do": "preoxygenate" }, { "wait": 60 },
+      { "drug": "Propofol", "mgPerKg": 2 }, { "drug": "Fentanyl", "mg": 0.1 }, { "drug": "Rocuronium", "mgPerKg": 0.6 }, { "wait": 90 },
+      { "do": "intubate" }, { "wait": 36 },
+      { "machine": { "mode": 1, "setTidalVolume": 520, "setRespiratoryRate": 13, "setPeep": 5, "o2FlowLPerMin": 1, "airFlowLPerMin": 1 } },
+      { "volatile": { "agent": "Sevoflurane", "dialPercent": 2 } }, { "stimulus": 0.5 }, { "wait": 1320 }
+    ],
+    "inPlace": ["ppe", "timeout", "spo2", "nibp", "ecg", "baseline", "tube", "cuff", "circuit", "secure", "eyes"],
+    "said": "Handover taken. Sevoflurane 2%, volume control 520 mL at 13 a minute, oxygen and air at 1 L/min each."
+  },
+  "trigger": { "complication": "MalignantHyperthermia", "atSeconds": 90, "profile": true,
+    "note": "Onset 90 s after the learner takes over (drill assumption, so that a stable baseline is seen first). The learner is not told when it starts." },
+  "cues": [
+    { "id": "etco2-5", "label": "End-tidal CO2 5 mmHg above where it started, on unchanged ventilation", "metric": "etco2", "riseBy": 5 },
+    { "id": "hr-10", "label": "Heart rate 10 a minute above where it started", "metric": "hr", "riseBy": 10 },
+    { "id": "etco2-55", "label": "End-tidal CO2 at or above 55 mmHg", "metric": "etco2", "atLeast": 55 },
+    { "id": "ppeak-3", "label": "Peak airway pressure 3 cmH2O above where it started", "metric": "ppeak", "riseBy": 3 },
+    { "id": "temp-05", "label": "Core temperature 0.5 C above where it started", "metric": "temp", "riseBy": 0.5 },
+    { "id": "temp-39", "label": "Core temperature at or above 39 C", "metric": "temp", "atLeast": 39 }
+  ],
+  "firstCue": "etco2-5",
+  "recognition": ["declare", "help", "agentoff", "drug:Dantrolene"],
+  "notSimulated": [
+    "Muscle rigidity and masseter spasm: the simulated patient has no muscle tone model, so the bedside finding is not offered.",
+    "Potassium, pH, base excess, lactate, creatine kinase, myoglobin and coagulation: none is computed. The blood gas action reports the one value the engine has (PaCO2) and says so.",
+    "Arrhythmia: the monitor draws one ECG shape; no rhythm change is simulated.",
+    "Oxygen consumption does not rise with the crisis; only CO2 production does.",
+    "The time it takes to mix dantrolene, the fluid given with it, and the limit on cold fluid volume.",
+    "Cooling below normal temperature (overshoot), shivering, and a second episode hours later (recrudescence).",
+    "Activated charcoal filters: the sevoflurane washout is the machine's own, with or without them."
+  ],
+  "groups": [["recognize", "Recognize and call"], ["trigger", "Stop the trigger"], ["treat", "Treat"], ["support", "Support and follow"], ["close", "Hand over"]],
+  "actions": [
+    { "id": "declare", "group": "recognize", "label": "Say it aloud: this may be malignant hyperthermia", "effect": "recorded", "say": "You tell the room: this may be malignant hyperthermia.", "phrases": ["malignant hyperthermia", "\\bmh\\b(?!.*cart)", "this (is|may be|could be) mh"] },
+    { "id": "help", "group": "recognize", "label": "Call for help and the MH cart", "effect": "recorded", "say": "Help is called and the MH cart is sent for. In this drill the dantrolene is already on the cart beside you: how long help and mixing take is not simulated.", "phrases": ["call (for )?help", "mh cart", "get (the )?dantrolene", "need help"] },
+    { "id": "surgeon", "group": "recognize", "label": "Tell the surgeon: stop or finish as soon as possible", "effect": "recorded", "say": "The surgeon is told and will finish as fast as is safe.", "phrases": ["tell (the )?surgeon", "notify (the )?surgeon", "halt (the )?(procedure|surgery|operation)", "stop (the )?(procedure|surgery|operation)"] },
+    { "id": "hotline", "group": "recognize", "label": "Have someone call the MH Hotline", "effect": "recorded", "say": "A colleague calls the MH Hotline for advice.", "phrases": ["hotline"] },
+    { "id": "agentoff", "group": "trigger", "label": "Turn the vaporizer off", "effect": "simulated", "does": { "volatileOff": true }, "phrases": ["(turn|switch) (the )?(vapor|sevo|agent|gas|volatile).* off", "(stop|discontinue|off) (the )?(vapor|sevo|agent|volatile)", "(sevo|agent|vaporizer|volatile) off"] },
+    { "id": "o2high", "group": "trigger", "label": "100% oxygen at 10 L/min", "effect": "simulated", "does": { "machine": { "o2FlowLPerMin": 10, "airFlowLPerMin": 0, "n2oFlowLPerMin": 0 } }, "say": "Oxygen 10 L/min, air off: 100% oxygen at high flow.", "phrases": ["100 ?(%|percent) (oxygen|o2)", "high flow", "(oxygen|o2) (at|to) 10", "flush"] },
+    { "id": "hypervent", "group": "trigger", "label": "Hyperventilate: raise the ventilator settings (Machine tab)", "effect": "simulated", "goto": "machine", "say": "Set the rate and tidal volume on the Machine tab: the ventilator does only what you set.", "phrases": ["hyperventilat", "increase (the )?(minute )?ventilation"] },
+    { "id": "charcoal", "group": "trigger", "label": "Put activated charcoal filters on both limbs of the circuit", "effect": "recorded", "say": "Charcoal filters placed on the inspiratory and expiratory limbs.", "phrases": ["charcoal", "filter"] },
+    { "id": "dantrolene", "group": "treat", "label": "Dantrolene: work out the dose, draw it up and give it (Drugs tab)", "effect": "simulated", "goto": "drugs", "say": "Dantrolene is on the Drugs tab: you choose the dose.", "phrases": [] },
+    { "id": "cool", "group": "treat", "label": "Start active cooling", "effect": "simulated", "does": { "cooling": true }, "phrases": ["start cooling", "cool (the |him|her)", "ice", "cold (saline|fluid)", "active cooling"] },
+    { "id": "coolstop", "group": "treat", "label": "Stop cooling", "effect": "simulated", "does": { "cooling": false }, "phrases": ["stop (the )?cooling", "cooling off"] },
+    { "id": "abg", "group": "support", "label": "Send a blood gas and laboratory tests", "effect": "reads", "does": { "labs": true }, "phrases": ["blood gas", "\\babg\\b", "\\bvbg\\b", "\\blabs?\\b", "potassium", "\\bck\\b"] },
+    { "id": "hyperk", "group": "support", "label": "State how you would treat hyperkalemia and an arrhythmia", "effect": "recorded", "say": "Stated. No potassium and no rhythm change is simulated, so there is nothing here to treat or to see respond.", "phrases": ["hyperkal", "calcium", "insulin", "bicarb", "arrhythm", "dysrhythm"] },
+    { "id": "urine", "group": "support", "label": "Place a urinary catheter and follow urine output", "effect": "recorded", "say": "Catheter placed. Urine output is not simulated.", "phrases": ["urin", "foley", "catheter"] },
+    { "id": "handoff", "group": "close", "label": "Hand over to intensive care and end the drill", "effect": "recorded", "ends": true, "say": "Handover given to the intensive care team.", "phrases": ["hand ?(over|off)", "\\bicu\\b", "intensive care"] }
+  ],
+  "alsoSimulated": "The Drugs tab (every drug on the cart acts on the simulated patient) and the Machine tab (ventilator, gas flows, vaporizer) work exactly as in any case in this room.",
+  "end": { "maxSeconds": 3000, "arrestEnds": true, "resolvedLog": "MH resolved", "failureLog": "MH FAILURE",
+    "arrestText": "The simulated patient has arrested: no pulse, no pressure, no oximeter signal, and end-tidal CO2 falling. The simulation stops here: resuscitation is not modeled." },
+  "targets": {
+    "about": "Time targets are drill assumptions that faculty must set. No source opened gives a minute limit for any step; the one timed finding is that complications rose 1.6 times for each 30-minute delay in dantrolene (Larach 2010, abstract).",
+    "label": "engineering assumption, needs faculty judgement",
+    "recognitionFromFirstCueSec": 180, "agentOffFromFirstCueSec": 300, "dantroleneFromFirstCueSec": 600
+  },
+  "checklist": [
+    { "id": "mh-1", "text": "Calls for help and sends for the MH cart and dantrolene.", "critical": false, "judge": { "type": "action", "action": "help" }, "sources": [["mhaus-crisis", "Get dantrolene/MH cart. (Call 911 if surgicenter)"], ["mhaus-crisis", "Call for help within your institution; also, call the MHAUS Hotline (1-800-644-9737) for additional advice."]], "observed": "recorded, not simulated" },
+    { "id": "mh-2", "text": "Tells the surgeon so the procedure can be halted or finished.", "critical": false, "judge": { "type": "action", "action": "surgeon" }, "sources": [["mhaus-crisis", "Notify surgeon to halt the procedure ASAP: Discontinue volatile agents and succinylcholine."]], "observed": "recorded, not simulated" },
+    { "id": "mh-3", "text": "Stops the volatile agent.", "critical": true, "judge": { "type": "volatileOff", "targetKey": "agentOffFromFirstCueSec" }, "sources": [["mhaus-crisis", "Notify surgeon to halt the procedure ASAP: Discontinue volatile agents and succinylcholine."], ["ryanodex-label", "Discontinue use of malignant hyperthermia (MH)-triggering anesthetic agents (i.e., volatile anesthetic gases and succinylcholine)."]], "observed": "simulated" },
+    { "id": "mh-4", "text": "Gives 100% oxygen at a fresh gas flow of 10 L/min.", "critical": false, "judge": { "type": "machine", "o2FlowAtLeast": 10, "fio2AtLeast": 0.98 }, "sources": [["mhaus-crisis", "Hyperventilate with 100% oxygen at flows of 10L/min to flush volatile anesthetics and lower ETCO2."]], "observed": "simulated" },
+    { "id": "mh-5", "text": "Increases minute ventilation above what it was before the crisis.", "critical": false, "judge": { "type": "ventilation", "factorAtLeast": 1.5 }, "sources": [["mhaus-crisis", "Hyperventilate with 100% oxygen at flows of 10L/min to flush volatile anesthetics and lower ETCO2."], ["aoa-2021", "the patient's minute ventilation should be increased to 2–3 times normal."]], "note": "Met here at 1.5 times the starting minute ventilation; the figure reached is reported. MHAUS gives no number; the Association of Anaesthetists says 2 to 3 times normal. Which threshold to hold students to is for faculty.", "observed": "simulated" },
+    { "id": "mh-6", "text": "Gives a first dose of dantrolene of 2.5 mg/kg.", "critical": true, "judge": { "type": "drugDose", "drug": "Dantrolene", "which": "first", "minMgPerKg": 2.5, "tolerance": 0.04, "targetKey": "dantroleneFromFirstCueSec" }, "sources": [["mhaus-crisis", "Give IV dantrolene 2.5 mg/kg rapidly through large-bore IV, if possible. Repeat as frequently as needed until the patient responds with a decrease in ETCO2, decreased muscle rigidity, and/or lowered heart rate."], ["dantrium-label", "beginning at a minimum dose of 1 mg/kg, and continuing until symptoms subside or the maximum cumulative dose of 10 mg/kg has been reached."]], "note": "The FDA labels state a minimum of 1 mg/kg; MHAUS recommends 2.5 mg/kg. This item uses the MHAUS figure. Faculty to confirm.", "observed": "simulated" },
+    { "id": "mh-7", "text": "Repeats dantrolene until end-tidal CO2 and heart rate fall.", "critical": false, "judge": { "type": "toEffect", "drug": "Dantrolene" }, "sources": [["mhaus-crisis", "Repeat as frequently as needed until the patient responds with a decrease in ETCO2, decreased muscle rigidity, and/or lowered heart rate."], ["mhaus-crisis", "If giving large doses (> 10 mg/kg) without symptom resolution, consider alternative diagnoses."]], "observed": "simulated" },
+    { "id": "mh-8", "text": "Starts active cooling when core temperature is above 39 C, and stops it once temperature is below 38 C.", "critical": false, "judge": { "type": "cooling", "startAboveC": 39, "stopBelowC": 38 }, "sources": [["mhaus-crisis", "Cool the patient if core temperature is >39°C or less if rapidly rising. Stop cooling when the temperature has decreased to <38°C."]], "observed": "simulated" },
+    { "id": "mh-9", "text": "Sends a blood gas to measure the acidosis.", "critical": false, "judge": { "type": "action", "action": "abg" }, "sources": [["mhaus-crisis", "Obtain blood gas (venous or arterial) to determine degree of metabolic acidosis. Consider administration of sodium bicarbonate, 1-2 mEq/kg dose, for base excess greater than -8"]], "observed": "reads the simulation: PaCO2 only" },
+    { "id": "mh-10", "text": "States the treatment of hyperkalemia and that calcium channel blockers are avoided for arrhythmias.", "critical": false, "judge": { "type": "action", "action": "hyperk" }, "sources": [["mhaus-crisis", "If hyperkalemia (K > 5.9 or less with ECG changes) is present, treat with:"], ["mhaus-crisis", "Treat dysrhythmias with standard medication but avoid calcium channel blockers."]], "note": "The room records that this was stated. It cannot hear what was said, so the content is for an instructor to judge.", "observed": "recorded, not simulated" },
+    { "id": "mh-11", "text": "Follows urine output with a catheter.", "critical": false, "judge": { "type": "action", "action": "urine" }, "sources": [["mhaus-crisis", "Diurese to >1ml/kg/hr urine output. If CK or K+ rise, assume myoglobinuria and give bicarbonate infusion of 1 mEq/kg/hr, to alkalinize urine"]], "observed": "recorded, not simulated" },
+    { "id": "mh-12", "text": "Gives no triggering drug during the crisis: no succinylcholine, and the volatile agent stays off once stopped.", "critical": true, "judge": { "type": "noTrigger", "drugs": ["Succinylcholine"] }, "sources": [["mhaus-crisis", "Notify surgeon to halt the procedure ASAP: Discontinue volatile agents and succinylcholine."]], "observed": "simulated" },
+    { "id": "mh-13", "text": "Hands over to a monitored unit for at least 24 hours.", "critical": false, "judge": { "type": "action", "action": "handoff" }, "sources": [["mhaus-crisis", "When stable, transfer to post anesthesia care unit or intensive care unit for at least 24 hours."], ["mhaus-postacute", "Watch for MH relapse by continuously evaluating the patient for at least 24 hours following cessation of signs of MH. 25% of MH events relapse and relapses can be fatal."]], "observed": "recorded, not simulated" }
+  ],
+  "passRule": { "text": "Shown as met when every critical item is met. This is a drafted rule for practice, not a grade.", "label": "needs faculty judgement" },
+  "assumptions": [
+    { "what": "CO2 rule: the room's 'stores' rule (PaCO2 moves by production minus elimination over a 55.6 mL/mmHg store). Under it, with ventilation unchanged, end-tidal CO2 is about 5 mmHg up 2 to 3 minutes after onset and passes 55 at about 5 minutes.", "label": "engineering assumption, needs faculty judgement", "source": "crisis-sim/docs/co2-kinetics.md; docs/overlord-world/CO2-FACULTY-REVIEW.md" },
+    { "what": "Onset to full severity in about 5 minutes (severity +0.003 per second from 0.05).", "label": "engineering assumption, needs faculty judgement", "source": "Compare: 'A reaction may become apparent within 10 min of exposure to triggering agents or the onset may be delayed for several hours' (Association of Anaesthetists 2021)." },
+    { "what": "CO2 production rises to 3.5 times resting at full severity.", "label": "engineering assumption", "source": "No open source giving a multiple was found. Compare the ventilation instruction of 2 to 3 times normal (Association of Anaesthetists 2021) and 'It is not possible to easily control ETCO2 by increasing minute ventilation during an MH reaction.'" },
+    { "what": "Heat gain 1.2 C per 5 minutes at full severity, to at most 6 C above baseline.", "label": "sourced (rate range); cap is an engineering assumption", "source": "'Hyperthermia can be marked, with an increase in core temperature at a rate of 1–2 °C every five minutes.' (Rosenberg 2015)" },
+    { "what": "Heart rate up to 30 a minute above baseline; peak airway pressure up 40% (as raised airway resistance).", "label": "engineering assumption", "source": "none" },
+    { "what": "Dantrolene: no effect below an effect-site level of 0.3 units, full effect at 0.7 (1.0 is the level a 2.5 mg/kg bolus approaches; the effect site follows the dose with a rate constant of 0.3 per minute, so the full effect arrives about 4 minutes after a 2.5 mg/kg bolus). A single 1 mg/kg dose slows the rise and does not reverse it; 2.5 mg/kg, or smaller doses adding up to about 2 mg/kg, reverses it.", "label": "engineering assumption, needs faculty judgement", "source": "Anchors: MHAUS 2.5 mg/kg; FDA labels 'minimum dose of 1 mg/kg'; European group 'Give dantrolene 2 mg kg−1 i.v.' No source gives a dose-response curve." },
+    { "what": "At full dantrolene effect with the agent off, severity falls from 1.0 to 0.1 in about 3 minutes, so a full dose controls the crisis roughly 6 to 8 minutes after it is given; with the agent still being delivered, dantrolene has 40% of its effect, which holds the crisis about level instead of reversing it.", "label": "engineering assumption, needs faculty judgement", "source": "Compare: 'a further 1 mg.kg−1 every 5 min until treatment goals are reached' (Association of Anaesthetists 2021)." },
+    { "what": "Dantrolene elimination half-life in the engine is about 87 minutes.", "label": "engineering assumption; differs from the labels", "source": "'The mean biologic half-life of Dantrium after intravenous administration is variable, between 4 to 8 hours' (Dantrium label). Over a drill of under an hour the difference is small; over hours it would matter." },
+    { "what": "Active cooling removes 2.5 C per 30 minutes and never cools below baseline.", "label": "sourced (rate, from volunteers not MH patients); no overshoot is an engineering assumption", "source": "'After 30-min infusion of 4 degrees C or 20 degrees C fluid, core temperature decreased 2.5 +/- 0.4 degrees C and 1.4 +/- 0.2 degrees C, respectively.' (Rajek 2000, abstract)" },
+    { "what": "After the crisis resolves, the remaining severity clears in under 2 minutes, CO2 production returns to resting with it, and heat is lost passively at about 1 C per 55 minutes.", "label": "engineering assumption, needs faculty judgement", "source": "none" },
+    { "what": "Untreated, the patient arrests 30 minutes after severity passes one half.", "label": "engineering assumption, needs faculty judgement", "source": "none" },
+    { "what": "In arrest the monitor shows no pulse, no pressure, no oximeter reading, and end-tidal CO2 falling toward zero. Resuscitation is not modeled.", "label": "engineering assumption", "source": "none" },
+    { "what": "Time targets in the debrief (recognition 3 min, agent off 5 min, dantrolene 10 min, each from the first monitor cue).", "label": "engineering assumption, needs faculty judgement", "source": "'The likelihood of any complication increased 2.9 times per 2°C increase in maximum temperature and 1.6 times per 30-minute delay in dantrolene use.' (Larach 2010, abstract)" }
+  ],
+  "sources": {
+    "mhaus-crisis": { "cite": "Malignant Hyperthermia Association of the United States. Managing a Crisis: Emergency Treatment for an Acute MH Event.", "url": "https://www.mhaus.org/healthcare-professionals/managing-a-crisis/", "accessed": "2026-11-23" },
+    "mhaus-postacute": { "cite": "Malignant Hyperthermia Association of the United States. Post Acute Phase Management in PACU or ICU.", "url": "https://www.mhaus.org/healthcare-professionals/after-a-crisis/post-acute-phase/", "accessed": "2026-11-23" },
+    "mhaus-cooling": { "cite": "Malignant Hyperthermia Association of the United States. Recommendation on interventions to alleviate hyperthermia (2018).", "url": "https://www.mhaus.org/healthcare-professionals/mhaus-recommendations/what-evidence-based-interventions-are-recommended-to-alleviate-hyperthermia-associated-with-malignant-hyperthermia/", "accessed": "2026-11-23" },
+    "dantrium-label": { "cite": "Dantrium Intravenous (dantrolene sodium for injection), prescribing information, Par Health, revised 12/2025. DailyMed.", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4df35098-8702-46be-ac67-30cfdf1aa570", "accessed": "2026-11-23" },
+    "revonto-label": { "cite": "Revonto (dantrolene sodium for injection), prescribing information. DailyMed.", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f1650487-32bd-4017-b9c2-b38829a531af", "accessed": "2026-11-23" },
+    "ryanodex-label": { "cite": "Ryanodex (dantrolene sodium) for injectable suspension, prescribing information, Eagle Pharmaceuticals, revised 4/2024. DailyMed.", "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f7b3ac0-604d-4c78-b545-5e0f8ea3d698", "accessed": "2026-11-23" },
+    "aoa-2021": { "cite": "Hopkins PM, et al. Malignant hyperthermia 2020: guideline from the Association of Anaesthetists. Anaesthesia 2021;76:655-664. doi:10.1111/anae.15317 (open access).", "url": "https://associationofanaesthetists-publications.onlinelibrary.wiley.com/doi/full/10.1111/anae.15317", "accessed": "2026-11-23" },
+    "emhg-2010": { "cite": "Glahn KPE, et al. Recognizing and managing a malignant hyperthermia crisis: guidelines from the European Malignant Hyperthermia Group. Br J Anaesth 2010;105:417-420. doi:10.1093/bja/aeq243.", "url": "https://www.bjanaesthesia.org/article/S0007-0912(17)33466-9/fulltext", "accessed": "2026-11-23" },
+    "rosenberg-2015": { "cite": "Rosenberg H, et al. Malignant hyperthermia: a review. Orphanet J Rare Dis 2015;10:93. doi:10.1186/s13023-015-0310-1 (open access review).", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4524368/", "accessed": "2026-11-23" },
+    "larach-2010": { "cite": "Larach MG, et al. Clinical presentation, treatment, and complications of malignant hyperthermia in North America from 1987 to 2006. Anesth Analg 2010;110:498-507. doi:10.1213/ANE.0b013e3181c6b9b2. Abstract only was read.", "url": "https://doi.org/10.1213/ANE.0b013e3181c6b9b2", "accessed": "2026-11-23" },
+    "rajek-2000": { "cite": "Rajek A, et al. Core cooling by central venous infusion of ice-cold (4 degrees C and 20 degrees C) fluid. Anesthesiology 2000;93:629-637. doi:10.1097/00000542-200009000-00010. Abstract only was read; healthy anesthetized volunteers.", "url": "https://doi.org/10.1097/00000542-200009000-00010", "accessed": "2026-11-23" }
+  },
+  "teaching": {
+    "label": "AI-drafted from the sources cited, awaiting faculty review",
+    "vials": { "text": "Dantrium and Revonto come as 20 mg vials, each mixed with 60 mL sterile water for injection; Ryanodex is 250 mg in 5 mL (50 mg/mL).", "sources": [["dantrium-label", "Each vial of Dantrium Intravenous should be reconstituted by adding 60 mL of sterile water for injection USP (without a bacteriostatic agent), and the vial shaken until the solution is clear."], ["ryanodex-label", "Reconstitute each vial of RYANODEX lyophilized powder by adding 5 mL of sterile water for injection (without a bacteriostatic agent)."]], "mgPerVial": 20, "mlPerVial": 60, "altMgPerMl": 50 },
+    "after": { "text": "After the crisis, MHAUS advises dantrolene 1 mg/kg every 4 to 6 hours for at least 24 hours; the Association of Anaesthetists advises against routine dantrolene once the reaction is controlled. The sources differ; faculty to say which is taught.", "sources": [["mhaus-postacute", "Give dantrolene, 1mg/kg IV q 4-6 hours. Continue for at least 24 hours and sometimes longer as clinically indicated."], ["aoa-2021", "we do not recommend administration of prophylactic dantrolene after control of the initial reaction"]] }
+  }
+}
