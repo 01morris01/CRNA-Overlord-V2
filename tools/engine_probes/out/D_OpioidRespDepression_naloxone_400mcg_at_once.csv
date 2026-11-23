@@ -1,0 +1,62 @@
+t,label,hr,sbp,dbp,map,spo2,etco2,capno,rr,temp,ppeak,mv,rhythm,bis,svr,vol,shunt,airwayRes,patency,respDrive,heat,vco2,lidoPlasma,active
+0,before,71,119,79,93,97,39,1,11,36.6,0,5.2,sinus,92,1,1,0,1,1,1,0,196,0,-
+10,crisis,71,119,79,93,97,39,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+20,crisis,71,119,79,93,96,40,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+30,crisis,71,119,79,93,94,40,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+40,crisis,71,119,79,92,92,41,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+50,crisis,71,119,79,92,88,41,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+60,crisis,71,119,79,92,81,42,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+70,crisis,71,119,79,93,70,42,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+80,crisis,71,119,79,93,53,43,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+90,crisis,71,119,79,93,31,43,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+100,crisis,71,119,79,93,12,44,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+110,crisis,71,119,79,93,3,44,1,2,36.6,0,1.1,sinus,92,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+120,crisis,71,119,79,93,1,45,1,2,36.6,0,1.1,sinus,93,1,1,0,1,1,0.2,0,196,0,OpioidRespDepression
+130,naloxone 0.4 mg,32,119,79,93,1,45,1,13,36.6,0,6,sinus,93,1,1,0,1,1,1,0,196,0,OpioidRespDepression
+140,naloxone 0.4 mg,25,119,79,93,6,45,1,14,36.6,0,6.8,sinus,93,1,1,0,1,1,1,0,196,0,OpioidRespDepression
+150,naloxone 0.4 mg,111,162,108,126,50,44,1,14,36.6,0,6.6,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+160,naloxone 0.4 mg,109,166,111,129,70,44,1,14,36.6,0,6.6,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+170,naloxone 0.4 mg,104,167,111,130,79,44,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+180,naloxone 0.4 mg,100,167,111,130,83,44,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+190,naloxone 0.4 mg,95,167,111,130,84,44,1,14,36.6,0,6.6,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+200,naloxone 0.4 mg,91,167,111,130,85,44,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+210,naloxone 0.4 mg,86,167,111,130,86,43,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+220,naloxone 0.4 mg,82,167,111,130,86,43,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+230,naloxone 0.4 mg,80,167,111,130,87,43,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+240,naloxone 0.4 mg,80,167,111,130,87,43,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+250,naloxone 0.4 mg,115,167,111,130,87,43,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+260,naloxone 0.4 mg,116,167,111,130,87,43,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+270,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+280,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,6.8,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+290,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+300,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+310,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+320,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+330,naloxone 0.4 mg,116,167,111,130,87,42,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+340,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,6.8,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+350,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+360,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+370,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+380,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+390,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+400,naloxone 0.4 mg,116,167,111,130,87,41,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+410,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,6.6,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+420,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+430,naloxone 0.4 mg,116,167,111,130,88,40,1,14,36.6,0,7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+440,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+450,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+460,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+470,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+480,naloxone 0.4 mg,116,167,111,130,88,40,1,14,36.6,0,6.9,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+490,naloxone 0.4 mg,116,167,111,130,87,40,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+500,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+510,naloxone 0.4 mg,116,167,111,130,88,39,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+520,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+530,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+540,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,6.8,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+550,naloxone 0.4 mg,116,167,111,130,88,39,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+560,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,6.6,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+570,naloxone 0.4 mg,116,167,111,130,88,39,1,14,36.6,0,6.8,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+580,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+590,naloxone 0.4 mg,116,167,111,130,87,39,1,14,36.6,0,6.7,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
+600,naloxone 0.4 mg,116,167,111,130,87,38,1,14,36.6,0,7.1,sinus,93,1.4,1,0.35,1,1,1,0,196,0,OpioidRespDepression+NaloxoneSurge
