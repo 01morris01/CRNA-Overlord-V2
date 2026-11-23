@@ -130,23 +130,37 @@ try:
     say(f"    tunnel: 127.0.0.1:{PORT} is staging ({commit[:7]})")
     uv = lambda extra, script, *a: ["uv", "run", "--with", PW] + sum([["--with", e] for e in extra], []) + ["python3", script] + list(a)
     o = lambda n: os.path.join(OUT, n)
+    # Each browser check gets its OWN account, registered on staging beforehand. The checks were written against the static
+    # dev server, where an account lives in one browser; on a real server a shared account's save would follow one check
+    # into the next, and a first sign-in for an account that does not exist yet logs a 401 that the checks count as an error.
+    made = [0]
+    class Acc(str): pass
+    def acc():
+        made[0] += 1; a = {"username": f"rc-{stamp}-{made[0]:02d}", "password": f"rc-{int(time.time() * 1000) % 10**9}-{made[0]}"}
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/sync/register", data=json.dumps(a).encode(), headers={"content-type": "application/json"}, method="POST")
+        try: urllib.request.urlopen(req, timeout=20).read()
+        except Exception as e: say(f"    could not pre-register {a['username']}: {e}")
+        f = o(f"account-{made[0]:02d}.json"); json.dump(a, open(f, "w")); return f
+    ACCOUNT = '<account>'
     B = [("Offline load", uv([], "tools/offline_check.py", PORT), 300),
-         ("OR case", uv([], "tools/periop_check.py", o("periop"), ACC, PORT), 1200),
-         ("Endoscopy case", uv([], "tools/endo_check.py", o("endo"), ACC, PORT), 900),
-         ("Hand-held kit", uv([], "tools/kit_check.py", o("kit"), ACC, PORT), 600),
-         ("Clinical rooms", uv([], "tools/clinical_check.py", o("clinical"), ACC, PORT), 600),
-         ("Plexus + regional journey", uv([], "tools/journey_check.py", o("journey"), ACC, PORT), 1200),
-         ("CT exhibit", uv([], "tools/scan_check.py", o("scan"), ACC, PORT), 600),
-         ("Plexus navigation", uv([], "tools/plexus_nav_check.py", o("plexus-nav"), ACC, PORT), 600),
-         ("Sectioned figure labels", uv([], "tools/figure_labels_check.py", o("figure-labels"), ACC, PORT), 900),
-         ("Phone and tablet sizes (emulated)", uv([], "tools/small_screen_check.py", o("small-screen"), ACC, PORT), 600),
-         ("Twin-stick controls", uv([], "tools/twin_stick_check.py", o("twin-stick"), ACC, PORT), 600),
-         ("New rooms on foot", uv(["numpy", "scipy", "pillow"], "tools/rooms_check.py", o("rooms"), ACC, PORT), 1500),
-         ("Movement in the OR", uv([], "tools/movement_check.py", o("movement"), ACC, PORT), 900),
-         ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACC, PORT), 600),
-         ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACC, PORT), 900)]
+         ("OR case", uv([], "tools/periop_check.py", o("periop"), ACCOUNT, PORT), 1200),
+         ("Endoscopy case", uv([], "tools/endo_check.py", o("endo"), ACCOUNT, PORT), 900),
+         ("Hand-held kit", uv([], "tools/kit_check.py", o("kit"), ACCOUNT, PORT), 600),
+         ("Clinical rooms", uv([], "tools/clinical_check.py", o("clinical"), ACCOUNT, PORT), 600),
+         ("Plexus + regional journey", uv([], "tools/journey_check.py", o("journey"), ACCOUNT, PORT), 1200),
+         ("CT exhibit", uv([], "tools/scan_check.py", o("scan"), ACCOUNT, PORT), 600),
+         ("Plexus navigation", uv([], "tools/plexus_nav_check.py", o("plexus-nav"), ACCOUNT, PORT), 600),
+         ("Sectioned figure labels", uv([], "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, PORT), 900),
+         ("Phone and tablet sizes (emulated)", uv([], "tools/small_screen_check.py", o("small-screen"), ACCOUNT, PORT), 600),
+         ("Twin-stick controls", uv([], "tools/twin_stick_check.py", o("twin-stick"), ACCOUNT, PORT), 600),
+         ("New rooms on foot", uv(["numpy", "scipy", "pillow"], "tools/rooms_check.py", o("rooms"), ACCOUNT, PORT), 1500),
+         ("Movement in the OR", uv([], "tools/movement_check.py", o("movement"), ACCOUNT, PORT), 900),
+         ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600),
+         ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACCOUNT, PORT), 900)]
     for name, cmd, to in B:
-        if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])): run(name, cmd, WT, to, "staging via tunnel")
+        if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])):
+            skip = (ONLY and not any(x in name.lower() for x in ONLY)) or any(x in name.lower() for x in SKIP)
+            run(name, [(acc() if c == ACCOUNT and not skip else c) for c in cmd], WT, to, "staging via tunnel")
         else: rows.append({"name": name, "kind": "staging via tunnel", "ran": False, "summary": "the check script is not in this commit", "ok": None})
     jacc = o("journey-account.json"); json.dump({"username": f"rc-{stamp}", "password": f"rc-pass-{int(time.time()) % 1000000}"}, open(jacc, "w"))
     run("Student path, two devices, conflict", uv(["numpy", "scipy"], "tools/pilot_journey_check.py", o("pilot-journey"), jacc, PORT), WT, 2400, "staging via tunnel")
