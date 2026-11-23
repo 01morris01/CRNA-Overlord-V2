@@ -112,10 +112,13 @@ def run(name, cmd, cwd, timeout, kind, expect=None, env=None):
     say(f"    {'ok  ' if ok else 'FAIL'} exit {code}, {secs} s: {summary}")
 
 run("Engine suite (vitest)", "npx vitest run 2>&1 | tail -40", os.path.join(WT, "crisis-sim"), 1500, "local")
-run("Case layer", ["node", "tools/cases_check.mjs"], WT, 300, "local")
-run("Credits and licences", ["node", "tools/credits_check.mjs"], WT, 300, "local")
-tests = [t for t in ["server/world.test.mjs", "server/ops.test.mjs", "tools/save_look.test.mjs", "tools/ops/device_test_core.test.mjs"] if os.path.exists(os.path.join(WT, t))]
-run("Server, save shape and ops unit tests", ["node", "--test"] + tests, WT, 600, "local")
+import glob
+NAMES = {"cases_check.mjs": "Case layer", "credits_check.mjs": "Credits and licences", "exam_check.mjs": "Practice-exam bank"}
+for f in sorted(glob.glob(os.path.join(WT, "tools", "*_check.mjs"))):          # every validator the candidate carries
+    run(NAMES.get(os.path.basename(f), os.path.basename(f)), ["node", os.path.relpath(f, WT)], WT, 300, "local")
+tests = sorted(os.path.relpath(f, WT) for pat in ("server/*.test.mjs", "tools/*.test.mjs", "tools/ops/*.test.mjs") for f in glob.glob(os.path.join(WT, pat)))
+run(f"Node unit tests ({len(tests)} files: server, save shape, program, exam, wardrobe, ops)", ["node", "--test"] + tests, WT, 900, "local")
+open(f"{OUT}/unit-test-files.txt", "w").write("\n".join(tests) + "\n")
 
 # ---------------------------------------------------------------- 4. browser checks against staging, through a tunnel
 tunnel = subprocess.Popen(SSH[:-1] + ["-N", "-o", "ExitOnForwardFailure=yes", "-L", f"127.0.0.1:{PORT}:127.0.0.1:8810", SSH[-1]])
@@ -151,6 +154,25 @@ finally:
     tunnel.send_signal(signal.SIGTERM)
     try: tunnel.wait(timeout=10)
     except Exception: tunnel.kill()
+
+# The progression check needs demonstration exam forms switched on (data/world/pilot.local.json), which staging does not
+# have and should not have. It runs against a server started here from the candidate's own files, with a scratch data folder.
+prog = os.path.join(WT, "tools", "progression_check.py")
+if os.path.exists(prog):
+    import tempfile
+    local_cfg = os.path.join(WT, "data", "world", "pilot.local.json"); made = not os.path.exists(local_cfg)
+    if made: open(local_cfg, "w").write('{ "allowDemoExam": true }\n')
+    scratch = tempfile.mkdtemp(prefix="overlord-rc-data-")
+    srv = subprocess.Popen(["node", "server/overlord-server.mjs"], cwd=WT, env={**os.environ, "OVERLORD_PORT": "8252", "OVERLORD_HTTPS_PORT": "8254", "OVERLORD_DATA": scratch, "OVERLORD_TLS_CERT": "", "OVERLORD_TLS_KEY": ""}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(2)
+        run("School progression, four students (demonstration exam forms; local server from the candidate's files)", ["uv", "run", "--with", PW, "python3", "tools/progression_check.py", o("progression"), "8252"], WT, 3000, "local sync server")
+    finally:
+        srv.terminate()
+        try: srv.wait(timeout=10)
+        except Exception: srv.kill()
+        shutil.rmtree(scratch, ignore_errors=True)
+        if made: os.remove(local_cfg)
 
 # ---------------------------------------------------------------- 5. ops checks against staging itself
 run("Access isolation (two accounts, signed-out surface, lockout)", ["node", "tools/ops/isolation_check.mjs", f"https://{TSNAME}:8811", "--resolve", BOX, "--json", o("isolation.json"), "--any"], OPS_WT, 300, "staging direct")     # --any: a candidate that predates the instance field cannot say "staging"; this script deployed it to staging itself
