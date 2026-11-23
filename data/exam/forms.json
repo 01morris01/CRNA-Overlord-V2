@@ -1,0 +1,47 @@
+{
+ "about": "Forms are what a learner sits. status demo: may hold unreviewed items, is labeled on screen, and is offered only when data/world/pilot.json allows it. status reviewed: may hold only faculty-approved items. The pass mark and the wait between sittings are rules (world/js/wardrobe.js NCE), not properties of a form; length is the number of items in the form.",
+ "forms": [
+  {
+   "id": "demo-a",
+   "version": 1,
+   "status": "demo",
+   "title": "Demonstration form A",
+   "label": "Demonstration form: questions not yet faculty-reviewed",
+   "about": "Twenty-four AI-drafted questions on eight topics the game already teaches. Offered only in a build whose pilot flag allows demonstration forms.",
+   "items": [
+    "DEMO-MON-001",
+    "DEMO-MON-002",
+    "DEMO-MON-003",
+    "DEMO-PREOX-001",
+    "DEMO-PREOX-002",
+    "DEMO-PREOX-003",
+    "DEMO-NMB-001",
+    "DEMO-NMB-002",
+    "DEMO-NMB-003",
+    "DEMO-CAP-001",
+    "DEMO-CAP-002",
+    "DEMO-CAP-003",
+    "DEMO-AIR-001",
+    "DEMO-AIR-002",
+    "DEMO-AIR-003",
+    "DEMO-MACH-001",
+    "DEMO-MACH-002",
+    "DEMO-MACH-003",
+    "DEMO-POS-001",
+    "DEMO-POS-002",
+    "DEMO-POS-003",
+    "DEMO-PLEX-001",
+    "DEMO-PLEX-002",
+    "DEMO-PLEX-003"
+   ],
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First form: all 24 demonstration items."
+    }
+   ]
+  }
+ ]
+}

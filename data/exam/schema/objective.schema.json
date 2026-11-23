@@ -1,0 +1,23 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Learning objective",
+ "description": "What a learner should be able to do, and where the game teaches it. Enforced by tools/exam_check.mjs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["id", "version", "area", "title", "statement", "taughtBy", "reviewStatus", "reviewer", "reviewedAt", "changelog"],
+ "properties": {
+  "id": { "type": "string", "pattern": "^OBJ-[A-Z0-9]+(-[A-Z0-9]+)*$" },
+  "version": { "type": "integer", "minimum": 1 },
+  "area": { "type": "string", "minLength": 2 },
+  "title": { "type": "string", "minLength": 3 },
+  "statement": { "type": "string", "minLength": 20 },
+  "taughtBy": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["kind", "path", "anchor", "what"], "properties": {
+    "kind": { "type": "string", "enum": ["case", "exhibit", "rubric", "workstation", "data"] },
+    "path": { "type": "string", "description": "A file in this repository." }, "anchor": { "type": "string", "minLength": 3, "description": "Text that must be present in that file." }, "what": { "type": "string", "minLength": 10 } } } },
+  "reviewStatus": { "type": "string", "enum": ["draft-unreviewed", "faculty-approved", "changes-requested", "retired"] },
+  "reviewer": { "type": ["string", "null"] },
+  "reviewedAt": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+  "changelog": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["version", "date", "by", "note"], "properties": {
+    "version": { "type": "integer", "minimum": 1 }, "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "by": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 3 } } } }
+ }
+}
