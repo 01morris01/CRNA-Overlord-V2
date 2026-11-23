@@ -337,8 +337,10 @@ export class VentilatorSystem {
     const upperAirway = sed && this.patient.airwayDeviceState !== 'intubated' ? sed.patency : 1;      // experimental sedation only
     const vaLMin = f(Max(0, (tv - deadspace) * rr) / 1000 * this.patient.airwayPatency * upperAirway);
 
-    // Circulatory arrest: no blood reaches the lungs, so no CO2 is delivered to them and what is there is washed out.
-    const vco2 = this.patient.circulatoryArrest ? 0 : this.patient.vco2MlMin;
+    // Circulatory arrest: no blood reaches the lungs, so no CO2 is delivered to them and each breath washes out what is there:
+    // the end-tidal value falls toward zero within a minute of ventilation. The body's CO2 store is left as it was.
+    if (this.patient.circulatoryArrest) { if (vaLMin > 0.3) this.patient.etCO2 = Lerp(this.patient.etCO2, 0, Clamp01(dt / 15)); return; }
+    const vco2 = this.patient.vco2MlMin;
     if (this.co2Kinetics === 'stores') {
       // dPaCO2/dt = (CO2 produced - CO2 breathed out) / storage capacity
       //   produced    = VCO2 (mL/min)

@@ -19,7 +19,7 @@ import { EFFECT_TEXT, RECORDED_LABEL, ACTION_EFFECT } from './effects.js';
 const ROOT = new URL('../../', import.meta.url);
 const getJson = async (path, fetchImpl = globalThis.fetch) => { const r = await fetchImpl(new URL(path, ROOT)); if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); };
 export const loadDrillIndex = (fetchImpl) => getJson('data/world/crises/index.json', fetchImpl);
-export async function loadDrill(id, fetchImpl) { const index = await loadDrillIndex(fetchImpl), row = index.drills.find((d) => d.id === id); if (!row) throw new Error('no such drill: ' + id); return getJson('data/world/crises/' + row.file, fetchImpl); }
+export async function loadDrill(id, fetchImpl) { const index = await loadDrillIndex(fetchImpl), row = index.drills.find((d) => d.id === id); if (!row) throw new Error('no such drill: ' + id); if (row.status !== 'playable' || !row.file) throw new Error(row.title + ' is not built yet'); return getJson('data/world/crises/' + row.file, fetchImpl); }
 
 export const REVIEW_LABEL = 'AI-drafted, awaiting faculty review';
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -108,6 +108,7 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
     peak: { etco2: s0.etco2, temp: s0.temp, hr: s0.hr, ppeak: s0.ppeak, severity: 0 }, low: { spo2: s0.spo2, map: s0.map }, labs: [], lastSample: -1e9 };
   const event = (id, what, effect, extra = {}) => { D.events.push({ t: T(), id, what, effect, ...extra }); return D.events.at(-1); };
   const say = (text, ok = true) => { C.lastSay = text; C.said.push({ t: T(), text, ok }); if (C.said.length > 200) C.said.shift(); return { ok, say: text }; };
+  C.tick(1e-4); C.said.length = 0;      /* the case layer announces the off-stage intubation on its first look; that happened before the learner arrived */
   C.lastSay = def.start.said || 'Handover taken.'; C.said.push({ t: t0, text: C.lastSay, ok: true });
   C.label = (id) => (ACT[id] ? ACT[id].label : id === 'reassess2' ? 'Read the vital signs' : id === 'agentcheck' ? 'Check the end-tidal agent' : id === 'tof' ? 'Check the train of four' : id);
   C.effectOf = (id) => (ACT[id] ? ACT[id].effect : ACTION_EFFECT[id] || null);

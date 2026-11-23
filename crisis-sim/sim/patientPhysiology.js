@@ -420,11 +420,10 @@ export class PatientPhysiology {
     if (this.systolicBP <= this.diastolicBP + 5) this.diastolicBP = f(this.systolicBP - 5);
     // Circulatory arrest (set by ScenarioManager.arrest under crisisRecovery): no pulse and no pressure, whatever the clamps above say.
     if (this.circulatoryArrest) {
-      this.heartRate = Lerp(this.heartRate, 0, Clamp01(dt * 0.5)); if (this.heartRate < 0.5) this.heartRate = 0;
-      this.systolicBP = Lerp(this.systolicBP, 0, Clamp01(dt * 0.3)); this.diastolicBP = Lerp(this.diastolicBP, 0, Clamp01(dt * 0.3));
-      if (this.systolicBP < 0.5) { this.systolicBP = 0; this.diastolicBP = 0; }
+      this._arrestFade = Max(0, (this._arrestFade ?? 1) - dt * 0.2);      // pulse and pressure are gone within five seconds
+      this.heartRate = f(this.heartRate * this._arrestFade); this.systolicBP = f(this.systolicBP * this._arrestFade); this.diastolicBP = f(this.diastolicBP * this._arrestFade);
       this.meanArterialPressure = f(this.diastolicBP + (this.systolicBP - this.diastolicBP) / 3);
-    }
+    } else if (this._arrestFade != null) this._arrestFade = null;
   }
 
   updateRespiration(dt) {

@@ -1,7 +1,18 @@
 {
-  "about": "Crisis drills offered at the operating room station and in the menu's study list. Each file is one declarative case read by world/js/crisis.js. Written by an AI from open primary sources; no drill has been reviewed by faculty.",
-  "drills": [
-    { "id": "malignant-hyperthermia", "file": "malignant-hyperthermia.json", "title": "Malignant hyperthermia", "blurb": "A ventilated adult under sevoflurane. Something changes on the monitor; what you do and when is the drill.", "status": "playable" },
-    { "id": "anaphylaxis", "file": "anaphylaxis.json", "title": "Perioperative anaphylaxis", "blurb": "A ventilated adult shortly after an antibiotic. Pressure and airway change; what you do and when is the drill.", "status": "playable" }
-  ]
+ "about": "Crisis drills offered at the operating room station and in the menu's study list. Each file is one declarative case read by world/js/crisis.js. Written by an AI from open primary sources; no drill has been reviewed by faculty.",
+ "drills": [
+  {
+   "id": "malignant-hyperthermia",
+   "file": "malignant-hyperthermia.json",
+   "title": "Malignant hyperthermia",
+   "blurb": "A ventilated adult under sevoflurane. Something changes on the monitor; what you do and when is the drill.",
+   "status": "playable"
+  },
+  {
+   "id": "anaphylaxis",
+   "title": "Perioperative anaphylaxis",
+   "status": "not built",
+   "blurb": "Not built yet. The simulator has an anaphylaxis state that responds to epinephrine, but any dose of epinephrine reverses it and it reaches arrest in under four minutes, so a drill on it would teach a false dose and a false clock. It needs the same timed, dose-dependent rule malignant hyperthermia was given, and faculty review of that rule."
+  }
+ ]
 }
