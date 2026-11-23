@@ -178,3 +178,7 @@ body[data-case] .hheld { left: calc((100vw - min(384px, 100vw - 24px) - 36px) / 
 
 /* credits: the sheet in the menu and world/credits.html */
 ul.credits { list-style: none; margin: 0 0 14px; padding: 0; } li.credit { padding: 9px 0; border-top: 1px solid rgba(255,255,255,.1); } li.credit b { display: block; font-weight: 500; } li.credit span { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; } li.credit a, #credits a, .fine a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* crisis drills and the 'recorded, not simulated' tag (js/effects.js, js/crisis_ui.js) */
+.case .do > span { flex: 1; } i.fx { font-style: normal; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); white-space: nowrap; align-self: center; } .plain li i.fx { margin-left: 6px; } .rub li i.fx { font: inherit; font-size: 10.5px; }
+.case div.phh { cursor: default; } .panel .row.off, .place .row.off { display: block; opacity: .72; border-style: dashed; cursor: default; } .rub li details summary { cursor: pointer; font-size: 11.5px; color: var(--dim); margin-top: 4px; } .rub li em + em { display: block; }

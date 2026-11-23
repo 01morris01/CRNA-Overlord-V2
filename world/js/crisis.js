@@ -120,6 +120,7 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
     return `Blood gas and laboratory tests sent. From the simulation: PaCO2 ${Math.round(s.paco2)} mmHg, core temperature ${s.temp.toFixed(1)} C. pH, base excess, potassium, lactate and creatine kinase are not simulated, so no values are shown for them.`; };
   C.act = (id, how) => {
     if (C.ended) return { ok: false, say: 'The drill has ended.' };
+    if (D.arrestAt != null) return { ok: false, say: def.end.arrestText };
     const a = ACT[id];
     if (!a) { if (id === 'reassess') id = 'reassess2'; if (!DRILL_BASE_ACTIONS.includes(id)) return { ok: false, say: 'That is not part of this drill.' }; const r = act0(id, how); if (r.ok) event(id, C.label(id), ACTION_EFFECT[id] || 'reads', { said: r.say }); return r; }
     let text = a.say || a.label + '.', ok = true;
@@ -162,7 +163,8 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
       D.peak.etco2 = Math.max(D.peak.etco2, s.etco2); D.peak.temp = Math.max(D.peak.temp, s.temp); D.peak.hr = Math.max(D.peak.hr, s.hr); D.peak.ppeak = Math.max(D.peak.ppeak, s.ppeak); D.peak.severity = Math.max(D.peak.severity, me.severity || 0);
       if (!s.arrest) { D.low.spo2 = Math.min(D.low.spo2, s.spo2); D.low.map = Math.min(D.low.map, s.map); }
       if (D.resolvedAt == null && !me.active && !st.arrested && D.peak.severity >= 0.2) { D.resolvedAt = t; event('resolved', 'The crisis is controlled: the engine reports it resolved', 'engine'); }
-      if (s.arrest && D.arrestAt == null) { D.arrestAt = t; say(def.end.arrestText, false); if (def.end.arrestEnds) end('arrest'); }
+      if (s.arrest && D.arrestAt == null) { D.arrestAt = t; say(def.end.arrestText, false); }
+      if (D.arrestAt != null) { if (def.end.arrestEnds && t - D.arrestAt >= 12) end('arrest'); }      /* the arrest stays on the monitor for twelve seconds, then the drill ends */
       else if (t - t0 >= def.end.maxSeconds) end('time');
     }
     if (t - D.lastSample >= 5) { D.lastSample = t; D.series.push({ t: r1(t), etco2: r1(s.etco2), paco2: r1(s.paco2), hr: r1(s.hr), sbp: r1(s.sbp), map: r1(s.map), spo2: s.pulseSignal === false ? null : r1(s.spo2), temp: r2(s.temp), ppeak: r1(s.ppeak), mv: r2(s.mv), vco2: r1(s.vco2), severity: r2(me.severity || 0), heat: r2(s.heat), fio2: r2(s.fio2), vapor: r2(s.vaporizer), etAgent: r2(s.etAgent), cooling: st.cooling ? 1 : 0, o2Flow: r1(s.o2Flow) }); if (D.series.length > 2000) D.series.shift(); }
