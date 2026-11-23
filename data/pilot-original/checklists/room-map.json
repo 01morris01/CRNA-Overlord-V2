@@ -221,15 +221,15 @@
   }
  },
  "caveat": {
-  "ind-5": "drug choice and dose are not judged",
-  "ind-9": "whether the agent and dose suited this patient is not judged",
-  "ind-11": "agent and dose are not judged",
-  "ind-19": "whether the settings suit the patient, and whether anything needed treating, is not judged",
-  "ind-20": "the 90% floor is the level at which this room's monitor alarms (engineering assumption); readiness is not judged beyond it",
-  "rsq-5": "doses are not judged",
-  "rsq-21": "settings and treatment decisions are not judged",
-  "emg-4": "depth of anesthesia at the moment of suction is not judged",
-  "emg-8": "stability is not judged beyond the saturation floor: engineering assumption",
-  "emg-11": "the content of the report is not judged"
+  "ind-5": "done: drug choice and dose are not judged",
+  "ind-9": "done: whether the agent and dose suited this patient is not judged",
+  "ind-11": "done: agent and dose are not judged",
+  "ind-19": "done: whether the settings suit the patient, and whether anything needed treating, is not judged",
+  "ind-20": "done: the 90% floor is the level at which this room's monitor alarms (engineering assumption); readiness is not judged beyond it",
+  "rsq-5": "done: doses are not judged",
+  "rsq-21": "done: settings and treatment decisions are not judged",
+  "emg-4": "done: depth of anesthesia at the moment of suction is not judged",
+  "emg-8": "done: stability is not judged beyond the saturation floor: engineering assumption",
+  "emg-11": "done: the content of the report is not judged"
  }
 }

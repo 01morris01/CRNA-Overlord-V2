@@ -13,7 +13,7 @@ const store = new Map(); globalThis.localStorage = { getItem: (k) => (store.has(
 const { loadSchedule, loadChart, loadKey, createCase } = await import(new URL('world/js/cases.js', ROOT));
 const { LEGACY_PATTERNS, isLegacyPath } = await import(new URL('tools/pilot_paths.mjs', ROOT));
 const sched = await loadSchedule(fetchImpl); const P = (id) => sched.find((p) => p.id === id);
-ok('the schedule is the 16 pilot patients, all adults the engine can run, all booked for a general anesthetic', sched.length === 16 && sched.every((p) => /^p(6[1-9]|7[0-6])$/.test(p.id) && p.engineSupported && /^general/i.test(p.anesthesia) && p.physiology.ageYears >= 18 && p.physiology.weightKg >= 20 && !p.cnRubric), `${sched.length} patients`);
+ok('the schedule is the 16 pilot patients, all adults booked for a general anesthetic; 15 can be run in the operating room', sched.length === 16 && sched.filter((p) => p.engineSupported).length === 15 && sched.every((p) => /^p(6[1-9]|7[0-6])$/.test(p.id) && /^general/i.test(p.anesthesia) && p.physiology.ageYears >= 18 && p.physiology.weightKg >= 20 && !p.cnRubric), `${sched.length} patients`);
 { const c = await loadChart('p61', fetchImpl), k = await loadKey('p61', fetchImpl); ok('a chart and its draft answer key load from the pilot set and say what they are', c.id === 'p61' && c.provenance.author === 'AI-drafted for this project' && k.status === 'draft' && /faculty review/i.test(k.reviewNote)); }
 const wait = (C, s) => { C.runner.pause(); C.runner.stepFor(s); for (let i = 0; i < 3; i++) C.tick(0.05); };
 const all = (C, ids) => ids.map((id) => C.act(id));
@@ -66,8 +66,10 @@ async function induce(C, { rsi }) {
   ok('one minute of oxygen earns partial credit only, and a relaxant given before the induction agent is not full credit', it('rsq-7').points === 1 && it('rsq-11').points < 2 && it('rsq-10').points === 2 && !ind.pass, `preox ${it('rsq-7').points}, order ${it('rsq-11').points}`);
 }
 // ---- 5. every pilot patient can start both kinds of case
-{ let started = 0; const bad = []; for (const p of sched) for (const sequence of ['standard', 'rsi']) { try { const C = await createCase(p, { sequence, fetchImpl }); const s = C.runner.snapshot(); if (Math.round(s.hr) === p.physiology.baselineHR && Math.abs(C.weightKg - p.physiology.weightKg) < 0.01) started++; else bad.push(p.id + ' ' + sequence + ' values'); } catch (e) { bad.push(`${p.id} ${sequence}: ${e.message}`); } }
-  ok('all 16 patients start as a standard and as a rapid sequence case on their own physiology', started === 32, bad.join('; ')); }
+{ const mh = P('p75'); let err = ''; try { await createCase(mh, { sequence: 'standard', fetchImpl }); } catch (e) { err = e.message; }
+  ok('the patient whose plan needs an anesthetic without a volatile agent is chart-only, and says why', mh.engineSupported === false && /without a volatile agent/.test(mh.engineNote) && /without a volatile agent/.test(err), err); }
+{ let started = 0; const bad = []; for (const p of sched.filter((q) => q.engineSupported)) for (const sequence of ['standard', 'rsi']) { try { const C = await createCase(p, { sequence, fetchImpl }); const s = C.runner.snapshot(); if (Math.round(s.hr) === p.physiology.baselineHR && Math.abs(C.weightKg - p.physiology.weightKg) < 0.01) started++; else bad.push(p.id + ' ' + sequence + ' values'); } catch (e) { bad.push(`${p.id} ${sequence}: ${e.message}`); } }
+  ok('the other 15 patients start as a standard and as a rapid sequence case on their own physiology', started === 30, bad.join('; ')); }
 // ---- 6. nothing outside the pilot set was read
 { const legacy = [...new Set(asked)].filter(isLegacyPath);
   ok(`none of the ${new Set(asked).size} files read is a legacy content path (${LEGACY_PATTERNS.length} patterns)`, legacy.length === 0, legacy.join(', '));

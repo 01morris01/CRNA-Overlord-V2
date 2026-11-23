@@ -405,8 +405,8 @@
    "procedure": "Total thyroidectomy",
    "anesthesia": "General anesthesia with endotracheal tube (nerve-monitoring tube)",
    "service": "Endocrine surgery",
-   "engineSupported": true,
-   "engineNote": null,
+   "engineSupported": false,
+   "engineNote": "this patient's plan calls for an anesthetic without a volatile agent, which the operating-room checklist in this build cannot credit; chart, interview and care plan only",
    "physiology": {
     "weightKg": 79,
     "heightCm": 185,
