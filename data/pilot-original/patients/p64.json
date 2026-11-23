@@ -1,0 +1,585 @@
+{
+  "id": "p64",
+  "room": "OR 3",
+  "time": "0930",
+  "name": "QUINTANAR, Rogelio E",
+  "label": "Rogelio Q.",
+  "preferred_name": "",
+  "mrn": "PX-640862",
+  "dob": "08/30/1968",
+  "age": "58 y",
+  "sex": "M",
+  "ht_cm": 175,
+  "wt_kg": 101,
+  "bmi": "33.0",
+  "language": "Spanish",
+  "interpreter": true,
+  "code_status": "Full code",
+  "pcp": "Dr. Marisol Etxeberria",
+  "insurance": "Union health trust",
+  "emergency_contact": "Lourdes Quintanar (wife) 555-0127",
+  "isolation": "",
+  "allergies": [],
+  "case": {
+    "procedure": "Laparoscopic bilateral inguinal hernia repair with mesh",
+    "short": "Lap bilateral inguinal hernia",
+    "laterality": "Bilateral",
+    "service": "General surgery",
+    "surgeon": "Dr. Priyanka Venkataraghavan",
+    "assistant": "Physician assistant",
+    "indication": "Bilateral reducible inguinal hernias with discomfort at work",
+    "duration_min": 90,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, both arms tucked, Trendelenburg",
+    "dispo": "PACU, then home the same day",
+    "blood": "None requested",
+    "equipment": "Laparoscopy tower, mesh",
+    "implants": "Polypropylene mesh, two pieces",
+    "surgeon_notes": "Elective. Hernias are reducible and have never been stuck. Can be rebooked without harm.",
+    "add_on": false,
+    "scheduled_on": "09/22/2026"
+  },
+  "problems": [
+    [
+      "Type 2 diabetes mellitus",
+      "2017",
+      "A1c 7.4% on 10/13/2026"
+    ],
+    [
+      "Obesity",
+      "2015",
+      "Weight down 9 kg since March on semaglutide"
+    ],
+    [
+      "Hypertension",
+      "2018",
+      "Controlled"
+    ],
+    [
+      "Bilateral inguinal hernias",
+      "06/2026",
+      "Reducible"
+    ],
+    [
+      "Nausea and early fullness",
+      "10/2026",
+      "Since semaglutide dose increase"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Type 2 diabetes for nine years, no insulin",
+      "Hypertension",
+      "Hyperlipidemia",
+      "Semaglutide increased from 1 mg to 2 mg weekly on 09/27/2026; nausea most mornings and early fullness since then"
+    ],
+    "psh": [],
+    "family": [
+      "Father: type 2 diabetes, heart attack at 66",
+      "Brother: type 2 diabetes",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Quit in 2012 after 15 pack-years",
+      "alcohol": "None",
+      "drugs": "None",
+      "occupation": "Warehouse forklift operator",
+      "living": "With wife; adult daughter nearby",
+      "other": "Lifts boxes at work; walks 20 minutes most evenings"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "09/30/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "11/2025"
+      ],
+      [
+        "Tdap",
+        "2020"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Semaglutide 2 mg subcutaneous injection",
+      "2 mg under the skin once weekly on Sundays",
+      "Type 2 diabetes",
+      "10/25/2026 0900",
+      "Dose raised from 1 mg on 09/27/2026"
+    ],
+    [
+      "Metformin 1,000 mg tablet",
+      "1 tablet by mouth twice daily with meals",
+      "Type 2 diabetes",
+      "10/26/2026 1930",
+      "Held this morning as instructed"
+    ],
+    [
+      "Lisinopril 10 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/26/2026 0700",
+      "Held this morning as instructed"
+    ],
+    [
+      "Atorvastatin 40 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Hyperlipidemia",
+      "10/26/2026 2200",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0820",
+      "Held: patient nauseated",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 0915",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "eGFR",
+        "name": "Estimated GFR",
+        "unit": "mL/min/1.73 m2",
+        "ref": ">=60"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Endocrine",
+        "key": "A1c",
+        "name": "Hemoglobin A1c",
+        "unit": "%",
+        "ref": "<5.7"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/13/2026 0830",
+        "comment": "Pre-admission testing, fasting",
+        "vals": {
+          "WBC": [
+            "7.1",
+            ""
+          ],
+          "Hgb": [
+            "14.4",
+            ""
+          ],
+          "Hct": [
+            "43.0",
+            ""
+          ],
+          "MCV": [
+            "87",
+            ""
+          ],
+          "Plt": [
+            "255",
+            ""
+          ],
+          "Na": [
+            "139",
+            ""
+          ],
+          "K": [
+            "4.3",
+            ""
+          ],
+          "Cl": [
+            "102",
+            ""
+          ],
+          "CO2": [
+            "25",
+            ""
+          ],
+          "BUN": [
+            "16",
+            ""
+          ],
+          "Cr": [
+            "0.9",
+            ""
+          ],
+          "eGFR": [
+            "95",
+            ""
+          ],
+          "Glu": [
+            "148",
+            "H"
+          ],
+          "Ca": [
+            "9.5",
+            ""
+          ],
+          "A1c": [
+            "7.4",
+            "H"
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Fingerstick glucose",
+        "162 mg/dL at 0810",
+        "Pre-op holding"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "06/18/2026",
+      "Groin ultrasound",
+      "Bilateral indirect inguinal hernias containing fat; both reduce with pressure."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/13/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 76. Normal axis and intervals. No ST or T wave changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/20/2026",
+      "Pre-anesthesia phone screen (with interpreter)",
+      "Dolores Whitcombe-Ruiz, RN",
+      "Standard fasting and medicine instructions. Semaglutide: told to continue as usual."
+    ],
+    [
+      "09/27/2026",
+      "Primary care",
+      "Dr. Marisol Etxeberria",
+      "A1c 7.6% in clinic. Semaglutide increased to 2 mg weekly."
+    ],
+    [
+      "09/22/2026",
+      "Surgery clinic",
+      "Dr. Priyanka Venkataraghavan",
+      "Elective repair booked."
+    ]
+  ],
+  "notes": [
+    [
+      "09/22/2026 1000",
+      "Surgery clinic history and physical",
+      "Dr. Priyanka Venkataraghavan",
+      "Attending surgeon",
+      "Bulges in both groins for about six months, worse by the end of a shift lifting at the warehouse. Both reduce easily lying down and have never been stuck or painful at rest. Type 2 diabetes on metformin and weekly semaglutide, hypertension on lisinopril. No prior surgery. Abdomen obese and soft; bilateral reducible inguinal hernias. Plan elective laparoscopic bilateral repair with mesh as a day case. Recurrence, chronic groin pain, urinary retention and bleeding discussed through the interpreter. Consent signed."
+    ],
+    [
+      "09/27/2026 1515",
+      "Primary care visit",
+      "Dr. Marisol Etxeberria",
+      "Family physician",
+      "Diabetes follow-up. A1c 7.6% today, down from 8.3% in March when semaglutide was started. He has been on 1 mg weekly since May and tolerates it. Weight down 9 kg. Agreed to increase semaglutide to 2 mg weekly starting today to reach goal. Warned about nausea and constipation for the first weeks at the new dose. Continue metformin 1,000 mg twice daily. He mentions hernia surgery next month; no changes made for that."
+    ],
+    [
+      "10/20/2026 1410",
+      "Pre-anesthesia phone screen",
+      "Dolores Whitcombe-Ruiz, RN",
+      "Pre-admission nurse",
+      "Call with a telephone interpreter. No chest pain or breathlessness; lifts at work all day. Diabetes on metformin and semaglutide 2 mg on Sundays. Says his stomach has felt \"full and sour\" most mornings since the dose went up a month ago, and he is constipated. Never had anesthesia. Instructions given: no solid food after midnight, clear liquids until 0730, hold metformin and lisinopril on the morning of surgery, continue semaglutide on the usual day. No special diet was advised for the day before."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/22/2026 0950",
+      "134/82",
+      78,
+      14,
+      97,
+      36.6,
+      2,
+      "Surgery clinic"
+    ],
+    [
+      "10/13/2026 0825",
+      "136/80",
+      76,
+      14,
+      97,
+      36.5,
+      0,
+      "Pre-admission testing"
+    ],
+    [
+      "10/27/2026 0805",
+      "138/84",
+      82,
+      16,
+      97,
+      36.6,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Fingerstick glucose on arrival and every 2 hours while NPO",
+      "10/27/2026 0755",
+      "Active",
+      "Anesthesia"
+    ],
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0755",
+      "Active",
+      "Dr. Venkataraghavan"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0755",
+      "Active",
+      "Dr. Venkataraghavan"
+    ],
+    [
+      "Spanish interpreter for consent and discharge teaching",
+      "10/27/2026 0755",
+      "Active",
+      "Dr. Venkataraghavan"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Laparoscopic bilateral inguinal hernia repair with mesh; signed 09/22/2026 with interpreter"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      "Signed 10/27/2026 0830 with in-person interpreter"
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [],
+  "preop": {
+    "arrived": "10/27/2026 0745",
+    "npo_solids": "10/26/2026 1930 full dinner (grilled beef, rice, beans, tortillas)",
+    "npo_clears": "10/27/2026 0600 black coffee",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Interpreter present",
+        "Yes, in person"
+      ],
+      [
+        "Fingerstick glucose",
+        "162 mg/dL at 0810"
+      ],
+      [
+        "Antibiotic",
+        "Cefazolin due on call"
+      ],
+      [
+        "Ride home confirmed",
+        "Wife"
+      ]
+    ],
+    "nursing_note": "Wife at bedside; in-person Spanish interpreter used. Reports nausea this morning, as on most mornings this month, and feels full \"like the dinner is still there\". Vomited once on 10/24. Last bowel movement three days ago. Declined the acetaminophen tablet because of the nausea. Last semaglutide injection Sunday 10/25. Ate a regular dinner last night; nobody told him to change his diet.",
+    "iv": "18 g left forearm, saline lock",
+    "glucose": "162 mg/dL at 0810",
+    "airway_exam": {
+      "mallampati": "III",
+      "tmd": "6 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Full extension; short, thick neck",
+      "dentition": "Intact; two gold crowns on lower molars",
+      "other": "Neck circumference 43 cm; mustache, no beard",
+      "anticipated": "Possible",
+      "examined": "10/27/2026 0835"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "asa-glp1-2024",
+        "citation": "American Society of Anesthesiologists. Most Patients Can Continue Diabetes, Weight Loss GLP-1 Drugs Before Surgery, Those at Highest Risk for GI Problems Should Follow Liquid Diet Before Procedure. News release on the multisociety clinical practice guidance (ASA, AGA, ASMBS, ISPCOP, SAGES), October 29, 2024.",
+        "url": "https://www.asahq.org/about-asa/newsroom/news-releases/2024/10/new-multi-society-glp-1-guidance",
+        "used_for": "Which features raise risk on a GLP-1 receptor agonist (dose escalation, GI symptoms) and the 24-hour liquid diet the patient was not given"
+      },
+      {
+        "id": "dm-ozempic",
+        "citation": "OZEMPIC (semaglutide) injection, prescribing information. Novo Nordisk. DailyMed, revised 5/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79",
+        "used_for": "Semaglutide dose steps and the four-week minimum between them"
+      },
+      {
+        "id": "ada-hospital-2025",
+        "citation": "American Diabetes Association Professional Practice Committee. 16. Diabetes Care in the Hospital: Standards of Care in Diabetes-2025. Diabetes Care. 2025;48(Suppl 1):S321-S334.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11635037/",
+        "used_for": "Metformin held on the day of surgery; glucose checks while fasting"
+      },
+      {
+        "id": "mlp-a1c",
+        "citation": "MedlinePlus Medical Encyclopedia. A1C test. U.S. National Library of Medicine. Reviewed 5/18/2026.",
+        "url": "https://medlineplus.gov/ency/article/003640.htm",
+        "used_for": "A1c reference range"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR reference line"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "Fasting instruction in the phone screen"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

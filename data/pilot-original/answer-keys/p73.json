@@ -1,0 +1,206 @@
+{
+  "id": "p73",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 46-year-old with fibroids, hemoglobin 8.6 and active heavy bleeding for laparoscopic hysterectomy. She has a red cell antibody, and the two matched units the surgeon wants are not expected until an hour after the scheduled start.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Symptomatic iron deficiency anemia without other systemic disease. Whether her symptoms on exertion place her in class III needs faculty judgement."
+  },
+  "decision": {
+    "recommendation": "proceed with the start held until matched blood is confirmed available",
+    "rationale": "The operation stops the bleeding, so postponing to another day is not in her interest; starting before antigen-negative units exist is avoidable and adds risk."
+  },
+  "redFlags": [
+    {
+      "id": "p73-rf1",
+      "severity": "critical",
+      "finding": "Matched blood not available: red cell antibody (anti-E)",
+      "evidence": "Blood bank: antibody screen positive, anti-E; 0 of 2 units ready at 0650, estimate 0830; uncrossmatched blood would not be E-negative",
+      "implication": "If she bleeds before matched units exist, the only choices are waiting or giving blood that may react with her antibody.",
+      "action": "Tell the surgeon and the room now; do not make the incision until the blood bank confirms units in hand; keep a second sample route open if more are needed.",
+      "keywords": [
+        "antibody",
+        "anti-e",
+        "crossmatch",
+        "blood available",
+        "blood bank",
+        "type and screen"
+      ]
+    },
+    {
+      "id": "p73-rf2",
+      "severity": "critical",
+      "finding": "Symptomatic anemia with ongoing bleeding",
+      "evidence": "Hemoglobin 8.6 from 8.9, hematocrit 26.5, MCV 74; soaked pads 0600 and 0640 with clots; heart rate 98 lying and 116 standing; light-headed",
+      "implication": "Little reserve before blood loss begins, and she is already compensating for low volume. Induction may unmask it.",
+      "action": "Second large IV before induction, fluid before induction, titrated induction, blood loss measured, early hemoglobin check. The hemoglobin at which to transfuse needs faculty judgement.",
+      "keywords": [
+        "anemia",
+        "hemoglobin",
+        "bleeding",
+        "transfus",
+        "second iv",
+        "hematocrit"
+      ]
+    },
+    {
+      "id": "p73-rf3",
+      "severity": "major",
+      "finding": "Steep Trendelenburg with both arms tucked",
+      "evidence": "Position: lithotomy, steep Trendelenburg, arms tucked; uterus 16-week size; two prior cesareans",
+      "implication": "Once draped, the arms and lines cannot be reached; head-down position with gas in the abdomen raises airway pressure and can push the tube into a main bronchus.",
+      "action": "Both IVs running and checked before tucking, pressure cuff and oximeter tested, tube position rechecked after head-down, shoulders and legs padded and secured against sliding.",
+      "keywords": [
+        "trendelenburg",
+        "arms tucked",
+        "iv access",
+        "lithotomy",
+        "endobronchial",
+        "positioning"
+      ]
+    },
+    {
+      "id": "p73-rf4",
+      "severity": "minor",
+      "finding": "Latex allergy",
+      "evidence": "Allergies: latex, itching and hives with gloves",
+      "implication": "Contact reaction so far; exposure under anesthesia is to be avoided.",
+      "action": "Latex-free room and equipment confirmed; first case.",
+      "keywords": [
+        "latex",
+        "latex-free",
+        "latex allergy"
+      ]
+    },
+    {
+      "id": "p73-rf5",
+      "severity": "minor",
+      "finding": "Risk of nausea afterward",
+      "evidence": "Female, never smoked, gynecologic laparoscopy",
+      "implication": "Baseline risk factors present.",
+      "action": "Two antiemetics of different classes; opioid-sparing analgesia. No NSAID until bleeding is controlled and the surgeon agrees.",
+      "keywords": [
+        "ponv",
+        "nausea",
+        "antiemetic"
+      ]
+    },
+    {
+      "id": "p73-rf6",
+      "severity": "minor",
+      "finding": "Bonded wire retainer behind the lower front teeth",
+      "evidence": "Airway exam dentition",
+      "implication": "Can be loosened by a blade or bite block.",
+      "action": "Note it and avoid pressure on it.",
+      "keywords": [
+        "retainer",
+        "dental",
+        "teeth"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "geta"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Two E-negative units in the room before incision; second large IV; fluid warmer",
+      "keywords": [
+        "crossmatch",
+        "units",
+        "second iv",
+        "fluid warmer",
+        "blood"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Fluid first, then a titrated induction with a vasopressor ready",
+      "keywords": [
+        "titrat",
+        "vasopressor",
+        "phenylephrine",
+        "fluid"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors, temperature, nerve stimulator; hemoglobin check during the case; arterial line if bleeding is brisk",
+      "keywords": [
+        "hemoglobin",
+        "arterial line",
+        "temperature",
+        "standard monitor"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Lithotomy and steep Trendelenburg: anti-slide pad, arms tucked with lines checked, tube rechecked",
+      "keywords": [
+        "trendelenburg",
+        "lithotomy",
+        "arms tucked",
+        "pressure points"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Cefazolin and subcutaneous heparin as ordered; latex-free",
+      "keywords": [
+        "cefazolin",
+        "heparin",
+        "latex",
+        "antibiotic"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, port-site local anesthetic, small opioid doses, two antiemetics",
+      "keywords": [
+        "acetaminophen",
+        "antiemetic",
+        "local",
+        "multimodal"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Full reversal; extubate awake",
+      "keywords": [
+        "reversal",
+        "awake",
+        "extubat"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Hemoglobin, hematocrit and MCV reference ranges"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors and two-drug prophylaxis"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

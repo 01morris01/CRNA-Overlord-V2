@@ -1,0 +1,207 @@
+{
+  "id": "p68",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 63-year-old smoker with COPD (FEV1 48% of predicted) for shoulder arthroscopy in the beach chair position. He had a flare five and a half weeks ago, is wheezing in holding with a saturation of 92%, smoked this morning, and the surgeon has asked for an interscalene block.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "COPD with reduced exercise tolerance and resting saturation of 92%, in a current smoker."
+  },
+  "decision": {
+    "recommendation": "proceed with bronchodilator treatment and reassessment before induction",
+    "rationale": "He is close to his usual state for a man who is never free of wheeze, and the nebulizer has not yet been given. If wheeze and saturation are no better after treatment, or sputum has changed, postponing an elective repair is reasonable; where that line falls needs faculty judgement."
+  },
+  "redFlags": [
+    {
+      "id": "p68-rf1",
+      "severity": "critical",
+      "finding": "COPD with audible wheeze and a recent flare",
+      "evidence": "Spirometry: FEV1 48% of predicted; flare 09/18 treated with prednisone and azithromycin; nursing note: wheeze at both bases, saturation 92% on room air; albuterol use up since the flare; bicarbonate 30",
+      "implication": "Intubation and positive pressure can provoke bronchospasm and air trapping; a raised bicarbonate suggests he may retain carbon dioxide; opioids and residual block are poorly tolerated.",
+      "action": "Give the ordered albuterol and ipratropium nebulizer now and listen again. Deep plane before laryngoscopy, long expiratory time, low rate, watch for air trapping, full reversal, no sedative premedication.",
+      "keywords": [
+        "copd",
+        "wheez",
+        "bronchospasm",
+        "nebulizer",
+        "albuterol",
+        "air trapping",
+        "bronchodilator"
+      ]
+    },
+    {
+      "id": "p68-rf2",
+      "severity": "major",
+      "finding": "Interscalene block requested in a patient with little respiratory reserve",
+      "evidence": "Surgeon request for interscalene block; FEV1 48%; saturation 92%",
+      "implication": "An interscalene block commonly weakens the diaphragm on the same side for the life of the block. Whether he can afford that, and whether a different block or a lower dose is the better choice, needs faculty judgement.",
+      "action": "Discuss with the surgeon and the patient before any block; if a block is done, choose a diaphragm-sparing option and document consent for it. The block has not been consented.",
+      "keywords": [
+        "interscalene",
+        "phrenic",
+        "diaphragm",
+        "block",
+        "suprascapular"
+      ]
+    },
+    {
+      "id": "p68-rf3",
+      "severity": "major",
+      "finding": "Beach chair position with a request for a systolic pressure near 100",
+      "evidence": "Position: beach chair; surgeon notes: systolic near 100 helps",
+      "implication": "With the head above the heart, pressure at the brain is lower than the arm cuff reads. A low target chosen for the view can leave the brain underperfused.",
+      "action": "Measure pressure on the arm and correct for the height of the head; agree a floor with the surgeon before the start (needs faculty judgement on the number); treat hypotension promptly; secure the head and check the eyes and tube after sitting him up.",
+      "keywords": [
+        "beach chair",
+        "cerebral perfusion",
+        "blood pressure",
+        "hypotension",
+        "sitting position",
+        "head height"
+      ]
+    },
+    {
+      "id": "p68-rf4",
+      "severity": "minor",
+      "finding": "Smoked two hours before arrival",
+      "evidence": "Social history: last cigarette 10/27 0545; one pack a day for 45 years",
+      "implication": "Irritable airways and more secretions; carbon monoxide makes the pulse oximeter read higher than the true oxygen saturation.",
+      "action": "Expect cough and secretions; use the nebulizer; offer nicotine replacement and cessation help afterward.",
+      "keywords": [
+        "smok",
+        "cigarette",
+        "tobacco",
+        "carboxyhemoglobin",
+        "nicotine"
+      ]
+    },
+    {
+      "id": "p68-rf5",
+      "severity": "minor",
+      "finding": "Loose lower front tooth",
+      "evidence": "Airway exam: loose lower left central incisor; nursing note",
+      "implication": "A loose tooth can be knocked out and inhaled.",
+      "action": "Warn him and document; avoid the tooth; consider a suture around it or removal if it is very loose; account for it after intubation.",
+      "keywords": [
+        "loose tooth",
+        "tooth",
+        "dental",
+        "incisor",
+        "dentition"
+      ]
+    },
+    {
+      "id": "p68-rf6",
+      "severity": "minor",
+      "finding": "Three beers every evening",
+      "evidence": "Social history: three beers nightly, last 10/26 2100; no withdrawal history; hands steady",
+      "implication": "Daily alcohol can raise anesthetic needs and brings a small withdrawal risk if he were admitted.",
+      "action": "Ask about withdrawal symptoms; tell the recovery team; plan for it if he stays overnight.",
+      "keywords": [
+        "alcohol",
+        "beer",
+        "withdrawal"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube; volatile agent for bronchodilation",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "volatile",
+        "sevoflurane"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Nebulizer first; avoid the loose tooth; tube secured for the sitting position",
+      "keywords": [
+        "nebulizer",
+        "loose tooth",
+        "secure",
+        "albuterol"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Deep intravenous induction before laryngoscopy; lidocaine if used",
+      "keywords": [
+        "deep",
+        "propofol",
+        "lidocaine"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors; pressure corrected to head level; consider an arterial line and cerebral oximetry",
+      "keywords": [
+        "head level",
+        "arterial line",
+        "cerebral oximetry",
+        "standard monitor"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Beach chair raised in stages; head neutral in the holder; eyes, ears and the opposite arm checked",
+      "keywords": [
+        "beach chair",
+        "head neutral",
+        "eyes",
+        "staged"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Cefazolin as ordered; no sedative premedication",
+      "keywords": [
+        "cefazolin",
+        "no premed",
+        "no midazolam",
+        "antibiotic"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, a diaphragm-sparing block if agreed, small opioid doses",
+      "keywords": [
+        "acetaminophen",
+        "block",
+        "opioid-sparing",
+        "multimodal"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Full reversal by nerve stimulator; extubate awake and sitting up",
+      "keywords": [
+        "reversal",
+        "awake",
+        "sitting",
+        "train of four"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Oxygen titrated to his usual saturation; home only if breathing is at baseline, with his sister overnight",
+      "keywords": [
+        "oxygen",
+        "baseline",
+        "discharge",
+        "pacu"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

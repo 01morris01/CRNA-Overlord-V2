@@ -1,0 +1,201 @@
+{
+  "id": "p61",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "Healthy 22-year-old with uncomplicated appendicitis booked as an add-on. The solid-food fast is long, but she vomited at 0300, has had two doses of morphine and is still mildly nauseated. She is at raised risk of nausea afterward and takes a combined oral contraceptive.",
+  "asa": {
+    "suggested": "IE",
+    "rationale": "No chronic disease; the E marks an urgent operation. Whether acute appendicitis with fever and tachycardia moves her to class II needs faculty judgement."
+  },
+  "decision": {
+    "recommendation": "proceed",
+    "rationale": "Urgent operation in a healthy, fasted patient with nothing to correct first. Fluids and antibiotics are already running."
+  },
+  "redFlags": [
+    {
+      "id": "p61-rf1",
+      "severity": "major",
+      "finding": "Acute abdomen with vomiting, nausea and opioids: stomach may not be empty despite the fast",
+      "evidence": "Last meal 10/26 1830; vomited at 0300; morphine 0600 and 1010; nursing note: mild nausea; CT: stomach contains a small amount of fluid",
+      "implication": "Fasting times assume normal gastric emptying. Pain, an inflamed abdomen and opioids slow it, so regurgitation at induction is possible.",
+      "action": "Treat as at risk of aspiration: head up, full preoxygenation, a rapid sequence induction or a modified one (needs faculty judgement on which), suction ready, cuffed tube, awake extubation.",
+      "keywords": [
+        "aspiration",
+        "rapid sequence",
+        "rsi",
+        "full stomach",
+        "vomited",
+        "regurgitation"
+      ]
+    },
+    {
+      "id": "p61-rf2",
+      "severity": "major",
+      "finding": "Several risk factors for postoperative nausea and vomiting",
+      "evidence": "Female, never smoked, carsick on long drives, opioids already needed, laparoscopy",
+      "implication": "Female sex, non-smoking, motion sickness and postoperative opioids each add risk; prophylaxis should use at least two drugs of different classes.",
+      "action": "Give two or more antiemetics of different classes, limit opioids with acetaminophen and local anesthetic at the ports, and plan a rescue drug from another class. Ondansetron was given at 0605.",
+      "keywords": [
+        "ponv",
+        "nausea",
+        "antiemetic",
+        "dexamethasone",
+        "ondansetron",
+        "motion sickness"
+      ]
+    },
+    {
+      "id": "p61-rf3",
+      "severity": "minor",
+      "finding": "Takes a combined oral contraceptive",
+      "evidence": "Home medicines: norethindrone acetate/ethinyl estradiol daily, last 10/26 2100",
+      "implication": "Sugammadex can lower the effect of hormonal contraceptives; the label advises an added non-hormonal method for 7 days after a dose.",
+      "action": "If sugammadex is used, tell her before discharge and record it; otherwise reverse with neostigmine and glycopyrrolate.",
+      "keywords": [
+        "contraceptive",
+        "sugammadex",
+        "birth control",
+        "backup contraception",
+        "oral contraceptive"
+      ]
+    },
+    {
+      "id": "p61-rf4",
+      "severity": "minor",
+      "finding": "Fever, tachycardia and ketones: mildly volume depleted",
+      "evidence": "Heart rate 96, temperature 37.6, urine ketones 1+, one liter given in the ED",
+      "implication": "Induction may drop the blood pressure more than expected in a dehydrated patient.",
+      "action": "Continue lactated Ringer before induction and titrate the induction dose.",
+      "keywords": [
+        "dehydrat",
+        "fluid",
+        "tachycardia",
+        "volume",
+        "bolus"
+      ]
+    },
+    {
+      "id": "p61-rf5",
+      "severity": "minor",
+      "finding": "Tongue barbell still in place",
+      "evidence": "Pre-op checklist: tongue barbell still in place",
+      "implication": "A metal piercing in the mouth can be dislodged or injure the tongue during laryngoscopy.",
+      "action": "Have her remove it before leaving holding and check the mouth before induction.",
+      "keywords": [
+        "piercing",
+        "barbell",
+        "tongue stud",
+        "jewelry",
+        "jewellery"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with a cuffed oral endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "geta"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Preoxygenate head up; rapid sequence or modified rapid sequence induction (needs faculty judgement)",
+      "keywords": [
+        "rapid sequence",
+        "rsi",
+        "preoxygenat",
+        "modified rapid"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors with temperature and a nerve stimulator",
+      "keywords": [
+        "standard monitor",
+        "temperature",
+        "twitch",
+        "nerve stimulator",
+        "train of four"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Antibiotics already given in the ED at 0655 and 0710; confirm with the surgeon whether another dose is wanted",
+      "keywords": [
+        "antibiotic",
+        "ceftriaxone",
+        "metronidazole"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Lactated Ringer; no blood expected",
+      "keywords": [
+        "lactated ringer",
+        "crystalloid",
+        "fluid"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, port-site local anesthetic, small opioid doses, two antiemetics of different classes",
+      "keywords": [
+        "acetaminophen",
+        "local anesthetic",
+        "antiemetic",
+        "multimodal",
+        "dexamethasone"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Orogastric tube suctioned and removed; extubate awake after full reversal",
+      "keywords": [
+        "awake extubation",
+        "orogastric",
+        "reversal",
+        "extubate awake"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "PACU then floor; tell her about contraceptive back-up if sugammadex was given",
+      "keywords": [
+        "pacu",
+        "contraceptive",
+        "backup"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "dm-bridion",
+        "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme. DailyMed, revised 3/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+        "used_for": "Hormonal contraceptive interaction and the 7-day back-up"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors, two-drug prophylaxis from different classes, rescue from another class"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "The fasting interval the chart is compared with"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

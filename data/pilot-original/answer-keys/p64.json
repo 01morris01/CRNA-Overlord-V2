@@ -1,0 +1,189 @@
+{
+  "id": "p64",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 58-year-old with type 2 diabetes for an elective hernia repair. His semaglutide dose was doubled four weeks ago and he has had nausea, early fullness and constipation since, vomited three days ago, ate a full dinner last night and feels full this morning. The hernias are reducible and the surgeon says the case can be rebooked.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Type 2 diabetes with A1c 7.4%, treated hypertension and BMI 33, without end-organ disease."
+  },
+  "decision": {
+    "recommendation": "delay elective repair until the semaglutide dose increase has settled and the stomach symptoms have resolved",
+    "rationale": "Multisociety guidance defers elective surgery during dose escalation and while GI symptoms are present. He has both, had no liquid diet, and the operation is not urgent. If the team chooses to go ahead instead, gastric ultrasound and full-stomach precautions apply; that choice needs faculty judgement."
+  },
+  "redFlags": [
+    {
+      "id": "p64-rf1",
+      "severity": "critical",
+      "finding": "GLP-1 receptor agonist in a dose-escalation phase with active stomach symptoms",
+      "evidence": "Semaglutide raised from 1 mg to 2 mg weekly on 09/27; last dose 10/25; nausea most mornings, early fullness, constipation, vomited 10/24; nursing note: feels full \"like the dinner is still there\"",
+      "implication": "Semaglutide delays gastric emptying and has a half-life of about a week. Escalation, a higher dose and GI symptoms each mark a higher risk of a full stomach despite standard fasting; aspiration under general anesthesia has been reported.",
+      "action": "Tell the surgeon and recommend rebooking once symptoms have settled on a stable dose, with a 24-hour liquid diet before the new date. If proceeding today: gastric ultrasound in holding and, unless the stomach is shown to be empty, rapid sequence induction with a cuffed tube.",
+      "keywords": [
+        "semaglutide",
+        "glp-1",
+        "glp1",
+        "ozempic",
+        "gastric emptying",
+        "gastric ultrasound",
+        "full stomach",
+        "aspiration"
+      ]
+    },
+    {
+      "id": "p64-rf2",
+      "severity": "major",
+      "finding": "No liquid diet the day before; regular dinner eaten",
+      "evidence": "Solids 10/26 1930: grilled beef, rice, beans, tortillas; phone screen: \"No special diet was advised\"",
+      "implication": "For the highest-risk patients the guidance asks for liquids only for 24 hours before the procedure. A heavy meal 14 hours ago may still be in the stomach.",
+      "action": "Do not rely on the clock. Count him as not fasted unless ultrasound shows an empty stomach.",
+      "keywords": [
+        "liquid diet",
+        "dinner",
+        "not fasted",
+        "solid",
+        "npo"
+      ]
+    },
+    {
+      "id": "p64-rf3",
+      "severity": "major",
+      "finding": "Diabetes: glucose 162 mg/dL, metformin held",
+      "evidence": "Fingerstick 162 at 0810; A1c 7.4%; metformin last 10/26 1930",
+      "implication": "Perioperative glucose goal is 100 to 180 mg/dL and A1c under 8% for elective surgery; he meets both. Metformin is held on the day of surgery, as he did.",
+      "action": "Check glucose at least every 2 to 4 hours while fasting and treat values above the goal with short-acting insulin.",
+      "keywords": [
+        "glucose",
+        "diabetes",
+        "metformin",
+        "insulin",
+        "a1c",
+        "fingerstick"
+      ]
+    },
+    {
+      "id": "p64-rf4",
+      "severity": "minor",
+      "finding": "Possible difficult airway features",
+      "evidence": "Mallampati III, neck 43 cm, short thick neck, BMI 33; no prior anesthetic",
+      "implication": "Mask ventilation and laryngoscopy may be harder than average, which matters more if a rapid sequence is used.",
+      "action": "Ramped position, full preoxygenation, video laryngoscope as the first device, a second-generation supraglottic airway as rescue.",
+      "keywords": [
+        "mallampati",
+        "video laryngoscope",
+        "ramp",
+        "difficult airway",
+        "neck circumference"
+      ]
+    },
+    {
+      "id": "p64-rf5",
+      "severity": "minor",
+      "finding": "Spanish-speaking; interpreter needed",
+      "evidence": "Language Spanish; phone screen done with a telephone interpreter; nobody explained a diet change",
+      "implication": "Instructions given through an interpreter by phone did not cover this drug; consent and any rebooking instructions need a qualified interpreter.",
+      "action": "Use the in-person interpreter for the discussion about delay and give written instructions in Spanish.",
+      "keywords": [
+        "interpreter",
+        "spanish",
+        "language"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "If the case goes ahead: general anesthesia with a cuffed endotracheal tube, not a supraglottic airway",
+      "keywords": [
+        "endotracheal",
+        "cuffed",
+        "ett",
+        "general"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Gastric ultrasound first; ramped, video laryngoscope, suction on",
+      "keywords": [
+        "gastric ultrasound",
+        "video laryngoscope",
+        "ramp",
+        "suction"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Rapid sequence induction unless the stomach is shown to be empty",
+      "keywords": [
+        "rapid sequence",
+        "rsi",
+        "cricoid"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors; glucose every 2 hours",
+      "keywords": [
+        "glucose",
+        "standard monitor",
+        "fingerstick"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Metformin stays held today; plan with the prescriber how semaglutide is handled before the new date",
+      "keywords": [
+        "metformin",
+        "semaglutide",
+        "hold",
+        "prescriber"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Orogastric tube suctioned; extubate fully awake with reflexes back",
+      "keywords": [
+        "awake",
+        "orogastric",
+        "extubat"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Rebooking instructions through the interpreter: liquids only for 24 hours before, usual fasting, report any nausea",
+      "keywords": [
+        "liquid diet",
+        "interpreter",
+        "rebook",
+        "reschedul"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "asa-glp1-2024",
+        "citation": "American Society of Anesthesiologists. Most Patients Can Continue Diabetes, Weight Loss GLP-1 Drugs Before Surgery, Those at Highest Risk for GI Problems Should Follow Liquid Diet Before Procedure. News release on the multisociety clinical practice guidance (ASA, AGA, ASMBS, ISPCOP, SAGES), October 29, 2024.",
+        "url": "https://www.asahq.org/about-asa/newsroom/news-releases/2024/10/new-multi-society-glp-1-guidance",
+        "used_for": "Deferral during escalation and with GI symptoms; 24-hour liquid diet; gastric ultrasound; adjusting the anesthetic"
+      },
+      {
+        "id": "dm-ozempic",
+        "citation": "OZEMPIC (semaglutide) injection, prescribing information. Novo Nordisk. DailyMed, revised 5/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79",
+        "used_for": "Delayed gastric emptying, half-life, aspiration reports, dose steps"
+      },
+      {
+        "id": "ada-hospital-2025",
+        "citation": "American Diabetes Association Professional Practice Committee. 16. Diabetes Care in the Hospital: Standards of Care in Diabetes-2025. Diabetes Care. 2025;48(Suppl 1):S321-S334.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11635037/",
+        "used_for": "Glucose goal, A1c goal, metformin on the day of surgery, monitoring interval"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -1,0 +1,446 @@
+{
+  "id": "p63",
+  "room": "OR 7",
+  "time": "0800",
+  "name": "DRAVENKO, Milena S",
+  "label": "Milena D.",
+  "preferred_name": "",
+  "mrn": "PX-630209",
+  "dob": "01/22/1995",
+  "age": "31 y",
+  "sex": "F",
+  "ht_cm": 160,
+  "wt_kg": 50,
+  "bmi": "19.5",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Osvaldo Brathwaite",
+  "insurance": "Marketplace HMO",
+  "emergency_contact": "Stefan Dravenko (husband) 555-0173",
+  "isolation": "",
+  "allergies": [
+    [
+      "Aspirin",
+      "Wheezing and nasal congestion within an hour",
+      "Moderate"
+    ],
+    [
+      "Ibuprofen",
+      "Wheezing and chest tightness, needed albuterol",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Septoplasty with bilateral functional endoscopic sinus surgery and polypectomy",
+    "short": "Septoplasty and FESS",
+    "laterality": "Bilateral",
+    "service": "Otolaryngology",
+    "surgeon": "Dr. Thaddeus Nwachukwu-Hale",
+    "assistant": "None",
+    "indication": "Chronic rhinosinusitis with nasal polyps and septal deviation, failed medical therapy",
+    "duration_min": 120,
+    "anesthesia_requested": "General anesthesia with oral endotracheal tube (oral RAE preferred)",
+    "position": "Supine, head up 15 degrees, table turned 90 degrees",
+    "dispo": "PACU, then home the same day",
+    "blood": "None requested",
+    "equipment": "Image guidance system, microdebrider",
+    "implants": "Dissolvable nasal packing",
+    "surgeon_notes": "Topical oxymetazoline and injected lidocaine with epinephrine by surgeon. Throat pack in; please count it out. A dry field helps.",
+    "add_on": false,
+    "scheduled_on": "09/29/2026"
+  },
+  "problems": [
+    [
+      "Asthma, persistent, controlled",
+      "2009",
+      "No oral steroids or urgent visits in two years"
+    ],
+    [
+      "Chronic rhinosinusitis with nasal polyps",
+      "2021",
+      "Active"
+    ],
+    [
+      "Reaction to aspirin and NSAIDs",
+      "2020",
+      "Avoids all NSAIDs"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Asthma since age 14; never intubated; last oral steroid course in 2024",
+      "Nasal polyps with loss of smell",
+      "Wheezing after aspirin and ibuprofen"
+    ],
+    "psh": [
+      [
+        "Wisdom tooth extraction",
+        "2014",
+        "IV sedation in an oral surgery office"
+      ]
+    ],
+    "family": [
+      "Mother: asthma",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "Rarely",
+      "drugs": "None",
+      "occupation": "Graphic designer",
+      "living": "With husband",
+      "other": "Swims twice a week"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/05/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/05/2026"
+      ],
+      [
+        "Tdap",
+        "2022"
+      ]
+    ],
+    "ob": "G0. Last menstrual period 10/15/2026. Urine hCG negative 10/27/2026."
+  },
+  "home_meds": [
+    [
+      "Budesonide/formoterol 160/4.5 mcg inhaler",
+      "2 inhalations twice daily",
+      "Asthma",
+      "10/27/2026 0600",
+      "Rinses mouth after"
+    ],
+    [
+      "Albuterol HFA 90 mcg inhaler",
+      "2 inhalations every 4 to 6 hours as needed",
+      "Asthma",
+      "10/05/2026 1900",
+      "Used about twice a month; brought to hospital"
+    ],
+    [
+      "Montelukast 10 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Asthma and nasal polyps",
+      "10/26/2026 2200",
+      ""
+    ],
+    [
+      "Fluticasone propionate 50 mcg nasal spray",
+      "2 sprays each nostril daily",
+      "Nasal polyps",
+      "10/26/2026 0800",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Albuterol HFA 90 mcg, 2 inhalations",
+      "10/27/2026 0715",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0705",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 0745",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/20/2026 1015",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "6.8",
+            ""
+          ],
+          "Hgb": [
+            "13.1",
+            ""
+          ],
+          "Hct": [
+            "39.2",
+            ""
+          ],
+          "MCV": [
+            "90",
+            ""
+          ],
+          "Plt": [
+            "301",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Urine hCG",
+        "Negative",
+        "Pre-op holding"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "09/08/2026",
+      "CT sinuses without contrast",
+      "Polypoid opacification of both ethmoid and maxillary sinuses. Septum deviated to the left. Skull base intact."
+    ]
+  ],
+  "cardiology": [],
+  "encounters": [
+    [
+      "10/20/2026",
+      "Pre-anesthesia phone screen",
+      "Dolores Whitcombe-Ruiz, RN",
+      "Asthma controlled. Told to use both inhalers on the morning of surgery and bring the albuterol."
+    ],
+    [
+      "09/29/2026",
+      "Otolaryngology clinic",
+      "Dr. Thaddeus Nwachukwu-Hale",
+      "Surgery booked after failed steroid sprays and two prednisone courses."
+    ],
+    [
+      "08/11/2026",
+      "Primary care",
+      "Dr. Osvaldo Brathwaite",
+      "Peak flow 410 L/min, personal best 420. No night symptoms."
+    ]
+  ],
+  "notes": [
+    [
+      "09/29/2026 1105",
+      "Otolaryngology history and physical",
+      "Dr. Thaddeus Nwachukwu-Hale",
+      "Attending surgeon",
+      "Five years of nasal blockage, loss of smell and facial pressure with polyps in both nasal cavities on endoscopy. CT shows disease in the ethmoid and maxillary sinuses and a leftward septal deviation. Asthma is controlled on a combination inhaler and montelukast. She wheezes after aspirin and ibuprofen and avoids both. Plan septoplasty and bilateral endoscopic sinus surgery with polyp removal as a day case. Bleeding, orbital injury and spinal fluid leak discussed. No NSAIDs afterward; pain plan is acetaminophen with a small supply of oxycodone."
+    ],
+    [
+      "10/20/2026 1340",
+      "Pre-anesthesia phone screen",
+      "Dolores Whitcombe-Ruiz, RN",
+      "Pre-admission nurse",
+      "Asthma since her teens, never intubated or admitted to intensive care. Uses albuterol about twice a month, last on 10/05 after a dusty attic. No cough, cold or fever in the last six weeks. Sleeps flat, no night waking. Breathes through her mouth most of the time because both sides of the nose are blocked. Sedation for wisdom teeth in 2014 went well. Instructed: take budesonide/formoterol as usual on the morning of surgery, bring the albuterol inhaler, no solid food after midnight, clear liquids until 0600."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/29/2026 1050",
+      "106/64",
+      70,
+      14,
+      99,
+      36.6,
+      2,
+      "Otolaryngology clinic"
+    ],
+    [
+      "10/27/2026 0700",
+      "108/66",
+      72,
+      14,
+      99,
+      36.7,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Albuterol 2 inhalations in holding before OR",
+      "10/27/2026 0650",
+      "Completed",
+      "Anesthesia"
+    ],
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0650",
+      "Active",
+      "Dr. Nwachukwu-Hale"
+    ],
+    [
+      "No NSAIDs, including ketorolac",
+      "10/27/2026 0650",
+      "Active",
+      "Dr. Nwachukwu-Hale"
+    ],
+    [
+      "Discharge home when criteria met",
+      "10/27/2026 0650",
+      "Active",
+      "Dr. Nwachukwu-Hale"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Septoplasty, bilateral endoscopic sinus surgery, polypectomy; signed 09/29/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2014",
+      "Wisdom tooth extraction",
+      "IV sedation",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0630",
+    "npo_solids": "10/26/2026 2000 dinner",
+    "npo_clears": "10/27/2026 0545 apple juice",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Done"
+      ],
+      [
+        "Allergy band",
+        "On: aspirin, ibuprofen"
+      ],
+      [
+        "Urine hCG",
+        "Negative 10/27/2026"
+      ],
+      [
+        "Inhalers taken this morning",
+        "Yes; albuterol given in holding"
+      ],
+      [
+        "Ride home confirmed",
+        "Husband"
+      ]
+    ],
+    "nursing_note": "Husband at bedside. Chest clear on both sides, no wheeze, speaking full sentences. Peak flow 400 L/min in holding. Albuterol two inhalations given at 0715 as ordered. Breathing through her mouth; says she cannot move air through either nostril. Nervous about waking up with packing in her nose.",
+    "iv": "20 g left hand, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "I",
+      "tmd": "6 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Intact",
+      "other": "Both nasal passages blocked by polyps; mouth breather; no beard; neck circumference 31 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 0710"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors the chart shows (female, non-smoker)"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "Fasting instruction in the phone screen"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

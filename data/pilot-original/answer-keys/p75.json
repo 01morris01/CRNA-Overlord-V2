@@ -1,0 +1,243 @@
+{
+  "id": "p75",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A healthy 29-year-old for thyroidectomy whose brother had an untested, probable malignant hyperthermia episode as a child. He has never had an anesthetic. The surgeon needs working vocal cord responses for nerve monitoring.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Localised thyroid cancer in an otherwise healthy man; possible malignant hyperthermia susceptibility does not by itself change the class. Class I or II needs faculty judgement."
+  },
+  "decision": {
+    "recommendation": "proceed with a trigger-free anesthetic on a prepared machine",
+    "rationale": "Susceptibility cannot be excluded before surgery and does not need to be: a non-triggering anesthetic is safe for him either way, and the room has been prepared."
+  },
+  "redFlags": [
+    {
+      "id": "p75-rf1",
+      "severity": "critical",
+      "finding": "First-degree relative with a suspected malignant hyperthermia episode; nobody tested",
+      "evidence": "Family history: brother at age 9 became rigid and very hot with a racing heart under anesthesia, three days in intensive care, dantrolene given; no biopsy or genetic test; patient never anesthetised",
+      "implication": "The condition is autosomal dominant, so a sibling of an affected person has a 50% chance of carrying it. An untested relative is managed as susceptible. Volatile agents and succinylcholine are contraindicated with known or suspected susceptibility.",
+      "action": "No volatile anesthetic and no succinylcholine at any point. Total intravenous anesthesia. Make sure no vaporizer can be turned on and no succinylcholine syringe is on the cart. Tell every person in the room.",
+      "keywords": [
+        "malignant hyperthermia",
+        "mh",
+        "trigger-free",
+        "no volatile",
+        "no succinylcholine",
+        "tiva",
+        "non-triggering"
+      ]
+    },
+    {
+      "id": "p75-rf2",
+      "severity": "major",
+      "finding": "Machine must be free of volatile agent",
+      "evidence": "Checklist: vaporizers off the machine and flush started 0530; first case",
+      "implication": "Residual agent in the machine can be delivered to the patient. Preparation is removing or disabling vaporizers, a new circuit and absorbent, and a flush at 10 L/min for a time that depends on the workstation (20 minutes on older machines, up to 104 minutes on newer ones), or activated charcoal filters on both limbs after a 90-second flush.",
+      "action": "Check for yourself that the vaporizers are off the machine, that the circuit, bag and absorbent are new, and how long this model needs or that charcoal filters are fitted. Keep fresh gas flow as the filter or flush guidance requires.",
+      "keywords": [
+        "machine",
+        "flush",
+        "charcoal filter",
+        "vaporizer",
+        "circuit",
+        "absorbent"
+      ]
+    },
+    {
+      "id": "p75-rf3",
+      "severity": "major",
+      "finding": "Be ready to recognise and treat an episode",
+      "evidence": "Malignant hyperthermia cart outside OR 1; baseline temperature 36.6",
+      "implication": "The earliest signs are an unexplained rise in end-tidal carbon dioxide and heart rate, often with rigidity; temperature may rise later. Treatment is stopping any trigger, intravenous dantrolene starting at a minimum of 1 mg/kg (2.5 mg/kg in the review literature) and repeated to effect, and supportive care.",
+      "action": "Core temperature and capnography throughout; dantrolene in the room with the mixing instructions read beforehand; assign who mixes and who calls for help. Pretreatment with dantrolene is not considered necessary.",
+      "keywords": [
+        "dantrolene",
+        "temperature",
+        "etco2",
+        "end-tidal",
+        "capnography",
+        "mh cart"
+      ]
+    },
+    {
+      "id": "p75-rf4",
+      "severity": "major",
+      "finding": "Nerve monitoring without succinylcholine",
+      "evidence": "Surgeon notes: no long-acting relaxant; nerve-monitoring tube",
+      "implication": "The usual short relaxant for this operation is not available to him. Intubating with a small dose of rocuronium reversed with sugammadex, or with propofol and a short-acting opioid alone, are both used; the choice needs faculty judgement.",
+      "action": "Agree the method with the surgeon; confirm twitches are back and electrode contact is good before dissection near the nerve.",
+      "keywords": [
+        "nerve monitoring",
+        "recurrent laryngeal",
+        "rocuronium",
+        "sugammadex",
+        "remifentanil",
+        "nim"
+      ]
+    },
+    {
+      "id": "p75-rf5",
+      "severity": "minor",
+      "finding": "Risks after thyroidectomy",
+      "evidence": "Total thyroidectomy; overnight calcium checks ordered",
+      "implication": "Neck hematoma can obstruct the airway within hours; low calcium can follow removal or bruising of the parathyroids; coughing on waking raises venous pressure in the neck.",
+      "action": "Smooth emergence, check the voice, recovery staff know the signs of hematoma and that the wound is opened at the bedside if the airway is threatened.",
+      "keywords": [
+        "hematoma",
+        "calcium",
+        "smooth emergence",
+        "hypocalcemia",
+        "stridor"
+      ]
+    },
+    {
+      "id": "p75-rf6",
+      "severity": "minor",
+      "finding": "Family has never been tested",
+      "evidence": "Clinic note: genetic counseling offered to both brothers",
+      "implication": "A negative genetic test cannot rule the condition out, but a positive one would settle it for the family.",
+      "action": "Record today's anesthetic and its course in a letter he can carry; repeat the referral.",
+      "keywords": [
+        "genetic",
+        "testing",
+        "counseling",
+        "letter",
+        "family"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "Total intravenous anesthesia with propofol and a short-acting opioid; nerve-monitoring endotracheal tube",
+      "keywords": [
+        "tiva",
+        "propofol",
+        "total intravenous",
+        "remifentanil",
+        "endotracheal"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Nerve-monitoring tube placed under vision with electrodes at the cords; video laryngoscope helps confirm position",
+      "keywords": [
+        "nim",
+        "nerve-monitoring tube",
+        "electrode",
+        "video laryngoscope"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "No succinylcholine; low-dose rocuronium with sugammadex or a relaxant-free intubation (needs faculty judgement)",
+      "keywords": [
+        "no succinylcholine",
+        "rocuronium",
+        "sugammadex",
+        "relaxant-free"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors with core temperature and capnography from start to finish; nerve stimulator",
+      "keywords": [
+        "temperature",
+        "capnography",
+        "etco2",
+        "nerve stimulator",
+        "standard monitor"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Dantrolene in the room; no volatile agents; dexamethasone for nausea if the surgeon agrees",
+      "keywords": [
+        "dantrolene",
+        "no volatile",
+        "dexamethasone"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Shoulder roll with the neck extended and the head supported; arms tucked with lines checked; eyes protected",
+      "keywords": [
+        "shoulder roll",
+        "neck extended",
+        "arms tucked",
+        "eyes"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Smooth, awake extubation without coughing; check voice",
+      "keywords": [
+        "smooth",
+        "awake",
+        "voice",
+        "no coughing"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Usual recovery stay with temperature and heart rate recorded; staff told of the family history; calcium checks as ordered",
+      "keywords": [
+        "pacu",
+        "temperature",
+        "calcium",
+        "hematoma"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, local anesthetic by the surgeon, small opioid doses, antiemetic prophylaxis",
+      "keywords": [
+        "acetaminophen",
+        "local",
+        "antiemetic",
+        "opioid"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "rosenberg-mh-2015",
+        "citation": "Rosenberg H, Pollock N, Schiemann A, Bulger T, Stowell K. Malignant hyperthermia: a review. Orphanet J Rare Dis. 2015;10:93. CC BY 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4524368/",
+        "used_for": "Inheritance and sibling risk; untested people managed as susceptible; triggers and safe drugs; early signs; no dantrolene pretreatment; temperature monitoring; negative genetic test does not exclude; 2.5 mg/kg starting dose in the review"
+      },
+      {
+        "id": "dm-anectine",
+        "citation": "ANECTINE (succinylcholine chloride) injection, prescribing information. Sandoz. DailyMed, revised 11/2023.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04a4e6f5-6fa1-42e1-a3f9-21fca7786b15",
+        "used_for": "Succinylcholine contraindicated with known or suspected susceptibility"
+      },
+      {
+        "id": "dm-ultane",
+        "citation": "ULTANE (sevoflurane) volatile liquid for inhalation, prescribing information. AbbVie. DailyMed, revised 2/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c9aa6489-5a36-44ed-9512-b996833d82f7",
+        "used_for": "Sevoflurane contraindicated with known or suspected susceptibility"
+      },
+      {
+        "id": "mhaus-machine",
+        "citation": "Malignant Hyperthermia Association of the United States. Preparing the Anesthesia Machine for MHS Patients.",
+        "url": "https://www.mhaus.org/healthcare-professionals/be-prepared/preparing-the-anesthesia-machine/",
+        "used_for": "Machine preparation: vaporizers, circuit, absorbent, flush times, charcoal filters"
+      },
+      {
+        "id": "dm-ryanodex",
+        "citation": "RYANODEX (dantrolene sodium) for injectable suspension, prescribing information. Eagle Pharmaceuticals. DailyMed, revised 4/2024.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f7b3ac0-604d-4c78-b545-5e0f8ea3d698",
+        "used_for": "Dantrolene treatment dose and mixing"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}
