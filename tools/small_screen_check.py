@@ -48,3 +48,4 @@ with sync_playwright() as p:
         ok(f"{tag}: no script errors", not errs, errs[:2]); ctx.close()
     b.close()
 print(f"\n{sum(1 for r in R if r['pass'])} of {len(R)} emulation checks pass"); json.dump(R, open(OUT + "/small-screen-results.json", "w"), indent=1)
+sys.exit(0 if R and all(r['pass'] for r in R) else 1)      # until 2026-11-23 this script exited 0 whatever it found

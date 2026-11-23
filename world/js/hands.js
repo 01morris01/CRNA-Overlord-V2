@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 
 const V = () => new THREE.Vector3(), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const RANK = { hold: 3, turn: 2, press: 1, place: 1, take: 0 }, TIE = 0.06;      // meters along the line of sight: see find()
+const RANK = { hold: 2, turn: 1 }, TIE = 0.06;      // a control you hold or turn, within this many meters along the line of sight of the nearest thing: see find()
 const KIND_WORD = { take: 'Pick up', place: 'Put it here', press: 'Use', turn: 'Turn', hold: 'Press and hold' };
 
 export function mountHands({ world, sound = null, layer }) {
@@ -59,8 +59,8 @@ export function mountHands({ world, sound = null, layer }) {
     // A control that is part of a bigger thing (the plunger of a syringe that is on the port, a dial on a machine) lies within
     // a few centimeters of that thing's own surface, and the pointer on the control is on both. Nearest-surface alone then
     // gave the click to the body: pressing the plunger took the syringe off the port and no drug was given
-    // (docs/pilot/JOURNEY.md D5). Within TIE of the nearest, the thing you work with the pointer held down wins, then one you
-    // turn, then one you press or put something on; a thing you pick up comes last.
+    // (docs/pilot/JOURNEY.md D5). Within TIE of the nearest, a thing you work with the pointer held down wins, then one you
+    // turn. Everything else is still decided by which surface is nearest.
     if (best) { let rank = RANK[best.kind] ?? 0; for (const [th, hitD] of found) { const r = RANK[th.kind] ?? 0; if (hitD <= bestD + TIE && r > rank) { best = th; rank = r; } } }
     if (best) best._far = best._d > best.reach; return best;
   }

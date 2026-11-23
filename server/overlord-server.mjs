@@ -15,6 +15,9 @@
 //   OVERLORD_TLS_KEY     its private key                          (optional)
 //   OVERLORD_TLS_TAILNET_CERT / _TAILNET_KEY   served instead when the client asks for a *.ts.net name
 //   OVERLORD_COMMIT / OVERLORD_BRANCH   last-resort version reporting when there is no .git and no VERSION file
+//   OVERLORD_PATIENT_MODEL  set to "ollama" to turn on the local AI patient (server/features.mjs). Off by default.
+//   OVERLORD_OLLAMA_URL     where Ollama listens           (default: http://192.168.1.78:11434)
+//   OVERLORD_OLLAMA_MODEL   the model it is asked for      (default: qwen2.5:7b)
 //
 // A password crossing a LAN in clear text is a password anyone on that LAN can read, so point
 // OVERLORD_TLS_* at a real certificate wherever one exists. Over Tailscale the tunnel is already
@@ -26,6 +29,7 @@ import { createReadStream, statSync, existsSync, realpathSync, readFileSync } fr
 import { join, extname, normalize, sep, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
+import { createFeatures, featuresFromEnv } from './features.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -107,7 +111,8 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, features = null } = {}) {
+  const feature = createFeatures(features || {});
   const send = (res, code, obj) => {
     const body = JSON.stringify(obj);
     res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -136,6 +141,10 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
   };
 
   async function api(req, res, path, url) {
+    // ---- what this server has and has not: the AI patient, the AI reviewer, the cast voices (server/features.mjs) ----
+    if (path === '/api/features' || path === '/api/tts' || path === '/api/sim-operator' || path === '/api/patient-chat') {
+      if (await feature(req, res, path, { who: store.whoIs(bearer(req)), readBody, send })) return;
+    }
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
@@ -268,7 +277,7 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
-    if (p.startsWith('/api/sync') || p.startsWith('/api/world')) {
+    if (p.startsWith('/api/')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -317,10 +326,11 @@ function sendFile(file, res, req) {
 
 /** Start the server(s). Exported so the tests can run one on an ephemeral port. */
 export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root = ROOT,
-  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY } = {}) {
+  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY, features = featuresFromEnv() } = {}) {
   const store = openStore(data);
   const worldStore = openWorldStore(data);
-  const handle = createHandler(store, { root, worldStore });
+  const handle = createHandler(store, { root, worldStore, features });
+  if (features && features.patientModel) console.log(`[overlord]   AI patient: local model ${features.patientModel.model} at ${features.patientModel.url}`);
   const servers = [];
 
   const plain = http.createServer(handle);

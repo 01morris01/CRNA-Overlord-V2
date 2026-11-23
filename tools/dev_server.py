@@ -37,6 +37,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
         if self.path.startswith("/api/tts"): return self.answer(200, {"local": True, "configured": bool(os.environ.get("ELEVENLABS_API_KEY")), "characters_this_run": spent, "cap": CAP, "voices": sorted(V["cast"])})      # a status line for checks; no secret in it
+        if self.path.startswith("/api/features"): return self.answer(200, {"ok": True, "features": True, "tts": bool(os.environ.get("ELEVENLABS_API_KEY")), "patientChat": False, "simOperator": False, "note": "local development server"})      # what this server has, so pages do not call what is off (ui/serverFeatures.js)
         if self.path.startswith("/api/sync/"): return self.answer(200, {"sync": False, "local": True})  # no sync server locally; probe() reads sync:false and skips all remote calls
         super().do_GET()
     def do_POST(self):

@@ -205,7 +205,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   // ------------------------------------------------------------------ input
   const keys = new Set(), el = renderer.domElement; let drag = null, moveTo = null, stick = { x: 0, y: 0 }, look = { x: 0, y: 0 }, enabled = true, near = null;
   const onKey = (e) => { const k = (e.key || '').toLowerCase(), down = e.type === 'keydown'; if (e.target.closest && e.target.closest('input, textarea, select')) { if (!down) keys.delete(k); return; }      /* typing is not walking; a key let go while typing is still let go */
-    if (['w', 'a', 's', 'd', 'q', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { down ? keys.add(k) : keys.delete(k); if (down) { moveTo = null; if (!enabled && k !== 'shift' && cam.glide && cam.glide.hold && api.onWalkAway) api.onWalkAway(); } e.preventDefault(); }      /* a movement key while a panel holds the camera means "let me go" */
+    if (['w', 'a', 's', 'd', 'q', 'r', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { down ? keys.add(k) : keys.delete(k); if (down) { moveTo = null; if (!enabled && k !== 'shift' && cam.glide && cam.glide.hold && api.onWalkAway) api.onWalkAway(); } e.preventDefault(); }      /* a movement key while a panel holds the camera means "let me go" */
     if (down && (k === 'e' || k === 'enter') && near && enabled) { e.preventDefault(); use(near); }
     if (down && k === 'v' && enabled) { if (clinical() && prefs.clinicalView !== 'same') { prefs.clinicalView = 'same'; api.setPref('view', 'third'); } else if (clinical() && prefs.view !== 'first') prefs.clinicalView = 'first'; else api.setPref('view', prefs.view === 'first' ? 'third' : 'first'); } };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => keys.clear());
@@ -352,7 +352,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     // --- move
     let ix = 0, iz = 0; if (enabled && !cam.glide) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a') || keys.has('arrowleft')) ix -= 1; if (keys.has('d') || keys.has('arrowright')) ix += 1; ix += stick.x; iz -= stick.y;
       const gp = pad(); ix += gp.lx; iz -= gp.ly; if (gp.lx || gp.ly) moveTo = null;
-      const turn = keys.has('q') ? 1 : 0; if (turn) cam.yaw += turn * 2.1 * dt;      /* W/S or up/down walk, A/D or left/right step sideways, the mouse (or the right stick) looks; Q still turns left */
+      const turn = (keys.has('q') ? 1 : 0) - (keys.has('r') ? 1 : 0); if (turn) cam.yaw += turn * 2.1 * dt;      /* W/S or up/down walk, A/D or left/right step sideways, the mouse (or the right stick) looks; Q turns left and R turns right */
       const rx = look.x + gp.rx, ry = look.y + gp.ry; if (rx || ry) { const mag = Math.min(1, Math.hypot(rx, ry)), gain = mag * mag / Math.max(mag, 1e-4) * 2.4 * prefs.sens * dt; cam.yaw -= rx * gain; cam.pitch = THREE.MathUtils.clamp(cam.pitch - ry * gain * 0.75, -1.25, 0.9); } }      /* a stick is a turning speed, not a position: the further you push, the faster the view goes round */
     let wx = 0, wz = 0, top = keys.has('shift') ? 1.15 : 2.05;
     if (ix || iz) { const m = Math.min(1, Math.hypot(ix, iz)), a = Math.atan2(ix, iz), f = cam.yaw - a; wx = Math.sin(f) * m; wz = Math.cos(f) * m; }

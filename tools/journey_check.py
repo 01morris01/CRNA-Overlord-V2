@@ -269,3 +269,4 @@ async def main():
     v = sorted(glob.glob(OUT + "/_vid/*.webm"), key=os.path.getsize)[-1]; shutil.move(v, OUT + "/journey.webm"); shutil.rmtree(OUT + "/_vid", ignore_errors=True)
     print(f"\n{sum(1 for r in R if r['pass'])} of {len(R)} functional checks pass"); json.dump(R, open(OUT + "/journey-results.json", "w"), indent=1)
 asyncio.run(main())
+sys.exit(0 if R and all(r['pass'] for r in R) else 1)      # until 2026-11-23 this script exited 0 whatever it found

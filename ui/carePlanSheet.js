@@ -778,7 +778,9 @@ export function createCarePlanController({
   onOpenChart = () => {},
   onGraded = () => {},
   inline = false, // student workstation: the sheet is part of the page, not a closable dialog
+  features = null, // a promise of what the server has (ui/serverFeatures.js); null = not asked, the AI review is tried
 } = {}) {
+  const have = async () => { try { return features ? await features : null; } catch { return null; } };
   const modal = root?.getElementById?.('careplan-modal');
   const form = root?.getElementById?.('careplan-form');
   const resultPane = root?.getElementById?.('careplan-result');
@@ -857,10 +859,12 @@ export function createCarePlanController({
     const complete = grade.completeness.length === 0;
     persist({ grade, verdict, submittedAt: complete ? new Date().toISOString() : null });
     showTab('result');
-    renderResult({ aiPending: complete && Boolean(fetchImpl) });
+    // A server known to have no AI reviewer is not asked, and the page does not say a review is on its way.
+    const reviewer = Boolean(fetchImpl) && (await have())?.simOperator !== false;
+    renderResult({ aiPending: complete && reviewer });
     setStatus(complete ? 'Submitted. START is unlocked.' : `Not submitted: complete ${grade.completeness.join(', ')}.`);
     onGraded(status());
-    if (!complete || !fetchImpl) return grade;
+    if (!complete || !reviewer) return grade;
     try {
       const res = await fetchImpl('/api/sim-operator', {
         method: 'POST',

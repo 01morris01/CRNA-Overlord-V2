@@ -7,13 +7,22 @@ import { CASES, LEVELS } from '../data/regional.js';
 import { OUTLINE, FILM } from '../data/plexus.js';
 import { sfx, isMuted, setMuted } from './audio.js';
 import { loadCredits, creditsHTML } from './credits.js';
+import { mountWelcome } from './welcome.js';
 
 export function mountPlaces({ world, exhibits, state, persist, els, enterHall, enterScan, showCharacter, wipe }) {
   const P = (state.game.progress ||= {}), E = els.place, touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
   let open = null, onClose = null, periop = null;      // periop: pre-op holding and the operating room, mounted after this (js/periop.js)
   const esc = (s) => String(s).replace(/</g, '&lt;');
+  /** Where "see a patient" leads: the first bay with someone in it, else the schedule board. */
+  const patientKey = () => (periop && periop.bays.findIndex((q) => q) >= 0 ? 'bay' + (periop.bays.findIndex((q) => q) + 1) : 'schedule');
+  const welcome = mountWelcome({ host: els.place.parentNode, state, persist, touch, hasPatients: () => !!periop, onRoute: (k) => { sfx('tap'); world.open(k === 'patient' ? patientKey() : 'plexus'); } });
   // ---------------------------------------------------------------- the next thing, in one line
-  function next() {
+  // The line names one next step in the anatomy sequence, as it always did. Until a first case is recorded it also offers a
+  // patient, from the first minute: pre-op holding used to be named only after six anatomy steps were done.
+  function next() { const n = nextStep(), g = state.game;
+    if (periop && !periop.case && n.key !== 'schedule' && !String(n.key || '').startsWith('bay') && !Object.keys((g.or && g.or.cases) || {}).length) n.alt = { key: patientKey(), label: 'See a patient' };
+    return n; }
+  function nextStep() {
     const g = state.game, due = dueNow(state).length, spec = has(state, 'plexus-specimen');
     if (periop && periop.case) return periop.away ? { key: periop.room || 'or', text: '<b>Your patient is on the table.</b> The case is paused while you are out of the room.' } : { key: null, quiet: true, text: '' };
     if (due && spec) return { key: 'plexus', mode: 'review', text: `<b>${due} due.</b> A review is waiting at the plexus plinth.` };
@@ -27,9 +36,9 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
     if (periop && !Object.keys((g.or && g.or.cases) || {}).length) return { key: periop.bays.findIndex((q) => q) >= 0 ? 'bay' + (periop.bays.findIndex((q) => q) + 1) : 'schedule', text: 'Pre-op holding: <b>see a patient</b>, plan the anesthetic, then take them to the operating room.' };
     const waiting = state.learning.due.length; return { key: null, text: waiting ? `Nothing is due today. <b>${waiting}</b> ${waiting === 1 ? 'item returns' : 'items return'} on later days.` : 'Nothing is due. The building is yours to walk.' };
   }
-  function goal() { const n = next(); world.invite(n.key); if (n.quiet || open) { els.goal.hidden = true; return n; } els.goal.hidden = false; els.goal.innerHTML = `<span>${n.text}</span>${n.key ? '<button data-go>Go there</button>' : ''}`; const b = els.goal.querySelector('[data-go]'); if (b) b.onclick = () => { sfx('tap'); world.open(n.key); }; return n; }
+  function goal() { const n = next(); world.invite(n.key); if (n.quiet || open) { els.goal.hidden = true; return n; } els.goal.hidden = false; els.goal.innerHTML = `<span>${n.text}${n.alt ? ' Or <b>see a patient</b> in pre-op holding, west side of the court.' : ''}</span>${n.key ? '<button data-go>Go there</button>' : ''}${n.alt ? `<button data-alt>${n.alt.label}</button>` : ''}`; const b = els.goal.querySelector('[data-go]'); if (b) b.onclick = () => { sfx('tap'); world.open(n.key); }; const a = els.goal.querySelector('[data-alt]'); if (a) a.onclick = () => { sfx('tap'); world.open(n.alt.key); }; return n; }
   // ---------------------------------------------------------------- the panel beside a station
-  function panel(key, html, closing = null) { open = key; onClose = closing; E.hidden = false; E.innerHTML = html + '<button class="btn alt" data-x>Step back</button>'; E.scrollTop = 0; E.querySelector('[data-x]').onclick = close; els.goal.hidden = true; return E; }
+  function panel(key, html, closing = null) { welcome.hide(); open = key; onClose = closing; E.hidden = false; E.innerHTML = html + '<button class="btn alt" data-x>Step back</button>'; E.scrollTop = 0; E.querySelector('[data-x]').onclick = close; els.goal.hidden = true; return E; }
   function close() { if (!open) return; const c = onClose; open = null; onClose = null; E.hidden = true; c && c(); world.release(); persist(); goal(); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) close(); });
   world.onWalkAway = () => { if (open) close(); };      // a movement key while a panel is open means "let me go": the panel closes and you walk
@@ -124,22 +133,23 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
       panel('settings', `<small>Settings</small><h2>How it feels.</h2>
         <div class="setting"><label>Graphics</label>${sel('sQ', p.quality, [['high', 'High'], ['medium', 'Balanced'], ['low', 'Lower cost']])}<label>Camera</label>${sel('sV', p.view, [['third', 'Behind you'], ['first', 'Your own eyes']])}<label>In clinical rooms</label>${sel('sK', p.clinicalView === 'same' ? 'same' : 'first', [['first', 'Your own eyes'], ['same', 'Same as elsewhere']])}<label>Look by moving the mouse</label>${tog('sL', !!p.mouseLook)}
           <label for="sF">Field of view</label><input type="range" id="sF" min="48" max="84" step="1" value="${p.fov}"><label for="sS">Look sensitivity</label><input type="range" id="sS" min="0.4" max="2" step="0.05" value="${p.sens}">
-          <label>Camera glides and moving parts</label>${tog('sM', p.motion)}<label>Sound</label>${tog('sA', !isMuted())}<label>Captions for sounds</label>${tog('sC', p.captions)}<label>Graphics diagnostics</label>${tog('sD', p.diag)}<label>Show my standing on the board</label>${tog('sShare', !!ss.shareStanding)}<span class="fine">Off: only you see it.</span></div>
-        <p class="fine">${touch ? 'Left stick to walk, right stick to look: push further to go or turn faster, and use both thumbs at once. You can also drag the picture to look, or tap the floor to walk there.' : 'W A S D or the arrow keys walk (forward, left, back, right) and Shift slows you down. The mouse looks around: click the picture once to capture it, and press Esc to let it go (switch "Look by moving the mouse" off to look by dragging with either mouse button instead). A game controller works too: left stick walks, right stick looks. V switches between your own eyes and the view from behind, E opens what you are standing at, and clicking the floor walks you there. Pressing a movement key always gives you your feet back.'} Lower cost halves the lightmap, turns off the mirror in the pool and softens shadows; it takes effect fully on the next load.</p>`);
+          <label>Camera glides and moving parts</label>${tog('sM', p.motion)}<label>Sound</label>${tog('sA', !isMuted())}<label>Captions for sounds</label>${tog('sC', p.captions)}<label>Graphics diagnostics</label>${tog('sD', p.diag)}<label>Show my standing on the board</label>${tog('sShare', !!ss.shareStanding)}<span class="fine">Off: only you see it.</span><label>How to move, where to start</label><button class="chip" id="sHelp">Show the first-visit card</button></div>
+        <p class="fine">${touch ? 'Left stick to walk, right stick to look: push further to go or turn faster, and use both thumbs at once. You can also drag the picture to look, or tap the floor to walk there.' : 'W A S D or the arrow keys walk (forward, left, back, right) and Shift slows you down. Q turns you left and R turns you right. The mouse looks around: click the picture once to capture it, and press Esc to let it go (switch "Look by moving the mouse" off to look by dragging with either mouse button instead). A game controller works too: left stick walks, right stick looks. V switches between your own eyes and the view from behind, E opens what you are standing at, and clicking the floor walks you there. Pressing a movement key always gives you your feet back.'} Lower cost halves the lightmap, turns off the mirror in the pool and softens shadows; it takes effect fully on the next load.</p>`);
       const bind = (id, fn) => { const e = E.querySelector('#' + id); if (!e) return; if (e.tagName === 'BUTTON') e.onclick = () => { const on = !e.classList.contains('on'); e.classList.toggle('on', on); e.textContent = on ? 'On' : 'Off'; fn(on); persist(); }; else e.oninput = () => { fn(e.type === 'range' ? +e.value : e.value); persist(); }; };
-      bind('sQ', (v) => world.setPref('quality', v)); bind('sV', (v) => world.setPref('view', v)); bind('sK', (v) => world.setPref('clinicalView', v)); bind('sL', (v) => world.setPref('mouseLook', v)); bind('sF', (v) => world.setPref('fov', v)); bind('sS', (v) => world.setPref('sens', v)); bind('sM', (v) => world.setPref('motion', v)); bind('sA', (v) => setMuted(!v)); bind('sC', (v) => world.setPref('captions', v)); bind('sD', (v) => world.setPref('diag', v)); bind('sShare', (v) => { ss.shareStanding = v; });
+      bind('sQ', (v) => world.setPref('quality', v)); bind('sV', (v) => world.setPref('view', v)); bind('sK', (v) => world.setPref('clinicalView', v)); bind('sL', (v) => world.setPref('mouseLook', v)); bind('sF', (v) => world.setPref('fov', v)); bind('sS', (v) => world.setPref('sens', v)); bind('sM', (v) => world.setPref('motion', v)); bind('sA', (v) => setMuted(!v)); bind('sC', (v) => world.setPref('captions', v)); bind('sD', (v) => world.setPref('diag', v)); bind('sShare', (v) => { ss.shareStanding = v; }); { const h = E.querySelector('#sHelp'); if (h) h.onclick = () => { close(); welcome.show(true); }; }
     }
   }
 
   return {
     open(key) { (OPEN[key] || (() => panel(key, `<h2>${esc(key)}</h2>`)))(); },
-    sheet, next, goal, panel, act, close, state3, wide(on) { E.classList.toggle('wide', !!on); }, isOpen: () => !!open,
+    sheet, next, goal, panel, act, close, state3, welcome, wide(on) { E.classList.toggle('wide', !!on); }, isOpen: () => !!open,
     /** Pre-op holding and the operating room register what their stations open. */
     extend(p) { periop = p; Object.assign(OPEN, p.open); goal(); },
     /** Called every time the walker is given the level back. */
     arrive({ fresh = false, from = null } = {}) {
       world.release(); exhibits.refresh(); const n = goal(), name = esc(state.character?.name || '');
       if (from && from.earned && from.earned.items && from.earned.items.length) world.toast(`<b>Added to your collection.</b> ${from.earned.items[0]}.`, 9);
+      else if (welcome.show()) { /* the first-visit card says welcome, how to move and where to start */ }
       else if (fresh || state.visits <= 1) world.toast(`Welcome, ${name}. The building is open.`, 5);
       else if (!from) world.toast(`Welcome back, ${name}.`, 4);
     },

@@ -31,6 +31,7 @@ import {
 } from './studentChannel.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
 import { interviewKey } from '../core/userScope.js';
+import { loadServerFeatures, withSession, interviewKind, reviewKind } from './serverFeatures.js';
 
 export const STEPS = Object.freeze(['patient', 'chart', 'interview', 'plan', 'grade', 'or']);
 export const REVIEW_ITEMS = Object.freeze(['allergies', 'meds', 'labs', 'history', 'logistics', 'notes']);
@@ -126,8 +127,15 @@ export function scriptedInterview(grounding) {
 export const isEmbedded = (host = globalThis) => { try { return !!host.parent && host.parent !== host; } catch { return true; } };
 export const lastStepFor = (embedded) => (embedded ? 'grade' : 'or');
 
-export function startStudentWorkflow({ root = document, storage = globalThis.localStorage, fetchImpl = globalThis.fetch?.bind(globalThis), embedded = isEmbedded() } = {}) {
+export function startStudentWorkflow({ root = document, storage = globalThis.localStorage, fetchImpl = globalThis.fetch?.bind(globalThis), embedded = isEmbedded(),
+  // What the server behind the page has: the AI patient, the AI reviewer, the cast voices (ui/serverFeatures.js).
+  features = loadServerFeatures({ fetchImpl, storage }) } = {}) {
   const $ = (id) => root.getElementById(id);
+  features.then((f) => {      // said on the page before the first question and beside the grade, not left to be found out
+    const k = $('patient-interview-kind'); if (k) { const kind = interviewKind(f); k.textContent = 'Who is answering: ' + kind.text; k.dataset.kind = kind.tag; }
+    const g = $('student-grade-kind'); if (g) { const kind = reviewKind(f); g.textContent = kind.text; g.dataset.kind = kind.tag; g.hidden = !kind.text; }
+    const dockNote = root.querySelector('[data-booth="status"]'); if (dockNote && f.simOperator === false && !dockNote.textContent) dockNote.textContent = 'No AI reviewer on this server: Booth answers only with an instructor console connected.';
+  });
   const LAST = STEPS.indexOf(lastStepFor(embedded));
   if (embedded) { root.body?.setAttribute('data-embedded', '1'); const tab = root.querySelector('[data-step-tab="or"]'); if (tab) (tab.closest('li') ?? tab).hidden = true; }
   const channel = createStudentChannel({ role: 'student' });
@@ -139,6 +147,8 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   }
   const state = initialState(readStudentSession(storage));
   let index = null;
+  let reviewerOn = true;      // until the server says it has no AI reviewer: then "Booth is reading your plan" is never shown
+  features.then((f) => { if (f.simOperator === false) { reviewerOn = false; try { renderGrade(); } catch { /* nothing rendered yet */ } } });
   let patient = null;
   let answerKey = null;
   let consoleState = null;
@@ -150,6 +160,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     root,
     channel,
     fetchImpl,
+    features,
     getStandaloneContext: () => ({
       studentStep: state.step,
       mockOrCase: patient ? { patient: patient.label, procedure: patient.case?.procedure, chart: buildChartDigest(patient, { maxChars: 4000 }) } : null,
@@ -166,6 +177,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     storage,
     inline: true,
     fetchImpl,
+    features,
     onOpenChart: () => go('chart'),
     onGraded: (status) => {
       state.planSubmitted = Boolean(status?.submitted);
@@ -179,6 +191,8 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   const interview = createPatientInterview({
     runner: null,
     root,
+    fetchImpl: withSession(fetchImpl, storage),      // the local AI patient answers signed-in users only
+    features,
     onTurn: () => { if (state.patientId) writeInterview(storage, state.patientId, interview.getTranscript()); },
   });
   const transcript = $('patient-interview-transcript');
@@ -316,7 +330,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     const host = $('student-grade-host');
     const record = state.patientId ? loadStoredPlan(storage, state.patientId) : null;
     host.innerHTML = record?.grade
-      ? renderGradeMarkup(record.grade, { verdict: record.verdict ?? '', answerKey, aiPending: record.verdictSource !== 'ai' && state.planSubmitted })
+      ? renderGradeMarkup(record.grade, { verdict: record.verdict ?? '', answerKey, aiPending: record.verdictSource !== 'ai' && state.planSubmitted && reviewerOn })
       : '<p class="student-empty">Submit the care plan first.</p>';
   }
 
