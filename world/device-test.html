@@ -15,11 +15,11 @@
   #game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
   #probe { position: fixed; left: 0; top: 0; width: 0; height: 0; padding: var(--sat) var(--sar) var(--sab) var(--sal); visibility: hidden; pointer-events: none; }
   /* The pill sits under the game's menu mark (top right), clear of the goal line at the top and the sticks at the bottom. */
-  #pill { position: fixed; z-index: 50; top: calc(68px + var(--sat)); right: calc(10px + var(--sar)); max-width: 70vw; min-height: 34px; padding: 7px 12px; border-radius: 999px;
+  #pill { position: fixed; z-index: 50; top: calc(92px + var(--sat)); right: calc(10px + var(--sar)); max-width: 70vw; min-height: 34px; padding: 7px 12px; border-radius: 999px;
     border: 1px solid rgba(255,255,255,.28); background: rgba(12,14,18,.82); color: #eceae5; font: inherit; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #pill b { color: #e8b86a; font-weight: 600; }
   #pill.emu { border-color: #e8b86a; }
-  #sheet { position: fixed; z-index: 51; left: 50%; transform: translateX(-50%); top: calc(110px + var(--sat)); width: min(440px, calc(100vw - 20px)); max-height: calc(100dvh - 124px - var(--sat) - var(--sab));
+  #sheet { position: fixed; z-index: 51; left: 50%; transform: translateX(-50%); top: calc(134px + var(--sat)); width: min(440px, calc(100vw - 20px)); max-height: calc(100dvh - 148px - var(--sat) - var(--sab));
     overflow: auto; box-sizing: border-box; padding: 14px 16px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(16,18,23,.96); }
   #sheet[hidden] { display: none; }
   #sheet h1 { font-size: 17px; margin: 0 0 2px; } #sheet h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: #a9a59c; margin: 14px 0 6px; font-weight: 600; }
