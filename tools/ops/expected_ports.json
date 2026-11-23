@@ -1,27 +1,71 @@
 {
-  "_note": "TCP ports on the 3080 box (192.168.1.78) that are meant to answer from another machine on the LAN, as found and attributed on 2026-11-23 (process names read on the box). port_scan.py fails on any open port that is not listed here. 'overlord' ties a port to an instance: the scan asks /api/sync/health there and the answer must name that instance. 'temporary' ports belong to a work session and are expected to close.",
-  "must_be_open": [8800, 8801, 8810, 8811],
+  "_note": "TCP ports on the 3080 box (192.168.1.78) that are meant to answer from another machine on the LAN, as found and attributed on 2026-11-23 (process names read on the box). port_scan.py fails on any open port that is not listed here. 'overlord' ties a port to an instance: the scan asks /api/sync/health there and the answer must name that instance. 'temporary' ports belong to a work session and are expected to close. An open port that is not listed is attributed by asking the box which process owns it (ssh); processes under 'temporary_processes' pass as temporary. Finding 2026-11-23: the Windows firewall rules for UnrealEditor, UnrealTraceServer, zenserver and EpicGamesLauncher allow ANY port from ANY address on the Private and Public profiles, so those session ports answer from the whole LAN while Unreal runs.",
+  "must_be_open": [
+    8800,
+    8801,
+    8810,
+    8811
+  ],
   "ports": {
-    "22":    { "what": "OpenSSH (administration from the Mac, key only)" },
-    "5357":  { "what": "Windows network discovery (WSD), local subnet rule" },
-    "7680":  { "what": "Windows Delivery Optimization (Windows Update peer sharing)" },
-    "8443":  { "what": "JARVIS hub, HTTPS" },
-    "8900":  { "what": "JARVIS hub, HTTP" },
-    "8880":  { "what": "JARVIS voice server" },
-    "8911":  { "what": "JARVIS TV bridge" },
-    "9696":  { "what": "Prowlarr" },
-    "11434": { "what": "Ollama API" },
-    "47984": { "what": "Sunshine (remote desktop)" },
-    "47989": { "what": "Sunshine (remote desktop)" },
-    "47990": { "what": "Sunshine web UI" },
-    "48010": { "what": "Sunshine (remote desktop)" },
-    "8800":  { "what": "Overlord LIVE, HTTP", "overlord": "live" },
-    "8801":  { "what": "Overlord LIVE, HTTPS", "overlord": "live" },
-    "8810":  { "what": "Overlord STAGING, HTTP", "overlord": "staging" },
-    "8811":  { "what": "Overlord STAGING, HTTPS", "overlord": "staging" },
-    "1981":  { "what": "Unreal trace server (another worker's Unreal session under D:\\overlord-mh)", "temporary": true },
-    "1985":  { "what": "Unreal Editor (another worker's Unreal session)", "temporary": true },
-    "1989":  { "what": "Unreal trace server (another worker's Unreal session)", "temporary": true },
-    "8558":  { "what": "Unreal Editor session port (seen once, closed minutes later; inside the Windows Media Foundation rule 8554-8558)", "temporary": true }
+    "22": {
+      "what": "OpenSSH (administration from the Mac, key only)"
+    },
+    "5357": {
+      "what": "Windows network discovery (WSD), local subnet rule"
+    },
+    "7680": {
+      "what": "Windows Delivery Optimization (Windows Update peer sharing)"
+    },
+    "8443": {
+      "what": "JARVIS hub, HTTPS"
+    },
+    "8900": {
+      "what": "JARVIS hub, HTTP"
+    },
+    "8880": {
+      "what": "JARVIS voice server"
+    },
+    "8911": {
+      "what": "JARVIS TV bridge"
+    },
+    "9696": {
+      "what": "Prowlarr"
+    },
+    "11434": {
+      "what": "Ollama API"
+    },
+    "47984": {
+      "what": "Sunshine (remote desktop)"
+    },
+    "47989": {
+      "what": "Sunshine (remote desktop)"
+    },
+    "47990": {
+      "what": "Sunshine web UI"
+    },
+    "48010": {
+      "what": "Sunshine (remote desktop)"
+    },
+    "8800": {
+      "what": "Overlord LIVE, HTTP",
+      "overlord": "live"
+    },
+    "8801": {
+      "what": "Overlord LIVE, HTTPS",
+      "overlord": "live"
+    },
+    "8810": {
+      "what": "Overlord STAGING, HTTP",
+      "overlord": "staging"
+    },
+    "8811": {
+      "what": "Overlord STAGING, HTTPS",
+      "overlord": "staging"
+    }
+  },
+  "temporary_processes": {
+    "UnrealEditor": "Unreal Editor (another worker's session under D:\\overlord-mh); it listens on ports that change each run",
+    "UnrealTraceServer": "Unreal trace server (same session)",
+    "zenserver": "Unreal Zen storage server (same session)"
   }
 }

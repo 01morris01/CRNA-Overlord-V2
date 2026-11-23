@@ -222,7 +222,7 @@ test('health reports commit, branch, instance and content set for a checkout', a
   const { base, cleanup } = await startServer({ OVERLORD_INSTANCE: 'staging' });
   try {
     const h = (await call(base, 'GET', '/api/sync/health')).json;
-    assert.match(h.commit, /^[0-9a-f]{40}$/); assert.equal(typeof h.branch, 'string');
+    assert.match(h.commit, /^[0-9a-f]{40}$/); assert.ok(h.branch === null || typeof h.branch === 'string', 'a branch name, or null on a detached checkout');
     assert.equal(h.instance, 'staging'); assert.equal(h.content.set, 'checkout'); assert.equal(h.content.root, 'git checkout');
     assert.equal(h.deviceTests, false);
   } finally { cleanup(); }
