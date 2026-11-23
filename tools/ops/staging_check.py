@@ -38,15 +38,17 @@ def sign_in(pg, create):
     pg.wait_for_function("document.body.dataset.screen !== 'gate'", timeout=30000)
     return fine
 
-print(f"=== staging over the tailnet name: {BASE}" + (f"  (name pointed at {RESOLVE} for this browser: LAN path, tailnet name and certificate)" if RESOLVE else "  (resolved normally)") + " ===")
+SECURE = BASE.startswith("https")
+LOADS = "the page loads over HTTPS with a certificate the browser accepts for the name (no errors ignored)" if SECURE else "the page loads over plain HTTP (no certificate involved; the password crosses the network unencrypted)"
+print(f"=== staging, two devices: {BASE}" + (f"  (name pointed at {RESOLVE} for this browser: LAN path, tailnet name and certificate)" if RESOLVE else "  (resolved normally)") + " ===")
 with sync_playwright() as p:
     br = p.chromium.launch(headless=True, args=CHROME)
     A = br.new_context(viewport={"width": 1440, "height": 900}); a = A.new_page()
     try:
         fine = sign_in(a, True); certok = True
     except Exception as e:
-        certok = False; check("the page loads over HTTPS with a certificate the browser accepts for the tailnet name", False, str(e)[:200]); br.close(); sys.exit(1)
-    check("the page loads over HTTPS with a certificate the browser accepts for the tailnet name (no errors ignored)", certok)
+        certok = False; check(LOADS, False, str(e)[:200]); br.close(); sys.exit(1)
+    check(LOADS, certok)
     check("the sign-in card says progress is kept on the server", "follow you to another device" in fine, fine[:90])
     asked = a.evaluate("document.body.dataset.screen") == "character"
     if asked: a.wait_for_timeout(1500); a.click("#charGo")
