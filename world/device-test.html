@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Overlord · device test</title>
+<!-- Device test: the game runs in the frame below exactly as it does on its own page; this page watches what happens
+     and asks the tester whether each step worked. It records device, browser, build, load time, frame rate, orientation
+     and whether the on-screen controls fit, and sends that to the staging server (POST /api/device-test/result, signed in).
+     It grades nothing and changes nothing in the game. A run in an automated or emulated browser is labelled EMULATED. -->
+<link rel="icon" href="../assets/favicon.svg">
+<style>
+  :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+  html, body { margin: 0; height: 100%; background: #0c0e12; color: #eceae5; font: 15px/1.45 -apple-system, "Inter Tight", system-ui, sans-serif; overflow: hidden; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #probe { position: fixed; left: 0; top: 0; width: 0; height: 0; padding: var(--sat) var(--sar) var(--sab) var(--sal); visibility: hidden; pointer-events: none; }
+  #pill { position: fixed; z-index: 50; top: calc(6px + var(--sat)); left: 50%; transform: translateX(-50%); max-width: 62vw; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.28); background: rgba(12,14,18,.82); color: #eceae5; font: inherit; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pill b { color: #e8b86a; font-weight: 600; }
+  #pill.emu { border-color: #e8b86a; }
+  #sheet { position: fixed; z-index: 51; left: 50%; transform: translateX(-50%); top: calc(46px + var(--sat)); width: min(440px, calc(100vw - 20px)); max-height: calc(100dvh - 70px - var(--sat) - var(--sab));
+    overflow: auto; box-sizing: border-box; padding: 14px 16px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(16,18,23,.96); }
+  #sheet[hidden] { display: none; }
+  #sheet h1 { font-size: 17px; margin: 0 0 2px; } #sheet h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: #a9a59c; margin: 14px 0 6px; font-weight: 600; }
+  #sheet p { margin: 6px 0; } .fine { color: #a9a59c; font-size: 13px; }
+  .emu-banner { background: #e8b86a; color: #000; border-radius: 8px; padding: 6px 10px; font-weight: 600; margin: 8px 0; }
+  .auto { font-size: 13px; padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,.06); margin: 8px 0; }
+  .auto.seen { background: rgba(110,190,140,.16); } .auto b { font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button.v { flex: 1 1 30%; min-height: 46px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: inherit; font: inherit; }
+  button.v.on { background: #e8b86a; color: #000; border-color: #e8b86a; } button.v.wide { flex-basis: 100%; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 52px; margin-top: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.3); color: inherit; font: inherit; padding: 8px; }
+  ol.steps { list-style: none; padding: 0; margin: 0; } ol.steps li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 14px; }
+  ol.steps li.cur { color: #e8b86a; } ol.steps li span:last-child { color: #a9a59c; white-space: nowrap; }
+  table.n { width: 100%; border-collapse: collapse; font-size: 13px; } table.n td { padding: 3px 0; vertical-align: top; } table.n td:first-child { color: #a9a59c; padding-right: 10px; white-space: nowrap; }
+  #sent { font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<iframe id="game" title="Overlord" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope"></iframe>
+<div id="probe"></div>
+<button id="pill" type="button" aria-expanded="true">Device test</button>
+<section id="sheet" aria-label="Device test"></section>
+<script type="module">
+import { frameStats, worstWindow, controlChecks, emulation, STEPS, summarize } from './js/device_test_core.js';
+
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const frame = $('game'), pill = $('pill'), sheet = $('sheet');
+const T0 = performance.now(), wall0 = Date.now();
+const runId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+const steps = STEPS.map((s) => ({ ...s, auto: { seen: false }, verdict: null, note: '' }));
+const step = (id) => steps.find((s) => s.id === id);
+const emu = emulation({ webdriver: navigator.webdriver === true, userAgent: navigator.userAgent, param: Q.get('emulated'), maxTouchPoints: navigator.maxTouchPoints || 0 });
+const R = {                                   // everything that is sent
+  kind: 'overlord-device-test', version: 1, runId, startedAt: new Date(wall0).toISOString(),
+  emulated: emu.emulated, emulatedWhy: emu.why, label: emu.emulated ? 'EMULATED RUN: not a hand-held device' : 'device run',
+  tester: Q.get('who') || null, device: {}, build: null, load: {}, frames: {}, orientation: { changes: [] }, controls: [], inputs: {}, errors: [], audio: [], save: {}, resume: null,
+};
+let cur = 0, open = true, lastSent = null, sending = false, lastSendAt = -1e9;
+
+// ---------------------------------------------------------------- the device, as it describes itself
+function gl() {
+  try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return { webgl: 'none' };
+    const e = g.getExtension('WEBGL_debug_renderer_info');
+    return { webgl: g instanceof (window.WebGL2RenderingContext || Object) ? 2 : 1, vendor: e ? g.getParameter(e.UNMASKED_VENDOR_WEBGL) : g.getParameter(g.VENDOR), renderer: e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER), maxTexture: g.getParameter(g.MAX_TEXTURE_SIZE) };
+  } catch (e) { return { webgl: 'error', message: String(e).slice(0, 120) }; }
+}
+function insets(doc, win) {            // what env(safe-area-inset-*) resolves to in a document
+  try { const d = doc.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    doc.body.appendChild(d); const s = win.getComputedStyle(d), o = { top: parseFloat(s.paddingTop) || 0, right: parseFloat(s.paddingRight) || 0, bottom: parseFloat(s.paddingBottom) || 0, left: parseFloat(s.paddingLeft) || 0 }; d.remove(); return o;
+  } catch (e) { return { top: 0, right: 0, bottom: 0, left: 0 }; }
+}
+const orient = () => (screen.orientation && screen.orientation.type) || (innerWidth >= innerHeight ? 'landscape' : 'portrait');
+function describeDevice() {
+  const n = navigator, uad = n.userAgentData;
+  R.device = {
+    userAgent: n.userAgent, platform: n.platform, vendor: n.vendor, brands: uad ? uad.brands.map((b) => `${b.brand} ${b.version}`) : null, mobileHint: uad ? uad.mobile : null,
+    screen: { w: screen.width, h: screen.height, availW: screen.availWidth, availH: screen.availHeight, dpr: devicePixelRatio, colorDepth: screen.colorDepth },
+    viewport: { w: innerWidth, h: innerHeight }, touchPoints: n.maxTouchPoints || 0, coarsePointer: matchMedia('(pointer: coarse)').matches, hover: matchMedia('(hover: hover)').matches,
+    cores: n.hardwareConcurrency || null, memoryGB: n.deviceMemory || null, language: n.language, standalone: matchMedia('(display-mode: standalone)').matches || n.standalone === true,
+    connection: n.connection ? { type: n.connection.effectiveType, downlinkMbps: n.connection.downlink, saveData: n.connection.saveData } : null,
+    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, gpu: gl(), safeAreaTopLevel: insets(document, window),
+    page: { protocol: location.protocol, host: location.host },
+  };
+  R.orientation.initial = orient();
+}
+describeDevice();
+fetch('/api/sync/health').then((r) => r.json()).then((h) => { R.build = { commit: h.commit, branch: h.branch, instance: h.instance ?? null, contentSet: h.content ? h.content.set : null, serverStarted: h.started, sync: h.sync === true, acceptsResults: h.deviceTests === true }; draw(); })
+  .catch(() => { R.build = { error: 'no /api/sync/health: this copy has no server behind it', acceptsResults: false }; draw(); });
+
+// ---------------------------------------------------------------- watching the game in the frame
+const W = () => frame.contentWindow, D = () => frame.contentDocument;
+const ov = () => { try { return W().__ov || null; } catch (e) { return null; } };
+const session = () => { try { return JSON.parse(W().localStorage.getItem('hemodynamic_overlord_session')); } catch (e) { return null; } };
+const worldReady = () => { try { const d = D(), o = ov(); return !!(o && o.world && o.places && d.getElementById('veil').classList.contains('off') && d.body.dataset.screen === 'world' && !d.getElementById('wipe').className); } catch (e) { return false; } };
+const since = () => Math.round(performance.now() - T0);
+const seen = (id, facts) => { const s = step(id); if (!s.auto.seen) { s.auto = { seen: true, atMs: since(), ...facts }; draw(); } else Object.assign(s.auto, facts); };
+
+let frameNavAt = performance.now(), rooms = {}, lastFrame = 0, heavy = { room: 'or', needMs: 30000, runMs: 0, run: [] }, moved = 0, lastPos = null, loads = 0;
+function hookFrame() {
+  loads++; const w = W(), d = D(); lastFrame = 0; lastPos = null;
+  if (loads === 1) R.load.pageToFrameLoadMs = Math.round(performance.now() - frameNavAt);
+  // errors the game throws while being tested
+  w.addEventListener('error', (e) => R.errors.length < 40 && R.errors.push({ atMs: since(), kind: 'error', message: String(e.message).slice(0, 300), where: `${String(e.filename || '').split('/').slice(-2).join('/')}:${e.lineno || 0}` }));
+  w.addEventListener('unhandledrejection', (e) => R.errors.length < 40 && R.errors.push({ atMs: since(), kind: 'unhandled rejection', message: String(e.reason && (e.reason.message || e.reason)).slice(0, 300) }));
+  // sound: a recording that reaches "playing", or the browser's own voice being asked to speak
+  const play = w.HTMLMediaElement.prototype.play;
+  if (!play.__dt) { const wrapped = function () { const el = this; if (!el.__dt) { el.__dt = true; el.addEventListener('playing', () => { const src = String(el.currentSrc || el.src).split('/').slice(-3).join('/'), narr = /narration/.test(src);
+        if (R.audio.length < 60) R.audio.push({ atMs: since(), src, narration: narr, muted: el.muted, volume: el.volume }); if (narr) seen('narration', { how: 'a narration recording reached "playing"', src, mutedAtStart: el.muted }); }); } return play.apply(this, arguments); };
+    wrapped.__dt = true; w.HTMLMediaElement.prototype.play = wrapped; }
+  try { const ss = w.speechSynthesis, speak = ss && ss.speak; if (speak && !speak.__dt) { const s2 = function (u) { if (R.audio.length < 60) R.audio.push({ atMs: since(), src: 'browser voice', narration: true }); seen('narration', { how: 'the browser’s own voice was asked to speak (no recording)' }); return speak.apply(ss, arguments); }; s2.__dt = true; ss.speak = s2; } } catch (e) { /* no speech */ }
+  // which kinds of input were used
+  for (const [ev, k] of [['touchstart', 'touch'], ['keydown', 'keyboard'], ['mousedown', 'mouse'], ['wheel', 'wheel']]) d.addEventListener(ev, () => { R.inputs[k] = (R.inputs[k] || 0) + 1; }, { capture: true, passive: true });
+  w.addEventListener('gamepadconnected', () => { R.inputs.gamepad = (R.inputs.gamepad || 0) + 1; });
+  // frame times, per room, measured on the game's own animation clock
+  const tick = (t) => {
+    try {
+      if (lastFrame && worldReady() && !d.hidden) {
+        const dt = t - lastFrame, o = ov(), room = (o.world.room || 'unknown');
+        if (dt < 1000) { (rooms[room] ||= []).push(dt); if (rooms[room].length > 40000) rooms[room].splice(0, 10000);
+          if (room === heavy.room) { heavy.run.push(dt); heavy.runMs += dt; } else if (heavy.runMs < heavy.needMs) { heavy.run = []; heavy.runMs = 0; } }
+      }
+    } catch (e) { /* frame is navigating */ }
+    lastFrame = t; try { w.requestAnimationFrame(tick); } catch (e) { /* gone */ }
+  };
+  w.requestAnimationFrame(tick);
+}
+frame.addEventListener('load', hookFrame);
+frameNavAt = performance.now();
+frame.src = 'index.html' + (Q.get('q') ? '?q=' + encodeURIComponent(Q.get('q')) : '');
+
+// ---------------------------------------------------------------- do the controls fit?
+const CONTROLS = [['stick', true], ['lookstick', true], ['padAct', true], ['mark', true], ['wPrompt', false], ['wGoal', false], ['wToast', false], ['wCaption', false], ['wPlace', true], ['caseHud', true]];
+function checkControls(why) {
+  try {
+    const d = D(), w = W(), list = [];
+    for (const [id, interactive] of CONTROLS) { const el = d.getElementById(id); if (!el) continue; const cs = w.getComputedStyle(el), r = el.getBoundingClientRect();
+      if (el.hidden || cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || (!interactive && !el.textContent.trim())) continue;
+      list.push({ id, interactive, rect: { x: r.left, y: r.top, w: r.width, h: r.height } }); }
+    const safeFrame = insets(d, w), safeTop = insets(document, window), pr = pill.getBoundingClientRect();
+    const res = controlChecks(list, { w: w.innerWidth, h: w.innerHeight }, { safe: safeTop });
+    // this page's own pill sits on the game: say so if it covers one of the game's controls, so nobody blames the game for it
+    const pillOver = list.filter((c) => c.interactive && !(pr.right < c.rect.x || pr.left > c.rect.x + c.rect.w || pr.bottom < c.rect.y || pr.top > c.rect.y + c.rect.h)).map((c) => c.id);
+    const entry = { atMs: since(), why, orientation: orient(), viewport: { w: w.innerWidth, h: w.innerHeight }, visible: list.map((c) => c.id), ...res, testPillCovers: pillOver,
+      safeAreaInFrame: safeFrame, safeAreaTopLevel: safeTop, safeAreaDiffers: JSON.stringify(safeFrame) !== JSON.stringify(safeTop) };
+    if (R.controls.length < 30) R.controls.push(entry);
+    return entry;
+  } catch (e) { return null; }
+}
+let lastOrient = orient();
+function onOrient() { const o = orient(); if (o === lastOrient) return; R.orientation.changes.push({ atMs: since(), from: lastOrient, to: o, viewport: { w: innerWidth, h: innerHeight } }); lastOrient = o;
+  setTimeout(() => { const c = checkControls('after turning to ' + o); const kinds = new Set(R.orientation.changes.map((x) => x.to.split('-')[0]));
+    seen('orientation', { changes: R.orientation.changes.length, sawBoth: kinds.size > 1 || R.orientation.changes.length > 1, controlsOkAfter: c ? c.ok : null }); }, 1200); }
+addEventListener('resize', onOrient); if (screen.orientation) screen.orientation.addEventListener('change', onOrient);
+
+// ---------------------------------------------------------------- the watcher: what the page can see for itself
+let signedInAt = null, readyAt = null, panelWasOpen = false, rev0 = null, lastPoll = 0, resumeBefore = null, resumeAt = null;
+async function pollSave() {
+  const s = session(); if (!s || !s.token) return; lastPoll = performance.now();
+  try { const r = await fetch('/api/sync/save?slot=world', { headers: { authorization: 'Bearer ' + s.token } }); if (!r.ok) { R.save.lastStatus = r.status; return; }
+    const j = await r.json(); if (rev0 === null) { rev0 = j.rev; R.save.revAtStart = j.rev; }
+    R.save.rev = j.rev; R.save.updatedAt = j.updatedAt ? new Date(j.updatedAt).toISOString() : null; R.save.bytes = j.data ? JSON.stringify(j.data).length : 0;
+    if (j.rev > rev0 || (j.rev >= 1 && j.updatedAt && j.updatedAt > wall0)) seen('save', { how: 'the server holds a newer world save than when the test began', rev: j.rev, revAtStart: rev0 });
+  } catch (e) { R.save.lastStatus = 'network error'; }
+}
+function snapshot() { const o = ov(), s = session(); if (!o || !o.state) return null; const g = o.state.game || {};
+  return { user: s && s.userId ? 'present' : null, character: o.state.character ? `${o.state.character.person}/${o.state.character.colour}` : null, visits: o.state.visits ?? null,
+    cases: g.or && g.or.cases ? Object.keys(g.or.cases).length : 0, collection: Array.isArray(g.collection) ? g.collection.length : 0, room: o.world ? o.world.room : null, rev: R.save.rev ?? null }; }
+function watch() {
+  try {
+    const d = D(), s = session(), o = ov();
+    if (!R.load.gateOrWorldMs && d && d.body && (d.body.dataset.screen === 'gate' || d.body.dataset.screen === 'world' || d.body.dataset.screen === 'character')) R.load.firstScreenMs = R.load.firstScreenMs ?? Math.round(performance.now() - frameNavAt), R.load.firstScreen = R.load.firstScreen ?? d.body.dataset.screen;
+    if (s && s.token) { if (!signedInAt) signedInAt = performance.now(); seen('signin', { how: s.token ? 'a server session token is stored' : 'local account only', serverAccount: !!s.token }); }
+    else if (s && !signedInAt) { signedInAt = performance.now(); seen('signin', { how: 'a browser-only account (no server token): progress will NOT follow to another device', serverAccount: false }); }
+    if (worldReady()) {
+      if (!readyAt) { readyAt = performance.now(); const res = W().performance.getEntriesByType('resource'), bytes = res.reduce((a, e) => a + (e.transferSize || 0), 0);
+        R.load.signInToWorldMs = signedInAt ? Math.round(readyAt - signedInAt) : null; R.load.frameNavToWorldMs = Math.round(readyAt - frameNavAt); R.load.requests = res.length; R.load.transferredMB = Math.round(bytes / 104857.6) / 10;
+        R.load.quality = (o.state.game.prefs && o.state.game.prefs.quality) || 'default'; const info = o.world.renderer && o.world.renderer.info; if (info) R.load.drawCalls = info.render.calls, R.load.triangles = info.render.triangles;
+        seen('load', { signInToWorldMs: R.load.signInToWorldMs, transferredMB: R.load.transferredMB }); setTimeout(() => checkControls('world ready'), 800);
+        if (resumeAt) { const after = snapshot(); R.resume = { before: resumeBefore, after, reloadToWorldMs: Math.round(readyAt - resumeAt), signedInAfter: !!(s && (s.token || s.userId)) };
+          const same = after && resumeBefore && after.character === resumeBefore.character && after.cases >= resumeBefore.cases && after.collection >= resumeBefore.collection;
+          seen('resume', { how: same ? 'came back signed in with the same character and no less progress' : 'came back, but something differs: see resume.before and resume.after', same: !!same }); if (!same) step('resume').auto.seen = false; }
+      }
+      const P = o.world.P; if (P) { if (lastPos) moved += Math.hypot(P.x - lastPos.x, P.z - lastPos.z); lastPos = { x: P.x, z: P.z }; if (moved > 3) seen('movement', { metres: Math.round(moved * 10) / 10, inputs: Object.keys(R.inputs) }); step('movement').auto.metres = Math.round(moved * 10) / 10; }
+      const place = d.getElementById('wPlace'), desk = d.getElementById('desk'), isOpen = (o.places && o.places.isOpen && o.places.isOpen()) || (desk && !desk.hidden) || !!d.body.dataset.case;
+      if (isOpen && !panelWasOpen) { const text = (place && !place.hidden ? place.innerText : desk && !desk.hidden ? d.getElementById('deskTitle').innerText : 'a case').trim().split('\n')[0].slice(0, 80);
+        const clinical = ['preop', 'or', 'regional', 'endo', 'labor', 'procedure'].includes(o.world.room);
+        if (clinical) seen('clinical', { room: o.world.room, opened: text }); else step('clinical').auto.other = `opened "${text}" in ${o.world.room} (not a clinical room)`;
+        setTimeout(() => checkControls('a panel is open'), 500); }
+      panelWasOpen = !!isOpen;
+      if (place && !place.hidden && /debrief/i.test(place.innerText)) seen('debrief', { firstLine: place.innerText.trim().split('\n')[0].slice(0, 80) });
+      if (heavy.runMs >= heavy.needMs && !step('heavy').auto.seen) { const st = frameStats(heavy.run); R.frames.heavy = { room: heavy.room, caseRunning: !!d.body.dataset.case, ...st }; seen('heavy', { room: heavy.room, fps: st.fps, p95Ms: st.p95Ms, seconds: st.seconds }); }
+      else if (!step('heavy').auto.seen) step('heavy').auto.secondsSoFar = Math.round(heavy.runMs / 1000);
+    } else if (readyAt && d && d.body && d.body.dataset.screen === 'boot') { readyAt = null; }
+    if (signedInAt && performance.now() - lastPoll > 6000) pollSave();
+  } catch (e) { /* the frame is between pages */ }
+  drawAuto();
+}
+setInterval(watch, 500);
+
+// ---------------------------------------------------------------- results
+function finishFrames() { const per = {}; let worst = null;
+  for (const [room, a] of Object.entries(rooms)) { const st = frameStats(a); if (st.seconds < 3) continue; per[room] = { ...st, sustained20s: worstWindow(a, 20000) };
+    const f = per[room].sustained20s ? per[room].sustained20s.meanFps : null; if (f !== null && (!worst || f < worst.fps)) worst = { room, fps: f }; }
+  R.frames.byRoom = per; R.frames.lowestSustained = worst; R.frames.note = 'frame intervals from requestAnimationFrame in the game frame; "heavy" is 30 s continuous in the operating room'; }
+function payload() { finishFrames(); R.durationMs = since(); R.steps = steps.map((s) => ({ id: s.id, title: s.title, verdict: s.verdict, note: s.note || undefined, auto: s.auto })); R.summary = summarize(steps); R.seq = (R.seq || 0) + 1; R.sentAt = new Date().toISOString(); return R; }
+async function send(final = false) {
+  if (sending) return; const s = session(); const el = $('sent');
+  if (!R.build || !R.build.acceptsResults) { lastSent = { ok: false, text: 'This server does not collect device-test results. Copy the result below instead.' }; return drawSent(); }
+  if (!s || !s.token) { lastSent = { ok: false, text: 'Sign in first: results are sent under the signed-in account.' }; return drawSent(); }
+  sending = true; lastSendAt = performance.now(); const body = payload(); body.final = final;
+  try { const r = await fetch('/api/device-test/result', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + s.token }, body: JSON.stringify(body), keepalive: true });
+    const j = await r.json().catch(() => ({})); lastSent = r.ok ? { ok: true, id: j.id, text: `Sent (${final ? 'final' : 'progress'}) at ${new Date().toLocaleTimeString()}. Reference ${j.id}` } : { ok: false, text: `The server answered ${r.status}: ${j.error || ''}` };
+  } catch (e) { lastSent = { ok: false, text: 'Could not reach the server. Your answers are still on this screen; press Send again when the connection is back.' }; }
+  sending = false; drawSent(); window.__deviceTest = { R, lastSent };
+}
+window.__deviceTest = { R, lastSent: null };
+
+// ---------------------------------------------------------------- the sheet
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function autoLine(s) { const a = s.auto; if (a.seen) { const bits = Object.entries(a).filter(([k]) => !['seen', 'atMs'].includes(k)).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · '); return `<b>Seen by this page</b>${bits ? ' · ' + esc(bits) : ''}`; }
+  if (s.id === 'heavy') return `Not yet: ${a.secondsSoFar || 0} of 30 seconds in the operating room`;
+  if (s.id === 'movement') return `Not yet: ${a.metres || 0} m walked`;
+  if (s.id === 'narration') return 'Not yet: no narration has started. (This page cannot hear; only you can say whether there was sound.)';
+  if (s.id === 'save') return signedInAt ? `Not yet: the server’s save is at revision ${R.save.rev ?? '?'} (it was ${rev0 ?? '?'} when the test began)` : 'Waiting for sign-in';
+  if (a.other) return 'Not yet: ' + esc(a.other);
+  return 'Not seen yet'; }
+function drawAuto() { const s = steps[cur], el = $('auto'); if (el && open) { el.className = 'auto' + (s.auto.seen ? ' seen' : ''); el.innerHTML = autoLine(s); }
+  const m = summarize(steps); pill.innerHTML = `${emu.emulated ? '<b>EMULATED</b> · ' : ''}Device test · <b>${steps.length - m.unanswered}/${steps.length}</b> · ${esc(steps[cur].title)} ${open ? '▴' : '▾'}`; }
+function drawSent() { const el = $('sent'); if (el) el.textContent = lastSent ? lastSent.text : ''; }
+function draw() {
+  pill.classList.toggle('emu', emu.emulated); sheet.hidden = !open; pill.setAttribute('aria-expanded', String(open)); if (!open) return drawAuto();
+  const s = steps[cur], b = R.build, done = cur >= steps.length;
+  sheet.innerHTML = `<h1>Device test</h1>
+    <p class="fine">The game is running behind this panel exactly as it does on its own page. This page watches what happens and asks you whether each step worked. It records this device, the browser, the build, load time, frame rate and whether the on-screen controls fit. It does not grade you or the game. Tap the bar at the top to hide or show this panel.</p>
+    ${emu.emulated ? `<div class="emu-banner">EMULATED RUN: ${esc(emu.why.join('; '))}. This is not a result from a hand-held device.</div>` : ''}
+    <p class="fine">Build: ${b ? (b.commit ? esc(b.commit.slice(0, 7)) + ' on ' + esc(b.branch) + (b.instance ? ' · ' + esc(b.instance) : '') + (b.contentSet ? ' · content: ' + esc(b.contentSet) : '') : esc(b.error || 'not reported')) : 'asking the server…'}${b && !b.acceptsResults ? ' · <b>this server does not collect results</b>' : ''}</p>
+    <h2>Step ${cur + 1} of ${steps.length}: ${esc(s.title)}</h2><p>${esc(s.ask)}</p><div class="auto" id="auto"></div>
+    ${s.id === 'resume' ? '<div class="row"><button class="v wide" id="reload">Reload the game</button></div>' : ''}
+    <div class="row">${['worked', 'failed', 'not tried'].map((v) => `<button class="v${s.verdict === v ? ' on' : ''}" data-v="${v}">${v === 'worked' ? 'Worked' : v === 'failed' ? 'Did not work' : 'Not tried'}</button>`).join('')}</div>
+    <textarea id="note" placeholder="Anything you noticed on this step (optional)">${esc(s.note)}</textarea>
+    <div class="row"><button class="v" id="prev" ${cur === 0 ? 'disabled' : ''}>Back</button><button class="v" id="hide">Hide panel</button><button class="v" id="next" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button></div>
+    <h2>All steps</h2><ol class="steps">${steps.map((x, i) => `<li class="${i === cur ? 'cur' : ''}" data-i="${i}"><span>${i + 1}. ${esc(x.title)}</span><span>${x.verdict || '–'}${x.auto.seen ? ' · seen' : ''}</span></li>`).join('')}</ol>
+    <div class="row"><button class="v wide on" id="send">Send results</button></div><p id="sent" class="fine"></p>
+    <h2>This device</h2><table class="n"><tr><td>Browser</td><td>${esc(R.device.userAgent)}</td></tr><tr><td>Screen</td><td>${R.device.screen.w}×${R.device.screen.h} at ${R.device.screen.dpr}x · view ${innerWidth}×${innerHeight} · ${esc(orient())}</td></tr>
+      <tr><td>Graphics</td><td>${esc(R.device.gpu.renderer || R.device.gpu.webgl)}</td></tr><tr><td>Touch</td><td>${R.device.touchPoints} point(s)</td></tr>
+      <tr><td>Load</td><td>${R.load.signInToWorldMs != null ? (R.load.signInToWorldMs / 1000).toFixed(1) + ' s from sign-in to walking · ' + R.load.transferredMB + ' MB' : 'not yet'}</td></tr></table>
+    <details><summary class="fine">Result so far (to copy if it cannot be sent)</summary><textarea id="raw" readonly style="min-height:140px;font:11px ui-monospace,monospace"></textarea></details>`;
+  sheet.querySelectorAll('[data-v]').forEach((el) => el.onclick = () => { s.verdict = el.dataset.v; s.note = $('note').value; const wasLast = cur === steps.length - 1; if (!wasLast) cur++; draw(); const all = steps.every((x) => x.verdict); if (all || performance.now() - lastSendAt > 20000) send(all); });
+  $('note').onchange = (e) => { s.note = e.target.value; };
+  $('prev').onclick = () => { s.note = $('note').value; cur = Math.max(0, cur - 1); draw(); }; $('next').onclick = () => { s.note = $('note').value; cur = Math.min(steps.length - 1, cur + 1); draw(); };
+  $('hide').onclick = () => { s.note = $('note').value; open = false; draw(); }; $('send').onclick = () => { s.note = $('note').value; send(true); };
+  sheet.querySelectorAll('li[data-i]').forEach((li) => li.onclick = () => { s.note = $('note').value; cur = Number(li.dataset.i); draw(); });
+  const rl = $('reload'); if (rl) rl.onclick = () => { resumeBefore = snapshot(); resumeAt = performance.now(); readyAt = null; try { const o = ov(); o && o.world && o.world.keep && o.world.keep(); } catch (e) { /* the game saves on pagehide anyway */ } W().location.reload(); open = false; draw(); };
+  sheet.querySelector('details').addEventListener('toggle', (e) => { if (e.target.open) $('raw').value = JSON.stringify(payload(), null, 1); });
+  drawAuto(); drawSent();
+}
+pill.onclick = () => { open = !open; draw(); };
+addEventListener('pagehide', () => { if (steps.some((s) => s.verdict) && session()?.token && R.build?.acceptsResults) { const body = payload(); body.final = false; body.onPageHide = true;
+  try { fetch('/api/device-test/result', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session().token }, body: JSON.stringify(body) }); } catch (e) { /* best effort */ } } });
+draw();
+</script>
+</body>
+</html>

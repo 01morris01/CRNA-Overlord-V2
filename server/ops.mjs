@@ -87,9 +87,12 @@ export function clientAddress(req, env = process.env) {
 }
 
 export const LIMITS = {
-  LOGIN_FAIL_MAX: 20,                 // failed sign-ins from one address ...
+  // Sized for a class behind one address (a campus network, or every student arriving through one Funnel proxy):
+  // twenty people mistyping a password a few times each must not lock the room out. One username is still locked
+  // after 10 failures (store.mjs), and each guess costs 210,000 PBKDF2 rounds.
+  LOGIN_FAIL_MAX: 60,                 // failed sign-ins from one address ...
   LOGIN_FAIL_WINDOW: 15 * 60000,      // ... in 15 minutes, across all usernames, before that address is refused
-  REGISTER_MAX: 10,                   // accounts created from one address ...
+  REGISTER_MAX: 40,                   // accounts created from one address ...
   REGISTER_WINDOW: 60 * 60000,        // ... in an hour
   DEVICE_TEST_MAX: 30,                // device-test results from one account per hour
   DEVICE_TEST_WINDOW: 60 * 60000,
