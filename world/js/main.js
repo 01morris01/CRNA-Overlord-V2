@@ -108,11 +108,11 @@ $('mark').addEventListener('click', () => {
   if (!getSession() || !state) return; let m = $('menu'); if (m) return m.remove();
   m = document.createElement('div'); m.id = 'menu'; m.className = 'card menu'; const sm = summary(state);
   m.innerHTML = `<small>${state.character?.name || getSession().displayName}</small><p class="fine" style="margin-bottom:10px">${sm.attempts ? `Unaided: identified ${sm.identified ?? '–'}% · applied ${sm.applied ?? '–'}% · ${sm.due} due` : 'No answers recorded yet.'}</p>
-    <button class="row" data-m="study">Study directly</button><button class="row" data-m="record">Your record</button><button class="row" data-m="settings">Settings</button><button class="row" data-m="character">Change character</button><button class="row" data-m="mute">Sound ${isMuted() ? 'off' : 'on'}</button><button class="row" data-m="classic">Classic Overlord</button><button class="row" data-m="signout">Sign out</button>`;
+    <button class="row" data-m="study">Study directly</button><button class="row" data-m="record">Your record</button><button class="row" data-m="settings">Settings</button><button class="row" data-m="character">Change character</button><button class="row" data-m="mute">Sound ${isMuted() ? 'off' : 'on'}</button><button class="row" data-m="credits">Credits</button><button class="row" data-m="classic">Classic Overlord</button><button class="row" data-m="signout">Sign out</button>`;
   document.body.appendChild(m);
   m.querySelectorAll('[data-m]').forEach((b) => b.onclick = async () => { m.remove(); const k = b.dataset.m;
     if (k === 'mute') return setMuted(!isMuted());
-    if (k === 'study' || k === 'record' || k === 'settings') { if (document.body.dataset.screen !== 'world') { hall && hall.atlas.stop(); scan && scan.stop(); await enterWorld(); } return places.sheet(k); }
+    if (k === 'study' || k === 'record' || k === 'settings' || k === 'credits') { if (document.body.dataset.screen !== 'world') { hall && hall.atlas.stop(); scan && scan.stop(); await enterWorld(); } return places.sheet(k); }
     if (k === 'character') { world && world.pause(); hall && hall.atlas.stop(); scan && scan.stop(); showCharacter(true); } else if (k === 'classic') { persist(); location.href = '../index.html'; } else { persist(); logout(); location.reload(); } });
 });
 

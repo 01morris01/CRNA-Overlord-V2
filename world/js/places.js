@@ -6,6 +6,7 @@ import { ITEMS, ORDER, info } from './collection.js';
 import { CASES, LEVELS } from '../data/regional.js';
 import { OUTLINE, FILM } from '../data/plexus.js';
 import { sfx, isMuted, setMuted } from './audio.js';
+import { loadCredits, creditsHTML } from './credits.js';
 
 export function mountPlaces({ world, exhibits, state, persist, els, enterHall, enterScan, showCharacter, wipe }) {
   const P = (state.game.progress ||= {}), E = els.place, touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -112,6 +113,11 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
         ${rows ? `<h3>By NBCRNA outline area (2025/2026)</h3><dl class="state">${rows}</dl>` : ''}
         <h3>Due</h3><p>${due ? `${due} now.` : 'Nothing now.'} ${sm.missedWaiting ? `${sm.missedWaiting} waiting because they were missed or guessed.` : ''}</p>
         <p class="fine">These are your answers on Overlord's own items and models. They are not an NBCRNA score, and nothing here predicts one. Kept under your account. Where this copy has a server behind it they follow you to another device; where it does not, they stay in this browser.</p>`);
+    } else if (kind === 'credits') {
+      // Attribution that several licences require be shown to the person using the app (assets/LICENSES.md).
+      panel('credits', '<small>Credits</small><h2>Whose work this is.</h2><p>Loading…</p>', () => E.classList.remove('wide')); E.classList.add('wide');
+      loadCredits().then((d) => { if (open !== 'credits') return; const x = E.querySelector('[data-x]'); E.innerHTML = creditsHTML(d); E.appendChild(x); E.scrollTop = 0; })
+        .catch(() => { if (open === 'credits') E.querySelector('p').innerHTML = 'The credits could not be loaded. <a href="credits.html" target="_blank" rel="noopener">Open the credits page</a>.'; });
     } else {
       const p = world.prefs, sel = (id, v, opts) => `<select id="${id}">${opts.map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`, tog = (id, on) => `<button class="chip ${on ? 'on' : ''}" id="${id}">${on ? 'On' : 'Off'}</button>`;
       const ss = state.settings ||= {};
@@ -138,7 +144,7 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
       else if (!from) world.toast(`Welcome back, ${name}.`, 4);
     },
     /** A direct route from a link: ?go=plexus&mode=challenge, ?go=studio, ?go=record ... */
-    direct(go, mode) { const map = { hall: 'plexus', plexus: 'plexus', regional: 'regional_case', scan: 'airway', airway: 'airway', studio: 'collection', archive: 'desk', or: 'or', preop: 'schedule', schedule: 'schedule', bay1: 'bay1', bay2: 'bay2', bay3: 'bay3', bay4: 'bay4' }; if (go === 'record' || go === 'settings' || go === 'study') return sheet(go);
+    direct(go, mode) { const map = { hall: 'plexus', plexus: 'plexus', regional: 'regional_case', scan: 'airway', airway: 'airway', studio: 'collection', archive: 'desk', or: 'or', preop: 'schedule', schedule: 'schedule', bay1: 'bay1', bay2: 'bay2', bay3: 'bay3', bay4: 'bay4' }; if (go === 'record' || go === 'settings' || go === 'study' || go === 'credits') return sheet(go);
       const k = map[go]; if (!k) return; world.teleport(k); if (k === 'plexus' || k === 'regional_case') return wipe(() => enterHall(mode || (k === 'regional_case' ? 'r-intro' : 'menu'), 'direct')); if (k === 'airway' && exhibits.hasScan) return wipe(() => enterScan(mode || 'menu')); world.open(k); },
   };
 }
