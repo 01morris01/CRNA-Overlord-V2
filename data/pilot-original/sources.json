@@ -1,0 +1,1711 @@
+{
+ "about": "Open primary sources behind the pilot checklists and scenarios. checkedOn is the day the text was loaded and read by an AI drafting pass; not checked by faculty. Facts are paraphrases. confidence 'read-in-text' = the drafting pass read the source text itself (page text, PDF text, label text or page image); 'read-via-webfetch-extract' = the page was loaded by a fetch tool that returned a model-written extract with short quotes, so the drafting pass did not see the raw page - re-check these before relying on exact wording.",
+ "sources": [
+  {
+   "id": "ASA-MON-2025",
+   "kind": "standard",
+   "citation": "American Society of Anesthesiologists, Committee on Practice Parameters. Standards for Basic Anesthetic Monitoring. Originally approved October 21, 1986; last amended October 15, 2025.",
+   "url": "https://www.asahq.org/standards-and-practice-parameters/standards-for-basic-anesthetic-monitoring",
+   "doi": null,
+   "access": "Free web page",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Page loaded on 2026-11-23 with WebFetch, which returns an extract written by a small model rather than the raw page; the AI drafting pass read that extract (with short quoted phrases), not the page itself. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-MON-2025.f1",
+     "locator": "Header (dates)",
+     "fact": "Originally approved 21 October 1986 and last amended 15 October 2025; the page does not say what the 2025 amendment changed.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f2",
+     "locator": "Scope paragraph",
+     "fact": "Applies to general anesthesia, regional anesthesia and monitored anesthesia care; not to obstetric patients in labor; the responsible anesthesiologist may exceed the standards and emergency life support takes precedence.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f3",
+     "locator": "Standard I",
+     "fact": "Qualified anesthesia personnel must be present in the room for the whole of every general anesthetic, regional anesthetic and monitored anesthesia care case.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f4",
+     "locator": "Standard II, 2.1.2 Oxygenation, Methods (inspired gas)",
+     "fact": "During general anesthesia with an anesthesia machine, inspired oxygen is measured by an oxygen analyzer with a low-oxygen-concentration limit alarm in use (asterisked item).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f5",
+     "locator": "Standard II, 2.1.2 Oxygenation, Methods (blood oxygenation)",
+     "fact": "A quantitative method of assessing oxygenation such as pulse oximetry is used for all anesthetics; the variable-pitch pulse tone and the low-threshold alarm must be audible (asterisked items).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f6",
+     "locator": "Standard II, 2.1.2 Oxygenation, Methods",
+     "fact": "Adequate lighting and exposure of the patient to assess color are called for 'if necessary' rather than as a fixed requirement.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f7",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (tube/airway position)",
+     "fact": "When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f8",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (end-tidal CO2)",
+     "fact": "Continual end-tidal CO2 analysis (capnography, capnometry or mass spectroscopy) runs from tube/supraglottic airway placement until extubation/removal or the start of transfer to a postoperative care location (asterisked).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f9",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (alarm)",
+     "fact": "When capnography or capnometry is used, the end-tidal CO2 alarm must be audible (asterisked).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f10",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (disconnect)",
+     "fact": "When ventilation is controlled by a mechanical ventilator, a device able to detect breathing-system disconnection must be in continuous use and give an audible signal when its alarm threshold is exceeded.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f11",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (sedation)",
+     "fact": "For moderate or deep sedation the wording is that every effort should be made to achieve continual exhaled-CO2 monitoring; it is not phrased as an absolute requirement.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f12",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (ECG)",
+     "fact": "ECG is continuously displayed from the beginning of anesthesia until preparing to leave the anesthetizing location (asterisked).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f13",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (BP/HR)",
+     "fact": "Arterial blood pressure and heart rate are determined and evaluated at least every five minutes (asterisked).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f14",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (additional method)",
+     "fact": "During general anesthesia circulation is also continually evaluated by at least one of: palpating a pulse, auscultating heart sounds, intra-arterial pressure trace, ultrasound peripheral pulse monitoring, or pulse plethysmography/oximetry.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f15",
+     "locator": "Standard II, 2.4.2 Body Temperature, Methods",
+     "fact": "Temperature is monitored when clinically significant changes in body temperature are intended, anticipated or suspected; it is not mandated for every anesthetic.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-MON-2025.f16",
+     "locator": "Footnotes (dagger and asterisk)",
+     "fact": "'Continual' means repeated regularly and frequently in steady rapid succession; 'continuous' means prolonged without interruption. Asterisked items may be waived by the responsible anesthesiologist under extenuating circumstances, with the reason documented in the record.",
+     "confidence": "read-via-webfetch-extract"
+    }
+   ]
+  },
+  {
+   "id": "DAS-2015",
+   "kind": "guideline",
+   "citation": "Frerk C, Mitchell VS, McNarry AF, et al. Difficult Airway Society 2015 guidelines for management of unanticipated difficult intubation in adults. Br J Anaesth 2015;115(6):827-848.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4650961/",
+   "doi": "10.1093/bja/aev371",
+   "access": "Open access (PMC4650961)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Page loaded on 2026-11-23 with WebFetch, which returns an extract written by a small model rather than the raw page; the AI drafting pass read that extract (with short quoted phrases), not the page itself. Not checked by faculty. Only the first 100,000 of about 288,000 characters (the main text) were covered by the extract.",
+   "facts": [
+    {
+     "id": "DAS-2015.f1",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "fact": "All patients should be preoxygenated before induction of general anaesthesia.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f2",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "fact": "Denitrogenation uses 100% oxygen with a good face-mask seal until the end-tidal oxygen fraction is 0.87-0.9 (a range, not a single '>=0.9' figure).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f3",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "fact": "A 20-25 degree head-up position for preoxygenation is cited (in the context of obese patients); nasal cannula oxygen at up to 15 L/min during apnoea is recommended for high-risk patients.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f4",
+     "locator": "Plan A > Position",
+     "fact": "Sniffing position (neck flexed, head extended) for standard laryngoscopy; in obese patients the ramped position should be used routinely, aligning the external auditory meatus with the suprasternal notch.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f5",
+     "locator": "Plan A > Neuromuscular block",
+     "fact": "If any difficulty is met with airway management, complete neuromuscular block should be ensured; further intubation attempts should not go ahead without full block.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f6",
+     "locator": "Plan A > Laryngoscopy; Table 1",
+     "fact": "Laryngoscopy attempts are limited to three; a fourth attempt is only for a more experienced colleague (the '3+1' rule).",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f7",
+     "locator": "Plan A > Tracheal intubation and confirmation",
+     "fact": "A continuous capnography waveform with appropriate inspired and end-tidal CO2 values is the gold standard for confirming ventilation of the lungs; absent exhaled CO2 is treated as oesophageal intubation until proven otherwise.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f8",
+     "locator": "Plan A > Mask ventilation",
+     "fact": "Mask ventilation with 100% oxygen should start as soon as possible after induction; if difficult, optimise position, use chin lift/jaw thrust, oral or nasal airways and a four-handed technique.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f9",
+     "locator": "Plan A; Plan B Table 2; Human factors",
+     "fact": "If Plan A is unsuccessful, failed intubation should be declared and Plan B started; a clear declaration of failure at the end of each plan helps progression.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f10",
+     "locator": "Rapid sequence induction",
+     "fact": "Cricoid pressure is applied with a force of 10 N while the patient is awake, rising to 30 N as consciousness is lost.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f11",
+     "locator": "Rapid sequence induction",
+     "fact": "If initial laryngoscopy attempts are difficult during rapid sequence induction, cricoid pressure should be released (with the laryngoscope in place and suction available); if regurgitation occurs it is reapplied at once.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f12",
+     "locator": "Rapid sequence induction; Cricoid pressure and supraglottic airway device insertion",
+     "fact": "Cricoid pressure should stay off during supraglottic airway insertion if there is no regurgitation. The text says cricoid pressure may make mask ventilation harder; the extract found no explicit instruction to release it for impeded ventilation.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f13",
+     "locator": "Rapid sequence induction",
+     "fact": "Gentle mask ventilation after cricoid pressure is applied and before intubation prolongs time to desaturation; no numerical inflation-pressure limit was found in the text.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f14",
+     "locator": "Rapid sequence induction",
+     "fact": "Suxamethonium is described as the traditional agent; rocuronium 1.2 mg/kg gives comparable onset and intubating conditions; if sugammadex rescue is planned the 16 mg/kg dose must be immediately available.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f15",
+     "locator": "Plan B (Table 2); Limiting the number of insertion attempts",
+     "fact": "Second-generation supraglottic airway devices are recommended, with a maximum of three insertion attempts.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "DAS-2015.f16",
+     "locator": "Plan A > Choice of laryngoscope; Use of a bougie or stylet; External laryngeal manipulation",
+     "fact": "All anaesthetists should be trained in and have immediate access to a videolaryngoscope; blind bougie insertion is not recommended with a grade 3b or 4 view; external laryngeal manipulation may improve the view.",
+     "confidence": "read-via-webfetch-extract"
+    }
+   ]
+  },
+  {
+   "id": "ASA-DAW-2022",
+   "kind": "guideline",
+   "citation": "Apfelbaum JL, Hagberg CA, Connis RT, et al. 2022 American Society of Anesthesiologists Practice Guidelines for Management of the Difficult Airway. Anesthesiology 2022;136(1):31-81.",
+   "url": "https://journals.lww.com/anesthesiology/fulltext/10.1097/aln.0000000000004002~2022-american-society-of-anesthesiologists-practice",
+   "doi": "10.1097/ALN.0000000000004002",
+   "access": "Full text displayed free on the journal site in a browser (automated fetch got HTTP 402). Bulk of the reading was done on a hospital-hosted PDF of the ahead-of-print version: https://chop.edu/sites/default/files/asa-practice-guidelines-for-management-of-the-difficult-airway.pdf ; key recommendation wording re-checked on the journal page. The PDF is marked all rights reserved, not an open licence.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-DAW-2022.f1",
+     "locator": "Recommendations for Evaluation of the Airway",
+     "fact": "Before anesthetic care or airway management starts, an airway risk assessment is performed, whenever feasible, by the person(s) responsible for airway management, covering patient, medical, surgical, environmental and anesthetic factors including aspiration risk.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f2",
+     "locator": "Recommendations for Evaluation of the Airway",
+     "fact": "An airway physical examination is done before anesthetic care begins; examples given include mouth opening, Mallampati score, thyromental distance, neck mobility and upper lip bite test.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f3",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "fact": "Airway management equipment must be available in the room and a portable difficult-airway storage unit immediately available.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f4",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "fact": "When a difficult airway is known or suspected: position the patient properly, give supplemental oxygen before starting airway management and keep giving it whenever feasible throughout, including extubation. The recommendation says 'supplemental oxygen', not 'preoxygenation', and gives no duration or end-tidal target.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f5",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "fact": "At a minimum, ASA basic monitoring standards are followed immediately before, during and after airway management of all patients.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f6",
+     "locator": "Appendix (evidence model, Preparation: Preoxygenation)",
+     "fact": "Preoxygenation appears only as a reviewed intervention (e.g., 3 to 5 min tidal breathing versus deep-breath methods; 3 min to an end-tidal oxygen of 0.90 or higher); the literature was judged insufficient to evaluate it.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f7",
+     "locator": "Recommendations for Confirmation of Tracheal Intubation",
+     "fact": "Tracheal intubation is confirmed using capnography or end-tidal carbon dioxide monitoring; if tube location is uncertain, decide whether to remove it and attempt ventilation or use additional confirmation techniques.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f8",
+     "locator": "Recommendations for Unanticipated and Emergency Difficult Airway Management",
+     "fact": "Call for help; optimise oxygenation; stay aware of elapsed time, number of attempts and oxygen saturation; provide and test mask ventilation after each attempt when feasible.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f9",
+     "locator": "Recommendations for Unanticipated and Emergency Difficult Airway Management",
+     "fact": "Limit the number of attempts at tracheal intubation or supraglottic airway placement to avoid injury and complications; NO specific maximum number is given.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f10",
+     "locator": "Recommendations for Extubation of the Difficult Airway",
+     "fact": "Extubation strategy elements: a preformulated plan for extubation and subsequent airway management; assess readiness; a skilled assistant present when feasible; choose suitable time and location; consider short-term airway exchange catheter and/or supraglottic airway as a reintubation guide; weigh elective tracheostomy; weigh awake extubation against extubation before return of consciousness; supplemental oxygen throughout extubation when feasible; assess factors that may impair ventilation afterwards.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-DAW-2022.f11",
+     "locator": "Recommendations for Follow-up Care",
+     "fact": "Inform the patient (or responsible person) of the airway difficulty and document its presence and nature in the medical record; use post-extubation steroids and/or racemic epinephrine when appropriate.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "ASA-NMB-2023",
+   "kind": "guideline",
+   "citation": "Thilen SR, Weigel WA, Todd MM, et al. 2023 American Society of Anesthesiologists Practice Guidelines for Monitoring and Antagonism of Neuromuscular Blockade. Anesthesiology 2023;138(1):13-41.",
+   "url": "https://journals.lww.com/anesthesiology/fulltext/10.1097/aln.0000000000004379~2023-american-society-of-anesthesiologists-practice",
+   "doi": "10.1097/ALN.0000000000004379",
+   "access": "Full text displayed free on the journal site in a browser (automated fetch got HTTP 402). The summary table and its footnote were read in a library-hosted PDF copy: https://www.binasss.sa.cr/ene23/9.pdf (marked all rights reserved). Recommendation wording confirmed on the journal page.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-NMB-2023.f1",
+     "locator": "Recommendations 1 and 2 (Strong, moderate evidence)",
+     "fact": "When neuromuscular blocking drugs are given, clinical assessment alone is recommended against, and quantitative monitoring is recommended over qualitative assessment, to avoid residual blockade.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f2",
+     "locator": "Recommendation 3 (Strong, moderate evidence)",
+     "fact": "When using quantitative monitoring, confirm a train-of-four ratio of 0.9 or more before extubation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f3",
+     "locator": "Recommendations 4 and 5 (Strong, moderate evidence)",
+     "fact": "Use the adductor pollicis muscle for neuromuscular monitoring; do not use eye muscles.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f4",
+     "locator": "Recommendation 6 (Strong, moderate evidence)",
+     "fact": "Sugammadex is recommended over neostigmine at deep, moderate and shallow depths of block induced by rocuronium or vecuronium.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f5",
+     "locator": "Recommendation 7 (Conditional, low evidence)",
+     "fact": "Neostigmine is suggested as a reasonable alternative to sugammadex at minimal depth of block.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f6",
+     "locator": "Recommendation 8 (Conditional, very low evidence)",
+     "fact": "For atracurium or cisatracurium with qualitative assessment, antagonise with neostigmine at minimal depth; without quantitative monitoring at least 10 minutes should pass from antagonism to extubation; with quantitative monitoring extubate once a ratio of 0.9 or more is confirmed.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f7",
+     "locator": "Summary-of-recommendations table, footnote (depth definitions; Table 5 in the article)",
+     "fact": "Deep: post-tetanic count 1 or more with train-of-four count 0. Moderate: train-of-four count 1 to 3. Shallow: train-of-four count 4 with ratio below 0.4. Minimal: ratio 0.4 to less than 0.9.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f8",
+     "locator": "Highlights box / Abstract",
+     "fact": "Patients who recover spontaneously to a quantitatively confirmed ratio of 0.9 or more do not need pharmacological antagonism.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f9",
+     "locator": "Background (definition of adequate recovery)",
+     "fact": "Adequate recovery is a train-of-four ratio of 0.9 or more, typically measured at the adductor pollicis after ulnar nerve stimulation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-NMB-2023.f10",
+     "locator": "Background > Depolarizing Blockade",
+     "fact": "Succinylcholine has no antagonist and its block must resolve spontaneously.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "DAS-EXT-2012",
+   "kind": "guideline",
+   "citation": "Popat M, Mitchell V, Dravid R, Patel A, Swampillai C, Higgs A. Difficult Airway Society Guidelines for the management of tracheal extubation. Anaesthesia 2012;67(3):318-340.",
+   "url": "https://associationofanaesthetists-publications.onlinelibrary.wiley.com/doi/full/10.1111/j.1365-2044.2012.07075.x",
+   "doi": "10.1111/j.1365-2044.2012.07075.x",
+   "access": "Free Access on the publisher site (loaded in a browser; automated fetch got HTTP 403). Algorithm images also read from das.uk.com: https://das.uk.com/wp-content/uploads/2024/07/Screenshot-2024-07-25-at-10.25.13.png (basic) and https://das.uk.com/wp-content/uploads/2024/07/Screenshot-2024-07-25-at-10.25.32.png (low risk).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "DAS-EXT-2012.f1",
+     "locator": "Step headings; Basic algorithm image",
+     "fact": "Four steps: Step 1 plan extubation, Step 2 prepare for extubation, Step 3 perform extubation, Step 4 post-extubation care (recovery and follow-up).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f2",
+     "locator": "Step 1: plan extubation; Basic algorithm image",
+     "fact": "An outline extubation plan should exist before induction and be reviewed before extubation; planning assesses airway risk factors and general risk factors. 'Low risk' means fasted, uncomplicated airway, no general risk factors.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f3",
+     "locator": "Basic algorithm image, Step 2 box",
+     "fact": "Preparation optimises patient factors (cardiovascular, respiratory, metabolic/temperature, neuromuscular) and other factors (location, skilled help, monitoring, equipment).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f4",
+     "locator": "Table 2. Sequence for 'low-risk' extubation in an awake patient, items 1-4",
+     "fact": "1 give 100% oxygen through the breathing system; 2 suction oropharyngeal secretions, ideally under direct vision; 3 insert a bite block; 4 position the patient appropriately.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f5",
+     "locator": "Table 2, items 5-8",
+     "fact": "5 antagonise residual neuromuscular block; 6 establish regular breathing and adequate spontaneous minute ventilation; 7 allow emergence to an awake state with eye-opening and obeying commands; 8 minimise head and neck movements.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f6",
+     "locator": "Table 2, items 9-11",
+     "fact": "9 apply positive pressure, deflate the cuff and remove the tube while the lung is near vital capacity; 10 give 100% oxygen by anaesthetic breathing system and confirm airway patency and adequate breathing; 11 continue oxygen by mask until recovery is complete.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f7",
+     "locator": "Low-risk algorithm image (das.uk.com), 'Perform Awake Extubation' box",
+     "fact": "The one-page algorithm words suction as 'as appropriate', lists minimising head and neck movement BEFORE waiting until awake, and carries a note that the awake sequence is a suggested approach and practice may vary in experienced hands.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f8",
+     "locator": "Step 3 > General considerations > Suction",
+     "fact": "Suction should be applied under direct vision, ideally with a laryngoscope, with the patient adequately deep.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f9",
+     "locator": "Step 3 > General considerations > Bite block",
+     "fact": "A bite block prevents tube occlusion from biting during emergence; rolled gauze must be tied or taped to the tube; if biting occurs, deflating the cuff may prevent post-obstructive pulmonary oedema.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f10",
+     "locator": "Step 2 (prepare) > neuromuscular factors",
+     "fact": "Neuromuscular block should be fully reversed; a nerve stimulator is recommended to ensure a train-of-four ratio of 0.9 or above.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f11",
+     "locator": "Step 4: post-extubation care",
+     "fact": "Oxygen should be given during transfer to recovery; portable monitoring considered if recovery is distant or the patient unstable.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f12",
+     "locator": "Step 4 > Staffing and communication",
+     "fact": "A clear verbal handover and written instructions should be provided for recovery and the ward; trained staff nurse the patient until airway reflexes return.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "DAS-EXT-2012.f13",
+     "locator": "Table 3 (deep extubation), heading note",
+     "fact": "Deep extubation is reserved for spontaneously breathing patients with uncomplicated airways and clinicians familiar with the technique.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "ASA-FAST-2017",
+   "kind": "guideline",
+   "citation": "American Society of Anesthesiologists. Practice Guidelines for Preoperative Fasting and the Use of Pharmacologic Agents to Reduce the Risk of Pulmonary Aspiration: Application to Healthy Patients Undergoing Elective Procedures. Anesthesiology 2017;126(3):376-393.",
+   "url": "https://journals.lww.com/anesthesiology/fulltext/10.1097/aln.0000000000001452~practice-guidelines-for-preoperative-fasting-and-the-use-of",
+   "doi": "10.1097/ALN.0000000000001452",
+   "access": "Full text displayed free on the journal site in a browser (automated fetch got HTTP 402)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-FAST-2017.f1",
+     "locator": "Recommendations for Clear Liquids",
+     "fact": "Clear liquids may be taken up to 2 h before procedures needing general anesthesia, regional anesthesia or procedural sedation; they should not include alcohol.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f2",
+     "locator": "Footnote to Recommendations for Clear Liquids",
+     "fact": "Examples of clear liquids: water, pulp-free fruit juice, carbonated drinks, carbohydrate-rich nutritional drinks, clear tea, black coffee.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f3",
+     "locator": "Recommendations for Breast Milk; Recommendations for Infant Formula",
+     "fact": "Breast milk up to 4 h before; infant formula up to 6 h before elective procedures.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f4",
+     "locator": "Recommendations for Solids and Nonhuman Milk",
+     "fact": "A light meal or nonhuman milk may be taken up to 6 h before; additional fasting time (e.g., 8 or more hours) may be needed after fried foods, fatty foods or meat; consider amount and type of food.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f5",
+     "locator": "Survey findings before Recommendations for Solids",
+     "fact": "A light meal is exemplified as toast and a clear liquid.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f6",
+     "locator": "Purpose/Application section",
+     "fact": "Applies to healthy patients of all ages having elective procedures; may not apply or may need modifying with conditions affecting gastric emptying (e.g., pregnancy, obesity, diabetes, hiatal hernia, reflux disease, bowel obstruction, emergency care, enteral tube feeding).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f7",
+     "locator": "Recommendations for Preoperative Assessment",
+     "fact": "Preoperative evaluation should include reflux disease, dysphagia, other GI motility and metabolic disorders (e.g., diabetes) and potential for difficult airway management.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f8",
+     "locator": "Recommendations for Gastrointestinal Stimulants / Antacids / Antiemetics / Anticholinergics / Multiple Agents",
+     "fact": "Routine preoperative GI stimulants, antacids, antiemetics or multiple agents are not recommended in patients without apparent increased risk; anticholinergics are not recommended for reducing aspiration risk; only nonparticulate antacids if used.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2017.f9",
+     "locator": "Focus",
+     "fact": "Airway techniques to reduce aspiration (e.g., rapid-sequence induction) are explicitly outside the guideline's focus.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "ASA-FAST-2023",
+   "kind": "guideline",
+   "citation": "Joshi GP, Abdelmalak BB, Weigel WA, et al. 2023 American Society of Anesthesiologists Practice Guidelines for Preoperative Fasting: Carbohydrate-containing Clear Liquids with or without Protein, Chewing Gum, and Pediatric Fasting Duration - A Modular Update of the 2017 Guidelines. Anesthesiology 2023;138(2):132-151.",
+   "url": "https://journals.lww.com/anesthesiology/fulltext/10.1097/aln.0000000000004381~2023-american-society-of-anesthesiologists-practice",
+   "doi": "10.1097/ALN.0000000000004381",
+   "access": "Full text displayed free on the journal site in a browser",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-FAST-2023.f1",
+     "locator": "Recommendation (carbohydrate-containing clear liquids); Strong, moderate evidence",
+     "fact": "Healthy adults are recommended to drink carbohydrate-containing clear liquids (simple or complex) until 2 h before elective procedures; up to 400 ml is considered an appropriate volume.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "ASA-FAST-2023.f2",
+     "locator": "Highlights box; Introduction",
+     "fact": "The task force reaffirms clear liquids until 2 h preoperatively and states that all other 2017 recommendations still apply; the update also addresses chewing gum and 1 h versus 2 h clear-liquid fasting in children.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "APSF-CHECKOUT-2008",
+   "kind": "open-access-article",
+   "citation": "Feldman JM, Olympio MA, Martin D, Striker A. New Guidelines Available for Pre-Anesthesia Checkout. APSF Newsletter, Spring 2008 (posted March 10, 2008). Secondary report, written by task-force members, of the ASA 'Recommendations for Pre-Anesthesia Checkout Procedures (2008)'.",
+   "url": "https://www.apsf.org/article/new-guidelines-available-for-pre-anesthesia-checkout/",
+   "doi": null,
+   "access": "Free web page (loaded in a browser; automated fetch got HTTP 403). The ASA original was NOT opened - see notOpened.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "APSF-CHECKOUT-2008.f1",
+     "locator": "Text before Table 1",
+     "fact": "Fifteen items are checked at the start of each day or whenever a machine is moved, serviced or vaporizers changed; eight of them are checked before each procedure.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-CHECKOUT-2008.f2",
+     "locator": "Table 1 (daily), Item 1",
+     "fact": "Verify an auxiliary oxygen cylinder and a manual ventilation device (self-inflating bag) are available and functioning - this item is in the DAILY list and is NOT among the items repeated before each procedure.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-CHECKOUT-2008.f3",
+     "locator": "Table 1 (daily), Items 3, 5, 6, 8, 9, 10",
+     "fact": "Daily-only items also include AC power, spare oxygen cylinder pressure, piped gas pressures of 50 psig or more, gas-supply leak check, scavenging test, and oxygen monitor calibration with low-oxygen alarm check.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-CHECKOUT-2008.f4",
+     "locator": "Table 2 (prior to each procedure), Items 2 and 4",
+     "fact": "Before each procedure: verify patient suction is adequate to clear the airway; verify required monitors, including alarms, are available.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-CHECKOUT-2008.f5",
+     "locator": "Table 2, Items 7 and 11",
+     "fact": "Before each procedure: verify vaporizers are adequately filled with filler ports tightly closed; verify the CO2 absorbent is not exhausted.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-CHECKOUT-2008.f6",
+     "locator": "Table 2, Items 12 and 13",
+     "fact": "Before each procedure: breathing system pressure and leak test; verify gas flows properly through the circuit in both inspiration and exhalation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-CHECKOUT-2008.f7",
+     "locator": "Table 2, Items 14 and 15",
+     "fact": "Before each procedure: document completion of the checkout; confirm ventilator settings and evaluate readiness to deliver anesthesia care (the 'anesthesia time out').",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "WHO-SSC-2009",
+   "kind": "checklist",
+   "citation": "World Health Organization. Surgical Safety Checklist (revised 1/2009) and Implementation Manual: WHO Surgical Safety Checklist 2009 (Safe Surgery Saves Lives). Geneva: WHO, 2009. ISBN 9789241598590.",
+   "url": "https://iris.who.int/server/api/core/bitstreams/07955c2a-6029-44bf-805c-ccdd32d701b7/content",
+   "doi": null,
+   "access": "Free PDFs from the WHO IRIS repository (handle 10665/44186). Manual: https://iris.who.int/server/api/core/bitstreams/135fa0d8-8c94-4ecc-a606-c1a8d41ecc7d/content . Landing page: https://www.who.int/publications/i/item/9789241598590",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "WHO-SSC-2009.f1",
+     "locator": "Checklist, column 'Before induction of anaesthesia' (with at least nurse and anaesthetist)",
+     "fact": "Has the patient confirmed identity, site, procedure and consent; is the site marked (or not applicable).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f2",
+     "locator": "Checklist, column 'Before induction of anaesthesia'",
+     "fact": "Is the anaesthesia machine and medication check complete; is the pulse oximeter on the patient and functioning.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f3",
+     "locator": "Checklist, column 'Before induction of anaesthesia'",
+     "fact": "Known allergy? Difficult airway or aspiration risk (if yes, equipment/assistance available)? Risk of more than 500 ml blood loss, 7 ml/kg in children (if yes, two IVs/central access and fluids planned)?",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f4",
+     "locator": "Checklist, column 'Before skin incision' (with nurse, anaesthetist and surgeon)",
+     "fact": "Team members introduce themselves by name and role; confirm patient name, procedure and incision site; antibiotic prophylaxis within the last 60 minutes; anticipated critical events from surgeon, anaesthetist (patient-specific concerns) and nursing team; essential imaging displayed.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f5",
+     "locator": "Checklist, column 'Before patient leaves operating room'",
+     "fact": "Nurse verbally confirms procedure name, counts, specimen labelling and equipment problems; surgeon, anaesthetist and nurse state key concerns for recovery and management.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f6",
+     "locator": "Checklist layout (extracted text)",
+     "fact": "In the text extracted from this PDF the three phases are captioned by timing ('Before induction of anaesthesia', 'Before skin incision', 'Before patient leaves operating room'); the words 'Sign in' / 'Time out' were not found in the extracted text of either PDF.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f7",
+     "locator": "Implementation manual, 'Is the anaesthesia machine and medication check complete?'",
+     "fact": "The anaesthesia safety check is described as a formal inspection of equipment, breathing circuit, medications and anaesthetic risk before each case, with an ABCDE mnemonic: Airway equipment, Breathing system (incl. oxygen and inhalational agents), suCtion, Drugs and Devices, Emergency medications/equipment/assistance.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f8",
+     "locator": "Implementation manual, 'Is the pulse oximeter on the patient and functioning?'",
+     "fact": "The oximeter should be on and working before induction, ideally visible to the team, with an audible system for pulse rate and saturation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "WHO-SSC-2009.f9",
+     "locator": "Implementation manual, 'Does the patient have a difficult airway/aspiration risk?'",
+     "fact": "The airway should be objectively assessed by a valid method; with high risk, emergency equipment is accessible and a capable assistant physically present at induction; aspiration risk (symptomatic reflux, full stomach) can be reduced by rapid induction techniques and an assistant providing cricoid pressure.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "AANA-STD-2019",
+   "kind": "standard",
+   "citation": "American Association of Nurse Anesthesiology. Standards for Nurse Anesthesia Practice. Revised by the AANA Board of Directors February 2019 (copyright 2019); copy published by AANA on Issuu 23 February 2023.",
+   "url": "https://issuu.com/aanapublishing/docs/standards_for_nurse_anesthesia_practice_2.23",
+   "doi": null,
+   "access": "Free flipbook published by AANA's own Issuu account (4 page images read: https://image.isu.pub/230302160923-8345b939193ed320b225fd5f958b02ba/jpg/page_1.jpg to page_4.jpg). The aana.com PDF link returned 404 and aana.com/standards rendered empty, so whether a newer revision exists was not confirmed.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "AANA-STD-2019.f1",
+     "locator": "Standard 2: Preanesthesia Patient Assessment and Evaluation",
+     "fact": "Perform and document (or verify documentation of) a preanesthesia evaluation covering general health, allergies, medication history, preexisting conditions, anesthesia history and relevant tests, plus an anesthesia-focused physical assessment.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f2",
+     "locator": "Standard 3: Plan for Anesthesia Care",
+     "fact": "Formulate a patient-specific anesthesia plan after the patient has considered options and raised concerns.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f3",
+     "locator": "Standard 4: Informed Consent for Anesthesia Care and Related Services",
+     "fact": "Obtain and document (or verify) informed consent from the patient or legal representative for planned anesthesia care.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f4",
+     "locator": "Standard 5: Documentation",
+     "fact": "Document anesthesia care legibly, timely, accurately and completely in the healthcare record.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f5",
+     "locator": "Standard 6: Equipment",
+     "fact": "Complete a daily anesthesia equipment check per manufacturer instructions and verify equipment function before each anesthetic.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f6",
+     "locator": "Standard 7: Anesthesia Plan Implementation and Management",
+     "fact": "Continuously assess the patient's response and modify the plan; the CRNA provides care until responsibility is accepted by another anesthesia professional.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f7",
+     "locator": "Standard 8: Patient Positioning",
+     "fact": "Collaborate with the team on positioning; protect pressure points and nerve plexus and maintain perfusion.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f8",
+     "locator": "Standard 9: Monitoring, Alarms (lead paragraph)",
+     "fact": "When a physiological monitoring device is used, variable-pitch and threshold alarms are on and audible; blood pressure, heart rate and respiration are documented at least every five minutes for all anesthetics.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f9",
+     "locator": "Standard 9a Oxygenation; 9b Ventilation",
+     "fact": "Continuously monitor oxygenation by observation and pulse oximetry; continuously monitor ventilation with continuous expired CO2 during moderate sedation, deep sedation or general anesthesia; verify tracheal intubation or other airway device by auscultation, chest excursion and expired CO2.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f10",
+     "locator": "Standard 9c Cardiovascular; 9d Thermoregulation",
+     "fact": "Continuously monitor heart rate and cardiovascular status; monitor temperature when significant changes are intended, anticipated or suspected and whenever malignant-hyperthermia triggering agents are used; use active measures for normothermia.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f11",
+     "locator": "Standard 9e Neuromuscular",
+     "fact": "When neuromuscular blocking agents are given, monitor neuromuscular response to assess depth of block and degree of recovery (no train-of-four number is stated).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f12",
+     "locator": "Standard 10: Infection Control and Prevention",
+     "fact": "Verify and adhere to the practice setting's infection control policies and procedures.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f13",
+     "locator": "Standard 11: Transfer of Care",
+     "fact": "Evaluate the patient and decide when transfer of responsibility to another qualified provider is appropriate; communicate the patient's condition and essential information for continuity of care.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "AANA-STD-2019.f14",
+     "locator": "Introductory paragraphs",
+     "fact": "Modifications to a standard must be documented in the patient's record with the reason.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "ASA-PACU-2024",
+   "kind": "standard",
+   "citation": "American Society of Anesthesiologists. Standards for Postanesthesia Care. Approved October 27, 2004; last amended October 23, 2024.",
+   "url": "https://www.asahq.org/standards-and-practice-parameters/standards-for-postanesthesia-care",
+   "doi": null,
+   "access": "Free web page",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Page loaded on 2026-11-23 with WebFetch, which returns an extract written by a small model rather than the raw page; the AI drafting pass read that extract (with short quoted phrases), not the page itself. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-PACU-2024.f1",
+     "locator": "Header (dates)",
+     "fact": "Approved 27 October 2004; last amended 23 October 2024.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-PACU-2024.f2",
+     "locator": "Standard II",
+     "fact": "A patient transported to the PACU is accompanied by a member of the anesthesia care team who knows the patient's condition, with continual evaluation and treatment during transport appropriate to that condition.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-PACU-2024.f3",
+     "locator": "Standard III",
+     "fact": "On arrival the patient is re-evaluated and the accompanying anesthesia care team member gives a verbal report to the responsible PACU nurse.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-PACU-2024.f4",
+     "locator": "Standard III, items 1-3",
+     "fact": "Status on arrival is documented; preoperative condition and surgical/anesthetic course are passed to the nurse; the team member stays until the PACU nurse accepts responsibility.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-PACU-2024.f5",
+     "locator": "Standard IV, item 1",
+     "fact": "In the PACU the patient is observed and monitored with emphasis on oxygenation, ventilation, circulation, level of consciousness and temperature; a quantitative method such as pulse oximetry is used in the initial phase of recovery.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-PACU-2024.f6",
+     "locator": "Standard IV, item 2; Standard V",
+     "fact": "An accurate written PACU record is kept and a scoring system is encouraged; a physician is responsible for discharge from the PACU.",
+     "confidence": "read-via-webfetch-extract"
+    }
+   ]
+  },
+  {
+   "id": "CDC-CORE-2024",
+   "kind": "guideline",
+   "citation": "Centers for Disease Control and Prevention. CDC's Core Infection Prevention and Control Practices for Safe Healthcare Delivery in All Settings. Page dated April 12, 2024.",
+   "url": "https://www.cdc.gov/infection-control/hcp/core-practices/index.html",
+   "doi": null,
+   "access": "Free web page (US government)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Page loaded on 2026-11-23 with WebFetch, which returns an extract written by a small model rather than the raw page; the AI drafting pass read that extract (with short quoted phrases), not the page itself. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "CDC-CORE-2024.f1",
+     "locator": "Standard Precautions (PPE)",
+     "fact": "Wear gloves when contact with blood, body fluids or mucous membranes (and similar) is anticipated.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "CDC-CORE-2024.f2",
+     "locator": "Standard Precautions (PPE)",
+     "fact": "Wear eye protection and a mask or face shield for procedures likely to generate splashes or sprays.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "CDC-CORE-2024.f3",
+     "locator": "Standard Precautions (hand hygiene)",
+     "fact": "Hand hygiene before touching a patient, before aseptic tasks/handling invasive devices, after contact with blood or body fluids, after touching the patient or surroundings, and immediately after glove removal.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "CDC-CORE-2024.f4",
+     "locator": "Injection and Medication Safety",
+     "fact": "Aseptic technique when preparing and giving medications; needles and syringes are single-patient, single-use; new needle and syringe each time a medication container is entered; single-dose vials for one patient only; disinfect vial diaphragms before entry; prepare medications in a designated clean area.",
+     "confidence": "read-via-webfetch-extract"
+    }
+   ]
+  },
+  {
+   "id": "FDA-PROPOFOL-HOSPIRA",
+   "kind": "fda-label",
+   "citation": "Propofol injectable emulsion - FDA prescribing information (Hospira, Inc.), SPL set id 28d7ba00-f824-4e55-139a-03f509c099db, label effective 2026-08-13.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22propofol%22+AND+openfda.route:%22INTRAVENOUS%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=28d7ba00-f824-4e55-139a-03f509c099db",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f1",
+     "locator": "2.2 Induction of General Anesthesia > Adult Patients; Table 1",
+     "fact": "Most adults UNDER 65 years classified ASA-PS I or II need 2 to 2.5 mg/kg for induction, titrated to clinical signs of onset. (This label says 65, not 55.)",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f2",
+     "locator": "2.2 > Elderly, Debilitated, or ASA-PS III or IV Patients; Table 1",
+     "fact": "Most elderly, debilitated or ASA-PS III/IV patients need about 1 to 1.5 mg/kg for induction, titrated to response.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f3",
+     "locator": "2 Dosage and Administration (general)",
+     "fact": "For general anesthesia or MAC sedation it should be given only by persons trained in general anesthesia and not involved in the procedure; airway, ventilation, oxygen and resuscitation equipment must be immediately available; monitor continuously for hypotension, apnea, airway obstruction and desaturation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f4",
+     "locator": "5.12 Use in the Elderly, Debilitated, or ASA-PS III or IV Patients",
+     "fact": "Lower induction dose and slower administration in these patients; apnea needing ventilatory support often occurs during induction and may last more than 60 seconds; monitor for hypotension and/or bradycardia.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f5",
+     "locator": "2 Dosage and Administration (cardiorespiratory effects)",
+     "fact": "Hypotension, apnea, airway obstruction and desaturation are more likely after rapid bolus, especially in elderly, debilitated or ASA-PS III/IV patients.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f6",
+     "locator": "4 Contraindications",
+     "fact": "Contraindicated with known hypersensitivity to propofol or components, and with a history of anaphylaxis to eggs, egg products, soybeans or soy products.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f7",
+     "locator": "2 > Guidelines for Aseptic Technique",
+     "fact": "Prepare just before each individual procedure, disinfect the vial stopper with 70% isopropyl alcohol and draw into a sterile syringe (strict aseptic technique).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-HOSPIRA.f8",
+     "locator": "5.13 Risk of Transient Local Pain; 2 > Administration with Lidocaine",
+     "fact": "Injection pain is reduced by using larger forearm/antecubital veins; lidocaine may be given beforehand or added immediately before administration.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "28d7ba00-f824-4e55-139a-03f509c099db"
+  },
+  {
+   "id": "FDA-PROPOFOL-DIPRIVAN",
+   "kind": "fda-label",
+   "citation": "Diprivan (propofol) injectable emulsion - FDA prescribing information (Fresenius Kabi USA, LLC), SPL set id 5cec3b97-5183-4a9d-accd-21e76c99d3dd, label effective 2024-04-18.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.brand_name:%22diprivan%22&limit=2",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=5cec3b97-5183-4a9d-accd-21e76c99d3dd",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-PROPOFOL-DIPRIVAN.f1",
+     "locator": "Dosage and Administration > Induction of General Anesthesia > Adult Patients",
+     "fact": "Most adults UNDER 55 years classified ASA-PS I or II need 2 to 2.5 mg/kg when unpremedicated or premedicated with oral benzodiazepines or IM opioids, titrated at about 40 mg every 10 seconds.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-PROPOFOL-DIPRIVAN.f2",
+     "locator": "Dosage and Administration, summary dosage table",
+     "fact": "Elderly, debilitated or ASA-PS III/IV: about 20 mg every 10 seconds until onset (1 to 1.5 mg/kg).",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "5cec3b97-5183-4a9d-accd-21e76c99d3dd"
+  },
+  {
+   "id": "FDA-ETOMIDATE",
+   "kind": "fda-label",
+   "citation": "Etomidate injection - FDA prescribing information (Hikma Pharmaceuticals USA Inc.), SPL set id 4312e3c3-34de-4cb3-8abd-c24d24a4bea1, label effective 2023-11-20.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22etomidate%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=4312e3c3-34de-4cb3-8abd-c24d24a4bea1",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-ETOMIDATE.f1",
+     "locator": "Dosage and Administration",
+     "fact": "Induction dose for adults and children over 10 years ranges 0.2 to 0.6 mg/kg, individualised; usual dose 0.3 mg/kg injected over 30 to 60 seconds; geriatric patients may need less.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ETOMIDATE.f2",
+     "locator": "Warnings (capitalised opening)",
+     "fact": "To be given only by persons trained in giving general anesthetics and managing complications; not for prolonged infusion because of cortisol and aldosterone suppression.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ETOMIDATE.f3",
+     "locator": "Clinical Pharmacology",
+     "fact": "Reduced plasma cortisol after induction doses persists about 6 to 8 hours.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ETOMIDATE.f4",
+     "locator": "Adverse Reactions; Indications and Usage",
+     "fact": "Most frequent reactions are transient venous pain on injection (about 20%) and transient skeletal muscle movements including myoclonus.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "4312e3c3-34de-4cb3-8abd-c24d24a4bea1"
+  },
+  {
+   "id": "FDA-KETAMINE",
+   "kind": "fda-label",
+   "citation": "Ketalar (ketamine hydrochloride) injection - FDA prescribing information (Par Health USA, LLC), SPL set id 14e8f864-8b8a-4e7e-8439-e510d3107063, label effective 2026-03-27.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22ketamine+hydrochloride%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=14e8f864-8b8a-4e7e-8439-e510d3107063",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-KETAMINE.f1",
+     "locator": "2.2 > Induction of Anesthesia > Intravenous Route",
+     "fact": "Initial IV dose ranges 1 to 4.5 mg/kg; about 2 mg/kg on average gives 5 to 10 minutes of surgical anesthesia within 30 seconds; give slowly over 60 seconds.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-KETAMINE.f2",
+     "locator": "2.2 > Induction of Anesthesia > Intravenous Route; 5.3",
+     "fact": "Rapid administration may cause respiratory depression and an enhanced pressor response; maintain oxygenation and ventilation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-KETAMINE.f3",
+     "locator": "5.1 Hemodynamic Instability; 4 Contraindications",
+     "fact": "Transient rises in blood pressure, heart rate and cardiac index are frequent; monitor vital signs; contraindicated where a significant blood-pressure rise would be a serious hazard.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-KETAMINE.f4",
+     "locator": "2.2; 5.2 Emergence Reactions",
+     "fact": "A benzodiazepine may be given to prevent neuropsychological manifestations on emergence; minimise verbal, tactile and visual stimulation in recovery.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-KETAMINE.f5",
+     "locator": "5 Warnings and Precautions (pharynx/larynx)",
+     "fact": "Pharyngeal and laryngeal reflexes are not suppressed when ketamine is used alone.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "14e8f864-8b8a-4e7e-8439-e510d3107063"
+  },
+  {
+   "id": "FDA-SUCCINYLCHOLINE",
+   "kind": "fda-label",
+   "citation": "Anectine (succinylcholine chloride) injection - FDA prescribing information (Sandoz Inc), SPL set id 04a4e6f5-6fa1-42e1-a3f9-21fca7786b15, label effective 2023-11-29.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22succinylcholine+chloride%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=04a4e6f5-6fa1-42e1-a3f9-21fca7786b15",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f1",
+     "locator": "2.2 Dosage Recommendations for Intravenous Use in Adults > For Short Surgical Procedures",
+     "fact": "Average adult IV dose to facilitate tracheal intubation is 0.6 mg/kg; optimum dose varies from 0.3 to 1.1 mg/kg. (The label does not give 1 to 1.5 mg/kg for adults.)",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f2",
+     "locator": "2.2 > For Short Surgical Procedures",
+     "fact": "After these doses block develops in about 1 minute, maximum block may last about 2 minutes, and recovery follows within 4 to 6 minutes.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f3",
+     "locator": "Boxed Warning",
+     "fact": "Boxed warning is about PEDIATRIC patients: hyperkalemic rhabdomyolysis with ventricular dysrhythmias, cardiac arrest and death in children with undiagnosed myopathy (most often Duchenne); reserve pediatric use for emergency intubation or when the airway must be secured immediately.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f4",
+     "locator": "4 Contraindications",
+     "fact": "Contraindicated with known or suspected genetic susceptibility to malignant hyperthermia, skeletal muscle myopathies, known hypersensitivity, and after the acute phase of major burns, multiple trauma, extensive denervation or upper motor neuron injury (severe hyperkalemia risk).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f5",
+     "locator": "5.4 Hyperkalemia",
+     "fact": "Hyperkalemia risk after such injuries rises over time and usually peaks at 7 to 10 days; also raised with chronic abdominal infection, subarachnoid hemorrhage and degenerative nervous system conditions.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f6",
+     "locator": "2.1 Important Dosage and Administration Information",
+     "fact": "Give only by those skilled in managing artificial respiration and only when facilities for tracheal intubation, ventilation and oxygen under positive pressure are instantly available.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f7",
+     "locator": "5.3 Risk of Death due to Medication Errors",
+     "fact": "Confirm the intended product is selected and avoid confusion with other injectables; if someone else administers it, make sure the dose is clearly labelled and communicated.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUCCINYLCHOLINE.f8",
+     "locator": "5.6 Bradycardia",
+     "fact": "Bradycardia is more likely after a second dose; in adults it is generally seen only after repeated exposure; anticholinergic pretreatment may reduce it.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "04a4e6f5-6fa1-42e1-a3f9-21fca7786b15"
+  },
+  {
+   "id": "FDA-ROCURONIUM",
+   "kind": "fda-label",
+   "citation": "Rocuronium bromide injection - FDA prescribing information (Fresenius Kabi USA, LLC), SPL set id 04c9812d-5aa3-4949-ad02-c618028f1bb0, label effective 2026-08-02.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22rocuronium+bromide%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=04c9812d-5aa3-4949-ad02-c618028f1bb0",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-ROCURONIUM.f1",
+     "locator": "2.2 Dose for Tracheal Intubation",
+     "fact": "Recommended initial dose is 0.6 mg/kg; block adequate for intubation is reached in a median of 1 minute (range 0.4 to 6), most patients are intubated within 2 minutes; median clinical relaxation 31 minutes (range 15 to 85).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f2",
+     "locator": "2.3 Rapid Sequence Intubation",
+     "fact": "In premedicated, adequately anesthetized patients 0.6 to 1.2 mg/kg gives excellent or good intubating conditions in most patients in under 2 minutes.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f3",
+     "locator": "2.1 Important Dosing and Administration Information",
+     "fact": "To be given only by experienced clinicians or supervised trained individuals; individualise the dose and use a peripheral nerve stimulator to monitor effect, need for more doses and adequacy of recovery or antagonism.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f4",
+     "locator": "5.1 Appropriate Administration and Monitoring",
+     "fact": "Do not give unless facilities for intubation, mechanical ventilation, oxygen therapy and an antagonist are immediately available.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f5",
+     "locator": "5.4 Need for Adequate Anesthesia (highlights)",
+     "fact": "Must be accompanied by adequate anesthesia or sedation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f6",
+     "locator": "5.5 Residual Paralysis",
+     "fact": "Extubate only after sufficient recovery from block; patients 65 or older may be at higher risk of residual block; consider a reversal agent.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f7",
+     "locator": "5.3 / 2.1 Risk of Medication Errors",
+     "fact": "Accidental administration of neuromuscular blockers may be fatal; store so as to minimise selecting the wrong product.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f8",
+     "locator": "2.6 Dosage in Specific Populations > Obese Patients",
+     "fact": "In obese patients the 0.6 mg/kg initial dose is based on ACTUAL body weight.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-ROCURONIUM.f9",
+     "locator": "4 Contraindications; 5.2 Anaphylaxis",
+     "fact": "Contraindicated with hypersensitivity (e.g., anaphylaxis) to rocuronium or other neuromuscular blockers; severe anaphylaxis has been reported.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "04c9812d-5aa3-4949-ad02-c618028f1bb0"
+  },
+  {
+   "id": "FDA-SUGAMMADEX",
+   "kind": "fda-label",
+   "citation": "Sugammadex injection - FDA prescribing information (Zydus Pharmaceuticals USA Inc. (generic of Bridion)), SPL set id 21028965-598b-4cfa-a614-5c28ed40306a, label effective 2026-07-02.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22sugammadex%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=21028965-598b-4cfa-a614-5c28ed40306a",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-SUGAMMADEX.f1",
+     "locator": "2.2 Recommended Dosing",
+     "fact": "2 mg/kg when spontaneous recovery has reached reappearance of the second twitch (T2) to train-of-four stimulation after rocuronium or vecuronium.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f2",
+     "locator": "2.2 Recommended Dosing",
+     "fact": "4 mg/kg when recovery has reached 1 to 2 post-tetanic counts with no train-of-four twitches.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f3",
+     "locator": "2.2 Recommended Dosing",
+     "fact": "16 mg/kg (rocuronium only) if block must be reversed soon, about 3 minutes, after a single 1.2 mg/kg rocuronium dose.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f4",
+     "locator": "2.1 Important Dosing and Administration Information",
+     "fact": "Dose on ACTUAL body weight; give as a single IV bolus (may be over 10 seconds); base dose and timing on twitch monitoring.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f5",
+     "locator": "2.1 Important Dosing and Administration Information",
+     "fact": "From administration until full recovery, monitor for adequate ventilation and a patent airway; judge recovery by muscle tone and respiratory measurements as well as nerve stimulation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f6",
+     "locator": "5.3 Respiratory Function Monitoring During Recovery",
+     "fact": "Ventilatory support is mandatory until adequate spontaneous breathing and airway patency are assured; provide ventilation if block persists or recurs after extubation.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f7",
+     "locator": "5.8 Risk of Recurrence of Neuromuscular Blockade with Lower Than Recommended Dosing",
+     "fact": "Doses below those recommended raise the risk of recurrence of block and are not recommended.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SUGAMMADEX.f8",
+     "locator": "5.2 Marked Bradycardia; 5.1 Anaphylaxis and Hypersensitivity",
+     "fact": "Marked bradycardia, sometimes with cardiac arrest, has occurred within minutes; monitor hemodynamics and treat with anticholinergics such as atropine; be prepared for anaphylaxis.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "21028965-598b-4cfa-a614-5c28ed40306a"
+  },
+  {
+   "id": "FDA-NEOSTIGMINE",
+   "kind": "fda-label",
+   "citation": "Neostigmine methylsulfate injection - FDA prescribing information (Fresenius Kabi USA, LLC), SPL set id 088f96eb-20b8-48f8-ac83-329f75a44ce1, label effective 2024-01-22.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22neostigmine+methylsulfate%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=088f96eb-20b8-48f8-ac83-329f75a44ce1",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-NEOSTIGMINE.f1",
+     "locator": "2.2 Recommended Dosage in Adults",
+     "fact": "Dose range 0.03 to 0.07 mg/kg IV bolus; maximum total 0.07 mg/kg or 5 mg, whichever is less.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-NEOSTIGMINE.f2",
+     "locator": "2.2 Recommended Dosage in Adults",
+     "fact": "Lower dose (0.03 mg/kg; text says less than 0.04) for shorter-acting blockers such as rocuronium or when first twitch is well above 10% of baseline or a second twitch is present; 0.07 mg/kg for longer-acting blockers, a first twitch near 10%, or need for faster recovery.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-NEOSTIGMINE.f3",
+     "locator": "2.1 Important Dosage and Administration Instructions",
+     "fact": "Before giving it there MUST be a twitch response to the first train-of-four stimulus of at least 10% of baseline; use a nerve stimulator to time the dose and monitor recovery.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-NEOSTIGMINE.f4",
+     "locator": "2.1 Important Dosage and Administration Instructions",
+     "fact": "Train-of-four monitoring alone should not be relied on; recovery is also judged by airway patency, adequacy of ventilation and muscle tone; keep the patient ventilated with a patent airway until normal ventilation returns.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-NEOSTIGMINE.f5",
+     "locator": "2.4 Concomitant or Pre-Administration of Anticholinergic Agents",
+     "fact": "Give atropine or glycopyrrolate IV several minutes before or with neostigmine USING SEPARATE SYRINGES; give the anticholinergic first in bradycardic patients. Highlights give glycopyrrolate about 10 mcg/kg or atropine about 15 mcg/kg.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-NEOSTIGMINE.f6",
+     "locator": "12 Clinical Pharmacology (whole label searched)",
+     "fact": "No time-to-peak-effect or onset time is stated in this label; only an elimination half-life of 24 to 113 minutes.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-NEOSTIGMINE.f7",
+     "locator": "5.1 Bradycardia; 5.4 Neuromuscular Dysfunction",
+     "fact": "Associated with bradycardia; large doses given when block is minimal can themselves cause neuromuscular dysfunction.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "088f96eb-20b8-48f8-ac83-329f75a44ce1"
+  },
+  {
+   "id": "FDA-GLYCOPYRROLATE",
+   "kind": "fda-label",
+   "citation": "Glycopyrrolate injection - FDA prescribing information (Meitheal Pharmaceuticals Inc.), SPL set id 02f914a8-2356-4525-91ff-cf0c9e41ba23, label effective 2023-01-12.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22glycopyrrolate%22+AND+openfda.route:%22INTRAVENOUS%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=02f914a8-2356-4525-91ff-cf0c9e41ba23",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-GLYCOPYRROLATE.f1",
+     "locator": "Dosage and Administration > Adults > Reversal of Neuromuscular Blockade",
+     "fact": "0.2 mg glycopyrrolate for each 1 mg of neostigmine (or 5 mg pyridostigmine).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-GLYCOPYRROLATE.f2",
+     "locator": "Dosage and Administration > Reversal of Neuromuscular Blockade",
+     "fact": "This label says the two drugs may be given simultaneously IV and MAY BE MIXED IN THE SAME SYRINGE - which conflicts with the neostigmine label's 'separate syringes'.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "02f914a8-2356-4525-91ff-cf0c9e41ba23"
+  },
+  {
+   "id": "FDA-FENTANYL",
+   "kind": "fda-label",
+   "citation": "Fentanyl citrate injection - FDA prescribing information (Hospira, Inc.), SPL set id 1ed25b2c-334e-4021-ada1-3396f07630dc, label effective 2026-04-07.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22fentanyl+citrate%22+AND+openfda.route:%22INTRAVENOUS%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=1ed25b2c-334e-4021-ada1-3396f07630dc",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-FENTANYL.f1",
+     "locator": "Boxed Warning; 5.2 Life-Threatening Respiratory Depression",
+     "fact": "Serious, life-threatening or fatal respiratory depression may occur; facilities for postoperative monitoring and ventilation must be available.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-FENTANYL.f2",
+     "locator": "Boxed Warning; 5.3",
+     "fact": "Concomitant benzodiazepines or other CNS depressants may cause profound sedation, respiratory depression, coma and death.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-FENTANYL.f3",
+     "locator": "5.5 Risks of Muscle Rigidity and Skeletal Muscle Movement",
+     "fact": "May cause muscle rigidity, especially of respiratory muscles, related to dose and speed of injection; managed or reduced with a neuromuscular blocking agent.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-FENTANYL.f4",
+     "locator": "2.1 Important Dosage and Administration Instructions",
+     "fact": "Give only by persons trained in IV anesthetics and managing opioid respiratory effects; have an opioid reversal agent (e.g., naloxone), resuscitation and intubation equipment and oxygen readily available.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "1ed25b2c-334e-4021-ada1-3396f07630dc"
+  },
+  {
+   "id": "FDA-MIDAZOLAM",
+   "kind": "fda-label",
+   "citation": "Midazolam injection - FDA prescribing information (Hospira, Inc.), SPL set id 1abda8b8-48a8-4995-af86-39220d1aa240, label effective 2026-08-12.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22midazolam%22+AND+openfda.route:%22INTRAVENOUS%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=1abda8b8-48a8-4995-af86-39220d1aa240",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-MIDAZOLAM.f1",
+     "locator": "Boxed Warning > Personnel and Equipment for Monitoring and Resuscitation",
+     "fact": "IV midazolam is associated with respiratory depression and arrest; use only where respiratory and cardiac function are continuously monitored (e.g., pulse oximetry) with resuscitative drugs, airway equipment and skilled personnel immediately available.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-MIDAZOLAM.f2",
+     "locator": "Boxed Warning > Risks From Concomitant Use With Opioids",
+     "fact": "Combination with opioids may cause profound sedation, respiratory depression, coma and death.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-MIDAZOLAM.f3",
+     "locator": "Boxed Warning > Individualization of Dosage",
+     "fact": "Initial IV sedation dose in a healthy adult may be as little as 1 mg and should not exceed 2.5 mg, given over at least 2 minutes with 2 or more minutes to assess effect; lower doses if over 60, debilitated or receiving opioids/CNS depressants.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-MIDAZOLAM.f4",
+     "locator": "Warnings",
+     "fact": "Immediate availability of flumazenil is highly recommended; vital signs continue to be monitored in recovery.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "1abda8b8-48a8-4995-af86-39220d1aa240"
+  },
+  {
+   "id": "FDA-SEVOFLURANE",
+   "kind": "fda-label",
+   "citation": "Sevoflurane, USP (inhalation) - FDA prescribing information (Baxter Healthcare Corporation), SPL set id 22700993-851a-48aa-941e-1d2b6b04081f, label effective 2025-04-30.",
+   "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22sevoflurane%22&limit=3",
+   "doi": null,
+   "access": "Free (openFDA drug label API, US government). Same label on DailyMed: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=22700993-851a-48aa-941e-1d2b6b04081f",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Label text returned by the openFDA API on 2026-11-23 was read by an AI drafting pass (the DailyMed page itself was not loaded); other manufacturers' labels for the same drug can differ. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "FDA-SEVOFLURANE.f1",
+     "locator": "Dosage and Administration, Table 9 (MAC values by age)",
+     "fact": "MAC in oxygen: 2.6% at age 25, 2.1% at 40, 1.7% at 60, 1.4% at 80; with 65% nitrous oxide: 1.4%, 1.1%, 0.9%, 0.7% respectively.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SEVOFLURANE.f2",
+     "locator": "Dosage and Administration, Table 9",
+     "fact": "Pediatric MAC in oxygen: 3.3% (0-1 month), 3.0% (1 to <6 months), 2.8% (6 months to <3 years), 2.5% (3-12 years).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SEVOFLURANE.f3",
+     "locator": "Contraindications",
+     "fact": "Contraindicated with known or suspected genetic susceptibility to malignant hyperthermia, or sensitivity to sevoflurane or other halogenated anesthetics.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SEVOFLURANE.f4",
+     "locator": "Warnings > Malignant Hyperthermia",
+     "fact": "May trigger malignant hyperthermia in susceptible individuals; risk increases with concomitant succinylcholine; fatal outcomes reported.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SEVOFLURANE.f5",
+     "locator": "Warnings > Perioperative Hyperkalemia",
+     "fact": "Rare postoperative hyperkalemia with arrhythmias and death in children, mostly with neuromuscular disease such as Duchenne; concomitant succinylcholine associated with most cases.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SEVOFLURANE.f6",
+     "locator": "Indications and Usage",
+     "fact": "Give only by persons trained in general anesthesia; airway, ventilation, oxygen and circulatory resuscitation facilities must be immediately available; use only vaporizers producing predictable concentrations.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "FDA-SEVOFLURANE.f7",
+     "locator": "Clinical Pharmacology > Clinical Studies, Table 3",
+     "fact": "In adult comparative studies mean time to emergence was about 7.7 minutes and to response to command about 8.1 minutes (versus 9.1 and 9.7 with isoflurane). The label defines emergence as eye opening on verbal command.",
+     "confidence": "read-in-text"
+    }
+   ],
+   "setid": "22700993-851a-48aa-941e-1d2b6b04081f"
+  },
+  {
+   "id": "TANOUBI-2009",
+   "kind": "open-access-article",
+   "citation": "Tanoubi I, Drolet P, Donati F. Optimizing preoxygenation in adults. Can J Anesth 2009;56(6):449-466.",
+   "url": "https://link.springer.com/article/10.1007/s12630-009-9084-z",
+   "doi": "10.1007/s12630-009-9084-z",
+   "access": "Full text displayed free on the publisher site in a browser (automated fetch was redirected to a login handshake)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "TANOUBI-2009.f1",
+     "locator": "Abstract > Principal findings",
+     "fact": "Preoxygenation is considered adequate when end-tidal oxygen fraction is above 90%, usually achieved with 3 minutes of tidal volume breathing.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "TANOUBI-2009.f2",
+     "locator": "Abstract > Principal findings; Techniques section",
+     "fact": "Eight deep breaths in 60 seconds is equivalent to 3 minutes of tidal breathing but needs cooperation and high fresh gas flow; four deep breaths in 30 seconds gives poorer results.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "TANOUBI-2009.f3",
+     "locator": "Physiology/technique section",
+     "fact": "Preoxygenation fails if 100% oxygen is not supplied, if there are leaks, or if rebreathing occurs: a tight mask fit and oxygen flow of 10-12 L/min are needed.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "TANOUBI-2009.f4",
+     "locator": "Leaks",
+     "fact": "Suspect a leak if the circuit bag does not stay inflated, gas is felt escaping around the mask, or end-tidal oxygen plateaus at 50-80%; leaks are commoner in edentulous or bearded patients.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "TANOUBI-2009.f5",
+     "locator": "Position",
+     "fact": "Obese patients preoxygenated 25 degrees head-up tolerated apnea longer than supine in one study.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "TANOUBI-2009.f6",
+     "locator": "Abstract > Conclusion",
+     "fact": "Because ventilation and intubation difficulty are unpredictable, all patients should be preoxygenated.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "TANOUBI-2009.f7",
+     "locator": "Technique section (oxygen flush)",
+     "fact": "Using the oxygen flush for preoxygenation is not recommended because of the high pressure delivered.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "NIMMAGADDA-2017-ABSTRACT",
+   "kind": "open-access-article",
+   "citation": "Nimmagadda U, Salem MR, Crystal GJ. Preoxygenation: Physiologic Basis, Benefits, and Potential Risks. Anesth Analg 2017;124(2):507-517. ABSTRACT ONLY.",
+   "url": "https://www.ovid.com/jnls/anesthesia-analgesia/abstract/10.1213/ane.0000000000001589~preoxygenation-physiologic-basis-benefits-and-potential?redirectionsource=fulltextview",
+   "doi": "10.1213/ANE.0000000000001589",
+   "access": "Only the abstract displayed (the DOI redirected to an Ovid abstract page); full text NOT read, and no PMC copy was found.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "NIMMAGADDA-2017-ABSTRACT.f1",
+     "locator": "Abstract",
+     "fact": "End points of maximal preoxygenation are an end-tidal oxygen concentration of 90% or an end-tidal nitrogen concentration of 5%.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "NIMMAGADDA-2017-ABSTRACT.f2",
+     "locator": "Abstract",
+     "fact": "Preoxygenation is desirable in all patients, and routine preoxygenation before tracheal extubation has also been recommended.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "NIMMAGADDA-2017-ABSTRACT.f3",
+     "locator": "Abstract",
+     "fact": "Listed risks: delayed detection of esophageal intubation, absorption atelectasis, reactive oxygen species, hemodynamic effects; head elevation and apneic oxygenation are among manoeuvres that extend its effect.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "APSF-EYE-2005",
+   "kind": "open-access-article",
+   "citation": "Okwuone CO. Anesthesia May Predispose Patients to Corneal Abrasions (letter to the editor). APSF Newsletter 2005;20(3), Fall 2005.",
+   "url": "https://www.apsf.org/article/anesthesia-may-predispose-patients-to-corneal-abrasions/",
+   "doi": null,
+   "access": "Free web page (loaded in a browser). A single-author LETTER, not an APSF recommendation.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "APSF-EYE-2005.f1",
+     "locator": "Preventive measures list",
+     "fact": "After induction, once consciousness and lid reactivity are lost, tape the eyes shut (upper lid down) with lids properly apposed, to prevent injury during mask ventilation and laryngoscopy.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-EYE-2005.f2",
+     "locator": "Preventive measures list",
+     "fact": "Place the pulse oximeter probe on the ring or little finger; use a properly sized mask that does not press on the eyes; remove eye tape gently at the end.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-EYE-2005.f3",
+     "locator": "Preventive measures list",
+     "fact": "No proven benefit of eye ointment under anesthesia, though a dry cornea is more prone to abrasion.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "APSF-EYE-2026",
+   "kind": "open-access-article",
+   "citation": "Pyatetsky D, Baqai J. Perioperative Corneal Abrasions from an Ophthalmologist's Perspective (letter). APSF Newsletter, posted June 29, 2026. doi 10.66881/apsf.2026N017.",
+   "url": "https://www.apsf.org/article/perioperative-corneal-abrasions-from-an-ophthalmologists-perspective/",
+   "doi": "10.66881/apsf.2026N017",
+   "access": "Free web page (loaded in a browser)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "APSF-EYE-2026.f1",
+     "locator": "To the Editor, opening paragraph",
+     "fact": "Perioperative corneal abrasion is the most common ocular complication of non-ocular surgery under anesthesia; most heal in 48-72 hours. (Eyelid taping is not mentioned in the text that was read.)",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "APSF-NMB-2023",
+   "kind": "open-access-article",
+   "citation": "Chung C, Szokol JW, Weigel WA, Thilen SR. New Practice Guidelines for Neuromuscular Blockade. APSF Newsletter 2023;38(2), June 2023.",
+   "url": "https://www.apsf.org/article/new-practice-guidelines-for-neuromuscular-blockade/",
+   "doi": null,
+   "access": "Free web page (loaded in a browser; automated fetch got HTTP 403)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "APSF-NMB-2023.f1",
+     "locator": "Paragraph on qualitative assessment",
+     "fact": "Fade cannot be reliably felt or seen until the train-of-four ratio is below about 0.4, and 80% of patients with a ratio under 0.7 could still perform a head lift - so tactile/clinical tests miss residual block.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-NMB-2023.f2",
+     "locator": "Paragraph introducing the guidelines",
+     "fact": "Residual block at end of surgery or in PACU has been reported in up to 64% of patients and is linked to airway obstruction, reintubation, atelectasis and pneumonia.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-NMB-2023.f3",
+     "locator": "Paragraph on Recommendation 8",
+     "fact": "Neostigmine's antagonist effect is maximal within 10 minutes (a statement in this article, not in the neostigmine FDA label).",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-NMB-2023.f4",
+     "locator": "Paragraph on Recommendation 6",
+     "fact": "Restates FDA sugammadex dosing: 2 mg/kg from train-of-four count 2 up to ratio <0.9, 4 mg/kg from post-tetanic count 1 to train-of-four count 1, 16 mg/kg for immediate reversal after rocuronium 1.2 mg/kg.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-NMB-2023.f5",
+     "locator": "Paragraph on monitoring site",
+     "fact": "If the eye muscles were monitored intraoperatively, switching to the adductor pollicis before antagonism is recommended.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "APSF-MEDSAFETY-2010",
+   "kind": "open-access-article",
+   "citation": "Eichhorn JH. APSF Hosts Medication Safety Conference: Consensus Group Defines Challenges and Opportunities for Improved Practice. APSF Newsletter, Spring 2010 (posted June 10, 2010).",
+   "url": "https://www.apsf.org/article/apsf-hosts-medication-safety-conference/",
+   "doi": null,
+   "access": "Free web page (loaded in a browser)",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty.",
+   "facts": [
+    {
+     "id": "APSF-MEDSAFETY-2010.f1",
+     "locator": "Overview",
+     "fact": "The consensus paradigm is Standardization, Technology, Pharmacy/Prefilled/Premixed and Culture; it is said to go beyond label format and the admonition to always read the label.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-MEDSAFETY-2010.f2",
+     "locator": "Consensus recommendations > Standardization",
+     "fact": "High-alert drugs in standardized pharmacy-prepared ready-to-use concentrations; ready-to-use syringes and infusions carry standardized machine-readable labels.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-MEDSAFETY-2010.f3",
+     "locator": "Consensus recommendations > Technology; Pharmacy",
+     "fact": "Every anesthetizing location should have a way to identify medications before drawing up or giving them (bar code reader); routine provider-prepared medications should be discontinued where possible.",
+     "confidence": "read-in-text"
+    },
+    {
+     "id": "APSF-MEDSAFETY-2010.f4",
+     "locator": "Whole article (searched)",
+     "fact": "The text read does NOT contain a 'label every syringe' recommendation.",
+     "confidence": "read-in-text"
+    }
+   ]
+  },
+  {
+   "id": "ASA-LABEL-2025",
+   "kind": "standard",
+   "citation": "American Society of Anesthesiologists, Committee on Equipment and Facilities. Statement on Labeling of Pharmaceuticals Used in the Practice of Anesthesiology. Approved October 27, 2004; last amended October 15, 2025.",
+   "url": "https://www.asahq.org/standards-and-practice-parameters/statement-on-labeling-of-pharmaceuticals-for-use-in-anesthesiology",
+   "doi": null,
+   "access": "Free web page",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Page loaded on 2026-11-23 with WebFetch, which returns an extract written by a small model rather than the raw page; the AI drafting pass read that extract (with short quoted phrases), not the page itself. Not checked by faculty.",
+   "facts": [
+    {
+     "id": "ASA-LABEL-2025.f1",
+     "locator": "Label content",
+     "fact": "The generic drug name and concentration should be the most prominent items; labels also carry date and time of preparation, preparer's name or initials, and route when applicable.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-LABEL-2025.f2",
+     "locator": "Colour coding paragraph",
+     "fact": "Nine drug classes have standard label colours set by ASTM/ISO (induction agents; benzodiazepines; neuromuscular blockers; opioids; anti-emetics; vasopressors and hypotensive agents; local anesthetics; anticholinergics; beta-blockers), but the page does NOT say which colour goes with which class.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-LABEL-2025.f3",
+     "locator": "Colour coding paragraph",
+     "fact": "Colours are only an aid to identifying drug class; reading the label before administration is called the most important action, and colour vision deficiency or laser goggles can impair colour discrimination.",
+     "confidence": "read-via-webfetch-extract"
+    },
+    {
+     "id": "ASA-LABEL-2025.f4",
+     "locator": "References",
+     "fact": "Cites ASTM D4774 and ISO 26825:2008 as the user-applied syringe label standards.",
+     "confidence": "read-via-webfetch-extract"
+    }
+   ]
+  }
+ ],
+ "notOpened": [
+  {
+   "wanted": "ASA 'Recommendations for Pre-Anesthesia Checkout Procedures (2008)' - the original document",
+   "tried": [
+    "https://www.asahq.org/standards-and-practice-parameters/2008-asa-recommendations-for-pre-anesthesia-checkout",
+    "https://psnet.ahrq.gov/issue/2008-recommendations-pre-anesthesia-checkout-procedures"
+   ],
+   "why": "ASA URL returned 404 (a web search result describes the PDF as member-exclusive); the PSNet page lists no items. Facts were taken instead from the APSF article by task-force members (APSF-CHECKOUT-2008), a secondary report."
+  },
+  {
+   "wanted": "Nimmagadda, Salem, Crystal 2017 Anesth Analg preoxygenation review - full text",
+   "tried": [
+    "https://doi.org/10.1213/ANE.0000000000001589",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5332854/"
+   ],
+   "why": "DOI resolved to an abstract-only Ovid page; no PMC id exists for the paper (the guessed PMC id is an unrelated article). Only abstract facts are recorded (NIMMAGADDA-2017-ABSTRACT); technique details come from Tanoubi 2009."
+  },
+  {
+   "wanted": "Colour-by-drug-class convention for syringe labels (ASTM D4774 / ISO 26825)",
+   "tried": [
+    "https://www.asahq.org/standards-and-practice-parameters/statement-on-labeling-of-pharmaceuticals-for-use-in-anesthesiology",
+    "https://www.astm.org/d4774-11r17.html",
+    "https://www.iso.org/standard/43811.html"
+   ],
+   "why": "The ASA statement names the classes but gives no colours; ASTM and ISO pages returned 403 and the standards are paywalled. No class-to-colour fact is recorded."
+  },
+  {
+   "wanted": "APSF article specifically recommending that every syringe be labelled",
+   "tried": [
+    "https://www.apsf.org/article/apsf-hosts-medication-safety-conference/"
+   ],
+   "why": "The APSF consensus article opened does not contain that recommendation; label content and 'read the label' are supported by ASA-LABEL-2025 instead."
+  },
+  {
+   "wanted": "Current AANA Standards on aana.com (to confirm the 2019 text is the latest)",
+   "tried": [
+    "https://www.aana.com/docs/default-source/practice-aana-com-web-documents-(all)/standards-for-nurse-anesthesia-practice.pdf?sfvrsn=e00049b1_18",
+    "https://www.aana.com/standards",
+    "https://www.aana.com/practice/clinical-practice/"
+   ],
+   "why": "404 / empty page. The AANA-published Issuu copy (revised February 2019) was read instead."
+  },
+  {
+   "wanted": "DailyMed label pages",
+   "tried": [
+    "https://api.fda.gov/drug/label.json (openFDA)"
+   ],
+   "why": "Not a failure: labels were read through the openFDA API as permitted; the DailyMed pages themselves were not loaded, and their setid URLs are given for reference only."
+  }
+ ]
+}
