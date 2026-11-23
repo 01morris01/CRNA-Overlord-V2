@@ -1,0 +1,268 @@
+{
+ "about": "Learning objectives, and where in the game each is taught. path is a file in this repository and anchor is text that must be present in it (tools/exam_check.mjs fails when it is not), so a correction to an objective can be followed to the cases and exhibits it touches.",
+ "version": 1,
+ "objectives": [
+  {
+   "id": "OBJ-MON",
+   "area": "Monitoring",
+   "title": "Standard monitoring during anesthesia",
+   "statement": "State what basic anesthetic monitoring requires for oxygenation, circulation and temperature, and how often blood pressure and heart rate are determined.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "spo2: ['Pulse oximeter on'",
+     "what": "Operating-room case, set-up phase: oximeter, cuff and ECG leads go on before anything else, and the monitor shows nothing until they do."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "baseline: ['Read the baseline vital signs aloud'",
+     "what": "Operating-room case: baseline vital signs are read before induction."
+    },
+    {
+     "kind": "rubric",
+     "path": "data/rubrics/carson-newman-standard-iv-induction.json",
+     "anchor": "Apply standard ASA monitors and obtain baseline vital signs",
+     "what": "The program's standard IV induction rubric, item 3."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-PREOX",
+   "area": "Airway and ventilation",
+   "title": "Pre-oxygenation",
+   "statement": "Explain why pre-oxygenation is done, name its end point, and recognize a mask leak as a cause of failing to reach it.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "preox: ['Mask on, 100% oxygen'",
+     "what": "Operating-room case, pre-oxygenation phase: the mask goes on with 100% oxygen and the engine's end-tidal oxygen rises over simulated minutes."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "eto2: ['Call out the end-tidal oxygen'",
+     "what": "Operating-room case: the end-tidal oxygen is called out before induction."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-NMB",
+   "area": "Neuromuscular blockade",
+   "title": "Neuromuscular monitoring and reversal",
+   "statement": "State the train-of-four ratio to confirm before extubation, the recommended monitoring site, and the labeled sugammadex dose at reappearance of the second twitch.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "['tof', /train of four",
+     "what": "Operating-room case: the train of four is checked after the relaxant and again before extubation; the engine reports the count and ratio."
+    },
+    {
+     "kind": "rubric",
+     "path": "data/rubrics/carson-newman-anesthesia-emergence.json",
+     "anchor": "Confirm adequate train-of-four (TOF) ratio",
+     "what": "The program's emergence rubric, item 3."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-CAP",
+   "area": "Monitoring",
+   "title": "Capnography: confirming the tube and reading the waveform",
+   "statement": "Use sustained exhaled carbon dioxide to confirm tracheal placement, state the default response when it is absent, and recognize the waveform of expiratory airflow obstruction.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "etco2: ['Confirm continuous end-tidal CO2'",
+     "what": "Operating-room case, airway phase: continuous end-tidal CO2 is confirmed after the tube is passed, and the room's monitor draws the engine's capnogram."
+    },
+    {
+     "kind": "rubric",
+     "path": "data/rubrics/carson-newman-rsi-induction.json",
+     "anchor": "confirm placement of the endotracheal tube by the presence of continuous ETCO",
+     "what": "The program's rapid sequence induction rubric, item 26: confirmation of tube placement."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-AIR",
+   "area": "Airway and ventilation",
+   "title": "Airway assessment before anesthesia",
+   "statement": "Describe the modified Mallampati classes and how the examination is performed, and state when an airway risk assessment is done.",
+   "taughtBy": [
+    {
+     "kind": "workstation",
+     "path": "ui/carePlanSheet.js",
+     "anchor": "t('mallampati', 'Mallampati')",
+     "what": "Pre-op holding, the Student Workstation's care plan: the airway examination fields (Mallampati, thyromental distance, mouth opening, neck extension)."
+    },
+    {
+     "kind": "exhibit",
+     "path": "world/js/scan.js",
+     "anchor": "airway-sections",
+     "what": "Anatomy gallery, the airway and neck exhibit: the structures an airway examination is about, on a CT-derived model."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-MACH",
+   "area": "Equipment",
+   "title": "Pre-anesthesia machine checkout",
+   "statement": "Name the first item of the pre-anesthesia checkout, tell a daily-only check from one repeated before each procedure, and state the piped gas pressure it verifies.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "machine: ['Machine check confirmed'",
+     "what": "Operating-room case, set-up phase: the machine check is one confirmed step. The game names the step; it does not yet teach the checkout procedure itself (docs/SIM_CENTER_ANALYSIS.md, gap 2)."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "suction: ['Suction on and within reach'",
+     "what": "Operating-room case: suction is confirmed before induction."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-POS",
+   "area": "Positioning",
+   "title": "Positioning and nerve protection",
+   "statement": "State the arm abduction limit in the supine patient, the forearm position that protects the ulnar groove on an armboard, and where the peroneal nerve is at risk from pressure.",
+   "taughtBy": [
+    {
+     "kind": "data",
+     "path": "data/world/positions.json",
+     "anchor": "\"supine_flat\"",
+     "what": "The positions each case uses, with what to check; shown and recorded during an operating-room case."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/positions.js",
+     "anchor": "planFor",
+     "what": "Operating-room case: the position plan for the patient on the table."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-PLEX",
+   "area": "Anatomy",
+   "title": "Brachial plexus: organization",
+   "statement": "Give the proximal-to-distal organization of the brachial plexus, say what the cords are named for, and name the terminal branches of the posterior cord.",
+   "taughtBy": [
+    {
+     "kind": "exhibit",
+     "path": "world/data/plexus.js",
+     "anchor": "superior_trunk",
+     "what": "Anatomy gallery, the brachial plexus exhibit: film, hands-on lesson and the unlabeled challenge on the model."
+    },
+    {
+     "kind": "exhibit",
+     "path": "world/js/learn.js",
+     "anchor": "plexus-specimen",
+     "what": "The unlabeled identification round that earns the plexus specimen."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  }
+ ]
+}

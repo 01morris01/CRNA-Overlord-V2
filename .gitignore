@@ -17,3 +17,4 @@ assets/local/
 world/local/
 assets/level/_lightmap_preview.png
 __pycache__/
+data/world/pilot.local.json

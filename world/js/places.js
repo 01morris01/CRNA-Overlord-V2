@@ -10,7 +10,7 @@ import { loadCredits, creditsHTML } from './credits.js';
 
 export function mountPlaces({ world, exhibits, state, persist, els, enterHall, enterScan, showCharacter, wipe }) {
   const P = (state.game.progress ||= {}), E = els.place, touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
-  let open = null, onClose = null, periop = null;      // periop: pre-op holding and the operating room, mounted after this (js/periop.js)
+  let open = null, onClose = null, periop = null, program = null;      // program: the Your program sheet (js/program_ui.js); periop: pre-op holding and the operating room, mounted after this (js/periop.js)
   const esc = (s) => String(s).replace(/</g, '&lt;');
   // ---------------------------------------------------------------- the next thing, in one line
   function next() {
@@ -29,8 +29,8 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
   }
   function goal() { const n = next(); world.invite(n.key); if (n.quiet || open) { els.goal.hidden = true; return n; } els.goal.hidden = false; els.goal.innerHTML = `<span>${n.text}</span>${n.key ? '<button data-go>Go there</button>' : ''}`; const b = els.goal.querySelector('[data-go]'); if (b) b.onclick = () => { sfx('tap'); world.open(n.key); }; return n; }
   // ---------------------------------------------------------------- the panel beside a station
-  function panel(key, html, closing = null) { open = key; onClose = closing; E.hidden = false; E.innerHTML = html + '<button class="btn alt" data-x>Step back</button>'; E.scrollTop = 0; E.querySelector('[data-x]').onclick = close; els.goal.hidden = true; return E; }
-  function close() { if (!open) return; const c = onClose; open = null; onClose = null; E.hidden = true; c && c(); world.release(); persist(); goal(); }
+  function panel(key, html, closing = null) { open = key; onClose = closing; E.hidden = false; E.classList.remove('wide'); E.innerHTML = html + '<button class="btn alt" data-x>Step back</button>'; E.scrollTop = 0; E.querySelector('[data-x]').onclick = close; els.goal.hidden = true; return E; }
+  function close() { if (!open) return; const c = onClose; open = null; onClose = null; E.hidden = true; E.classList.remove('wide'); c && c(); world.release(); persist(); goal(); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) close(); });
   world.onWalkAway = () => { if (open) close(); };      // a movement key while a panel is open means "let me go": the panel closes and you walk
   const state3 = (rows) => `<dl class="state">${rows.map(([k, t]) => `<dt class="${k}">${{ works: 'Works', approx: 'Approximated', not: 'Not built' }[k]}</dt><dd>${t}</dd>`).join('')}</dl>`;
@@ -76,9 +76,10 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
       panel('collection', `<small>Study studio</small><h2>Your collection.</h2><p>${held.length ? 'What you hold, and what each one is for.' : 'The shelf is empty. The first thing to stand on it is in the gallery.'}</p>
         ${has_('plexus-specimen') ? `<button class="row go" data-m="inspect"><b>Open the plexus specimen</b><span>Turn it, peel it, pin notes${has_('stimulator-layer') ? ', stimulate a nerve' : ''}. Never recorded.</span></button><button class="row" data-m="best"><b>Personal-best round</b><span>${best ? `Best so far: ${best.right} of ${best.total} unaided in ${Math.floor(best.ms / 60000)}:${String(Math.round(best.ms / 1000) % 60).padStart(2, '0')}.` : 'Eight items, unaided. Accuracy first, then time.'} Recorded.</span></button>` : ''}
         ${has_('airway-sections') ? '<button class="row" data-m="airway"><b>Open the airway section set</b><span>Section the model, read the slice.</span></button>' : ''}
+        <button class="row" data-m="program"><b>Your program</b><span>Your stage, what is left before the next one, your wardrobe and the in-game practice exam.</span></button>
         <div class="shelf">${ORDER.filter(has_).map((id) => card(id, false)).join('')}${cases.map((c) => card(c.id, false)).join('')}${ORDER.filter((id) => !has_(id) && (id !== 'airway-sections' || exhibits.hasScan)).map((id) => card(id, true)).join('')}</div>
         <p class="fine">Kept in this browser under your account. Holding something records what you demonstrated on a model; it is not a clinical competence and does not change any simulated patient.</p>`);
-      act('[data-m=inspect]', () => leaveTo(() => enterHall('explore', 'studio'))); act('[data-m=best]', () => leaveTo(() => enterHall('challenge', 'studio'))); act('[data-m=airway]', () => leaveTo(() => enterScan('explore')));
+      act('[data-m=inspect]', () => leaveTo(() => enterHall('explore', 'studio'))); act('[data-m=best]', () => leaveTo(() => enterHall('challenge', 'studio'))); act('[data-m=airway]', () => leaveTo(() => enterScan('explore'))); act('[data-m=program]', () => sheet('program', true));
     },
     desk() {
       const A = Object.entries(state.game.cases).filter(([, v]) => v.attempts && v.attempts.length), fmt = (c, a) => `<div class="att"><em>${new Date(a.t).toLocaleDateString()}</em><b>${LEVELS[a.chosen]?.name || a.chosen}</b><span class="${a.grade === 'no' ? 'bad' : 'ok'}">${a.grade === 'best' ? 'The preferred approach' : a.grade === 'ok' ? 'Defensible' : 'Not this approach'}</span>
@@ -93,6 +94,7 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
 
   // ---------------------------------------------------------------- sheets from the menu: direct study, the record, settings
   function sheet(kind, atStation = false) {
+    if (kind === 'program') return program ? program.sheet(atStation) : panel('program', '<small>Your program</small><h2>Your program.</h2><p>The program sheet could not be loaded in this build.</p>');
     if (!atStation) world.hold(); const sm = summary(state), due = dueNow(state).length, g = state.game;
     if (kind === 'study') {
       const n = next(), row = (k, mode, b, s, go) => `<button class="row ${go ? 'go' : ''}" data-d="${k}" data-mode="${mode || ''}"><b>${b}</b><span>${s}</span></button>`;
@@ -103,8 +105,8 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
         <h3>Regional anesthesia</h3>${row('regional_case', 'r-intro', 'Four ways in', 'Explanation, levels, identification, a case, questions.')}${g.progress.regionalDone ? row('regional_case', 'r-case', 'A case', 'Choose a level and say why.') : ''}
         ${exhibits.hasScan ? `<h3>Airway and neck</h3>${row('airway', '', 'Scan and structure', 'A CT-derived model with its slices.')}` : ''}
         <h3>Patients</h3>${row('schedule', '', 'Pre-op holding', 'Today\'s patients: chart, interview, care plan.')}${row('or', '', 'Operating room', 'A whole case on the simulator, with your patient on the table.')}
-        <h3>Places</h3>${row('collection', '', 'Your studio', 'The collection and the case archive.')}${row('regional', '', 'Regional practice room', 'What works there and what does not.')}`);
-      E.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { sfx('tap'); const k = b.dataset.d, mode = b.dataset.mode; if (k === 'plexus' || k === 'regional_case') { world.teleport(k); return leaveTo(() => enterHall(mode || 'menu', 'direct')); } if (k === 'airway') { world.teleport(k); return leaveTo(() => enterScan('menu')); } open = null; E.hidden = true; world.open(k); });
+        <h3>Places</h3>${row('collection', '', 'Your studio', 'The collection, the case archive and your program.')}${row('regional', '', 'Regional practice room', 'What works there and what does not.')}`);
+      E.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { sfx('tap'); const k = b.dataset.d, mode = b.dataset.mode; if (k === 'plexus' || k === 'regional_case') { world.teleport(k); return leaveTo(() => enterHall(mode || 'menu', 'direct')); } if (k === 'airway') { world.teleport(k); return leaveTo(() => enterScan('menu')); } open = null; E.hidden = true; world.release(); world.open(k); });      /* release first: the sheet holds the walker, and a held walker cannot open a station */
     } else if (kind === 'record') {
       const pc = (v) => v === null ? '–' : v + '%', rows = Object.entries(sm.byOutline).map(([k, v]) => `<dt>${k}</dt><dd>${OUTLINE[k] || k}: ${v.correct} of ${v.seen} unaided</dd>`).join('');
       panel('record', `<small>${esc(state.character?.name || '')}</small><h2>Your record.</h2><p>Four different things. They are never added into one number.</p>
@@ -133,7 +135,9 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
 
   return {
     open(key) { (OPEN[key] || (() => panel(key, `<h2>${esc(key)}</h2>`)))(); },
-    sheet, next, goal, panel, act, close, state3, wide(on) { E.classList.toggle('wide', !!on); }, isOpen: () => !!open,
+    sheet, next, goal, panel, act, close, state3, wide(on) { E.classList.toggle('wide', !!on); }, isOpen: () => !!open, isOpenKey: (k) => open === k,
+    /** The Your program sheet registers itself here once it is mounted. */
+    setProgram(p) { program = p; },
     /** Pre-op holding and the operating room register what their stations open. */
     extend(p) { periop = p; Object.assign(OPEN, p.open); goal(); },
     /** Called every time the walker is given the level back. */
@@ -144,7 +148,7 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
       else if (!from) world.toast(`Welcome back, ${name}.`, 4);
     },
     /** A direct route from a link: ?go=plexus&mode=challenge, ?go=studio, ?go=record ... */
-    direct(go, mode) { const map = { hall: 'plexus', plexus: 'plexus', regional: 'regional_case', scan: 'airway', airway: 'airway', studio: 'collection', archive: 'desk', or: 'or', preop: 'schedule', schedule: 'schedule', bay1: 'bay1', bay2: 'bay2', bay3: 'bay3', bay4: 'bay4' }; if (go === 'record' || go === 'settings' || go === 'study' || go === 'credits') return sheet(go);
+    direct(go, mode) { const map = { hall: 'plexus', plexus: 'plexus', regional: 'regional_case', scan: 'airway', airway: 'airway', studio: 'collection', archive: 'desk', or: 'or', preop: 'schedule', schedule: 'schedule', bay1: 'bay1', bay2: 'bay2', bay3: 'bay3', bay4: 'bay4' }; if (go === 'record' || go === 'settings' || go === 'study' || go === 'program' || go === 'credits') return sheet(go);
       const k = map[go]; if (!k) return; world.teleport(k); if (k === 'plexus' || k === 'regional_case') return wipe(() => enterHall(mode || (k === 'regional_case' ? 'r-intro' : 'menu'), 'direct')); if (k === 'airway' && exhibits.hasScan) return wipe(() => enterScan(mode || 'menu')); world.open(k); },
   };
 }

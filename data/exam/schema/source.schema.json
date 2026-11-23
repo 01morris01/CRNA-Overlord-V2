@@ -1,0 +1,18 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Source",
+ "description": "A primary or open source that items cite. Paywalled textbooks are not sources. Enforced by tools/exam_check.mjs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["id", "kind", "citation", "url", "doi", "access", "checkedOn", "checkedHow"],
+ "properties": {
+  "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$" },
+  "kind": { "type": "string", "enum": ["guideline", "guideline-summary", "fda-label", "open-access-article", "open-reference"] },
+  "citation": { "type": "string", "minLength": 20 },
+  "url": { "type": "string", "pattern": "^https://" },
+  "doi": { "type": ["string", "null"], "pattern": "^10\\.\\d{4,9}/\\S+$" },
+  "access": { "type": "string", "minLength": 4, "description": "How the text can be read without paying." },
+  "checkedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+  "checkedHow": { "type": "string", "minLength": 10 }
+ }
+}
