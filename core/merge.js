@@ -276,7 +276,9 @@ export const sameSubstance = (slot, a, b) => same(strip(slot, a), strip(slot, b)
  *  those pointing at the old one, which is how a stale copy gets written back. skip(pathString) -> true leaves a field alone. */
 export function adoptInto(target, source, skip = null, path = '') {
   if (!isObj(target) || !isObj(source)) return target;
-  for (const k of Object.keys(target)) if (!has(source, k) && !(skip && skip(path + k)) && !k.startsWith('_')) delete target[k];
+  // A field the source does not have is removed only when it is a plain value. An object or a list stays (emptied of nothing):
+  // a room may have made it since the last save and be holding it, and removing it would cut that room off from the save.
+  for (const k of Object.keys(target)) if (!has(source, k) && !(skip && skip(path + k)) && !k.startsWith('_') && (target[k] === null || typeof target[k] !== 'object')) delete target[k];
   for (const [k, v] of Object.entries(source)) {
     if (skip && skip(path + k)) continue;
     const cur = target[k];

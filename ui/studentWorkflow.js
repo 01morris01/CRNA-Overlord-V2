@@ -119,8 +119,17 @@ export function scriptedInterview(grounding) {
   return (grounding?.qa ?? []).map((item) => ({ question: `${item.prompt}?`, answer: item.response }));
 }
 
-export function startStudentWorkflow({ root = document, storage = globalThis.localStorage, fetchImpl = globalThis.fetch?.bind(globalThis) } = {}) {
+/* Inside the building (world/index.html opens this page in a frame at the bedside) the last step is Booth's grade. The
+   operating-room step below waits for an instructor's console on a second screen, which a student working alone does not
+   have; in the building the patient is taken to the operating room from the bar above this page, which also says what will
+   run. So when embedded, step 6 and the INTO THE OR button are not shown at all (docs/pilot/JOURNEY.md D4). */
+export const isEmbedded = (host = globalThis) => { try { return !!host.parent && host.parent !== host; } catch { return true; } };
+export const lastStepFor = (embedded) => (embedded ? 'grade' : 'or');
+
+export function startStudentWorkflow({ root = document, storage = globalThis.localStorage, fetchImpl = globalThis.fetch?.bind(globalThis), embedded = isEmbedded() } = {}) {
   const $ = (id) => root.getElementById(id);
+  const LAST = STEPS.indexOf(lastStepFor(embedded));
+  if (embedded) { root.body?.setAttribute('data-embedded', '1'); const tab = root.querySelector('[data-step-tab="or"]'); if (tab) (tab.closest('li') ?? tab).hidden = true; }
   const channel = createStudentChannel({ role: 'student' });
   // On a computer other than the instructor's, the room code links the two.
   const linkSlot = $('student-remote-link');
@@ -241,7 +250,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     const label = root.querySelector(`[data-step-tab="${message.step}"]`)?.textContent?.replace(/^\d/, '').trim() ?? message.step;
     $('student-patient-sub').textContent = `${patient?.case?.procedure ?? ''} · Your instructor moved you to ${label}.`;
     renderGrade();
-    state.step = message.step;
+    state.step = STEPS[Math.min(STEPS.indexOf(message.step), LAST)] ?? message.step;
     save();
     render();
     globalThis.scrollTo?.({ top: 0, behavior: 'smooth' });
@@ -321,7 +330,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     }
     if (!consoleState || !dock.consoleConnected()) {
       out.dataset.state = 'waiting';
-      out.textContent = 'No instructor console yet. On the other screen, open LIVE SIM and choose INSTRUCTOR SIM; it links to this window automatically. You can still open the monitor.';
+      out.textContent = 'No instructor console yet. This step needs an instructor: on the other screen, open LIVE SIM and choose INSTRUCTOR SIM; it links to this window automatically. Working alone, a case cannot be run from this page: go back to the building and take your patient to the operating room from the bay.';
       return;
     }
     if (consoleState.patientId && consoleState.patientId !== state.patientId) {
@@ -335,7 +344,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
 
   function go(step) {
     const target = STEPS.indexOf(step);
-    if (target === -1 || target > furthestStep(state)) return;
+    if (target === -1 || target > Math.min(LAST, furthestStep(state))) return;
     state.step = step;
     save();
     render();
@@ -346,7 +355,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
 
   function render() {
     const current = STEPS.indexOf(state.step);
-    const furthest = furthestStep(state);
+    const furthest = Math.min(LAST, furthestStep(state));
     for (const section of root.querySelectorAll('[data-step]')) section.hidden = section.dataset.step !== state.step;
     for (const button of root.querySelectorAll('[data-step-tab]')) {
       const i = STEPS.indexOf(button.dataset.stepTab);
@@ -357,10 +366,12 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     const gate = stepGate(state.step, state);
     $('student-back').disabled = current === 0;
     const next = $('student-next');
-    next.hidden = state.step === 'or';
+    next.hidden = current >= LAST;
     next.textContent = state.step === 'plan' && !state.planSubmitted ? 'SUBMIT PLAN' : (state.step === 'grade' ? 'INTO THE OR' : 'NEXT');
     next.disabled = state.step === 'plan' ? false : !gate.allowed;
-    $('student-gate').textContent = gate.allowed || state.step === 'or' ? '' : gate.reason;
+    $('student-gate').textContent = embedded && current >= LAST && gate.allowed
+      ? 'This is the last step here. The bar at the top of this window takes you back to the bedside, and says what can be run for this patient.'
+      : (gate.allowed || state.step === 'or' ? '' : gate.reason);
     $('student-interview-count').textContent = state.questions >= MIN_QUESTIONS
       ? `${Math.min(state.questions, 99)} questions asked. You can move on whenever you are ready.`
       : `${state.questions} of ${MIN_QUESTIONS} questions asked.`;
@@ -436,7 +447,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
       $('student-schedule').innerHTML = `<p class="student-empty">Schedule unavailable: ${esc(error.message)}</p>`;
     }
     // Resume where the student left off, but never past what is unlocked.
-    const target = Math.min(STEPS.indexOf(state.step), furthestStep(state));
+    const target = Math.min(STEPS.indexOf(state.step), furthestStep(state), LAST);
     state.step = STEPS[Math.max(0, target)];
     render();
   })();

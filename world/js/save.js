@@ -34,7 +34,7 @@ export function load() {
  *  that, in place: the rooms keep references into it (the bay list, the collection), and a new object would leave them
  *  writing the old one back. Returns false when the merged copy is not one this version can read. */
 export function adopt(state, data) { const next = shape(data && typeof data === 'object' ? JSON.parse(JSON.stringify(data)) : null); if (!state || state._readonly || !next) return false;
-  adoptInto(state, next); sentSubstance = substance('world', data); return true; }
+  adoptInto(state, next); sentSubstance = substance('world', state); return true; }      // as the page now holds it: the same fields in another order must not read as a change
 export function migrate1to2(raw) { const g = raw.game || {}; return { ...raw, v: 2, migratedFrom: 1, game: { ...g, pos: null } }; }
 /** Version 2 saves were made on the block island. Learning records are kept untouched. What was earned becomes its
  *  counterpart in the collection; the plot, its blocks and the block character have no counterpart and are dropped. */

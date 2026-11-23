@@ -249,6 +249,13 @@ export async function pullSlot(userId, slot, storageKey, token, { running = fals
   // stored save stands and the local copy is stashed rather than discarded.
   if (!meta) return takeServer(localRaw ? 'first sync on this device' : null);
 
+  // A running page may hold things it has not saved yet (a room that set itself up, an answer given a moment ago). Those
+  // count as unsent work: they are written down and merged, never overwritten by what the server has.
+  if (running && live.has(slot) && !meta.dirtyAt) {
+    const now = liveCopy(slot, storageKey);
+    if (now && !sameSubstance(slot, now, parse(localRaw))) { try { localStorage.setItem(storageKey, JSON.stringify(now)); } catch { /* storage full */ } markDirty(userId, slot); return push(); }
+  }
+
   // Nothing unsent here: take what the server has.
   if (!meta.dirtyAt) return server.rev === meta.rev ? { source: 'same', rev: server.rev } : takeServer(null);
 
