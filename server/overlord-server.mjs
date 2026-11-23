@@ -15,6 +15,12 @@
 //   OVERLORD_TLS_KEY     its private key                          (optional)
 //   OVERLORD_TLS_TAILNET_CERT / _TAILNET_KEY   served instead when the client asks for a *.ts.net name
 //   OVERLORD_COMMIT / OVERLORD_BRANCH   last-resort version reporting when there is no .git and no VERSION file
+//   OVERLORD_INSTANCE    a name for this instance, reported on /api/sync/health ("staging"; default "live")
+//   OVERLORD_CONTENT_SET what the root is: "checkout" or "pilot-export" (default: detected, see ops.mjs)
+//   OVERLORD_REGISTRATION  "open" (default) or "closed": closed refuses new accounts, the operator creates them
+//   OVERLORD_TRUST_PROXY   "1" when a local reverse proxy (Tailscale Funnel/Serve) is in front, so limits use the forwarded address
+//   OVERLORD_DEVICE_TESTS  "1" to accept device-test results (POST /api/device-test/result, signed in) into <data>/device-tests
+//   OVERLORD_STATIC_DENY   "off" to serve server/, tools/, docs/ and the rest of the deny list in ops.mjs (default: denied)
 //
 // A password crossing a LAN in clear text is a password anyone on that LAN can read, so point
 // OVERLORD_TLS_* at a real certificate wherever one exists. Over Tailscale the tunnel is already
@@ -23,9 +29,10 @@ import http from 'node:http';
 import https from 'node:https';
 import tls from 'node:tls';
 import { createReadStream, statSync, existsSync, realpathSync, readFileSync } from 'node:fs';
-import { join, extname, normalize, sep, dirname } from 'node:path';
+import { join, extname, normalize, sep, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
+import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -45,15 +52,26 @@ const MAX_BODY = 5 * 1024 * 1024;
 // half is serving. VERSION is the fallback for a deploy that strips .git, and
 // OVERLORD_COMMIT the last resort for running from somewhere else entirely.
 function readGitHead(root) {
-  const head = readFileSync(join(root, '.git', 'HEAD'), 'utf8').trim();
+  // In a linked worktree .git is a file ("gitdir: <path>") and the refs live in the main repository
+  // (named by the worktree's "commondir" file). Without following both, a server started from a
+  // worktree reports no commit at all.
+  let gitDir = join(root, '.git'), common = gitDir;
+  if (statSync(gitDir).isFile()) {
+    const m = readFileSync(gitDir, 'utf8').match(/^gitdir:\s*(.+)$/m);
+    if (!m) return { commit: null, branch: null };
+    gitDir = isAbsolute(m[1].trim()) ? m[1].trim() : join(root, m[1].trim());
+    common = gitDir;
+    try { const c = readFileSync(join(gitDir, 'commondir'), 'utf8').trim(); common = isAbsolute(c) ? c : join(gitDir, c); } catch { /* not a worktree */ }
+  }
+  const head = readFileSync(join(gitDir, 'HEAD'), 'utf8').trim();
   if (!head.startsWith('ref: ')) return { commit: head, branch: null };
   const ref = head.slice(5).trim();
   const branch = ref.replace(/^refs\/heads\//, '');
   try {
-    return { commit: readFileSync(join(root, '.git', ref), 'utf8').trim(), branch };
+    return { commit: readFileSync(join(common, ref), 'utf8').trim(), branch };
   } catch {
     // A fresh clone packs its refs, so refs/heads/<name> may not exist as a file.
-    const packed = readFileSync(join(root, '.git', 'packed-refs'), 'utf8');
+    const packed = readFileSync(join(common, 'packed-refs'), 'utf8');
     for (const line of packed.split('\n')) {
       const m = line.match(/^([0-9a-f]{40})\s+(.+)$/);
       if (m && m[2].trim() === ref) return { commit: m[1], branch };
@@ -107,7 +125,16 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, env = process.env } = {}) {
+  const info = instanceInfo(root, env);
+  // Per-address limits. The per-username lockout in store.mjs stops guessing one account; these stop one client
+  // walking through many usernames, or filling the disk with accounts.
+  const loginFails = createThrottle({ max: LIMITS.LOGIN_FAIL_MAX, windowMs: LIMITS.LOGIN_FAIL_WINDOW });
+  const registrations = createThrottle({ max: LIMITS.REGISTER_MAX, windowMs: LIMITS.REGISTER_WINDOW });
+  const tooMany = (res, wait) => {
+    res.writeHead(429, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(wait) });
+    res.end(JSON.stringify({ ok: false, error: 'Too many attempts. Wait a few minutes.' }));
+  };
   const send = (res, code, obj) => {
     const body = JSON.stringify(obj);
     res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -140,17 +167,31 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
                              commit: VERSION.commit, branch: VERSION.branch,
-                             started: VERSION.started });
+                             started: VERSION.started,
+                             instance: info.instance, content: info.content,
+                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests) });
     }
 
     if ((path === '/api/sync/register' || path === '/api/sync/login') && req.method === 'POST') {
       let body;
       try { body = await readBody(req); }
       catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
-      const r = path.endsWith('register')
+      const from = clientAddress(req, env);
+      const isRegister = path.endsWith('register');
+      if (isRegister && registrationMode(env) === 'closed') {
+        return send(res, 403, { ok: false, error: 'New accounts are not open here. Ask the person running the pilot for one.' });
+      }
+      const wait = isRegister ? registrations.blockedFor(from) : loginFails.blockedFor(from);
+      if (wait) return tooMany(res, wait);
+      const r = isRegister
         ? await store.register(body.username, body.password)
         : await store.login(body.username, body.password);
-      if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
+      if (!r.ok) {
+        if (!isRegister && r.code === 401) loginFails.note(from);
+        if (r.code === 429) { res.setHeader('retry-after', '900'); }
+        return send(res, r.code, { ok: false, error: r.error });
+      }
+      if (isRegister) registrations.note(from);
       return send(res, 200, { ok: true, token: r.token, displayName: r.displayName });
     }
 
@@ -192,6 +233,23 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
         return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt });
       }
       return send(res, 405, { ok: false, error: 'Method not allowed.' });
+    }
+
+    // ---- /api/device-test/* — only where the operator switched it on (staging) ----
+    if (path.startsWith('/api/device-test')) {
+      if (!deviceTests || !info.deviceTests) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      if (path === '/api/device-test/result' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = deviceTests.save(who, body, {
+          from: clientAddress(req, env), userAgent: String(req.headers['user-agent'] || '').slice(0, 400),
+          commit: VERSION.commit, branch: VERSION.branch, instance: info.instance, contentSet: info.content.set,
+        });
+        if (!r.ok) { if (r.retryAfter) res.setHeader('retry-after', String(r.retryAfter)); return send(res, r.code, { ok: false, error: r.error }); }
+        return send(res, 201, { ok: true, id: r.id });
+      }
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
     }
 
     // ---- /api/world/* — requires worldStore ----
@@ -262,7 +320,7 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
-    if (p.startsWith('/api/sync') || p.startsWith('/api/world')) {
+    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -285,6 +343,9 @@ export function createHandler(store, { root = ROOT, worldStore = null } = {}) {
     if (p.split('/').some((seg) => seg.startsWith('.'))) {
       res.writeHead(403); return res.end('forbidden');
     }
+    // Server code, build tools and working notes are inside the root but are not part of what a browser needs.
+    // 404, not 403: the answer should not say whether the file exists.
+    if (staticDenied(p, env)) { res.writeHead(404); return res.end('not found'); }
     if (!existsSync(target)) { res.writeHead(404); return res.end('not found'); }
 
     let real, st;
@@ -311,10 +372,11 @@ function sendFile(file, res, req) {
 
 /** Start the server(s). Exported so the tests can run one on an ephemeral port. */
 export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root = ROOT,
-  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY } = {}) {
+  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY, env = process.env } = {}) {
   const store = openStore(data);
   const worldStore = openWorldStore(data);
-  const handle = createHandler(store, { root, worldStore });
+  const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
+  const handle = createHandler(store, { root, worldStore, deviceTests, env });
   const servers = [];
 
   const plain = http.createServer(handle);
