@@ -7,7 +7,12 @@
 // Accounts come from core/auth.js. With a sync server behind the page the save is pulled down at sign-in
 // and pushed back as you work, so it follows you to another device; without one it stays in this browser.
 import { getSession, getUserSaveKey, noteSaved } from '../../core/auth.js';
-import { ensureWardrobe, settle } from './wardrobe.js';
+import { setMerger } from '../../core/sync.js';
+import { ensureWardrobe } from './wardrobe.js';
+import { ensureProgram, settleProgram, mergeProgress } from './program.js';
+
+// Two devices that wrote at once: the copy that wins keeps the other's forward-only progress (program.js mergeProgress).
+setMerger('world', mergeProgress);
 
 const VERSION = 3;   // 3: the institute. The island's plot and blocks are retired; what was earned there is kept.
 const fresh = () => ({
@@ -21,9 +26,9 @@ export const key = () => getUserSaveKey() + '::world';
 export function load() {
   if (!getSession()) return null;
   try { let raw = JSON.parse(localStorage.getItem(key())); if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
-    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); ensureWardrobe(state); settle(state); return state; }   // wardrobe: additive fields under game; a save that already meets the rule is settled here
+    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); ensureWardrobe(state); settleProgram(state); return state; }   // wardrobe and program: additive fields under game; a save that already meets a rule is settled here
     if (raw && raw.v > VERSION) return { ...raw, _readonly: true, _needsUpdate: true }; } catch (e) { /* fall through to a fresh save */ }
-  const state = fresh(); ensureWardrobe(state); return state;
+  const state = fresh(); ensureProgram(state); return state;
 }
 export function migrate1to2(raw) { const g = raw.game || {}; return { ...raw, v: 2, migratedFrom: 1, game: { ...g, pos: null } }; }
 /** Version 2 saves were made on the block island. Learning records are kept untouched. What was earned becomes its
@@ -40,6 +45,7 @@ export function migrate2to3(raw) {
  *  by everyone who has ever used this browser. A save that lands there is one person's work under a name
  *  the next person also gets. load() has always refused without a session; so does this now. */
 export function save(state) { if (!getSession()) return false;
+  settleProgram(state);      // every save writes down any stage the record now supports, so no screen has to remember to
   state.lastSeen = Date.now(); try { localStorage.setItem(key(), JSON.stringify(state)); noteSaved('world'); return true; } catch (e) { return false; } }
 
 const DAY = 86400000;
@@ -143,4 +149,12 @@ export function ensureLook(state) {
       wear: { ...FREE_WEAR, acc: [...FREE_WEAR.acc] },
     };
   }
+}
+
+/** Another device's copy of this account's save arrived while this page was open (core/sync.js). Take in the parts that
+ *  only move forward (a stage reached, an exam sat, something earned) so this page's next save does not undo them.
+ *  Returns true when the state in memory changed. */
+export function absorb(state) {
+  if (!getSession() || !state || state._readonly) return false;
+  try { const stored = JSON.parse(localStorage.getItem(key())); return !!stored && mergeProgress(state, stored); } catch (e) { return false; }
 }

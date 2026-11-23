@@ -1,0 +1,1154 @@
+{
+ "bank": "demo-core",
+ "about": "Demonstration items. Every one is AI-drafted and draft-unreviewed.",
+ "items": [
+  {
+   "id": "DEMO-MON-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "Under the ASA Standards for Basic Anesthetic Monitoring, how often must arterial blood pressure and heart rate be determined and evaluated in a patient receiving anesthesia?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Once before induction and once after emergence"
+    },
+    {
+     "id": "b",
+     "text": "At least every five minutes"
+    },
+    {
+     "id": "c",
+     "text": "At least every fifteen minutes"
+    },
+    {
+     "id": "d",
+     "text": "Only when another monitor alarms"
+    }
+   ],
+   "key": "b",
+   "rationale": "The standard requires arterial blood pressure and heart rate to be determined and evaluated at least every five minutes in every patient receiving anesthesia.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.3 Circulation, 2.3.2 Methods",
+     "supports": "Blood pressure and heart rate at least every five minutes."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-MON-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "A pulse oximeter is in use during an anesthetic. According to the ASA Standards for Basic Anesthetic Monitoring, which of its sounds shall be audible to the anesthesia team?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The variable pitch pulse tone and the low threshold alarm"
+    },
+    {
+     "id": "b",
+     "text": "The low threshold alarm only; the pulse tone may be silenced"
+    },
+    {
+     "id": "c",
+     "text": "The pulse tone only; alarms may be silenced while the waveform is watched"
+    },
+    {
+     "id": "d",
+     "text": "Neither, as long as the number is displayed"
+    }
+   ],
+   "key": "a",
+   "rationale": "The standard calls for a quantitative method of assessing oxygenation such as pulse oximetry during all anesthetics, and says that when the pulse oximeter is used the variable pitch pulse tone and the low threshold alarm shall be audible.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.1 Oxygenation, 2.1.2 Methods, Blood oxygenation",
+     "supports": "Variable pitch pulse tone and low threshold alarm audible."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-MON-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "When do the ASA Standards for Basic Anesthetic Monitoring require body temperature to be monitored?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only in pediatric patients"
+    },
+    {
+     "id": "b",
+     "text": "Only when the anesthetic lasts longer than two hours"
+    },
+    {
+     "id": "c",
+     "text": "Only when a forced-air warmer is in use"
+    },
+    {
+     "id": "d",
+     "text": "When clinically significant changes in body temperature are intended, anticipated or suspected"
+    }
+   ],
+   "key": "d",
+   "rationale": "The temperature standard is conditional: every patient receiving anesthesia shall have temperature monitored when clinically significant changes in body temperature are intended, anticipated or suspected.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.4 Body Temperature, 2.4.2 Methods",
+     "supports": "Temperature monitored when clinically significant changes are intended, anticipated or suspected."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-PREOX-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-PREOX"
+   ],
+   "stem": "What is the main purpose of pre-oxygenation before induction of general anesthesia?",
+   "options": [
+    {
+     "id": "a",
+     "text": "To lower the dose of induction drug that is needed"
+    },
+    {
+     "id": "b",
+     "text": "To make the oximeter reading rise to 100% before the drugs are given"
+    },
+    {
+     "id": "c",
+     "text": "To increase the body's oxygen reserve so that desaturation during apnea is delayed"
+    },
+    {
+     "id": "d",
+     "text": "To wash the volatile agent out of the breathing circuit"
+    }
+   ],
+   "key": "c",
+   "rationale": "Pre-oxygenation increases the body's oxygen reserve, nearly all of it in the lungs as nitrogen there is replaced by oxygen, and this delays the onset of hypoxia during apnea.",
+   "references": [
+    {
+     "source": "TANOUBI-2009",
+     "locator": "Introduction",
+     "supports": "The purpose is to increase the body's oxygen reserves; the extra oxygen is in the lungs."
+    },
+    {
+     "source": "DAS-2015",
+     "locator": "Plan A, Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Pre-oxygenation increases the oxygen reserve and delays the onset of hypoxia."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-PREOX-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-PREOX"
+   ],
+   "stem": "The Difficult Airway Society 2015 guidelines describe continuing pre-oxygenation until the end-tidal oxygen fraction reaches which value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "0.21 to 0.30"
+    },
+    {
+     "id": "b",
+     "text": "0.50 to 0.60"
+    },
+    {
+     "id": "c",
+     "text": "0.87 to 0.90"
+    },
+    {
+     "id": "d",
+     "text": "It gives a time only, never a measured value"
+    }
+   ],
+   "key": "c",
+   "rationale": "The guideline describes pre-oxygenating with 100% oxygen and an effective face-mask seal until the end-tidal oxygen fraction is 0.87 to 0.9. A review of pre-oxygenation likewise treats an end-tidal oxygen fraction above 90% as a better end point than a set time.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Plan A, Preoxygenation and apnoeic techniques to maintain oxygenation, first paragraph",
+     "supports": "End-tidal oxygen fraction 0.87 to 0.9."
+    },
+    {
+     "source": "TANOUBI-2009",
+     "locator": "Abstract; How long to preoxygenate?",
+     "supports": "End-tidal oxygen fraction above 90% as the end point."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-PREOX-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-PREOX"
+   ],
+   "stem": "During pre-oxygenation with a face mask the end-tidal oxygen levels off at about 60%, and the reservoir bag does not stay inflated. Which explanation fits these findings best?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A leak around the face mask"
+    },
+    {
+     "id": "b",
+     "text": "Pre-oxygenation is complete"
+    },
+    {
+     "id": "c",
+     "text": "The patient is breathing too deeply"
+    },
+    {
+     "id": "d",
+     "text": "Oxygen analyzers cannot read above 60%"
+    }
+   ],
+   "key": "a",
+   "rationale": "Leaks are a common reason for failing to pre-oxygenate. A leak should be suspected when the circuit bag does not stay inflated, when gas is felt escaping around the mask, or when the end-tidal oxygen plateaus at 50 to 80%.",
+   "references": [
+    {
+     "source": "TANOUBI-2009",
+     "locator": "Causes of inadequate preoxygenation, Technical factors; Slow techniques",
+     "supports": "Leaks as a cause, and the signs of a leak."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-NMB-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-NMB"
+   ],
+   "stem": "A patient received rocuronium. According to the 2023 ASA practice guidelines on neuromuscular blockade, which finding should be confirmed before extubation when quantitative monitoring is used?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A train-of-four ratio of at least 0.4"
+    },
+    {
+     "id": "b",
+     "text": "A train-of-four ratio of at least 0.7"
+    },
+    {
+     "id": "c",
+     "text": "A train-of-four ratio of at least 0.9"
+    },
+    {
+     "id": "d",
+     "text": "A head lift held for five seconds, with no monitor needed"
+    }
+   ],
+   "key": "c",
+   "rationale": "The guideline recommends quantitative monitoring over qualitative assessment, and recommends confirming a train-of-four ratio greater than or equal to 0.9 before extubation. It recommends against clinical assessment alone to exclude residual blockade.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "locator": "Recommendations: quantitative monitoring; confirming a train-of-four ratio of 0.9 or more before extubation",
+     "supports": "Train-of-four ratio of 0.9 or more before extubation, measured quantitatively."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-NMB-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-NMB"
+   ],
+   "stem": "Which monitoring site do the 2023 ASA practice guidelines on neuromuscular blockade recommend for neuromuscular monitoring?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The muscles around the eye"
+    },
+    {
+     "id": "b",
+     "text": "The adductor pollicis"
+    },
+    {
+     "id": "c",
+     "text": "The diaphragm"
+    },
+    {
+     "id": "d",
+     "text": "Any muscle, because all recover at the same rate"
+    }
+   ],
+   "key": "b",
+   "rationale": "The guideline recommends using the adductor pollicis muscle for neuromuscular monitoring and recommends against using eye muscles.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "locator": "Neuromuscular Monitoring: Technical Performance, Recommendations",
+     "supports": "Adductor pollicis recommended; eye muscles recommended against."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-NMB-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-NMB"
+   ],
+   "stem": "After rocuronium, spontaneous recovery has reached the reappearance of the second twitch (T2) in response to train-of-four stimulation. According to the FDA labeling for sugammadex (BRIDION), which dose is recommended?",
+   "options": [
+    {
+     "id": "a",
+     "text": "0.5 mg/kg"
+    },
+    {
+     "id": "b",
+     "text": "2 mg/kg"
+    },
+    {
+     "id": "c",
+     "text": "4 mg/kg"
+    },
+    {
+     "id": "d",
+     "text": "16 mg/kg"
+    }
+   ],
+   "key": "b",
+   "rationale": "The labeling recommends 2 mg/kg when spontaneous recovery has reached the reappearance of the second twitch. It recommends 4 mg/kg when recovery has reached 1 to 2 post-tetanic counts with no twitch response to train-of-four stimulation, and reserves 16 mg/kg for reversal soon (about 3 minutes) after a single 1.2 mg/kg dose of rocuronium.",
+   "references": [
+    {
+     "source": "FDA-BRIDION-2026",
+     "locator": "Section 2.2 Recommended Dosing",
+     "supports": "2 mg/kg at reappearance of T2; 4 mg/kg at 1 to 2 post-tetanic counts; 16 mg/kg after 1.2 mg/kg rocuronium."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-CAP-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-CAP"
+   ],
+   "stem": "A tracheal tube has just been placed. The capnograph does not show sustained exhaled carbon dioxide, and there is no obvious cause that can be corrected at once. According to the 2022 consensus guideline on preventing unrecognised oesophageal intubation, what is the default response?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Leave the tube in place because breath sounds were heard"
+    },
+    {
+     "id": "b",
+     "text": "Add more air to the cuff and re-check in five minutes"
+    },
+    {
+     "id": "c",
+     "text": "Continue as long as the oxygen saturation is still normal"
+    },
+    {
+     "id": "d",
+     "text": "Remove the tube and attempt ventilation by face mask or supraglottic airway"
+    }
+   ],
+   "key": "d",
+   "rationale": "The guideline makes removal of the tube, with ventilation by face mask or supraglottic airway, the default response when the criteria for sustained exhaled carbon dioxide are not met. It also says that clinical examination should not be used to exclude oesophageal intubation.",
+   "references": [
+    {
+     "source": "PUMA-2022",
+     "locator": "Key recommendations",
+     "supports": "Default response is to remove the tube; clinical examination is not to be used to exclude oesophageal intubation."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-CAP-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-CAP"
+   ],
+   "stem": "The 2022 consensus guideline on preventing unrecognised oesophageal intubation lists criteria that must all be met for \"sustained exhaled carbon dioxide\". One is a waveform of consistent or increasing amplitude over at least how many breaths?",
+   "options": [
+    {
+     "id": "a",
+     "text": "One"
+    },
+    {
+     "id": "b",
+     "text": "Three"
+    },
+    {
+     "id": "c",
+     "text": "Seven"
+    },
+    {
+     "id": "d",
+     "text": "Twenty"
+    }
+   ],
+   "key": "c",
+   "rationale": "The criteria are: amplitude that rises during exhalation and falls during inspiration; consistent or increasing amplitude over at least seven breaths; a peak more than 1 kPa (7.5 mmHg) above baseline; and a reading that is clinically appropriate.",
+   "references": [
+    {
+     "source": "PUMA-2022",
+     "locator": "Criteria for sustained exhaled carbon dioxide (the list at Figure 2)",
+     "supports": "At least seven breaths, among four criteria."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-CAP-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-CAP"
+   ],
+   "stem": "During mechanical ventilation the capnogram changes: the expiratory upstroke becomes prolonged and sloping, and the plateau slopes upward (\"shark fin\"). Which problem does this pattern suggest?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Expiratory airflow obstruction, such as bronchospasm"
+    },
+    {
+     "id": "b",
+     "text": "A tube in the esophagus"
+    },
+    {
+     "id": "c",
+     "text": "A disconnected breathing circuit"
+    },
+    {
+     "id": "d",
+     "text": "A normal trace in a healthy patient"
+    }
+   ],
+   "key": "a",
+   "rationale": "Bronchospasm and obstructive airway disease can produce a prolonged, sloping expiratory upstroke and an upward-sloping alveolar plateau, the \"shark fin\" appearance. The source adds that capnography should not be used alone to diagnose or grade bronchospasm.",
+   "references": [
+    {
+     "source": "STATPEARLS-CAPNOGRAPHY",
+     "locator": "Abnormal Waveforms and Changes in ETCO2",
+     "supports": "Shark-fin waveform with bronchospasm and obstructive airway disease."
+    },
+    {
+     "source": "KODALI-2013",
+     "locator": "Figure 2A caption and the paragraph on the phase III slope",
+     "supports": "Prolonged phase II and steeper phase III suggest bronchospasm or airway obstruction."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-AIR-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-AIR"
+   ],
+   "stem": "On the modified Mallampati examination you can see the soft palate and only the base of the uvula. Which class is this?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Class I"
+    },
+    {
+     "id": "b",
+     "text": "Class II"
+    },
+    {
+     "id": "c",
+     "text": "Class III"
+    },
+    {
+     "id": "d",
+     "text": "Class IV"
+    }
+   ],
+   "key": "c",
+   "rationale": "In the modified score, class I is a full view of the soft palate, uvula and tonsillar pillars; class II shows the soft palate and uvula with the pillars obscured; class III shows the soft palate and the base of the uvula; in class IV the view is restricted to the hard palate.",
+   "references": [
+    {
+     "source": "STATPEARLS-MALLAMPATI",
+     "locator": "Technique or Treatment",
+     "supports": "The modified Mallampati class definitions."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-AIR-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-AIR"
+   ],
+   "stem": "According to the 2022 ASA practice guidelines for management of the difficult airway, when should an airway risk assessment be performed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Only after a first intubation attempt has failed"
+    },
+    {
+     "id": "b",
+     "text": "Before anesthetic care or airway management is started, whenever feasible"
+    },
+    {
+     "id": "c",
+     "text": "Only in patients with a documented difficult intubation"
+    },
+    {
+     "id": "d",
+     "text": "Only before emergency surgery"
+    }
+   ],
+   "key": "b",
+   "rationale": "The guideline recommends ensuring that an airway risk assessment is performed, whenever feasible, before anesthetic care or airway management is initiated, by the person or people responsible for airway management.",
+   "references": [
+    {
+     "source": "ASA-DA-2022",
+     "locator": "Recommendations for Evaluation of the Airway",
+     "supports": "Airway risk assessment before initiating anesthetic care or airway management, whenever feasible."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-AIR-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-AIR"
+   ],
+   "stem": "How is the Mallampati examination traditionally performed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "With the patient supine, saying \"ah\""
+    },
+    {
+     "id": "b",
+     "text": "With the mouth half open and the tongue kept inside"
+    },
+    {
+     "id": "c",
+     "text": "During laryngoscopy, after induction"
+    },
+    {
+     "id": "d",
+     "text": "With the patient seated upright, the mouth fully open and the tongue maximally protruded, without phonation"
+    }
+   ],
+   "key": "d",
+   "rationale": "The patient is seated upright, opens the mouth fully and protrudes the tongue as far as possible; traditionally this is done without phonation.",
+   "references": [
+    {
+     "source": "STATPEARLS-MALLAMPATI",
+     "locator": "Technique or Treatment",
+     "supports": "How the examination is performed."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-MACH-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-MACH"
+   ],
+   "stem": "In the 2008 pre-anesthesia checkout recommendations, as summarized by the task force in the APSF Newsletter, what is the first item to verify?",
+   "options": [
+    {
+     "id": "a",
+     "text": "That the vaporizers are full"
+    },
+    {
+     "id": "b",
+     "text": "That an auxiliary oxygen cylinder and a manual ventilation device are available and functioning"
+    },
+    {
+     "id": "c",
+     "text": "That the scavenging system is working"
+    },
+    {
+     "id": "d",
+     "text": "That the checkout has been documented"
+    }
+   ],
+   "key": "b",
+   "rationale": "Item 1 is to verify that the auxiliary oxygen cylinder and a manual ventilation device are available and functioning. The article lists backup ventilation equipment that is available and functioning among the requirements for safe delivery of anesthesia.",
+   "references": [
+    {
+     "source": "APSF-PAC-2008",
+     "locator": "Table 1, item 1; the requirements list after Table 2",
+     "supports": "Item 1 of the checkout and the reason for it."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-MACH-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-MACH"
+   ],
+   "stem": "In the 2008 pre-anesthesia checkout recommendations, as summarized in the APSF Newsletter, which of these checks is repeated before each procedure rather than done once a day only?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Testing the scavenging system"
+    },
+    {
+     "id": "b",
+     "text": "Calibrating the oxygen monitor and checking the low oxygen alarm"
+    },
+    {
+     "id": "c",
+     "text": "Breathing system pressure and leak testing"
+    },
+    {
+     "id": "d",
+     "text": "Verifying the piped gas pressures"
+    }
+   ],
+   "key": "c",
+   "rationale": "All fifteen items are done daily. Eight are repeated before each procedure: suction, monitors and alarms, vaporizer filling, carbon dioxide absorbent, breathing system pressure and leak testing, gas flow through the circuit in inspiration and exhalation, documentation, and confirming ventilator settings with the anesthesia time out. Scavenging, oxygen monitor calibration and piped gas pressure are on the daily list only.",
+   "references": [
+    {
+     "source": "APSF-PAC-2008",
+     "locator": "Tables 1 and 2",
+     "supports": "Which items are daily and which are repeated before each procedure."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-MACH-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-MACH"
+   ],
+   "stem": "The daily pre-anesthesia checkout, as summarized in the APSF Newsletter, includes verifying that piped gas pressures are at least what value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "10 psig"
+    },
+    {
+     "id": "b",
+     "text": "25 psig"
+    },
+    {
+     "id": "c",
+     "text": "50 psig"
+    },
+    {
+     "id": "d",
+     "text": "100 psig"
+    }
+   ],
+   "key": "c",
+   "rationale": "Item 6 of the daily checkout is to verify that piped gas pressures are 50 psig or more.",
+   "references": [
+    {
+     "source": "APSF-PAC-2008",
+     "locator": "Table 1, item 6",
+     "supports": "Piped gas pressures of 50 psig or more."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-POS-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-POS"
+   ],
+   "stem": "According to the 2018 ASA practice advisory on perioperative peripheral neuropathies, to what angle should arm abduction be limited, when possible, in a supine patient?",
+   "options": [
+    {
+     "id": "a",
+     "text": "45 degrees"
+    },
+    {
+     "id": "b",
+     "text": "90 degrees"
+    },
+    {
+     "id": "c",
+     "text": "120 degrees"
+    },
+    {
+     "id": "d",
+     "text": "150 degrees"
+    }
+   ],
+   "key": "b",
+   "rationale": "To reduce the risk of brachial plexus neuropathy the advisory says to limit arm abduction in a supine patient to 90 degrees when possible.",
+   "references": [
+    {
+     "source": "ASA-NEUROPATHY-2018",
+     "locator": "Appendix 1, Positioning Strategies to Reduce Perioperative Brachial Plexus Neuropathy",
+     "supports": "Arm abduction limited to 90 degrees in the supine patient."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-POS-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-POS"
+   ],
+   "stem": "A supine patient's arm rests on an armboard. According to the 2018 ASA practice advisory, which forearm position may be used to decrease pressure on the postcondylar (ulnar) groove of the humerus?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Full pronation"
+    },
+    {
+     "id": "b",
+     "text": "Supination or the neutral position"
+    },
+    {
+     "id": "c",
+     "text": "Any position, because forearm rotation does not matter"
+    },
+    {
+     "id": "d",
+     "text": "The elbow fully flexed across the chest"
+    }
+   ],
+   "key": "b",
+   "rationale": "The advisory says to position the upper extremity to decrease pressure on the postcondylar groove of the humerus (the ulnar groove), and that either supination or the neutral forearm position may be used to do this.",
+   "references": [
+    {
+     "source": "ASA-NEUROPATHY-2018",
+     "locator": "Appendix 1, Positioning Strategies to Reduce Perioperative Ulnar Neuropathy",
+     "supports": "Supination or neutral forearm position on an armboard."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-POS-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-POS"
+   ],
+   "stem": "The 2018 ASA practice advisory says to avoid prolonged pressure on the peroneal nerve at which site?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The medial malleolus"
+    },
+    {
+     "id": "b",
+     "text": "The greater trochanter"
+    },
+    {
+     "id": "c",
+     "text": "The heel"
+    },
+    {
+     "id": "d",
+     "text": "The fibular head"
+    }
+   ],
+   "key": "d",
+   "rationale": "The advisory says to avoid prolonged pressure on the peroneal nerve at the fibular head, and that specific padding against a hard surface there may be used.",
+   "references": [
+    {
+     "source": "ASA-NEUROPATHY-2018",
+     "locator": "Appendix 1, Positioning Strategies for the Lower Extremities; Protective Padding",
+     "supports": "Peroneal nerve at the fibular head."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-PLEX-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-PLEX"
+   ],
+   "stem": "From proximal to distal, in what order is the brachial plexus organized?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Trunks, roots, cords, divisions, terminal branches"
+    },
+    {
+     "id": "b",
+     "text": "Roots, divisions, trunks, cords, terminal branches"
+    },
+    {
+     "id": "c",
+     "text": "Roots, trunks, divisions, cords, terminal branches"
+    },
+    {
+     "id": "d",
+     "text": "Cords, trunks, roots, divisions, terminal branches"
+    }
+   ],
+   "key": "c",
+   "rationale": "The plexus is formed by the anterior rami of C5 through T1 and is divided, from proximal to distal, into roots, trunks, divisions, cords and terminal branches.",
+   "references": [
+    {
+     "source": "STATPEARLS-BP-HN",
+     "locator": "Introduction",
+     "supports": "C5 through T1; roots, trunks, divisions, cords, terminal branches."
+    },
+    {
+     "source": "STATPEARLS-BP-UL",
+     "locator": "Introduction",
+     "supports": "The same sequence."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-PLEX-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-PLEX"
+   ],
+   "stem": "The lateral, posterior and medial cords of the brachial plexus are named for their position relative to which structure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The axillary artery"
+    },
+    {
+     "id": "b",
+     "text": "The clavicle"
+    },
+    {
+     "id": "c",
+     "text": "The first rib"
+    },
+    {
+     "id": "d",
+     "text": "The subclavian vein"
+    }
+   ],
+   "key": "a",
+   "rationale": "The three cords are named according to their relationship to the axillary artery.",
+   "references": [
+    {
+     "source": "STATPEARLS-BP-UL",
+     "locator": "Structure and Function",
+     "supports": "Cords named for their relationship to the axillary artery."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "DEMO-PLEX-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-PLEX"
+   ],
+   "stem": "Which two nerves are the terminal branches of the posterior cord of the brachial plexus?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Musculocutaneous and median"
+    },
+    {
+     "id": "b",
+     "text": "Median and ulnar"
+    },
+    {
+     "id": "c",
+     "text": "Ulnar and radial"
+    },
+    {
+     "id": "d",
+     "text": "Axillary and radial"
+    }
+   ],
+   "key": "d",
+   "rationale": "The two terminal branches of the posterior cord are the axillary and radial nerves. The musculocutaneous nerve comes from the lateral cord, the ulnar nerve from the medial cord, and the median nerve from both the lateral and medial cords.",
+   "references": [
+    {
+     "source": "STATPEARLS-BP-HN",
+     "locator": "Nerves, terminal branches",
+     "supports": "Which cord gives which terminal nerve."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-22",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  }
+ ]
+}

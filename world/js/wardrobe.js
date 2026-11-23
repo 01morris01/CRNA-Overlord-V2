@@ -66,18 +66,25 @@ const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 const orAttempts = (state) => Object.entries(obj(obj(obj(state && state.game).or).cases)).map(([id, c]) => [id, arr(obj(c).attempts)]);
 const unaided = (a) => !CHECKOFF_UNAIDED || (a.steps === 'memory' && !a.rubricOpened);
 
-function taskDone(state, task) {
-  if (task.collection) return arr(obj(state && state.game).collection).some((c) => c && c.id === task.collection);
-  return orAttempts(state).some(([, list]) => list.some((a) => a && a[task.field] === true && (!task.checkoff || a.kind === task.checkoff) && unaided(a)));
+/** The record that satisfies a task, or null: { record, id | patient, at, note }. `record` is the path in the save. */
+function taskEvidence(state, task) {
+  if (task.collection) { const c = arr(obj(state && state.game).collection).find((q) => q && q.id === task.collection); return c ? { record: 'game.collection', id: c.id, at: Number.isFinite(c.at) ? c.at : null, note: typeof c.from === 'string' ? c.from : null } : null; }
+  for (const [id, list] of orAttempts(state)) { const a = list.find((q) => q && q[task.field] === true && (!task.checkoff || q.kind === task.checkoff) && unaided(q));
+    if (a) return { record: 'game.or.cases.' + id + '.attempts', patient: id, at: Number.isFinite(a.t) ? a.t : null, note: `${a.kind || 'case'}, from memory, ${task.field === 'emergencePass' ? 'emergence' : 'induction'} ${a[task.field === 'emergencePass' ? 'emergence' : 'induction'] ?? '--'}%` }; }
+  return null;
 }
 
-/** The task list with what is done: [{ id, label, done }]. */
-export function clinicalTasks(state) { return CLINICAL_TASKS.map((t) => ({ id: t.id, label: t.label, done: taskDone(state, t) })); }
+/** The task list with what is done and the record that did it: [{ id, label, done, evidence }]. */
+export function clinicalTasks(state) { return CLINICAL_TASKS.map((t) => { const evidence = taskEvidence(state, t); return { id: t.id, label: t.label, done: !!evidence, evidence }; }); }
 
+/** The cases that count toward sitting the in-game exam: one entry per patient, other than the check-off patients,
+ *  whose case was taken to handover. [{ patient, at, kind, steps }], earliest first. */
+export function handoverCases(state) {
+  return orAttempts(state).filter(([id]) => !NCE.checkoffPatients.includes(id)).map(([id, list]) => { const a = list.find((q) => q && q.ended === 'handover'); return a ? { patient: id, at: Number.isFinite(a.t) ? a.t : null, kind: a.kind || null, steps: a.steps || null } : null; })
+    .filter(Boolean).sort((a, b) => (a.at || 0) - (b.at || 0));
+}
 /** Distinct patients, other than the check-off patients, whose case was taken to handover. */
-export function casesAtHandover(state) {
-  return orAttempts(state).filter(([id, list]) => !NCE.checkoffPatients.includes(id) && list.some((a) => a && a.ended === 'handover')).length;
-}
+export function casesAtHandover(state) { return handoverCases(state).length; }
 
 /** Add game.wardrobe and game.nce to a save that has none, and repair one that is malformed. Changes nothing else:
  *  the save's version, character and look are left as they are, so an older page still reads the save it wrote.
@@ -152,25 +159,24 @@ export function maySitNce(state, now = Date.now()) {
   return { ok: true, why: null };
 }
 
-/** Record one sitting of the NCE and settle the tier. The exam screen (not built) calls this once, at the end, with
- *  how many questions were asked and how many were right. A short form never passes, whatever its score.
+/** Record one sitting of the in-game exam and settle the tier. The exam screen calls this once, at the end, through
+ *  program.js recordSitting(). `of` is the length of the form that was sat (a property of the form; NCE.questions when
+ *  none is given): a sitting with fewer questions than its form never passes, whatever its score. `more` is kept on the
+ *  attempt as written (form version, per-objective breakdown, the answers).
  *  Returns { pass, percent, reached }. */
-export function recordNce(state, { correct, total, form = null }, now = Date.now()) {
-  if (!state || state._readonly || !Number.isFinite(correct) || !Number.isFinite(total) || total <= 0 || correct < 0 || correct > total) return { pass: false, percent: null, reached: [] };
-  ensureWardrobe(state); const n = state.game.nce, percent = Math.floor(100 * correct / total), pass = total >= NCE.questions && percent >= NCE.passPercent;
-  n.attempts.push({ t: now, total, correct, percent, pass, form }); if (n.attempts.length > 12) n.attempts.splice(0, n.attempts.length - 12);
+export function recordNce(state, { correct, total, form = null, of = NCE.questions, more = null }, now = Date.now()) {
+  if (!state || state._readonly || !Number.isFinite(correct) || !Number.isFinite(total) || total <= 0 || correct < 0 || correct > total || !Number.isFinite(of) || of <= 0) return { pass: false, percent: null, reached: [] };
+  ensureWardrobe(state); const n = state.game.nce, percent = Math.floor(100 * correct / total), pass = total >= of && percent >= NCE.passPercent;
+  n.attempts.push({ ...obj(more), t: now, total, correct, percent, pass, form }); if (n.attempts.length > 12) n.attempts.splice(0, n.attempts.length - 12);
   if (pass && !n.passedAt) n.passedAt = now;
   return { pass, percent, reached: settle(state, now) };
 }
 
-/** Where the game calls this module. Only the first is wired today (save.js); the rest are for whoever builds the
- *  screens, and are listed here so they are found by reading one file. */
+/** Where the game calls this module, so that it is found by reading one file. */
 export const HOOKS = [
   ['world/js/save.js load()',            'ensureWardrobe(state); settle(state)   WIRED: every save gains the fields, and a save that already meets the rule is settled on load'],
-  ['world/js/learn.js finishRun()',      'settle(state) after grant(); a returned "clinical" is the moment to announce the scrubs'],
-  ['world/js/scan.js (airway round)',    'settle(state) after grant(state, "airway-sections")'],
-  ['world/js/periop.js finish()',        'settle(state) after the attempt is pushed to game.or.cases'],
-  ['the NCE screen (not built)',         'maySitNce(state) to open it; recordNce(state, { correct, total, form }) once at the end'],
-  ['the wardrobe / character screen',    'unlocked(state) for what to offer; wear(state, id, { crest }) to choose; wearing(state) for what to draw'],
-  ['world/js/places.js next()',          'unlocked(state).next for the one line that says what is left before clinicals'],
+  ['world/js/save.js save()',            'WIRED through program.js settleProgram(): every save settles the tier and the stage, so no screen can forget to'],
+  ['the in-game practice exam',          'WIRED: world/js/exam_ui.js sits a form from data/exam/; program.js maySit() opens it and recordSitting() calls recordNce() once'],
+  ['the wardrobe / character screen',    'WIRED: world/js/main.js showCharacter() offers what program.js lookChoices() allows and saves through chooseLook()'],
+  ['the Your program sheet',             'WIRED: world/js/program_ui.js draws program.js status(): stage, requirements with evidence, wardrobe held and locked'],
 ];

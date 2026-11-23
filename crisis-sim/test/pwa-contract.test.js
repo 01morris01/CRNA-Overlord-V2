@@ -81,7 +81,8 @@ function appShellEntries() {
 
 describe('live simulation PWA contract', () => {
   it('bumps the service worker version for installed clients', () => {
-    expect(sw).toContain("const CACHE_VERSION = 'v73-labels-optin-2026-11-18';");
+    expect(sw).toContain("const CACHE_VERSION = 'v74-program-2026-11-22';");
+    expect(sw).not.toContain("const CACHE_VERSION = 'v73-labels-optin-2026-11-18';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v72-twin-stick-2026-11-18';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v71-save-sync-2026-11-17';");
     expect(sw).not.toContain("const CACHE_VERSION = 'v70-complete-model-care-plans-2026-10-20';");

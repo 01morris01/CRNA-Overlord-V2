@@ -607,6 +607,114 @@ describe('client merge policy', () => {
   });
 });
 
+// ---------------------------------------------------------------- school progression across devices and accounts
+
+/** A world save far enough along to matter: clinicals begun, enough cases, eligible for the in-game practice exam. */
+async function eligibleSave() {
+  const P = await import('../../world/js/program.js'), W = await import('../../world/js/wardrobe.js');
+  const T0 = Date.now() - 86400000, at = (kind, more = {}) => ({ t: T0, kind, inductionPass: kind === 'emergence' ? null : true, emergencePass: kind === 'emergence' ? true : null, steps: 'memory', rubricOpened: false, ended: 'handover', ...more });
+  const s = { v: 3, createdAt: T0, character: { name: 'S', person: 'tunic', colour: 'ceil' }, game: { collection: ['plexus-specimen', 'airway-sections', 'regional-patch'].map((id) => ({ id, at: T0, from: 't' })), or: { cases: { p51: { attempts: [at('standard')] }, p52: { attempts: [at('rsi')] }, p54: { attempts: [at('emergence')] } } } }, learning: { objectives: {}, attempts: [], due: [] } };
+  for (let i = 1; i <= W.NCE.casesToSit; i++) s.game.or.cases['p' + String(i).padStart(2, '0')] = { attempts: [at('standard', { steps: 'list' })] };
+  P.settleProgram(s, T0 + 1000);
+  return { s, P, T0 };
+}
+
+describe('school progression across two devices', () => {
+  it('an exam passed on the phone is not undone by a laptop tab that was left open and saves later', async () => {
+    await withServer(async (base) => {
+      const { s, P } = await eligibleSave();
+      const phone = fakeDevice(base), phoneSync = await loadSyncFor(phone); phoneSync.setMerger('world', P.mergeProgress);
+      const { token } = await phoneSync.remoteRegister('Shawn', 'hunter2!');
+      phone.storage.setItem(KEY, JSON.stringify(s)); await phoneSync.pullSlot('shawn', 'world', KEY, token);
+      const laptop = fakeDevice(base), laptopSync = await loadSyncFor(laptop); laptopSync.setMerger('world', P.mergeProgress);
+      await laptopSync.pullSlot('shawn', 'world', KEY, token);                       // both hold the eligible save
+      const stale = JSON.parse(laptop.storage.getItem(KEY));                         // what the laptop's open tab has in memory
+
+      // The phone sits the exam and passes: graduate, full selection unlocked.
+      const onPhone = JSON.parse(phone.storage.getItem(KEY));
+      const r = P.recordSitting(onPhone, { id: 'sit-phone-1', form: 'demo-a', formVersion: 1, formStatus: 'demo', of: 24, correct: 22, total: 24, answers: [] });
+      expect(r.first).toBe(true); expect(P.stage(onPhone)).toBe('graduate');
+      phone.storage.setItem(KEY, JSON.stringify(onPhone)); phoneSync.markDirty('shawn', 'world');
+      expect((await phoneSync.pushSlot('shawn', 'world', KEY, token)).ok).toBe(true);
+
+      // The laptop's tab, which never heard of the exam, walks somewhere and saves. It is newer, so it wins.
+      await new Promise((res) => setTimeout(res, 5));
+      stale.game.pos = [4, 0, 2]; laptop.storage.setItem(KEY, JSON.stringify(stale)); laptopSync.markDirty('shawn', 'world');
+      const pushed = await laptopSync.pushSlot('shawn', 'world', KEY, token);
+      expect(pushed.ok).toBe(true); expect(pushed.merged).toBe(true);
+
+      const stored = openStore(dir).read('shawn', 'world').data;
+      expect(stored.game.pos).toEqual([4, 0, 2]);                                    // the laptop's copy won...
+      expect(P.stage(stored)).toBe('graduate');                                      // ...and the pass came with it
+      expect(stored.game.nce.attempts.map((a) => a.id)).toEqual(['sit-phone-1']);
+      expect(stored.game.program.unlocks.map((u) => u.id)).toEqual(['clinical-scrubs', 'full-scrubs']);
+      expect(P.stage(JSON.parse(laptop.storage.getItem(KEY)))).toBe('graduate');     // and the laptop's own copy has it too
+    });
+  });
+
+  it('a sitting interrupted on one device is there, with its answers, when the other device signs in', async () => {
+    await withServer(async (base) => {
+      const { s, P } = await eligibleSave();
+      const a = fakeDevice(base), aSync = await loadSyncFor(a); const { token } = await aSync.remoteRegister('Shawn', 'hunter2!');
+      s.game.program.sitting = { id: 'sit-a', form: 'demo-a', formVersion: 1, formStatus: 'demo', startedAt: Date.now(), order: ['Q1', 'Q2', 'Q3'], itemVersions: { Q1: 1, Q2: 1, Q3: 1 }, answers: { Q1: 'b' }, at: { Q1: Date.now() }, cursor: 1 };
+      a.storage.setItem(KEY, JSON.stringify(s)); await aSync.pullSlot('shawn', 'world', KEY, token);
+      const b = fakeDevice(base), bSync = await loadSyncFor(b); const got = await bSync.pullSlot('shawn', 'world', KEY, token);
+      expect(got.source).toBe('server');
+      const onB = JSON.parse(b.storage.getItem(KEY)); expect(onB.game.program.sitting).toMatchObject({ id: 'sit-a', answers: { Q1: 'b' }, cursor: 1, order: ['Q1', 'Q2', 'Q3'] });
+      expect(P.maySit(onB)).toMatchObject({ ok: true, resume: true }); expect(onB.game.nce.attempts).toEqual([]);
+    });
+  });
+
+  it('does not fold a never-synced browser copy into the account: that copy could be anyone\'s', async () => {
+    await withServer(async (base) => {
+      const { s, P } = await eligibleSave();
+      const first = fakeDevice(base), firstSync = await loadSyncFor(first); const { token } = await firstSync.remoteRegister('Shawn', 'hunter2!');
+      first.storage.setItem(KEY, JSON.stringify({ v: 3, game: { collection: [] }, learning: { objectives: {}, attempts: [], due: [] } })); await firstSync.pullSlot('shawn', 'world', KEY, token);
+      const other = fakeDevice(base), otherSync = await loadSyncFor(other); otherSync.setMerger('world', P.mergeProgress);
+      other.storage.setItem(KEY, JSON.stringify(s));                                 // a local-only "shawn" on a shared computer, far ahead
+      const r = await otherSync.pullSlot('shawn', 'world', KEY, token);
+      expect(r.source).toBe('server'); expect(P.stage(JSON.parse(other.storage.getItem(KEY)))).toBe('sim-center');
+      expect(P.stage(openStore(dir).read('shawn', 'world').data)).toBe('sim-center'); expect(otherSync.listRecoverable('shawn')).toHaveLength(1);
+    });
+  });
+});
+
+describe('one account cannot read or write another account\'s progress', () => {
+  it('a second account\'s session gets only its own save, whatever it puts in the request', async () => {
+    await withServer(async (base) => {
+      const { s, P } = await eligibleSave();
+      const json = async (path, opts) => { const r = await call(base, path, opts); return { status: r.status, body: await r.json() }; };
+      const alice = (await json('/api/sync/register', { method: 'POST', body: { username: 'Alice', password: 'hunter2!' } })).body;
+      const mallory = (await json('/api/sync/register', { method: 'POST', body: { username: 'Mallory', password: 'hunter3!' } })).body;
+      expect((await json('/api/sync/save?slot=world', { method: 'PUT', token: alice.token, body: { baseRev: 0, data: s } })).body).toMatchObject({ ok: true, rev: 1 });
+
+      // Reading: every way of naming Alice in the request still returns Mallory's own (empty) slot.
+      for (const path of ['/api/sync/save?slot=world', '/api/sync/save?slot=world&user=alice', '/api/sync/save?slot=world&userId=alice&username=Alice', '/api/sync/save?slot=alice/world', '/api/sync/save?slot=..%2Falice%2Fworld', '/api/sync/save?slot=alice__world']) {
+        const r = await json(path, { token: mallory.token });
+        expect(JSON.stringify(r.body)).not.toContain('clinical-scrubs');
+        if (r.status === 200) expect(r.body).toMatchObject({ rev: 0, data: null }); else expect(r.status).toBe(400);
+      }
+      // Writing: a forged save aimed at Alice lands in Mallory's slot or nowhere. Alice's is untouched.
+      const forged = { v: 3, game: { program: { v: 1, milestones: { graduate: { at: 1 } }, unlocks: [{ id: 'full-scrubs', milestone: 'graduate', at: 1 }] }, nce: { attempts: [], passedAt: 1 } } };
+      for (const [path, body] of [['/api/sync/save?slot=world&user=alice', { baseRev: 1, data: forged }], ['/api/sync/save?slot=world', { baseRev: 1, data: forged, userId: 'alice', username: 'Alice' }], ['/api/sync/save?slot=alice/world', { baseRev: 1, data: forged }]]) {
+        const r = await json(path, { method: 'PUT', token: mallory.token, body }); expect([400, 409]).toContain(r.status);
+        if (r.body.server) expect(JSON.stringify(r.body.server)).not.toContain('clinical-scrubs');      // a refused write hands back Mallory's own copy, never Alice's
+      }
+      expect((await json('/api/sync/save?slot=world', { method: 'PUT', token: mallory.token, body: { baseRev: 0, data: forged, userId: 'alice' } })).body).toMatchObject({ ok: true, rev: 1 });
+      const hers = (await json('/api/sync/save?slot=world', { token: alice.token })).body;
+      expect(hers.rev).toBe(1); expect(P.stage(hers.data)).toBe('nce-eligible'); expect(hers.data.game.program.unlocks.map((u) => u.id)).toEqual(['clinical-scrubs']); expect(hers.data.game.nce.passedAt).toBe(null);
+      expect(P.stage((await json('/api/sync/save?slot=world', { token: mallory.token })).body.data)).toBe('graduate');      // what Mallory forged stays Mallory's own
+
+      // No token, a made-up token, and Alice's token after she signs out: nothing.
+      for (const token of [null, 'f'.repeat(64), alice.token.slice(0, 63) + (alice.token.endsWith('0') ? '1' : '0')]) expect((await json('/api/sync/save?slot=world', { token })).status).toBe(401);
+      await call(base, '/api/sync/logout', { method: 'POST', token: alice.token });
+      expect((await json('/api/sync/save?slot=world', { token: alice.token })).status).toBe(401);
+      // And on disk the two accounts are two files.
+      const st = openStore(dir); expect(P.stage(st.read('alice', 'world').data)).toBe('nce-eligible'); expect(P.stage(st.read('mallory', 'world').data)).toBe('graduate');
+    });
+  });
+});
+
 describe('where the data lives', () => {
   it('creates its directories under the data root and nowhere else', () => {
     const s = openStore(join(dir, 'nested', 'deeper'));

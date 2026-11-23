@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v73-labels-optin-2026-11-18';
+const CACHE_VERSION = 'v74-program-2026-11-22';
 const CACHE_NAME = `overlord-${CACHE_VERSION}`;
 
 const APP_SHELL = [

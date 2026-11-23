@@ -1,0 +1,1 @@
+{ "about": "Flags for a pilot build. allowDemoExam: offer demonstration exam forms (questions not yet faculty-reviewed). Off in the checkout. On a local development server (localhost or 127.0.0.1) a git-ignored data/world/pilot.local.json may override this file.", "allowDemoExam": false }
