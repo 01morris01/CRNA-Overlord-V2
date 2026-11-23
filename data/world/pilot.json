@@ -1,0 +1,4 @@
+{
+ "about": "Which content set every loader reads (core/contentSet.js). \"legacy\" is the program-derived mock OR day, rubrics and scenarios, which a rights audit excluded from the pilot. \"pilot-original\" is the independently authored set under data/pilot-original/. The checkout keeps \"legacy\" so the existing checks run unchanged; tools/pilot_export.mjs writes \"pilot-original\" into the export the pilot server serves, and that export contains no legacy file.",
+ "contentSet": "legacy"
+}
