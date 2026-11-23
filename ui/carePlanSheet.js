@@ -728,7 +728,7 @@ export function renderCarePlanModal() {
         <form id="careplan-form" class="cp-form" novalidate></form>
         <section id="careplan-result" class="cp-result" data-cp-page="result" hidden aria-live="polite"></section>
         <footer class="cp-footer">
-          <output id="careplan-status" class="cp-status">Draft saves on this device as you type.</output>
+          <output id="careplan-status" class="cp-status">Draft saves as you type.</output>
           <div class="cp-footer-actions">
             <button type="button" data-cp-action="reset" class="live-danger-outline">CLEAR SHEET</button>
             <button type="button" data-cp-action="submit" class="live-primary">SUBMIT FOR GRADING</button>
@@ -838,7 +838,7 @@ export function createCarePlanController({
     writeValues({ ...base, ...(current.record?.values ?? {}) });
     if (patientOut) patientOut.textContent = `${patient.label} · ${patient.age} ${patient.sex} · ${patient.case?.short ?? patient.case?.procedure ?? ''}`;
     renderResult();
-    setStatus(current.record?.submittedAt ? `Submitted ${new Date(current.record.submittedAt).toLocaleTimeString()}. Edits need a resubmit.` : 'Draft saves on this device as you type.');
+    setStatus(current.record?.submittedAt ? `Submitted ${new Date(current.record.submittedAt).toLocaleTimeString()}. Edits need a resubmit.` : 'Draft saves as you type.');      // where it is kept depends on the page it is in: signed in to a server it follows the account (core/preop.js)
     return status();
   }
 

@@ -383,7 +383,11 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     next.hidden = current >= LAST;
     next.textContent = state.step === 'plan' && !state.planSubmitted ? 'SUBMIT PLAN' : (state.step === 'grade' ? 'INTO THE OR' : 'NEXT');
     next.disabled = state.step === 'plan' ? false : !gate.allowed;
-    $('student-gate').textContent = embedded && current >= LAST && gate.allowed
+    if (state.planSubmitted) state.planMissing = [];
+    $('student-gate').dataset.missing = String(state.step === 'plan' && (state.planMissing?.length ?? 0) > 0);
+    $('student-gate').textContent = state.step === 'plan' && state.planMissing?.length
+      ? `Not submitted. Still needed: ${state.planMissing.join(', ')}.`
+      : embedded && current >= LAST && gate.allowed
       ? 'This is the last step here. The bar at the top of this window takes you back to the bedside, and says what can be run for this patient.'
       : (gate.allowed || state.step === 'or' ? '' : gate.reason);
     $('student-interview-count').textContent = state.questions >= MIN_QUESTIONS
@@ -409,9 +413,15 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   $('student-back').addEventListener('click', () => go(STEPS[Math.max(0, STEPS.indexOf(state.step) - 1)]));
   $('student-next').addEventListener('click', async () => {
     if (state.step === 'plan' && !state.planSubmitted) {
-      await carePlan.submit();
-      if (carePlan.status().submitted) go('grade');
-      else planModal.querySelector('[data-cp-tab="page1"]')?.click();
+      const grade = await carePlan.submit();
+      if (carePlan.status().submitted) { state.planMissing = []; go('grade'); }
+      else {
+        // The list of what is still needed used to appear only in the result pane, far down the sheet, while the page
+        // jumped back to the form: pressing SUBMIT looked like it did nothing (docs/pilot/JOURNEY.md D10).
+        state.planMissing = Array.isArray(grade?.completeness) ? grade.completeness : [];
+        planModal.querySelector('[data-cp-tab="page1"]')?.click();
+        render();
+      }
       return;
     }
     const gate = stepGate(state.step, state);

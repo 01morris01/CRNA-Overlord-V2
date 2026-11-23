@@ -8,6 +8,9 @@ import { OUTLINE, FILM } from '../data/plexus.js';
 import { sfx, isMuted, setMuted } from './audio.js';
 import { loadCredits, creditsHTML } from './credits.js';
 import { mountWelcome } from './welcome.js';
+import { isSynced } from '../../core/auth.js';
+/** Where this account's work is kept, as it really is for this copy of the app. */
+const keptWhere = () => (isSynced() ? 'Kept under your account on this institute\'s server, so it follows you to another device.' : 'Kept under your account in this browser only: this copy has no server behind it, so it does not follow you to another device.');
 
 export function mountPlaces({ world, exhibits, state, persist, els, enterHall, enterScan, showCharacter, wipe }) {
   const P = (state.game.progress ||= {}), E = els.place, touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -86,7 +89,7 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
         ${has_('plexus-specimen') ? `<button class="row go" data-m="inspect"><b>Open the plexus specimen</b><span>Turn it, peel it, pin notes${has_('stimulator-layer') ? ', stimulate a nerve' : ''}. Never recorded.</span></button><button class="row" data-m="best"><b>Personal-best round</b><span>${best ? `Best so far: ${best.right} of ${best.total} unaided in ${Math.floor(best.ms / 60000)}:${String(Math.round(best.ms / 1000) % 60).padStart(2, '0')}.` : 'Eight items, unaided. Accuracy first, then time.'} Recorded.</span></button>` : ''}
         ${has_('airway-sections') ? '<button class="row" data-m="airway"><b>Open the airway section set</b><span>Section the model, read the slice.</span></button>' : ''}
         <div class="shelf">${ORDER.filter(has_).map((id) => card(id, false)).join('')}${cases.map((c) => card(c.id, false)).join('')}${ORDER.filter((id) => !has_(id) && (id !== 'airway-sections' || exhibits.hasScan)).map((id) => card(id, true)).join('')}</div>
-        <p class="fine">Kept in this browser under your account. Holding something records what you demonstrated on a model; it is not a clinical competence and does not change any simulated patient.</p>`);
+        <p class="fine">${keptWhere()} Holding something records what you demonstrated on a model; it is not a clinical competence and does not change any simulated patient.</p>`);
       act('[data-m=inspect]', () => leaveTo(() => enterHall('explore', 'studio'))); act('[data-m=best]', () => leaveTo(() => enterHall('challenge', 'studio'))); act('[data-m=airway]', () => leaveTo(() => enterScan('explore')));
     },
     desk() {
@@ -121,7 +124,7 @@ export function mountPlaces({ world, exhibits, state, persist, els, enterHall, e
         <dt>Unaided</dt><dd>${sm.attempts} answers. Identified ${pc(sm.identified)} · worked out ${pc(sm.related)} · applied ${pc(sm.applied)} · practice questions ${pc(sm.recognised)}.</dd><dt>Delayed</dt><dd>${sm.delayed ? `${sm.delayed} answered a day or more after first seeing them: ${pc(sm.delayedPct)} right.` : 'None yet. An item counts here only when it comes back after a day or more.'}</dd></dl>
         ${rows ? `<h3>By NBCRNA outline area (2025/2026)</h3><dl class="state">${rows}</dl>` : ''}
         <h3>Due</h3><p>${due ? `${due} now.` : 'Nothing now.'} ${sm.missedWaiting ? `${sm.missedWaiting} waiting because they were missed or guessed.` : ''}</p>
-        <p class="fine">These are your answers on Overlord's own items and models. They are not an NBCRNA score, and nothing here predicts one. Kept under your account. Where this copy has a server behind it they follow you to another device; where it does not, they stay in this browser.</p>`);
+        <p class="fine">These are your answers on Overlord's own items and models. They are not an NBCRNA score, and nothing here predicts one. ${keptWhere()}</p>`);
     } else if (kind === 'credits') {
       // Attribution that several licences require be shown to the person using the app (assets/LICENSES.md).
       panel('credits', '<small>Credits</small><h2>Whose work this is.</h2><p>Loading…</p>', () => E.classList.remove('wide')); E.classList.add('wide');

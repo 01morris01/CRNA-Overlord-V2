@@ -71,3 +71,16 @@ plan; the owner should confirm the plan in force covers the use they intend befo
 | Files | From | Licence |
 |---|---|---|
 | `world/mirror/x-ray-mirror.html` | The owner's own X-Ray Mirror page (built with Claude Fable 5). Its anatomy meshes are from BodyParts3D, © The Database Center for Life Science, simplified and re-aligned; three.js and MediaPipe are loaded from `vendor/` (see `vendor/README.md`) | Page: the owner's. Embedded anatomy: CC BY-SA 2.1 Japan (https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en), credited inside the page; changed from the originals |
+
+## Fonts and libraries kept in `vendor/` for the classic pages
+
+Added 2026-11-23 so that the Student Workstation, the chart and the classic app load with outside hosts blocked
+(`tools/offline_check.py`). Nothing was changed in any of them. Full table: `vendor/README.md`.
+
+| Files | From | Licence |
+|---|---|---|
+| `vendor/fonts/classic.css` and its woff2 files | Antonio (The Antonio Project Authors), Bebas Neue (Dharma Type), Inter (The Inter Project Authors), JetBrains Mono (The JetBrains Mono Project Authors), from Google Fonts | SIL Open Font License 1.1 (`vendor/fonts/OFL-1.1.txt`, `vendor/fonts/NOTICE.md`) |
+| `vendor/fonts/chart.css` and its woff2 files | Source Sans 3 (Adobe), IBM Plex Mono (IBM Corp.), from Google Fonts | SIL Open Font License 1.1 (same) |
+| `vendor/three.r128.min.js` | three.js r128, the three.js authors, from cdnjs | MIT |
+| `vendor/leaflet@1.9.4/` | Leaflet 1.9.4, Volodymyr Agafonkin and CloudMade, from cdnjs | BSD-2-Clause (`vendor/leaflet@1.9.4/LICENSE`) |
+

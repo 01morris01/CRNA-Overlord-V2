@@ -116,31 +116,32 @@ class Walker:
         finally:
             if held: pg.keyboard.up(held)
         return abs(ang(yaw - self.st()["yaw"]))
-    def walk_to(self, x, z, near=0.3, label="", face=True):
-        """Face the point (when it is more than a step away), then hold whichever of W A S D lead to it, correcting as you go."""
+    def walk_to(self, x, z, near=0.3, label=""):
+        """Face the point, then hold W and steer with Q and R as you go: the same walk the old arrow-key walker made, on the keys
+        that turn today. Steering by turning keeps to the planned line; stepping sideways instead cut corners into door frames."""
         pg = self.pg; s = self.st(); d = math.hypot(x - s["x"], z - s["z"])
         if d < near: return True
-        if face and d > 0.9: self.turn_to(math.atan2(x - s["x"], z - s["z"]), tol=0.15)
-        held = set(); t0 = time.time(); mark = (s["x"], s["z"], t0); ok = False; last = (s["x"], s["z"])
+        self.turn_to(math.atan2(x - s["x"], z - s["z"]))
+        pg.keyboard.down("KeyW"); held = None; t0 = time.time(); mark = (s["x"], s["z"], t0); ok = False; last = (s["x"], s["z"])
         try:
-            while time.time() - t0 < d / 0.8 + 6:
+            while time.time() - t0 < d / 0.9 + 5:
                 s = self.st(); self.trail.append((s["x"], s["z"])); self.metres += math.hypot(s["x"] - last[0], s["z"] - last[1]); last = (s["x"], s["z"])
                 dx, dz = x - s["x"], z - s["z"]; d = math.hypot(dx, dz)
                 if d < near: ok = True; break
-                f = (dx * math.sin(s["yaw"]) + dz * math.cos(s["yaw"])) / d; l = (dx * math.cos(s["yaw"]) - dz * math.sin(s["yaw"])) / d
-                want = set()
-                if f > 0.38: want.add("KeyW")
-                elif f < -0.38: want.add("KeyS")
-                if l > 0.38: want.add("KeyA")
-                elif l < -0.38: want.add("KeyD")
-                for k in held - want: pg.keyboard.up(k)
-                for k in want - held: pg.keyboard.down(k)
-                held = want; now = time.time()
+                e = ang(math.atan2(dx, dz) - s["yaw"])
+                if abs(e) > 1.3: break
+                want = None if abs(e) < 0.05 else ("KeyQ" if e > 0 else "KeyR")
+                if want != held:
+                    if held: pg.keyboard.up(held)
+                    if want: pg.keyboard.down(want)
+                    held = want
+                now = time.time()
                 if math.hypot(s["x"] - mark[0], s["z"] - mark[1]) > 0.1: mark = (s["x"], s["z"], now)
-                elif now - mark[2] > 1.4: self.snags.append({"at": [round(s["x"], 2), round(s["z"], 2)], "toward": [round(x, 2), round(z, 2)], "on": label}); break
+                elif now - mark[2] > 1.3: self.snags.append({"at": [round(s["x"], 2), round(s["z"], 2)], "toward": [round(x, 2), round(z, 2)], "on": label}); break
                 pg.wait_for_timeout(16)
         finally:
-            for k in held: pg.keyboard.up(k)
+            if held: pg.keyboard.up(held)
+            pg.keyboard.up("KeyW")
         self.seconds += time.time() - t0; pg.wait_for_timeout(260)
         return ok
     def grid(self, a, b, fine=None):
@@ -208,13 +209,16 @@ class Pointer:
     def aim(self, thing, tol=7, tries=40):
         """Turn the head until the thing is under the dot. Returns its hands.where() record, with 'off' (pixels from the dot)."""
         if not self.capture(): return None
-        w = None
+        w = None; last = None; stuck = 0; backs = 0
         for _ in range(tries):
             w = self.pg.evaluate(thing) if thing.lstrip().startswith("(") else self.pg.evaluate("(i) => __ov.hands.where(i)", thing)
             if not w or w.get("x") is None: return w
             ex, ey = w["x"] - self.w / 2, w["y"] - self.h / 2; w["off"] = round(math.hypot(ex, ey), 1)
             if not w.get("front"): self.look(260, 0); continue           # it is behind you: turn round
             if w["off"] <= tol: return w
+            # the head tilts only so far: a thing at your feet cannot be brought under the dot from where you stand. Step back (S) and try again.
+            stuck = stuck + 1 if last is not None and abs(w["off"] - last) < 1.5 else 0; last = w["off"]
+            if stuck >= 3 and backs < 6: self.pg.keyboard.down("KeyS"); self.pg.wait_for_timeout(180); self.pg.keyboard.up("KeyS"); self.pg.wait_for_timeout(250); backs += 1; stuck = 0; continue
             cap = lambda v: max(-140, min(140, v * 0.55))                 # about the mouse travel that turns the head by that much; closed loop, so only roughly
             self.look(cap(ex), cap(ey), steps=3)
         return w
@@ -246,13 +250,15 @@ class AsyncPointer:
         await self.pg.wait_for_timeout(60)
     async def aim(self, thing, tol=7, tries=40):
         if not await self.capture(): return None
-        w = None
+        w = None; last = None; stuck = 0; backs = 0
         for _ in range(tries):
             w = await (self.pg.evaluate(thing) if thing.lstrip().startswith("(") else self.pg.evaluate("(i) => __ov.hands.where(i)", thing))
             if not w or w.get("x") is None: return w
             ex, ey = w["x"] - self.w / 2, w["y"] - self.h / 2; w["off"] = round(math.hypot(ex, ey), 1)
             if not w.get("front"): await self.look(260, 0); continue
             if w["off"] <= tol: return w
+            stuck = stuck + 1 if last is not None and abs(w["off"] - last) < 1.5 else 0; last = w["off"]
+            if stuck >= 3 and backs < 6: await self.pg.keyboard.down("KeyS"); await self.pg.wait_for_timeout(180); await self.pg.keyboard.up("KeyS"); await self.pg.wait_for_timeout(250); backs += 1; stuck = 0; continue
             cap = lambda v: max(-140, min(140, v * 0.55))
             await self.look(cap(ex), cap(ey), steps=3)
         return w

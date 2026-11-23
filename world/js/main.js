@@ -33,8 +33,15 @@ setLive('world', { current: () => { if (!state || state._readonly) return null; 
   adopt: (data) => { if (!state || !adopt(state, data)) return; if (periop && periop.resync) periop.resync(); if (places && places.goal) places.goal(); } });
 onBehind((n) => { if (!state) return; const what = n.text || (n.slot === 'preop' ? 'pre-op work' : ''); if (!what && !n.behind) return;
   syncNote(what ? `This device was behind another one you used. Brought in: ${what}. Nothing was replaced.` : 'This device was behind another one you used. It is up to date now; nothing was replaced.'); });
+// A reload or a closed tab in the middle of a case throws the case away (nothing is recorded until the debrief). The browser
+// asks first. It asks only while the patient's clock is running or paused in a started case, never otherwise.
+const midCase = () => !!(periop && periop.case && periop.run && periop.run.started && !periop.run.sheet);
+addEventListener('beforeunload', (e) => { if (midCase()) { e.preventDefault(); e.returnValue = 'A case is under way and has not been recorded yet.'; } });
 const lookedAt = () => { if (state && document.visibilityState === 'visible') catchUp(); };
 document.addEventListener('visibilitychange', lookedAt); addEventListener('focus', lookedAt); startPreopWatch();
+// Two devices side by side are both "being looked at" the whole time, so neither gets a focus event. While the page is visible
+// it also asks every 45 seconds; the question is one small request that carries no save unless something moved.
+setInterval(lookedAt, 45000);
 
 // ---------- sign in ----------
 // Say which it is before anyone types a password: an account kept on the server follows them to a phone,
