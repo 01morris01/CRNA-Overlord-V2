@@ -205,7 +205,10 @@ class Student:
             else:
                 if not await pg.query_selector(f'{HUD} [data-a="{i}"]'):
                     ph = await pg.evaluate("(id) => import('/world/js/cases.js').then(m => m.ACTIONS[id][1])", i); await pg.click(f'{HUD} [data-ph="{ph}"]'); await pg.wait_for_timeout(150)
-                await pg.click(f'{HUD} [data-a="{i}"]'); await pg.wait_for_timeout(190)
+                try: await pg.click(f'{HUD} [data-a="{i}"]', timeout=12000)
+                except Exception:      # a busy page can take the click and not answer in time: what counts is whether the room recorded the step
+                    if not await pg.evaluate("(id) => !!(__ov.periop.case && __ov.periop.case.done[id])", i): raise
+                await pg.wait_for_timeout(190)
     async def draw(self, drug, amount, unit):
         pg = self.pg; await self.tab("drugs"); await pg.select_option(f"{HUD} [name=drug]", drug); await pg.fill(f"{HUD} [name=amt]", str(amount)); await pg.select_option(f"{HUD} [name=unit]", unit); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(200)
     async def give(self, label):
@@ -334,6 +337,7 @@ async def scenario_a(browser):
     for pid in TOWER:
         if len(done) >= n_cases: break
         await s.bring(pid); last = await s.case(pid, "list"); good = last["ended"] == "handover"; await s.leave_case()
+        if len(done) % 3 == 2: await s.reload()      # a learner closes and reopens the page now and then; it also keeps one long-lived page from slowing down
         if good: done.append(pid)
         st = await pg.evaluate(SAVE); print(f"   case {pid}: {last['ended']}, induction {last['induction']}%, emergence {last['emergence']}%; counted {len(done)} of {n_cases}; stage {st['stage']}", flush=True)
         if len(done) == n_cases - 1:
