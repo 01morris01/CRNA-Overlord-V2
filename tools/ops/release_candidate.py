@@ -153,7 +153,7 @@ finally:
     except Exception: tunnel.kill()
 
 # ---------------------------------------------------------------- 5. ops checks against staging itself
-run("Access isolation (two accounts, signed-out surface, lockout)", ["node", "tools/ops/isolation_check.mjs", f"https://{TSNAME}:8811", "--resolve", BOX, "--json", o("isolation.json")], OPS_WT, 300, "staging direct")
+run("Access isolation (two accounts, signed-out surface, lockout)", ["node", "tools/ops/isolation_check.mjs", f"https://{TSNAME}:8811", "--resolve", BOX, "--json", o("isolation.json"), "--any"], OPS_WT, 300, "staging direct")     # --any: a candidate that predates the instance field cannot say "staging"; this script deployed it to staging itself
 sacc = os.path.expanduser("~/Developer/crna-builds/overlord-pilot/ops/staging-test-account.json")
 if os.path.exists(sacc): run("Student account on two devices over the tailnet name", ["uv", "run", "--with", PW, "python3", "tools/ops/staging_check.py", o("staging-check"), sacc, "--resolve", BOX], OPS_WT, 900, "staging direct")
 if os.path.exists(os.path.join(WT, "world", "device-test.html")):
