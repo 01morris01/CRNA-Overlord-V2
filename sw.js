@@ -22,7 +22,7 @@ const APP_SHELL = [
   '/assets/css/remote-link.css',
   '/crisis-sim/ui/simRunner.js',
   '/crisis-sim/sim/index.js', '/crisis-sim/sim/float32.js', '/crisis-sim/sim/simRandom.js',
-  '/crisis-sim/sim/patientPhysiology.js', '/crisis-sim/sim/drugSystem.js',
+  '/crisis-sim/sim/patientPhysiology.js', '/crisis-sim/sim/supportedPopulation.js', '/crisis-sim/sim/drugSystem.js',
   '/crisis-sim/sim/lidocaineSystem.js',
   '/crisis-sim/sim/neuromuscularModel.js',
   '/crisis-sim/sim/airwayProcedureSystem.js',

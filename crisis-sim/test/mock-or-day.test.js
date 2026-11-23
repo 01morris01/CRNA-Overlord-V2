@@ -83,7 +83,7 @@ describe('Mock OR Day data', () => {
 
   it('gives every engine supported patient a physiology the engine accepts', () => {
     const supported = index.patients.filter((p) => p.engineSupported);
-    expect(supported.length).toBe(53);
+    expect(supported.length).toBe(50);   // 56 less three under 20 kg and three more under 18 years (crisis-sim/sim/supportedPopulation.js)
     for (const entry of supported) {
       expect(() => parsePatientConfig(physiologyConfig(entry)), entry.id).not.toThrow();
     }

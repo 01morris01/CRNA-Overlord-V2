@@ -14,7 +14,7 @@
    "anesthesia": "General",
    "service": "Pediatric Otolaryngology",
    "engineSupported": false,
-   "engineNote": "weight 17.0 kg is below the engine's validated 20 kg floor",
+   "engineNote": "weight 17.0 kg is below the engine's 20 kg lower limit; the engine's physiology is adult-scaled and has not been reviewed for children",
    "physiology": {
     "weightKg": 17.0,
     "heightCm": 102,
@@ -42,8 +42,8 @@
    "procedure": "Full-mouth dental rehab under GA",
    "anesthesia": "General, nasotracheal intubation",
    "service": "Pediatric Dentistry",
-   "engineSupported": true,
-   "engineNote": null,
+   "engineSupported": false,
+   "engineNote": "age 7 y is under 18: the engine's physiology is adult-scaled and has not been reviewed for children",
    "physiology": {
     "weightKg": 22.4,
     "heightCm": 121,
@@ -72,7 +72,7 @@
    "anesthesia": "General",
    "service": "Pediatric Surgery",
    "engineSupported": false,
-   "engineNote": "weight 3.9 kg is below the engine's validated 20 kg floor; height 53 cm is below the 100 cm floor; age 5 wk is below the 1 year floor",
+   "engineNote": "weight 3.9 kg is below the engine's 20 kg lower limit; height 53 cm is below the 100 cm floor; age 5 wk is below the 1 year floor; the engine's physiology is adult-scaled and has not been reviewed for children",
    "physiology": {
     "weightKg": 3.9,
     "heightCm": 53,
@@ -855,7 +855,7 @@
    "anesthesia": "General, mask (no IV anticipated)",
    "service": "Pediatric ENT",
    "engineSupported": false,
-   "engineNote": "weight 11.2 kg is below the engine's validated 20 kg floor; height 81 cm is below the 100 cm floor",
+   "engineNote": "weight 11.2 kg is below the engine's 20 kg lower limit; height 81 cm is below the 100 cm floor; the engine's physiology is adult-scaled and has not been reviewed for children",
    "physiology": {
     "weightKg": 11.2,
     "heightCm": 81,
@@ -1202,8 +1202,8 @@
    "procedure": "Posterior spinal fusion T4-L1 (AIS)",
    "anesthesia": "General, TIVA for neuromonitoring",
    "service": "Pediatric Orthopedics / Spine",
-   "engineSupported": true,
-   "engineNote": null,
+   "engineSupported": false,
+   "engineNote": "age 15 y is under 18: the engine's physiology is adult-scaled and has not been reviewed for children",
    "physiology": {
     "weightKg": 52.0,
     "heightCm": 162,
@@ -1347,8 +1347,8 @@
    "procedure": "Bilateral medial rectus recession",
    "anesthesia": "General",
    "service": "Pediatric Ophthalmology",
-   "engineSupported": true,
-   "engineNote": null,
+   "engineSupported": false,
+   "engineNote": "age 9 y is under 18: the engine's physiology is adult-scaled and has not been reviewed for children",
    "physiology": {
     "weightKg": 26.0,
     "heightCm": 123,

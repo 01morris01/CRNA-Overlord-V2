@@ -11,7 +11,7 @@ const fetchImpl = async (u) => { try { const t = readFileSync(fileURLToPath(new 
 const store = new Map(); globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const { loadSchedule, createCase, planStatus, pointWorkstationAt, DRUGS, ACTIONS, matchAction } = await import(new URL('world/js/cases.js', ROOT));
 const sched = await loadSchedule(fetchImpl); const P = (id) => sched.find((p) => p.id === id);
-ok('the schedule loads every patient, and most can be run on the engine', sched.length === 56 && sched.filter((p) => p.engineSupported).length === 53, `${sched.length} patients`);
+ok('the schedule loads every patient, and most can be run on the engine', sched.length === 56 && sched.filter((p) => p.engineSupported).length === 50, `${sched.length} patients`);
 ok('every drug the engine accepts can be drawn up, each with a label class', DRUGS.length >= 19 && DRUGS.every((d) => d.cls && d.unit));
 pointWorkstationAt('p07'); ok('the workstation is pointed at the chosen patient and reports no plan yet', JSON.parse(store.get('overlord.student.session.v1')).patientId === 'p07' && planStatus('p07').submitted === false);
 const wait = (C, s) => { C.runner.pause(); C.runner.stepFor(s); for (let i = 0; i < 3; i++) C.tick(0.05); };

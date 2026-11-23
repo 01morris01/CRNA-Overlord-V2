@@ -16,6 +16,7 @@
    favors the complications that fit this chart. */
 
 import { buildParticipants } from './interviewParticipants.js';
+import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
 
 export const MOCK_OR_BASE = '/data/mock-or-day';
 export const MOCK_OR_EHR = '/mock-or-day/ehr.html';
@@ -316,7 +317,7 @@ export function createMockOrController({
 
   async function init() {
     try {
-      index = await getJson(`${MOCK_OR_BASE}/index.json`);
+      index = applyPopulationRuleToIndex(await getJson(`${MOCK_OR_BASE}/index.json`));   // who may be run live: crisis-sim/sim/supportedPopulation.js
       if (select) {
         select.innerHTML = `<option value="">Choose a patient (${index.count})</option>${index.patients.map((entry) => `<option value="${esc(entry.id)}">${esc(optionLabel(entry))}</option>`).join('')}`;
       }

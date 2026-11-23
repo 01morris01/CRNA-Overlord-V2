@@ -18,10 +18,11 @@ import { SimRunner } from '../../crisis-sim/ui/simRunner.js';
 import { parseStudentOrders, resolveDose, ORDER_DRUGS, describeOrders } from '../../ui/boothOrders.js';
 import { createWaveformRenderer } from '../../ui/liveWaveformRenderer.js';
 import { readStudentSession, writeStudentSession } from '../../ui/studentChannel.js';
+import { assessPopulation, applyPopulationRuleToIndex } from '../../crisis-sim/sim/supportedPopulation.js';
 
 const ROOT = new URL('../../', import.meta.url), memo = new Map();
 const J = (p, fetchImpl = globalThis.fetch) => { if (!memo.has(p)) memo.set(p, fetchImpl(new URL(p, ROOT)).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); })); return memo.get(p); };
-export const loadSchedule = (f) => J('data/mock-or-day/index.json', f).then((d) => d.patients);
+export const loadSchedule = (f) => J('data/mock-or-day/index.json', f).then((d) => applyPopulationRuleToIndex(d).patients);   // the population rule sits on top of the file's own flags
 export const loadChart = (id, f) => J(`data/mock-or-day/patients/${id}.json`, f);
 export const loadKey = (id, f) => J(`data/mock-or-day/answer-keys/${id}.json`, f).catch(() => null);
 /** Where the learner's pre-op work on a patient stands, read from what the Student Workstation itself saved. */
@@ -112,6 +113,7 @@ export const TEAMS = {
 export async function createCase(entry, { sequence = 'standard', co2 = 'stores', fetchImpl, team = 'surgery' } = {}) {
   const TEAM = TEAMS[team] || TEAMS.surgery;
   if (!entry.engineSupported) throw new Error(entry.engineNote || 'outside the engine range');
+  { const pop = assessPopulation(entry.physiology || {}); if (!pop.assignable) throw new Error(pop.note); }      // checked again here: a row that did not come through loadSchedule, or a stale flag, must not start a case
   const own = entry.cnRubric && entry.cnRubric.kind === 'rubric' ? entry.cnRubric.scenarioId : null, kind = own ? OWN[own] : sequence;
   const [scenarioBase, rubric, emergenceRubric, formulary] = await Promise.all([J(own ? `crisis-sim/sim/scenarios/${own}.json` : SCENARIO[kind][0], fetchImpl), J(SCENARIO[kind][1], fetchImpl), J(SCENARIO.emergence[1], fetchImpl), loadFormulary(fetchImpl)]);
   const ph = entry.physiology, scenario = own ? scenarioBase : { ...scenarioBase, patientProfile: { ...scenarioBase.patientProfile, ageYears: ph.ageYears, sex: ph.sex, weightKg: ph.weightKg, heightCm: ph.heightCm, baselineHR: ph.baselineHR, baselineSystolic: ph.baselineSystolic, baselineDiastolic: ph.baselineDiastolic, baselineRR: ph.baselineRR, baselineSpO2: ph.baselineSpO2, baselineTemp: ph.baselineTemp, baselineEtCO2: ph.baselineEtCO2 } };
