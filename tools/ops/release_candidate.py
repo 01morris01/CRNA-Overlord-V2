@@ -108,6 +108,9 @@ def run(name, cmd, cwd, timeout, kind, expect=None, env=None):
     m2 = re.findall(r"ℹ (pass|fail) (\d+)", out)
     if m2 and "vitest" not in summary: summary = "node --test: " + ", ".join(f"{k} {v}" for k, v in m2)
     ok = (code == 0) if expect is None else expect(code, out)
+    # Some checks exit 0 with failed lines (kit_check, clinical_check). Their own count decides, not the exit code.
+    mc = re.search(r"(\d+) (?:of|/) (\d+)", summary)
+    if expect is None and mc and int(mc.group(1)) < int(mc.group(2)): ok = False
     rows.append({"name": name, "kind": kind, "ran": True, "exit": code, "seconds": secs, "summary": summary, "failLines": fails, "ok": ok, "log": os.path.basename(log)})
     say(f"    {'ok  ' if ok else 'FAIL'} exit {code}, {secs} s: {summary}")
 
