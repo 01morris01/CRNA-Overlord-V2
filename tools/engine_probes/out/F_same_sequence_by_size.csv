@@ -1,0 +1,19 @@
+patient,propofol Ce at 2 min,min BIS,TOF ratio at 2 min,room-air sec to SpO2<90 after drugs,SpO2 at 2 min,ventilator,set TV mL/kg,Ppeak,EtCO2 after 10 min,SpO2 after 10 min
+3.9 kg (p13),1.9,64,0.02,1,1,scenario default 500 x 12,128.2,15,13,100
+3.9 kg (p13),1.9,64,0.02,1,1,7 mL/kg x baseline RR,6.9,6,42,1
+11.2 kg (p37),1.91,64,0.02,1,1,scenario default 500 x 12,44.6,15,15,100
+11.2 kg (p37),1.91,64,0.02,1,1,7 mL/kg x baseline RR,7,7,41,100
+17 kg (p01),2.04,61,0.02,61,1,scenario default 500 x 12,29.4,15,16,100
+17 kg (p01),2.04,61,0.02,61,1,7 mL/kg x baseline RR,7,7,35,100
+19.9 kg,2.1,60,0.02,70,1,scenario default 500 x 12,25.1,15,17,100
+19.9 kg,2.1,60,0.02,70,1,7 mL/kg x baseline RR,7,8,35,100
+20 kg,2.1,60,0.02,70,1,scenario default 500 x 12,25,15,17,100
+20 kg,2.1,60,0.02,70,1,7 mL/kg x baseline RR,7,8,34,100
+20.1 kg,2.11,60,0.02,70,1,scenario default 500 x 12,24.9,15,17,100
+20.1 kg,2.11,60,0.02,70,1,7 mL/kg x baseline RR,7,8,34,100
+22.4 kg (p26),2.15,59,0.02,74,1,scenario default 500 x 12,22.3,15,18,100
+22.4 kg (p26),2.15,59,0.02,74,1,7 mL/kg x baseline RR,7,8,31,100
+26 kg (p50),2.22,58,0.02,73,1,scenario default 500 x 12,19.2,15,19,100
+26 kg (p50),2.22,58,0.02,73,1,7 mL/kg x baseline RR,7,9,31,100
+70 kg adult,3.18,37,0.02,75,4,scenario default 500 x 12,7.1,15,40,100
+70 kg adult,3.18,37,0.02,75,4,7 mL/kg x baseline RR,7,15,37,100

@@ -1,0 +1,182 @@
+t,label,hr,sbp,dbp,map,spo2,etco2,capno,rr,temp,ppeak,mv,rhythm,bis,svr,vol,shunt,airwayRes,patency,respDrive,heat,vco2,lidoPlasma,active
+0,before,61,88,59,69,100,38,1,12,36.1,15,6,sinus,48,1,1,0,1,1,1,0,196,0,-
+10,crisis,63,88,59,69,100,39,1,12,36.1,15,6,sinus,48,1,1,0,1.03,1,1,0,235,0,MalignantHyperthermia
+20,crisis,64,88,59,69,100,39,1,12,36.1,15,6.1,sinus,48,1,1,0,1.04,1,1,0.01,250,0,MalignantHyperthermia
+30,crisis,65,88,59,69,100,39,1,12,36.1,16,6,sinus,48,1,1,0,1.06,1,1,0.01,265,0,MalignantHyperthermia
+40,crisis,66,88,59,69,100,39,1,12,36.1,16,5.9,sinus,49,1,1,0,1.07,1,1,0.02,279,0,MalignantHyperthermia
+50,crisis,67,89,59,69,100,39,1,12,36.1,16,5.9,sinus,49,1,1,0,1.08,1,1,0.03,294,0,MalignantHyperthermia
+60,crisis,68,89,59,69,100,40,1,12,36.1,16,6.1,sinus,49,1,1,0,1.09,1,1,0.03,309,0,MalignantHyperthermia
+70,crisis,69,89,59,69,100,40,1,12,36.1,16,6.1,sinus,49,1,1,0,1.1,1,1,0.04,323,0,MalignantHyperthermia
+80,crisis,70,89,59,69,100,40,1,12,36.2,16,6,sinus,50,1,1,0,1.12,1,1,0.05,338,0,MalignantHyperthermia
+90,crisis,71,89,59,69,100,41,1,12,36.3,16,6,sinus,50,1,1,0,1.13,1,1,0.07,353,0,MalignantHyperthermia
+100,crisis,72,89,59,69,100,41,1,12,36.4,16,6.1,sinus,50,1,1,0,1.14,1,1,0.08,368,0,MalignantHyperthermia
+110,crisis,73,89,59,69,100,42,1,12,36.5,17,5.9,sinus,50,1,1,0,1.15,1,1,0.09,382,0,MalignantHyperthermia
+120,crisis,74,89,59,69,100,42,1,12,36.5,17,5.9,sinus,51,1,1,0,1.16,1,1,0.11,397,0,MalignantHyperthermia
+130,crisis,75,89,59,69,100,43,1,12,36.6,17,5.9,sinus,51,1,1,0,1.18,1,1,0.13,412,0,MalignantHyperthermia
+140,crisis,76,89,60,69,100,43,1,12,36.6,17,6,sinus,51,1,1,0,1.19,1,1,0.15,426,0,MalignantHyperthermia
+150,crisis,76,89,60,69,100,44,1,12,36.7,17,5.9,sinus,51,1,1,0,1.2,1,1,0.17,441,0,MalignantHyperthermia
+160,crisis,77,89,60,70,100,45,1,12,36.7,17,6,sinus,52,1,1,0,1.21,1,1,0.19,456,0,MalignantHyperthermia
+170,crisis,78,90,60,70,100,45,1,12,36.7,17,6,sinus,52,1,1,0,1.22,1,1,0.21,470,0,MalignantHyperthermia
+180,crisis,79,90,60,70,100,46,1,12,36.7,17,6.1,sinus,52,1,1,0,1.24,1,1,0.23,485,0,MalignantHyperthermia
+190,crisis,80,90,60,70,100,47,1,12,36.8,17,6,sinus,52,1,1,0,1.25,1,1,0.25,500,0,MalignantHyperthermia
+200,crisis,81,90,60,70,100,48,1,12,36.8,18,5.9,sinus,52,1,1,0,1.26,1,1,0.28,515,0,MalignantHyperthermia
+210,crisis,82,90,60,70,100,48,1,12,36.8,18,6,sinus,53,1,1,0,1.27,1,1,0.31,529,0,MalignantHyperthermia
+220,crisis,83,90,60,70,100,49,1,12,36.8,18,6,sinus,53,1,1,0,1.28,1,1,0.33,544,0,MalignantHyperthermia
+230,crisis,84,90,60,70,100,50,1,12,36.9,18,6.1,sinus,53,1,1,0,1.3,1,1,0.36,559,0,MalignantHyperthermia
+240,crisis,85,90,60,70,100,51,1,12,36.9,18,6,sinus,53,1,1,0,1.31,1,1,0.39,573,0,MalignantHyperthermia
+250,crisis,86,90,60,70,100,52,1,12,36.9,18,6,sinus,53,1,1,0,1.32,1,1,0.43,588,0,MalignantHyperthermia
+260,crisis,87,90,60,70,100,53,1,12,37,18,6,sinus,54,1,1,0,1.33,1,1,0.46,603,0,MalignantHyperthermia
+270,crisis,88,90,60,70,100,54,1,12,37,18,5.9,sinus,54,1,1,0,1.34,1,1,0.49,617,0,MalignantHyperthermia
+280,crisis,88,90,60,70,100,55,1,12,37,19,6,sinus,54,1,1,0,1.36,1,1,0.53,632,0,MalignantHyperthermia
+290,crisis,89,90,60,70,100,56,1,12,37.1,19,6,sinus,54,1,1,0,1.37,1,1,0.56,647,0,MalignantHyperthermia
+300,crisis,90,90,60,70,100,57,1,12,37.1,19,6,sinus,54,1,1,0,1.38,1,1,0.6,662,0,MalignantHyperthermia
+310,crisis,91,91,60,70,100,58,1,12,37.1,19,6.1,sinus,55,1,1,0,1.39,1,1,0.64,676,0,MalignantHyperthermia
+320,crisis,92,90,60,70,100,60,1,12,37.2,19,6,sinus,55,1,1,0,1.4,1,1,0.68,686,0,MalignantHyperthermia
+330,crisis,92,91,60,70,100,61,1,12,37.2,19,6,sinus,55,1,1,0,1.4,1,1,0.72,686,0,MalignantHyperthermia
+340,crisis,92,91,60,70,100,62,1,12,37.2,19,6,sinus,55,1,1,0,1.4,1,1,0.76,686,0,MalignantHyperthermia
+350,crisis,92,91,60,71,100,63,1,12,37.3,19,6.1,sinus,55,1,1,0,1.4,1,1,0.8,686,0,MalignantHyperthermia
+360,crisis,92,91,60,71,100,64,1,12,37.3,19,6.1,sinus,55,1,1,0,1.4,1,1,0.84,686,0,MalignantHyperthermia
+370,sevo off only,92,91,61,71,100,65,1,12,37.3,19,5.9,sinus,56,1,1,0,1.4,1,1,0.88,686,0,MalignantHyperthermia
+380,sevo off only,92,91,61,71,100,66,1,12,37.4,19,6.1,sinus,56,1,1,0,1.4,1,1,0.92,686,0,MalignantHyperthermia
+390,sevo off only,92,92,61,71,100,67,1,12,37.4,19,6,sinus,57,1,1,0,1.4,1,1,0.96,686,0,MalignantHyperthermia
+400,sevo off only,93,92,62,72,100,68,1,12,37.5,19,5.9,sinus,58,1,1,0,1.4,1,1,1,686,0,MalignantHyperthermia
+410,sevo off only,93,93,62,72,100,69,1,12,37.5,19,6,sinus,58,1,1,0,1.4,1,1,1.04,686,0,MalignantHyperthermia
+420,sevo off only,93,94,62,73,100,70,1,12,37.5,19,5.9,sinus,59,1,1,0,1.4,1,1,1.08,686,0,MalignantHyperthermia
+430,sevo off only,93,94,63,73,100,71,1,12,37.6,19,6.1,sinus,60,1,1,0,1.4,1,1,1.12,686,0,MalignantHyperthermia
+440,sevo off only,93,95,63,74,100,72,1,12,37.6,19,6,sinus,61,1,1,0,1.4,1,1,1.16,686,0,MalignantHyperthermia
+450,sevo off only,94,95,64,74,100,73,1,12,37.7,19,6.1,sinus,61,1,1,0,1.4,1,1,1.2,686,0,MalignantHyperthermia
+460,sevo off only,94,96,64,75,100,74,1,12,37.7,19,5.9,sinus,62,1,1,0,1.4,1,1,1.24,686,0,MalignantHyperthermia
+470,sevo off only,94,97,64,75,100,75,1,12,37.7,19,6.1,sinus,63,1,1,0,1.4,1,1,1.28,686,0,MalignantHyperthermia
+480,sevo off only,94,97,65,76,100,76,1,12,37.8,19,6.1,sinus,63,1,1,0,1.4,1,1,1.32,686,0,MalignantHyperthermia
+490,sevo off only,94,98,65,76,100,77,1,12,37.8,19,6,sinus,64,1,1,0,1.4,1,1,1.36,686,0,MalignantHyperthermia
+500,sevo off only,95,98,65,76,100,78,1,12,37.9,19,6.1,sinus,65,1,1,0,1.4,1,1,1.4,686,0,MalignantHyperthermia
+510,sevo off only,95,99,66,77,100,79,1,12,37.9,19,6.1,sinus,65,1,1,0,1.4,1,1,1.44,686,0,MalignantHyperthermia
+520,sevo off only,95,99,66,77,100,80,1,12,37.9,19,5.9,sinus,66,1,1,0,1.4,1,1,1.48,686,0,MalignantHyperthermia
+530,sevo off only,95,100,66,78,100,80,1,12,38,19,5.9,sinus,66,1,1,0,1.4,1,1,1.52,686,0,MalignantHyperthermia
+540,sevo off only,95,100,67,78,100,81,1,12,38,19,6.1,sinus,67,1,1,0,1.4,1,1,1.56,686,0,MalignantHyperthermia
+550,sevo off only,95,101,67,78,100,82,1,12,38.1,19,6,sinus,67,1,1,0,1.4,1,1,1.6,686,0,MalignantHyperthermia
+560,sevo off only,96,101,67,79,100,83,1,12,38.1,19,6.1,sinus,68,1,1,0,1.4,1,1,1.64,686,0,MalignantHyperthermia
+570,sevo off only,96,101,68,79,100,84,1,12,38.1,19,6,sinus,69,1,1,0,1.4,1,1,1.68,686,0,MalignantHyperthermia
+580,sevo off only,96,102,68,79,100,84,1,12,38.2,19,6,sinus,69,1,1,0,1.4,1,1,1.72,686,0,MalignantHyperthermia
+590,sevo off only,96,102,68,80,100,85,1,12,38.2,19,6.1,sinus,69,1,1,0,1.4,1,1,1.76,686,0,MalignantHyperthermia
+600,sevo off only,96,103,68,80,100,86,1,12,38.3,19,6.1,sinus,70,1,1,0,1.4,1,1,1.8,686,0,MalignantHyperthermia
+610,sevo off only,96,103,69,80,100,87,1,12,38.3,19,6,sinus,70,1,1,0,1.4,1,1,1.84,686,0,MalignantHyperthermia
+620,sevo off only,96,103,69,80,100,88,1,12,38.3,19,6.1,sinus,71,1,1,0,1.4,1,1,1.88,686,0,MalignantHyperthermia
+630,sevo off only,96,104,69,81,100,88,1,12,38.4,19,6,sinus,71,1,1,0,1.4,1,1,1.92,686,0,MalignantHyperthermia
+640,sevo off only,97,104,69,81,100,89,1,12,38.4,19,6.1,sinus,72,1,1,0,1.4,1,1,1.96,686,0,MalignantHyperthermia
+650,sevo off only,97,104,70,81,100,90,1,12,38.5,19,5.9,sinus,72,1,1,0,1.4,1,1,2,686,0,MalignantHyperthermia
+660,sevo off only,97,105,70,81,100,90,1,12,38.5,19,6.1,sinus,73,1,1,0,1.4,1,1,2.04,686,0,MalignantHyperthermia
+670,sevo off only,97,105,70,82,100,91,1,12,38.5,19,6.1,sinus,73,1,1,0,1.4,1,1,2.08,686,0,MalignantHyperthermia
+680,sevo off only,97,105,70,82,100,92,1,12,38.6,19,6.1,sinus,73,1,1,0,1.4,1,1,2.12,686,0,MalignantHyperthermia
+690,sevo off only,97,106,70,82,100,93,1,12,38.6,19,6,sinus,74,1,1,0,1.4,1,1,2.16,686,0,MalignantHyperthermia
+700,sevo off only,97,106,71,82,100,93,1,12,38.7,19,6,sinus,74,1,1,0,1.4,1,1,2.2,686,0,MalignantHyperthermia
+710,sevo off only,97,106,71,83,100,94,1,12,38.7,19,6,sinus,74,1,1,0,1.4,1,1,2.24,686,0,MalignantHyperthermia
+720,sevo off only,97,107,71,83,100,95,1,12,38.7,19,6,sinus,75,1,1,0,1.4,1,1,2.28,686,0,MalignantHyperthermia
+730,sevo off only,97,107,71,83,100,95,1,12,38.8,19,5.9,sinus,75,1,1,0,1.4,1,1,2.32,686,0,MalignantHyperthermia
+740,sevo off only,98,107,71,83,100,96,1,12,38.8,19,5.9,sinus,75,1,1,0,1.4,1,1,2.36,686,0,MalignantHyperthermia
+750,sevo off only,98,107,71,83,100,96,1,12,38.9,19,6.1,sinus,76,1,1,0,1.4,1,1,2.4,686,0,MalignantHyperthermia
+760,sevo off only,98,108,72,84,100,97,1,12,38.9,19,5.9,sinus,76,1,1,0,1.4,1,1,2.44,686,0,MalignantHyperthermia
+770,sevo off only,98,108,72,84,100,98,1,12,38.9,19,5.9,sinus,76,1,1,0,1.4,1,1,2.48,686,0,MalignantHyperthermia
+780,sevo off only,98,108,72,84,100,98,1,12,39,19,6.1,sinus,77,1,1,0,1.4,1,1,2.52,686,0,MalignantHyperthermia
+790,sevo off only,98,108,72,84,100,99,1,12,39,19,5.9,sinus,77,1,1,0,1.4,1,1,2.56,686,0,MalignantHyperthermia
+800,sevo off only,98,108,72,84,100,99,1,12,39.1,19,5.9,sinus,77,1,1,0,1.4,1,1,2.6,686,0,MalignantHyperthermia
+810,sevo off only,98,109,72,84,100,100,1,12,39.1,19,5.9,sinus,77,1,1,0,1.4,1,1,2.64,686,0,MalignantHyperthermia
+820,sevo off only,98,109,73,85,100,101,1,12,39.1,19,6,sinus,78,1,1,0,1.4,1,1,2.68,686,0,MalignantHyperthermia
+830,sevo off only,98,109,73,85,100,101,1,12,39.2,19,6.1,sinus,78,1,1,0,1.4,1,1,2.72,686,0,MalignantHyperthermia
+840,sevo off only,98,109,73,85,100,102,1,12,39.2,19,6,sinus,78,1,1,0,1.4,1,1,2.76,686,0,MalignantHyperthermia
+850,sevo off only,98,109,73,85,100,102,1,12,39.3,19,6.1,sinus,79,1,1,0,1.4,1,1,2.8,686,0,MalignantHyperthermia
+860,sevo off only,98,110,73,85,100,103,1,12,39.3,19,5.9,sinus,79,1,1,0,1.4,1,1,2.84,686,0,MalignantHyperthermia
+870,sevo off only,98,110,73,85,100,103,1,12,39.3,19,6,sinus,79,1,1,0,1.4,1,1,2.88,686,0,MalignantHyperthermia
+880,sevo off only,99,110,73,86,100,104,1,12,39.4,19,6.1,sinus,79,1,1,0,1.4,1,1,2.92,686,0,MalignantHyperthermia
+890,sevo off only,99,110,73,86,100,104,1,12,39.4,19,5.9,sinus,80,1,1,0,1.4,1,1,2.96,686,0,MalignantHyperthermia
+900,sevo off only,99,110,74,86,100,105,1,12,39.5,19,6,sinus,80,1,1,0,1.4,1,1,3,686,0,MalignantHyperthermia
+910,sevo off only,99,111,74,86,100,105,1,12,39.5,19,6.1,sinus,80,1,1,0,1.4,1,1,3.04,686,0,MalignantHyperthermia
+920,sevo off only,99,111,74,86,100,106,1,12,39.5,19,6,sinus,80,1,1,0,1.4,1,1,3.08,686,0,MalignantHyperthermia
+930,sevo off only,99,111,74,86,100,106,1,12,39.6,19,5.9,sinus,80,1,1,0,1.4,1,1,3.12,686,0,MalignantHyperthermia
+940,sevo off only,99,111,74,86,100,107,1,12,39.6,19,6,sinus,81,1,1,0,1.4,1,1,3.16,686,0,MalignantHyperthermia
+950,sevo off only,99,111,74,86,100,107,1,12,39.7,19,6.1,sinus,81,1,1,0,1.4,1,1,3.2,686,0,MalignantHyperthermia
+960,sevo off only,99,111,74,87,100,108,1,12,39.7,19,6.1,sinus,81,1,1,0,1.4,1,1,3.24,686,0,MalignantHyperthermia
+970,sevo off only,99,111,74,87,100,108,1,12,39.7,19,6,sinus,81,1,1,0,1.4,1,1,3.28,686,0,MalignantHyperthermia
+980,sevo off only,99,112,74,87,100,109,1,12,39.8,19,6,sinus,81,1,1,0,1.4,1,1,3.32,686,0,MalignantHyperthermia
+990,sevo off only,99,112,74,87,100,109,1,12,39.8,19,5.9,sinus,82,1,1,0,1.4,1,1,3.36,686,0,MalignantHyperthermia
+1000,sevo off only,99,112,75,87,100,109,1,12,39.9,19,6,sinus,82,1,1,0,1.4,1,1,3.4,686,0,MalignantHyperthermia
+1010,sevo off only,99,112,75,87,100,110,1,12,39.9,19,6.1,sinus,82,1,1,0,1.4,1,1,3.44,686,0,MalignantHyperthermia
+1020,sevo off only,99,112,75,87,100,110,1,12,39.9,19,6.1,sinus,82,1,1,0,1.4,1,1,3.48,686,0,MalignantHyperthermia
+1030,sevo off only,99,112,75,87,100,111,1,12,40,19,5.9,sinus,82,1,1,0,1.4,1,1,3.52,686,0,MalignantHyperthermia
+1040,sevo off only,99,112,75,87,100,111,1,12,40,19,6.1,sinus,82,1,1,0,1.4,1,1,3.56,686,0,MalignantHyperthermia
+1050,sevo off only,99,112,75,87,100,111,1,12,40.1,19,6,sinus,83,1,1,0,1.4,1,1,3.6,686,0,MalignantHyperthermia
+1060,sevo off only,99,113,75,88,100,112,1,12,40.1,19,6,sinus,83,1,1,0,1.4,1,1,3.64,686,0,MalignantHyperthermia
+1070,sevo off only,99,113,75,88,100,112,1,12,40.2,19,5.9,sinus,83,1,1,0,1.4,1,1,3.68,686,0,MalignantHyperthermia
+1080,sevo off only,99,113,75,88,100,113,1,12,40.2,19,5.9,sinus,83,1,1,0,1.4,1,1,3.72,686,0,MalignantHyperthermia
+1090,sevo off only,100,113,75,88,100,113,1,12,40.2,19,6,sinus,83,1,1,0,1.4,1,1,3.76,686,0,MalignantHyperthermia
+1100,sevo off only,100,113,75,88,100,113,1,12,40.3,19,6.1,sinus,83,1,1,0,1.4,1,1,3.8,686,0,MalignantHyperthermia
+1110,sevo off only,100,113,75,88,100,114,1,12,40.3,19,6,sinus,83,1,1,0,1.4,1,1,3.84,686,0,MalignantHyperthermia
+1120,sevo off only,100,113,75,88,100,114,1,12,40.4,19,5.9,sinus,84,1,1,0,1.4,1,1,3.88,686,0,MalignantHyperthermia
+1130,sevo off only,100,113,75,88,100,115,1,12,40.4,19,6,sinus,84,1,1,0,1.4,1,1,3.92,686,0,MalignantHyperthermia
+1140,sevo off only,100,113,76,88,100,115,1,12,40.4,19,6,sinus,84,1,1,0,1.4,1,1,3.96,686,0,MalignantHyperthermia
+1150,sevo off only,100,113,76,88,100,115,1,12,40.5,19,5.9,sinus,84,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1160,sevo off only,100,114,76,88,100,116,1,12,40.5,19,6,sinus,84,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1170,sevo off only,100,114,76,88,100,116,1,12,40.5,19,6,sinus,84,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1180,sevo off only,100,114,76,88,100,116,1,12,40.5,19,5.9,sinus,84,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1190,sevo off only,100,114,76,88,100,117,1,12,40.6,19,5.9,sinus,84,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1200,sevo off only,100,114,76,89,100,117,1,12,40.6,19,6,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1210,sevo off only,100,114,76,89,100,117,1,12,40.6,19,5.9,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1220,sevo off only,100,114,76,89,100,118,1,12,40.6,19,5.9,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1230,sevo off only,100,114,76,89,100,118,1,12,40.6,19,6.1,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1240,sevo off only,100,114,76,89,100,118,1,12,40.6,19,5.9,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1250,sevo off only,100,114,76,89,100,119,1,12,40.6,19,6.1,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1260,sevo off only,100,114,76,89,100,119,1,12,40.6,19,6.1,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1270,sevo off only,100,114,76,89,100,119,1,12,40.6,19,5.9,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1280,sevo off only,100,114,76,89,100,120,1,12,40.6,19,6,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1290,sevo off only,100,115,76,89,100,120,1,12,40.6,19,6.1,sinus,85,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1300,sevo off only,100,115,76,89,100,120,1,12,40.6,19,6,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1310,sevo off only,100,115,76,89,100,120,1,12,40.6,19,6.1,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1320,sevo off only,100,115,77,89,100,121,1,12,40.6,19,5.9,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1330,sevo off only,100,115,77,89,100,121,1,12,40.6,19,5.9,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1340,sevo off only,100,115,77,89,100,121,1,12,40.6,19,6,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1350,sevo off only,100,115,77,89,100,121,1,12,40.6,19,6,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1360,sevo off only,100,115,77,89,100,122,1,12,40.6,19,6,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1370,sevo off only,100,115,77,89,100,122,1,12,40.6,19,5.9,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1380,sevo off only,100,115,77,90,100,122,1,12,40.6,19,5.9,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1390,sevo off only,100,115,77,90,100,122,1,12,40.6,19,6,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1400,sevo off only,100,115,77,90,100,123,1,12,40.6,19,6,sinus,86,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1410,sevo off only,100,115,77,90,100,123,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1420,sevo off only,100,115,77,90,100,123,1,12,40.6,19,6,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1430,sevo off only,100,115,77,90,100,123,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1440,sevo off only,100,115,77,90,100,124,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1450,sevo off only,100,115,77,90,100,124,1,12,40.6,19,5.9,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1460,sevo off only,100,115,77,90,100,124,1,12,40.6,19,6,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1470,sevo off only,100,116,77,90,100,124,1,12,40.6,19,6,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1480,sevo off only,100,116,77,90,100,124,1,12,40.6,19,6,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1490,sevo off only,100,116,77,90,100,125,1,12,40.6,19,5.9,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1500,sevo off only,100,116,77,90,100,125,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1510,sevo off only,100,116,77,90,100,125,1,12,40.6,19,6,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1520,sevo off only,101,116,77,90,100,125,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1530,sevo off only,101,116,77,90,100,125,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1540,sevo off only,101,116,77,90,100,126,1,12,40.6,19,6.1,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1550,sevo off only,101,116,77,90,100,126,1,12,40.6,19,6,sinus,87,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1560,sevo off only,101,116,77,90,100,126,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1570,sevo off only,101,116,77,90,100,126,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1580,sevo off only,101,116,77,90,100,126,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1590,sevo off only,101,116,77,90,100,127,1,12,40.6,19,5.9,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1600,sevo off only,101,116,77,90,100,127,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1610,sevo off only,101,116,77,90,100,127,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1620,sevo off only,101,116,77,90,100,127,1,12,40.6,19,5.9,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1630,sevo off only,101,116,77,90,100,127,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1640,sevo off only,101,116,77,90,100,127,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1650,sevo off only,101,116,77,90,100,128,1,12,40.6,19,6.1,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1660,sevo off only,101,116,78,90,100,128,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1670,sevo off only,101,116,78,90,100,128,1,12,40.6,19,6.1,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1680,sevo off only,101,116,78,90,100,128,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1690,sevo off only,101,116,78,91,100,128,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1700,sevo off only,101,116,78,91,100,128,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1710,sevo off only,101,116,78,91,100,129,1,12,40.6,19,5.9,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1720,sevo off only,101,116,78,91,100,129,1,12,40.6,19,6.1,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1730,sevo off only,101,117,78,91,100,129,1,12,40.6,19,6,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1740,sevo off only,101,117,78,91,100,129,1,12,40.6,19,5.9,sinus,88,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1750,sevo off only,101,117,78,91,100,129,1,12,40.6,19,5.9,sinus,89,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1760,sevo off only,101,117,78,91,100,130,1,12,40.6,19,6,sinus,89,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1770,sevo off only,101,117,78,91,100,130,1,12,40.6,19,5.9,sinus,89,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1780,sevo off only,101,117,78,91,100,130,1,12,40.6,19,6,sinus,89,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1790,sevo off only,101,117,78,91,100,130,1,12,40.6,19,5.9,sinus,89,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia
+1800,sevo off only,101,117,78,91,100,130,1,12,40.6,19,6,sinus,89,1,1,0,1.4,1,1,4,686,0,MalignantHyperthermia

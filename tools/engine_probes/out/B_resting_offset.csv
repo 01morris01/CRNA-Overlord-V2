@@ -1,0 +1,3 @@
+rule,start PaCO2,1 min,2 min,5 min,10 min,20 min,30 min,60 min,120 min,EtCO2 shown at 120 min,offset vs start
+legacy,41,48.4,49,49.1,49.1,49.1,49.1,49.1,49.1,46.1,8.1
+stores,41,40.5,40.1,39,37.8,36.7,36.2,36,36,33,-5
