@@ -29,6 +29,7 @@ import {
   readStudentSession,
   writeStudentSession,
 } from './studentChannel.js';
+import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
 
 export const STEPS = Object.freeze(['patient', 'chart', 'interview', 'plan', 'grade', 'or']);
 export const REVIEW_ITEMS = Object.freeze(['allergies', 'meds', 'labs', 'history', 'logistics', 'notes']);
@@ -426,7 +427,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
 
   (async () => {
     try {
-      index = await getJson(`${MOCK_OR_BASE}/index.json`);
+      index = applyPopulationRuleToIndex(await getJson(`${MOCK_OR_BASE}/index.json`));   // who may be run live: crisis-sim/sim/supportedPopulation.js
       renderSchedule();
       if (state.patientId) await selectPatient(state.patientId, { announce: true, keepProgress: true });
       if (state.autoInterview) fillScriptedInterview();
