@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Overlord · credits</title>
+<!-- Credits and licences, readable without signing in. Same words as the Credits sheet in the world's menu. -->
+<link rel="icon" href="../assets/favicon.svg">
+<link href="../vendor/fonts/inter-tight.css" rel="stylesheet">
+<link rel="stylesheet" href="world.css">
+<style>html, body { overflow: auto; height: auto; } body { padding: 24px 16px 48px; } main { max-width: 760px; margin: 0 auto; } main h1 { margin-top: 6px; }</style>
+</head>
+<body data-screen="credits" data-room="dark">
+<main class="card" id="credits"><p>Loading the credits…</p></main>
+<p class="fine" style="max-width:760px;margin:14px auto 0"><a href="index.html">Back to the institute</a></p>
+<script type="module">
+import { loadCredits, creditsHTML } from './js/credits.js';
+const el = document.getElementById('credits');
+loadCredits().then((d) => { el.innerHTML = creditsHTML(d, { heading: 'h1' }); }).catch(() => { el.innerHTML = '<h1>Credits</h1><p>The credits could not be loaded. The full record is in <a href="../assets/LICENSES.md">assets/LICENSES.md</a>.</p>'; });
+</script>
+</body>
+</html>

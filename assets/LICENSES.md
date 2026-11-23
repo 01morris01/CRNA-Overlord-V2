@@ -25,9 +25,11 @@ appear somewhere a user of the app can read it:
 > Skin pore detail from "Infinite, 3D Head Scan" by Lee Perry-Smith (www.ir-ltd.net),
 > CC BY 3.0, as distributed by Morgan McGuire's Computer Graphics Archive.
 
-As of this commit that line is **not** rendered anywhere in the app - it exists only here
-and in `people/hero/SOURCES.md`. It needs a visible home (an in-world credits panel or an
-about screen) before the world is shown to anyone outside this machine.
+That line is shown in the app's credits, with every other attribution-required source: the **Credits** row of the
+world's menu, and `world/credits.html`, which is linked from the sign-in screen and needs no account. Both read
+`data/world/credits.json`. `node tools/credits_check.mjs` fails if a row in this file that requires attribution has no
+entry there, and `tools/credits_view_check.py` checks the running build shows it. The classic app (`index.html`) does not
+use this figure and has no credits link of its own yet.
 
 ## Equipment in the operating room and the regional bay (`level/clinical.glb`)
 

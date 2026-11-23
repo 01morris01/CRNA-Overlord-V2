@@ -1,0 +1,268 @@
+{
+ "_note": "The single source for the in-app credits view (world/js/credits.js, world/credits.html). assets/LICENSES.md stays the full record; tools/credits_check.mjs fails if an attribution-required row there has no entry here.",
+ "version": 1,
+ "sections": [
+  {
+   "heading": "Attribution required",
+   "intro": "These works are used under licences that require credit to be shown to you. Each was changed for this project as described.",
+   "items": [
+    {
+     "title": "Infinite, 3D Head Scan",
+     "creator": "Lee Perry-Smith (www.ir-ltd.net)",
+     "source": "https://casual-effects.com/data",
+     "sourceNote": "as distributed by Morgan McGuire's Computer Graphics Archive",
+     "licence": "CC BY 3.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+     "changes": "Only small patches of skin surface relief finer than 1.2 mm were taken (pore detail). No feature, proportion or colour of that face is used.",
+     "usedIn": "Skin pore detail of one patient figure (p25)",
+     "required": "Skin pore detail from \"Infinite, 3D Head Scan\" by Lee Perry-Smith (www.ir-ltd.net), CC BY 3.0, as distributed by Morgan McGuire's Computer Graphics Archive."
+    },
+    {
+     "title": "TotalSegmentator dataset v3.0.0, subject s0527 (CT scan)",
+     "creator": "Wasserthal et al., University Hospital Basel",
+     "source": "https://doi.org/10.5281/zenodo.22688904",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Segmented, corrected, cropped, face region blanked, meshed.",
+     "usedIn": "Airway and neck exhibit"
+    },
+    {
+     "title": "Z-Anatomy models of human anatomy",
+     "creator": "Z-Anatomy, from BodyParts3D, © The Database Center for Life Science",
+     "source": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+     "licence": "CC BY-SA 4.0 (BodyParts3D: CC BY-SA 2.1 Japan)",
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+     "changes": "Selected, renamed, simplified and corrected against sources; the derived files are offered under CC BY-SA 4.0.",
+     "usedIn": "Brachial plexus model and the figure in the light court"
+    },
+    {
+     "title": "BodyParts3D anatomy meshes",
+     "creator": "© The Database Center for Life Science",
+     "licence": "CC BY-SA 2.1 Japan",
+     "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+     "changes": "Simplified and re-aligned.",
+     "usedIn": "X-Ray Mirror"
+    },
+    {
+     "title": "Anesthesia_SF Gamicon21 (anesthesia workstation)",
+     "creator": "DGLENN43",
+     "source": "https://sketchfab.com/3d-models/7ae35c7d5b9b4872af390969292f7914",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Trailing hoses removed; cylinders, flow controls and vaporizer dials recoloured to the United States convention; display and gauge faces darkened.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Operating Table",
+     "creator": "shashkinv1ad",
+     "source": "https://sketchfab.com/3d-models/e3a4512227d34b098e2ef0d11c8a80fd",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Only the table is used; stains painted out; column lengthened.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Ultrasound Machine",
+     "creator": "Liuuzaki",
+     "source": "https://sketchfab.com/3d-models/0d4593f431f94de9a94815ec2c7715e9",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Gourney - Hospital Bed (stretcher)",
+     "creator": "meeww",
+     "source": "https://sketchfab.com/3d-models/aecf349e49864d8492cf320e5b8d063c",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. One of two stretchers used; mattress darkened.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Emergency Cart",
+     "creator": "tutminchai",
+     "source": "https://sketchfab.com/3d-models/7b6c0aa0f213416bbd65efbaa2d26391",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Medical Cart",
+     "creator": "NicolasVB",
+     "source": "https://sketchfab.com/3d-models/2a0a574f9e374702af8c415fce296f45",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "IV Pole",
+     "creator": "Mouch (Mountrise)",
+     "source": "https://sketchfab.com/3d-models/76521e2f71704b1986cf5ac54368b14f",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. The two poles separated, one per room.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Bed Curtain and Vital Signs Monitor",
+     "creator": "Ethan Cragun (EDIIIC)",
+     "source": "https://sketchfab.com/3d-models/295ed50eeaa249e8bbeed7b305d3da71",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Track resized; one curtain removed; monitor placed separately.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Suction-canister",
+     "creator": "Dwayne.Barnett",
+     "source": "https://sketchfab.com/3d-models/34f41e2382fb4b66a9732cbebc8e872d",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "SURGICAL INSTRUMENT",
+     "creator": "ferofluid",
+     "source": "https://sketchfab.com/3d-models/2971a44d334b45ff926792e92a6bcee7",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Laid flat.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "(FREE) Wall Clock",
+     "creator": "Mohamed Ahmed (Ma16.q)",
+     "source": "https://sketchfab.com/3d-models/2533ef500ece4fcc804872c706df036b",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Glass made see-through.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Laryngoscope Straight",
+     "creator": "marcomiceli29",
+     "source": "https://sketchfab.com/3d-models/8423d037de164df2bd8f3111ae1f7412",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Laid on its side.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "IV Supplies (two syringe parts)",
+     "creator": "Ethan Cragun (EDIIIC)",
+     "source": "https://sketchfab.com/3d-models/577ee63d736a44cca98497ed60f8a3c1",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to real size, placed, reduced in triangle count, textures resized and re-encoded, meshes merged, blank displays given rectangles the app draws on. Two parts used, laid flat.",
+     "usedIn": "Operating room and regional bay equipment"
+    },
+    {
+     "title": "Sphygmomanometer Low Poly",
+     "creator": "TheGiwi",
+     "source": "https://sketchfab.com/3d-models/58f303b71fd047b0960785141485f8f0",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Cuff taken out of the set (gauge, bulb and tubes left out); turned, scaled to 14 cm wide, its loop opened and rounded; texture sheet cropped to the cuff.",
+     "usedIn": "Blood pressure cuff"
+    },
+    {
+     "title": "Pulse Oximeter | Free Model",
+     "creator": "Nofil.Khan",
+     "source": "https://sketchfab.com/3d-models/e3ad5ac95aed4546bb869fcd984a7a99",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Scaled to 58 mm long, turned and re-centred on the finger channel; the display picture replaced by dark glass; materials renamed; meshes merged.",
+     "usedIn": "Pulse oximeter probe"
+    }
+   ]
+  },
+  {
+   "heading": "Other sources",
+   "intro": "Used under licences that do not require an on-screen credit. Listed so you know where things come from.",
+   "items": [
+    {
+     "title": "Microsoft Rocketbox avatar library",
+     "creator": "Microsoft",
+     "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+     "licence": "MIT",
+     "licenceUrl": "../assets/characters/LICENSE-Microsoft-Rocketbox.txt",
+     "usedIn": "Player characters, animation clips, stand-in patient"
+    },
+    {
+     "title": "MakeHuman base mesh, skins, hair and clothes (via MPFB 2.0.18)",
+     "creator": "The MakeHuman community",
+     "source": "http://www.makehumancommunity.org",
+     "licence": "CC0",
+     "usedIn": "Patient figures. Each is built from a charted age, sex, height and weight. None is a portrait of a real person."
+    },
+    {
+     "title": "Human Base Meshes 1.4.1",
+     "creator": "Blender Studio (realistic assets: Dan Ulrich)",
+     "source": "https://www.blender.org",
+     "licence": "CC0",
+     "usedIn": "Head form and eyes of one patient figure (p25)"
+    },
+    {
+     "title": "MHR, Momentum Human Rig 1.0.1",
+     "creator": "Meta Platforms",
+     "source": "https://github.com/facebookresearch/MHR",
+     "licence": "Apache-2.0",
+     "usedIn": "Body form of one patient figure (p25), shape only"
+    },
+    {
+     "title": "ICT-FaceKit",
+     "creator": "USC Institute for Creative Technologies",
+     "source": "https://github.com/USC-ICT/ICT-FaceKit",
+     "licence": "MIT",
+     "usedIn": "Mouth lining, lower teeth and tongue of one patient figure (p25)"
+    },
+    {
+     "title": "Poly Haven textures, props and sky",
+     "creator": "Poly Haven contributors",
+     "source": "https://polyhaven.com",
+     "licence": "CC0",
+     "usedIn": "Building surfaces, props, sky, fabric weaves"
+    },
+    {
+     "title": "three.js 0.170.0",
+     "creator": "three.js authors",
+     "source": "https://threejs.org",
+     "licence": "MIT",
+     "licenceUrl": "../vendor/three@0.170.0-LICENSE",
+     "usedIn": "Rendering"
+    },
+    {
+     "title": "MediaPipe Tasks Vision 0.10.14 and landmark models",
+     "creator": "Google",
+     "licence": "Apache-2.0",
+     "usedIn": "X-Ray Mirror"
+    },
+    {
+     "title": "Inter Tight",
+     "creator": "The Inter Project Authors",
+     "licence": "SIL Open Font License 1.1",
+     "usedIn": "Text"
+    }
+   ]
+  },
+  {
+   "heading": "Narration",
+   "intro": "",
+   "items": [
+    {
+     "title": "Lesson narration",
+     "creator": "Generated with ElevenLabs text to speech, stock voice \"Matilda\"",
+     "source": "https://elevenlabs.io",
+     "licence": "Generated audio; the words are this project's own",
+     "usedIn": "Plexus film and regional explanation. No person was recorded and no voice was cloned."
+    }
+   ]
+  }
+ ],
+ "fictional": "Every patient here is fictional. No figure is a portrait of a real person, and appearance is never inferred from a name.",
+ "notExam": "Overlord is a study aid. It is not affiliated with the NBCRNA, and nothing here is an NBCRNA score or predicts one."
+}
