@@ -23,7 +23,9 @@
    and that each unlock happens once. What it is not: a judgment of any question's clinical accuracy (every question is
    AI-drafted and marked draft-unreviewed), of how anything looks, or of real devices.
    Page internals are read to learn what the right answer or the right structure is and to confirm results. They are
-   never used to perform an action, and the save is never written from this script after a scenario's stated fixture."""
+   not used to perform an action, with one stated exception in scenario c: during the wait the sheet rightly offers no
+   button for the exam, so the exam's own gate is opened by calling it, to show that it refuses too. The save is never
+   written from this script after a scenario's stated fixture."""
 import sys, asyncio, json, os, time, urllib.request, urllib.error, pathlib
 from playwright.async_api import async_playwright
 
@@ -369,7 +371,7 @@ async def scenario_a(browser):
     sv = server_save(user)["data"]; ok("the server holds the same record: graduate, one attempt, two unlocks, wine scrubs worn", [u["id"] for u in sv["game"]["program"]["unlocks"]] == ["clinical-scrubs", "full-scrubs"] and len(sv["game"]["nce"]["attempts"]) == 1 and sv["game"]["program"]["milestones"]["graduate"] and sv["character"]["colour"] == "wine" and sv["game"]["wardrobe"]["outfit"] == "scrubs-base-wine", json.dumps(sv["game"]["program"]["unlocks"]))
     s.toasts.clear(); await s.reload(); await pg.wait_for_timeout(2500); st2 = await pg.evaluate(SAVE)
     ok("after a reload nothing is unlocked again and nothing is announced again", st2["unlocks"] == [[u[0], u[1], u[2], True] for u in st["unlocks"]] and len(st2["attempts"]) == 1 and not any("Unlocked" in t for t in s.toasts), s.toasts)
-    scr = await s.open_exam(); ok("the exam is closed to a graduate", scr == "closed" and "You have passed" in await s.exam_text()); await pg.click('#exam [data-x="close"]')
+    p = await s.program(); ok("the exam is closed to a graduate: the sheet says passed and offers no way to sit again", p["exam"] == "passed" and await pg.query_selector('#wPlace [data-m="exam"]') is None, p["examText"][:100]); await s.close_panel()
     ok("no page errors in the whole journey", not s.errs, json.dumps(s.errs[:4])[:280]); print(f"   scenario a took {round((time.time() - t_start) / 60)} minutes", flush=True); await s.ctx.close()
 
 # ================================================================ b: a returning student with an older save
@@ -402,8 +404,14 @@ async def scenario_c(browser):
     seed_account(user, fx); s = await Student(browser, "c", user).start(clock=True); pg = s.pg
     await s.sign_in(); await s.world(); keys = await exam_keys(pg); N = len(keys["form"]["items"])
     scr = await s.open_exam(); await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=8000)
-    seen, feedback = await s.answer_questions(keys["keys"], right=17, count=22)
-    ok("first sitting: 22 of 24 answered (17 right), two left blank, no feedback along the way", scr == "intro" and len(seen) == 22 and not feedback)
+    seen, feedback = await s.answer_questions(keys["keys"], right=5, count=5); sit0 = (await pg.evaluate(SAVE))["sitting"]; await pg.wait_for_timeout(300)
+    await s.reload(); p = await s.program("program-after-refresh-mid-sitting")      # a refresh in the middle of the sitting
+    ok("a refresh mid-sitting: nothing is scored or recorded, and Your program offers to resume (5 of 24 answered)", p["exam"] == "resume" and "5 of 24 answered" in p["examText"] and (await pg.evaluate(SAVE))["attempts"] == [], p["examText"][:110])
+    await pg.click('#wPlace [data-m="exam"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'intro'", timeout=20000); await pg.click('#exam [data-x="resume"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=8000)
+    here = await pg.evaluate("({ prog: document.querySelector('#exam [data-progress]').dataset.progress, item: document.querySelector('#exam .stem').dataset.item, picked: (document.querySelector('#exam .opt.on') || { dataset: {} }).dataset.opt || null })"); sit1 = (await pg.evaluate(SAVE))["sitting"]
+    ok("it resumes on the question it was left on, with the same order and the answers kept", sit1 == sit0 and here["prog"] == "5/24" and here["item"] == seen[-1] and here["picked"] == sit0["answers"][seen[-1]], json.dumps(here))
+    await pg.click('#exam [data-x="next"]'); more, feedback2 = await s.answer_questions(keys["keys"], right=12, count=17); seen = seen + more; feedback = feedback or feedback2
+    ok("first sitting: 22 of 24 answered (17 right), two left blank, no feedback along the way", scr == "intro" and len(seen) == 22 and len(set(seen)) == 22 and not feedback)
     await pg.click('#exam [data-x="next"]'); await pg.click('#exam [data-x="next"]'); await pg.click('#exam [data-x="finish"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'check'", timeout=8000); chk = await s.exam_text(); await s.shot("check-unanswered")
     ok("the check before submitting names the unanswered questions and says they count as wrong", "22 of 24 answered" in chk and "2 unanswered" in chk and "count as wrong" in chk)
     t_fail = await pg.evaluate("Date.now()"); await pg.click('#exam [data-x="submit"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=8000); await pg.wait_for_timeout(400)
@@ -500,4 +508,4 @@ async def main():
     n = sum(1 for r in R if r["pass"]); by = {s: [sum(1 for r in R if r["scenario"] == s and r["pass"]), sum(1 for r in R if r["scenario"] == s)] for s in sorted({r["scenario"] for r in R})}
     json.dump({"run": RUN, "port": PORT, "passed": n, "total": len(R), "by_scenario": by, "results": R}, open(f"{OUT}/progression-results-{'-'.join(ONLY)}.json", "w"), indent=1)
     print(f"\n{n} of {len(R)} checks pass  " + "  ".join(f"{s}: {v[0]}/{v[1]}" for s, v in by.items())); sys.exit(0 if n == len(R) else 1)
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

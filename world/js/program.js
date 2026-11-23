@@ -23,8 +23,8 @@ export const EXAM_NAME = 'In-game practice exam';
 export const EXAM_DISCLAIMER = 'This is an in-game practice exam written for this app. It is not the National Certification Examination, it is not affiliated with or endorsed by the NBCRNA, and a score here does not predict a result on any real examination.';
 
 export const STAGES = [
-  { id: 'sim-center',   label: 'Simulation Center',      blurb: 'The tasks and check-offs required before clinicals.' },
-  { id: 'clinicals',    label: 'Clinicals',              blurb: 'Whole cases on the day’s patients, from the first monitor to handover.' },
+  { id: 'sim-center',   label: 'Simulation Center',      blurb: 'The tasks and check-offs required before clinicals. There is no Simulation Center building yet: the tasks are done in the anatomy gallery and the operating room.' },
+  { id: 'clinicals',    label: 'Clinicals',              blurb: 'Whole cases on the day’s patients, from the first monitor to handover. The hospital tower is not built: cases run in this building\u2019s operating room and endoscopy suite.' },
   { id: 'nce-eligible', label: 'Practice-exam eligible', blurb: 'The in-game practice exam is open to you.' },
   { id: 'graduate',     label: 'Graduate',               blurb: 'You passed the in-game practice exam.' },
 ];
