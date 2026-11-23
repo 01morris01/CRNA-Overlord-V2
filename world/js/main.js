@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { getSession, loginUser, registerUser, logout, syncSession, flushSaves, syncAvailable, isSynced } from '../../core/auth.js';
-import { load, save, summary, dueNow } from './save.js';
+import { load, save, summary, dueNow, absorb } from './save.js';
+import { lookAllowed, chooseLook, status as programStatus, stage as programStage, STAGES } from './program.js';
 import { loadPerson, PEOPLE, COLOURS, DEFAULT_LOOK, peopleMeta } from './person.js';
 import { markSVG, wordmarkSVG } from './brand.js';
 import { isMuted, setMuted, sfx, onCaption } from './audio.js';
@@ -12,14 +13,16 @@ import { loadVoice } from './voice.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (state && state.game.prefs && state.game.prefs.motion === false);
-let state = null, world = null, hall = null, scan = null, charScene = null, places = null, exhibits = null, periop = null, hands = null;
+let state = null, world = null, hall = null, scan = null, charScene = null, places = null, exhibits = null, periop = null, hands = null, program = null;
 $('mark').innerHTML = markSVG() + `<span class="wmk">${wordmarkSVG({ weight: 3.4 })}</span>`; $('gateMark').innerHTML = wordmarkSVG(); $('veilMark').innerHTML = wordmarkSVG();
 const veil = (on, text = 'Loading', k = null) => { $('veilText').textContent = text; $('veil').classList.toggle('off', !on); if (k !== null) $('veilBar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
 function screen(name) { for (const s of ['gate', 'character', 'world', 'hall', 'scan']) $(s).hidden = s !== name; document.body.dataset.screen = name; }
 /** The section wipe: a hairline crosses the screen, and what is behind it has changed. */
 function wipe(change) { const w = $('wipe'); if (calm()) { change(); return Promise.resolve(); }
   return new Promise((done) => { w.className = 'in'; setTimeout(async () => { await change(); w.className = 'out'; setTimeout(() => { w.className = ''; done(); }, 360); }, 350); }); }
-const persist = () => { world && world.keep(); save(state); };
+const persist = () => { world && world.keep(); save(state); program && program.announce(); };      // save() writes down any stage the record now supports; announce() tells the learner once
+// Another device's copy of this account arrived while this page was open: take in what it reached, so the next save here does not undo it.
+addEventListener('overlord:save-replaced', (e) => { if (!state || !e.detail || e.detail.slot !== 'world') return; if (absorb(state)) { save(state); if (program) { program.refresh(); program.announce(); } } });
 addEventListener('pagehide', () => { if (state) persist(); flushSaves(); });
 
 // ---------- sign in ----------
@@ -51,16 +54,19 @@ async function showCharacter(back = null) {
   }
   function draw() {
     const canTint = !!PEOPLE[c.person].tint, series = state.game.collection.filter((x) => x.id === 'regional-patch').length;
+    // scrubs are earned (js/program.js): a color the learner does not hold yet is shown, locked, with the reason; a look saved before the rule is kept
+    const may = (id) => lookAllowed(state, { person: c.person, colour: id }), locked = COLOURS.filter((k) => !may(k.id).ok), ward = programStatus(state).wardrobe, heldScrubs = ward.held.filter((i) => i.kind === 'scrubs'), noModel = ward.held.filter((i) => !i.wearable && i.kind !== 'outfit');
     $('charForm').innerHTML = `<input id="cName" maxlength="18" value="${(c.name || '').replace(/"/g, '')}" aria-label="Name">`
       + `<div class="opt-row"><span>Person</span><div class="people">${Object.keys(PEOPLE).map((k) => `<button data-person="${k}" class="${c.person === k ? 'on' : ''}" title="${PEOPLE[k].label}"><img alt="${PEOPLE[k].label}" src="../assets/characters/${meta[k].portrait}"></button>`).join('')}</div><p class="fine" style="margin:6px 0 0">${PEOPLE[c.person].label}.</p></div>`
-      + (canTint ? `<div class="opt-row"><span>Color</span><div class="sw">${COLOURS.map((k) => `<button data-colour="${k.id}" class="${c.colour === k.id ? 'on' : ''}" title="${k.label}" aria-label="${k.label}" style="background:${k.rgb ? `rgb(${k.rgb.map((v) => Math.round(Math.pow(v, 1 / 2.2) * 255)).join(',')})` : 'conic-gradient(#e9e6e0, #9fd0b5, #e9e6e0)'}"></button>`).join('')}</div></div>` : `<div class="opt-row"><span>Color</span><p class="fine" style="margin:0">This one is worn as made.</p></div>`)
+      + (canTint ? `<div class="opt-row"><span>Color</span><div class="sw">${COLOURS.map((k) => `<button data-colour="${k.id}" class="${c.colour === k.id ? 'on' : ''} ${may(k.id).ok ? '' : 'locked'}" ${may(k.id).ok ? '' : 'disabled data-locked="1"'} title="${k.label}${may(k.id).why ? ': ' + may(k.id).why : ''}" aria-label="${k.label}${may(k.id).why ? ': ' + may(k.id).why : ''}" style="background:${k.rgb ? `rgb(${k.rgb.map((v) => Math.round(Math.pow(v, 1 / 2.2) * 255)).join(',')})` : 'conic-gradient(#e9e6e0, #9fd0b5, #e9e6e0)'}"></button>`).join('')}</div>${locked.length ? `<p class="fine" id="charLocks" style="margin:8px 0 0">${[['Unlocks when clinicals begin.', 'clinicals begin'], ['Unlocks when you pass the in-game practice exam.', 'you pass the in-game practice exam']].map(([why, text]) => { const l = locked.filter((k) => may(k.id).why === why).map((k) => k.label); return l.length ? `${l.join(', ')}: locked until ${text}.` : ''; }).filter(Boolean).join(' ')}</p>` : ''}</div>` : `<div class="opt-row"><span>Color</span><p class="fine" style="margin:0">This one is worn as made.</p></div>`)
+      + `<div class="opt-row"><span>Earned scrubs</span><p class="fine" id="charEarned" data-tier="${ward.tier}" style="margin:0">${heldScrubs.length ? `You hold ${heldScrubs.filter((i) => i.wearable).map((i) => i.label.replace(/^Scrubs, /, '')).join(', ')}: choose the scrubs figure, then the color.` : 'None yet. The clinical colors unlock when clinicals begin, and the full selection when you pass the in-game practice exam.'}${noModel.length ? ` Earned but not yet wearable, because no model has been approved: ${noModel.map((i) => i.label.toLowerCase()).join('; ')}.` : ''} Your program, in the menu, shows what is left.</p></div>`
       + `<div class="opt-row"><span>Sleeve patch</span><p class="fine" style="margin:0">${series ? 'Regional series patch: earned. It is on your studio wall and your record.' : 'Plain. The first series you complete adds its mark.'}</p></div>`;
-    $('charForm').querySelectorAll('[data-person]').forEach((b) => b.onclick = () => { c.person = b.dataset.person; if (!PEOPLE[c.person].tint) c.colour = 'asmade'; sfx('tap'); draw(); });
-    $('charForm').querySelectorAll('[data-colour]').forEach((b) => b.onclick = () => { c.colour = b.dataset.colour; sfx('tap'); draw(); });
+    $('charForm').querySelectorAll('[data-person]').forEach((b) => b.onclick = () => { c.person = b.dataset.person; if (!PEOPLE[c.person].tint || !lookAllowed(state, c).ok) c.colour = 'asmade'; sfx('tap'); draw(); });
+    $('charForm').querySelectorAll('[data-colour]').forEach((b) => b.onclick = () => { if (b.disabled || !may(b.dataset.colour).ok) return; c.colour = b.dataset.colour; sfx('tap'); draw(); });
     $('cName').oninput = (e) => { c.name = e.target.value; }; charScene.set(c);
   }
   draw(); $('charGo').textContent = back ? 'Keep this' : 'Walk in'; $('charFine').textContent = 'You can change this at the mirror in your studio, or from the menu.';
-  $('charGo').onclick = async () => { c.name = (c.name || '').trim() || getSession().displayName; state.character = { name: c.name, person: c.person, colour: c.colour }; save(state); if (world) await world.setPerson(state.character); await wipe(() => enterWorld({ fresh: !back })); };
+  $('charGo').onclick = async () => { c.name = (c.name || '').trim() || getSession().displayName; const chosen = chooseLook(state, { name: c.name, person: c.person, colour: c.colour }); if (!chosen.ok) { $('charFine').textContent = chosen.why; return; } save(state); if (world) await world.setPerson(state.character); await wipe(() => enterWorld({ fresh: !back })); };
 }
 
 // ---------- the institute ----------
@@ -76,14 +82,15 @@ async function openWorld({ fresh = false, from = null } = {}) {
     exhibits = await mountExhibits({ world, state }); world.onFrame = (dt) => exhibits.update(dt);
     const { mountHands } = await import('./hands.js'); hands = mountHands({ world, sound: { sfx }, layer: $('wHands') }); world.onPick = (e) => hands.pick(e); world.onGrab = (e) => hands.grab(e); world.grabbing = () => hands.busy;      // what you can pick up, turn, press and hold
     places = mountPlaces({ world, exhibits, state, persist, els: { place: $('wPlace'), goal: $('wGoal') }, enterHall, enterScan, showCharacter: () => { world.pause(); showCharacter(true); }, wipe });
+    try { const { mountProgram } = await import('./program_ui.js'); program = mountProgram({ ui: places, state, persist, world, showCharacter: () => { world.pause(); showCharacter(true); } }); places.setProgram(program); } catch (e) { console.warn('the program sheet could not be set up', e); }
     try { const { mountPeriop } = await import('./periop.js'); periop = await mountPeriop({ world, state, persist, clinical: () => exhibits.clinical, ui: places, wipe, hands, els: { hud: $('caseHud'), desk: $('desk'), deskTitle: $('deskTitle'), deskState: $('deskState'), deskGo: $('deskGo'), deskBack: $('deskBack'), frame: $('deskFrame') } });
       places.extend(periop); world.onFrame = (dt) => { exhibits.update(dt); periop.update(dt); hands.enable(!places.isOpen()); hands.update(dt); };
       for (const [file, fn] of [['./bedside.js', 'mountBedside'], ['./kit_drugs.js', 'mountDrugs']]) { try { const mod = await import(file); periop.kit(await mod[fn]({ world, hands, periop })); } catch (e) { console.warn('kit', file, e); } } } catch (e) { console.warn('pre-op holding and the operating room could not be set up', e); }
     veil(true, 'Getting the rooms ready', 0.96); await world.warm();      // every shader compiled and texture uploaded now, not in the frame a room is first seen
     if (Q.get('shot')) { world.resume(); world.bookmark(Q.get('shot')); }
   }
-  world.resume(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary };
-  if (!Q.get('shot')) { places.arrive({ fresh, from }); if (Q.get('go')) places.direct(Q.get('go'), Q.get('mode')); }
+  world.resume(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary, program };
+  if (!Q.get('shot')) { places.arrive({ fresh, from }); program && program.announce(); if (Q.get('go')) places.direct(Q.get('go'), Q.get('mode')); }
 }
 
 // ---------- the anatomy gallery's plexus exhibit ----------
@@ -93,14 +100,14 @@ async function openHall(mode, where = 'gallery') {
   if (!hall) { veil(true, 'Opening the exhibit', 0.5); const [{ createAtlas }, { mountLearn }] = await Promise.all([import('./atlas.js'), import('./learn.js')]); const atlas = await createAtlas($('hallStage'), { touch }); let earned = null;
     const learn = mountLearn({ atlas, state, els: { panel: $('hPanel'), bar: $('hBar'), tip: $('hTip'), labels: $('hLabels'), head: $('hHead') }, onReward: (e) => { earned = e; }, onExit: () => { atlas.stop(); const e = earned; earned = null; wipe(() => enterWorld({ from: { hall: true, earned: e } })); } }); hall = { atlas, learn }; }
   hall.learn.where = where; hall.learn.go(mode && mode !== 'menu' ? mode : 'menu');
-  hall.atlas.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary };
+  hall.atlas.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary, program };
 }
 // ---------- the airway and neck exhibit (scan and structure) ----------
 async function enterScan(mode) { return openScan(mode).catch(failed('The exhibit')); }
 async function openScan(mode) {
   world && world.pause(); screen('scan');
   if (!scan) { veil(true, 'Opening the exhibit', 0.5); const { mountScan } = await import('./scan.js'); scan = await mountScan({ state, touch, persist, els: { stage: $('scanStage'), head: $('sHead'), panel: $('sPanel'), bar: $('sBar'), slices: $('sSlices'), labels: $('sLabels'), tip: $('sTip') }, onExit: (earned) => { scan.stop(); wipe(() => enterWorld({ from: { scan: true, earned } })); } }); }
-  scan.go(mode || 'menu'); scan.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary };
+  scan.go(mode || 'menu'); scan.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary, program };
 }
 
 // ---------- the mark is the menu: direct study without walking, settings, identity ----------
@@ -108,11 +115,11 @@ $('mark').addEventListener('click', () => {
   if (!getSession() || !state) return; let m = $('menu'); if (m) return m.remove();
   m = document.createElement('div'); m.id = 'menu'; m.className = 'card menu'; const sm = summary(state);
   m.innerHTML = `<small>${state.character?.name || getSession().displayName}</small><p class="fine" style="margin-bottom:10px">${sm.attempts ? `Unaided: identified ${sm.identified ?? '–'}% · applied ${sm.applied ?? '–'}% · ${sm.due} due` : 'No answers recorded yet.'}</p>
-    <button class="row" data-m="study">Study directly</button><button class="row" data-m="record">Your record</button><button class="row" data-m="settings">Settings</button><button class="row" data-m="character">Change character</button><button class="row" data-m="mute">Sound ${isMuted() ? 'off' : 'on'}</button><button class="row" data-m="classic">Classic Overlord</button><button class="row" data-m="signout">Sign out</button>`;
+    <button class="row" data-m="study">Study directly</button><button class="row" data-m="program">Your program<span class="sub">${STAGES.find((q) => q.id === programStage(state)).label}</span></button><button class="row" data-m="record">Your record</button><button class="row" data-m="settings">Settings</button><button class="row" data-m="character">Change character</button><button class="row" data-m="mute">Sound ${isMuted() ? 'off' : 'on'}</button><button class="row" data-m="classic">Classic Overlord</button><button class="row" data-m="signout">Sign out</button>`;
   document.body.appendChild(m);
   m.querySelectorAll('[data-m]').forEach((b) => b.onclick = async () => { m.remove(); const k = b.dataset.m;
     if (k === 'mute') return setMuted(!isMuted());
-    if (k === 'study' || k === 'record' || k === 'settings') { if (document.body.dataset.screen !== 'world') { hall && hall.atlas.stop(); scan && scan.stop(); await enterWorld(); } return places.sheet(k); }
+    if (k === 'study' || k === 'record' || k === 'settings' || k === 'program') { if (document.body.dataset.screen !== 'world') { hall && hall.atlas.stop(); scan && scan.stop(); await enterWorld(); } return places.sheet(k); }
     if (k === 'character') { world && world.pause(); hall && hall.atlas.stop(); scan && scan.stop(); showCharacter(true); } else if (k === 'classic') { persist(); location.href = '../index.html'; } else { persist(); logout(); location.reload(); } });
 });
 
