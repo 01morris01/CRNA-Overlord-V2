@@ -111,7 +111,7 @@ def run(name, cmd, cwd, timeout, kind, expect=None, env=None):
     rows.append({"name": name, "kind": kind, "ran": True, "exit": code, "seconds": secs, "summary": summary, "failLines": fails, "ok": ok, "log": os.path.basename(log)})
     say(f"    {'ok  ' if ok else 'FAIL'} exit {code}, {secs} s: {summary}")
 
-run("Engine suite (vitest)", "npx vitest run 2>&1 | tail -40", os.path.join(WT, "crisis-sim"), 1500, "local")
+run("Engine suite (vitest)", ["npx", "vitest", "run"], os.path.join(WT, "crisis-sim"), 1500, "local")      # not piped: the exit code must be vitest's
 import glob
 NAMES = {"cases_check.mjs": "Case layer", "credits_check.mjs": "Credits and licences", "exam_check.mjs": "Practice-exam bank"}
 for f in sorted(glob.glob(os.path.join(WT, "tools", "*_check.mjs"))):          # every validator the candidate carries
