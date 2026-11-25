@@ -1,0 +1,695 @@
+{
+  "id": "p69",
+  "room": "OR 5",
+  "time": "1130",
+  "name": "NAKAGIRI, Fumiko",
+  "label": "Fumiko N.",
+  "preferred_name": "",
+  "mrn": "PX-690284",
+  "dob": "12/03/1954",
+  "age": "71 y",
+  "sex": "F",
+  "ht_cm": 157,
+  "wt_kg": 68,
+  "bmi": "27.6",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Leopold Adeyemi-Clarke",
+  "insurance": "Medicare Advantage",
+  "emergency_contact": "Kenji Nakagiri (son) 555-0152",
+  "isolation": "",
+  "allergies": [
+    [
+      "Penicillin",
+      "Swelling of the lips and hives as a young adult",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Laparoscopic umbilical hernia repair with mesh",
+    "short": "Lap umbilical hernia",
+    "laterality": "N/A",
+    "service": "General surgery",
+    "surgeon": "Dr. Priyanka Venkataraghavan",
+    "assistant": "Physician assistant",
+    "indication": "Enlarging 3 cm umbilical hernia, reducible, uncomfortable when standing",
+    "duration_min": 75,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, arms tucked",
+    "dispo": "PACU, then home the same day",
+    "blood": "None requested",
+    "equipment": "Laparoscopy tower, mesh",
+    "implants": "Composite mesh",
+    "surgeon_notes": "Elective. The hernia reduces fully and has never been stuck.",
+    "add_on": false,
+    "scheduled_on": "09/24/2026"
+  },
+  "problems": [
+    [
+      "Chronic kidney disease, stage 3",
+      "2021",
+      "eGFR 34 to 38 this year"
+    ],
+    [
+      "Hypertension, hard to control",
+      "2004",
+      "Spironolactone added 10/02/2026"
+    ],
+    [
+      "Gout",
+      "2018",
+      "No flare in two years on allopurinol"
+    ],
+    [
+      "Anemia of chronic kidney disease",
+      "2024",
+      "Hemoglobin about 11"
+    ],
+    [
+      "Umbilical hernia",
+      "2025",
+      "For repair"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Chronic kidney disease from long-standing hypertension; sees nephrology twice a year",
+      "Hypertension on three drugs; spironolactone added by cardiology on 10/02/2026",
+      "Gout",
+      "Uses a potassium chloride salt substitute since a dietitian visit about lowering sodium"
+    ],
+    "psh": [
+      [
+        "Abdominal hysterectomy",
+        "1989",
+        "General anesthesia; no records"
+      ],
+      [
+        "Cataract extraction, both eyes",
+        "2015",
+        "Sedation with eye block"
+      ]
+    ],
+    "family": [
+      "Mother: stroke",
+      "Brother: dialysis for kidney failure",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "None",
+      "drugs": "None",
+      "occupation": "Retired bookkeeper",
+      "living": "With her son and his family",
+      "other": "Gardens; walks 30 minutes on level ground; one flight of stairs slowly without stopping"
+    },
+    "immunizations": [
+      [
+        "Influenza (high dose)",
+        "09/25/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "09/25/2026"
+      ],
+      [
+        "Pneumococcal conjugate",
+        "2022"
+      ],
+      [
+        "Tdap",
+        "2016"
+      ]
+    ],
+    "ob": "G2P2. Hysterectomy 1989."
+  },
+  "home_meds": [
+    [
+      "Lisinopril 20 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension, kidney protection",
+      "10/27/2026 0700",
+      "Taken today"
+    ],
+    [
+      "Spironolactone 25 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/27/2026 0700",
+      "Started 10/02/2026; taken today"
+    ],
+    [
+      "Amlodipine 10 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/27/2026 0700",
+      ""
+    ],
+    [
+      "Allopurinol 100 mg tablet",
+      "1 tablet by mouth daily",
+      "Gout",
+      "10/27/2026 0700",
+      ""
+    ],
+    [
+      "Potassium chloride salt substitute",
+      "Sprinkled on food at most meals",
+      "Advised to lower sodium",
+      "10/26/2026 1830",
+      "Not a prescription; found on direct questioning"
+    ]
+  ],
+  "mar": [
+    [
+      "Clindamycin 900 mg IV",
+      "10/27/2026 1115",
+      "Due on call to OR",
+      "Anesthesia"
+    ],
+    [
+      "Acetaminophen 650 mg by mouth",
+      "10/27/2026 0950",
+      "Given",
+      "Pre-op RN"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "eGFR",
+        "name": "Estimated GFR",
+        "unit": "mL/min/1.73 m2",
+        "ref": ">=60"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/27/2026 1010",
+        "comment": "Repeat, fresh draw without tourniquet; laboratory reports no hemolysis",
+        "vals": {
+          "K": [
+            "6.0",
+            "H"
+          ]
+        }
+      },
+      {
+        "dt": "10/27/2026 0930",
+        "comment": "Day of surgery; laboratory reports no hemolysis",
+        "vals": {
+          "WBC": [
+            "6.2",
+            ""
+          ],
+          "Hgb": [
+            "10.8",
+            "L"
+          ],
+          "Hct": [
+            "32.6",
+            "L"
+          ],
+          "MCV": [
+            "88",
+            ""
+          ],
+          "Plt": [
+            "210",
+            ""
+          ],
+          "Na": [
+            "137",
+            ""
+          ],
+          "K": [
+            "6.1",
+            "H"
+          ],
+          "Cl": [
+            "108",
+            "H"
+          ],
+          "CO2": [
+            "19",
+            "L"
+          ],
+          "BUN": [
+            "38",
+            "H"
+          ],
+          "Cr": [
+            "1.6",
+            "H"
+          ],
+          "eGFR": [
+            "34",
+            "L"
+          ],
+          "Glu": [
+            "98",
+            ""
+          ],
+          "Ca": [
+            "8.9",
+            ""
+          ]
+        }
+      },
+      {
+        "dt": "09/29/2026 0850",
+        "comment": "Pre-admission testing, before spironolactone",
+        "vals": {
+          "WBC": [
+            "6.0",
+            ""
+          ],
+          "Hgb": [
+            "11.0",
+            "L"
+          ],
+          "Hct": [
+            "33.1",
+            "L"
+          ],
+          "MCV": [
+            "88",
+            ""
+          ],
+          "Plt": [
+            "218",
+            ""
+          ],
+          "Na": [
+            "139",
+            ""
+          ],
+          "K": [
+            "4.9",
+            ""
+          ],
+          "Cl": [
+            "106",
+            ""
+          ],
+          "CO2": [
+            "21",
+            "L"
+          ],
+          "BUN": [
+            "34",
+            "H"
+          ],
+          "Cr": [
+            "1.5",
+            "H"
+          ],
+          "eGFR": [
+            "36",
+            "L"
+          ],
+          "Glu": [
+            "95",
+            ""
+          ],
+          "Ca": [
+            "9.0",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/02/2026",
+        "Cardiology request",
+        "Basic metabolic panel one week after starting spironolactone",
+        "Never drawn; no result on file"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "09/10/2026",
+      "Abdominal wall ultrasound",
+      "3 cm umbilical defect containing fat, reducible."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/27/2026",
+      "12-lead ECG (1020)",
+      "Sinus rhythm at 66. Tall, narrow, peaked T waves in V2 to V4 that were not present on 09/29. PR 190 ms, QRS 96 ms."
+    ],
+    [
+      "09/29/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 70. Left ventricular hypertrophy by voltage. Normal T waves."
+    ],
+    [
+      "11/12/2025",
+      "Transthoracic echocardiogram",
+      "Left ventricular ejection fraction 60%. Mild concentric hypertrophy. No significant valve disease."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/02/2026",
+      "Cardiology clinic",
+      "Dr. Evangeline Tsosie-Marlow",
+      "Blood pressure 164/88 on two drugs. Spironolactone 25 mg added; potassium check ordered for one week."
+    ],
+    [
+      "09/29/2026",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Potassium 4.9. Day-of-surgery chemistry ordered because of kidney disease."
+    ],
+    [
+      "09/24/2026",
+      "Surgery clinic",
+      "Dr. Priyanka Venkataraghavan",
+      "Elective repair booked."
+    ]
+  ],
+  "notes": [
+    [
+      "09/24/2026 1120",
+      "Surgery clinic history and physical",
+      "Dr. Priyanka Venkataraghavan",
+      "Attending surgeon",
+      "Umbilical bulge for a year, larger over the last three months and aching when she gardens. It reduces completely when she lies down and has never been stuck. Kidney disease followed by nephrology, hypertension, gout. Prior hysterectomy through a low transverse incision. Soft abdomen with a 3 cm reducible umbilical hernia. Plan elective laparoscopic repair with mesh as a day case. Recurrence, infection and bowel injury discussed. Penicillin allergy; clindamycin for prophylaxis. Consent signed."
+    ],
+    [
+      "09/29/2026 0920",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Nurse practitioner, pre-admission testing",
+      "Stage 3 kidney disease with estimated filtration of 36, stable through the year. Hemoglobin 11. Potassium 4.9, at the upper end. Walks half an hour daily and manages a flight of stairs. Two crowns and a fixed lower bridge. Because of the kidney disease I have ordered a chemistry panel and blood count for the morning of surgery. Instructions: no solid food after midnight, clear liquids until 0900, take amlodipine, hold lisinopril on the morning of surgery. Medicine list today does not include spironolactone."
+    ],
+    [
+      "10/02/2026 1030",
+      "Cardiology clinic visit",
+      "Dr. Evangeline Tsosie-Marlow",
+      "Cardiologist",
+      "Referred for blood pressure that stays above goal on lisinopril and amlodipine: 164/88 today, home readings similar. Echocardiogram last year showed mild hypertrophy and normal function. Creatinine 1.5 and potassium 4.9 on labs from 09/29. Adding spironolactone 25 mg each morning. Because of her kidney function she needs a potassium and creatinine check in one week; order placed and explained. Asked her to keep salt low. Return in six weeks. She mentioned hernia surgery later this month."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/29/2026 0845",
+      "158/84",
+      70,
+      16,
+      97,
+      36.5,
+      0,
+      "Pre-admission testing"
+    ],
+    [
+      "10/02/2026 1020",
+      "164/88",
+      72,
+      16,
+      97,
+      36.6,
+      0,
+      "Cardiology clinic"
+    ],
+    [
+      "10/27/2026 0915",
+      "148/78",
+      66,
+      16,
+      97,
+      36.5,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Chemistry panel and blood count on arrival",
+      "09/29/2026 0930",
+      "Completed",
+      "Renata Osei-Bonsu, NP"
+    ],
+    [
+      "Repeat potassium, fresh draw",
+      "10/27/2026 1000",
+      "Completed",
+      "Anesthesia"
+    ],
+    [
+      "12-lead ECG now",
+      "10/27/2026 1015",
+      "Completed",
+      "Anesthesia"
+    ],
+    [
+      "Clindamycin 900 mg IV within 60 minutes before incision",
+      "10/27/2026 0920",
+      "Active",
+      "Dr. Venkataraghavan"
+    ],
+    [
+      "Continuous ECG monitoring in holding",
+      "10/27/2026 1025",
+      "Active",
+      "Anesthesia"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Laparoscopic umbilical hernia repair with mesh; signed 09/24/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "Living will on file; son is health care agent if she cannot decide. Full code.",
+  "anesthesia_history": [
+    [
+      "1989",
+      "Abdominal hysterectomy",
+      "General anesthesia",
+      "none known; no records"
+    ],
+    [
+      "2015",
+      "Cataract extraction, both eyes",
+      "Sedation with eye block",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0900",
+    "npo_solids": "10/26/2026 1830 dinner",
+    "npo_clears": "10/27/2026 0700 water with pills",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Allergy band",
+        "On: penicillin"
+      ],
+      [
+        "Day-of-surgery labs",
+        "Potassium 6.1, repeat 6.0: anesthesia and surgeon notified 1012"
+      ],
+      [
+        "ECG",
+        "Done 1020, on chart"
+      ],
+      [
+        "Home medicines reviewed",
+        "Took lisinopril and spironolactone today"
+      ],
+      [
+        "Ride home confirmed",
+        "Son"
+      ]
+    ],
+    "nursing_note": "Son at bedside. Feels well, no weakness, no palpitations, no chest pain. Took all four morning pills at 0700, including lisinopril, which she was asked to hold, and spironolactone, which is new this month. Says she never had the blood test the heart doctor ordered because she thought the pre-surgery labs covered it. Uses a \"no-salt\" shaker at every meal. Laboratory phoned potassium 6.1 at 0955; repeat 6.0. On the monitor in holding.",
+    "iv": "20 g right forearm, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "III",
+      "tmd": "5.5 cm",
+      "mouth_opening": "3.5 cm",
+      "neck": "Extension mildly reduced",
+      "dentition": "Two upper crowns; fixed lower bridge; no loose teeth",
+      "other": "No beard; neck circumference 36 cm; small jaw",
+      "anticipated": "Possible",
+      "examined": "10/27/2026 0935"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "mlp-hyperk",
+        "citation": "MedlinePlus Medical Encyclopedia. High potassium level. U.S. National Library of Medicine. Reviewed 10/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/001179.htm",
+        "used_for": "Causes of a high potassium that the chart combines (kidney disease, ACE inhibitor, spironolactone, salt substitute) and ECG change as a danger sign"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR below 60 as the reference line for kidney disease"
+      },
+      {
+        "id": "mlp-bmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Basic metabolic panel. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+        "url": "https://medlineplus.gov/ency/article/003462.htm",
+        "used_for": "Potassium reference range"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "Fasting instruction in the clinic note"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

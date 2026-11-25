@@ -1,0 +1,5 @@
+{
+ "about": "Flags for a pilot build. contentSet: which content every loader reads (core/contentSet.js). \"legacy\" is the program-derived mock OR day, rubrics and scenarios, which a rights audit excluded from the pilot; \"pilot-original\" is the independently authored set under data/pilot-original/. The checkout keeps \"legacy\" so the existing checks run unchanged; tools/pilot_export.mjs writes \"pilot-original\" into the export the pilot server serves, and that export contains no legacy file. allowDemoExam: offer demonstration exam forms (questions not yet faculty-reviewed). Off in the checkout. On a local development server (localhost or 127.0.0.1) a git-ignored data/world/pilot.local.json may override allowDemoExam; it never overrides contentSet.",
+ "contentSet": "legacy",
+ "allowDemoExam": false
+}

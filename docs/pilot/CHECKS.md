@@ -54,3 +54,23 @@ ACC = `tools/test-account.example.json`. `…` = `uv run --with playwright==1.65
 | 3080 serves the same files | GET of 40 files from `http://192.168.1.78:8800`, md5 against the worktree | the 3 binary files and `level.json` byte-identical; the other 36 identical once carriage returns are removed (the 3080's checkout has CRLF line endings). `/api/sync/health` there reports commit 39ea409. Nothing was written to it | this file |
 
 D numbers refer to the defect table in the report (delivered in the hand-back message; the tool used for this review would not write a file named REPORT.md).
+
+## Operations checks (added 23 Nov 2026 on `pilot/ops`; results from that day against staging on the 3080)
+
+Runbook: `docs/pilot/OPS-RUNBOOK.md`. Staging is `http://192.168.1.78:8810` / `https://3080-hub.tail9eadeb.ts.net:8811`.
+
+| Check | Command | Result on 23 Nov | What would make it fail |
+|---|---|---|---|
+| Server access, limits, deny list, health, device-test endpoint | `node --test server/ops.test.mjs` | 15 of 15 | a second account reading or writing the first's slot; any account route answering without a token; a denied path served; no lockout; health missing commit, branch, instance or content set |
+| Device-test arithmetic | `node --test tools/ops/device_test_core.test.mjs` | 5 of 5 | wrong frame statistics, a missed control overlap, an emulated run not labelled |
+| Access isolation on the running server | `node tools/ops/isolation_check.mjs https://3080-hub.tail9eadeb.ts.net:8811 --resolve 192.168.1.78` | 15 of 15 | the same questions as the unit test, asked of staging from the Mac |
+| Ports answering from the Mac | `python3 tools/ops/port_scan.py` | 21 open, all in `tools/ops/expected_ports.json` | an open port that is not listed, or an Overlord port whose health names the wrong instance |
+| Student account on two devices over the tailnet name | `uv run --with playwright==1.65.2 python3 tools/ops/staging_check.py OUT ACCOUNT.json --resolve 192.168.1.78` | 9 of 9 (emulated devices; LAN path with the tailnet name and certificate, because the Mac is not on the tailnet) | certificate not valid for the name; the second device asked to choose a character again; a visit not reaching the other device |
+| Device-test page | `uv run --with playwright==1.65.2 python3 tools/ops/device_test_check.py BASE OUT [--data DIR] [--resolve HOST=IP]` | 29 of 29 on staging, 31 of 31 locally (EMULATED phone and tablet) | no EMULATED label; device, build, load, frame or control-fit data missing; the result not stored |
+| Restore drill (staging) | `node tools/ops/restore_drill.mjs` | 12 of 12 | a deleted account or save not coming back identical; the live instance restarting |
+| Code rollback drill (staging) | `tools/ops/rollback_drill.sh <older commit>` | 8 of 8 | a rollback accepted without `-AllowRollback`; a save lost across the move |
+| Hub verification | `bash ~/Desktop/3080-hub/win/verify.sh` | all pass except the long-standing "tailnet has no other devices" | staging down or behind the newest `pilot-rc/*` tag; last backup failed or older than 26 h; a tag missing from the mirror |
+| Release candidate | `python3 tools/ops/release_candidate.py` | see `~/Developer/crna-builds/overlord-pilot/ops/RC-REPORT-latest.md` | it reports; it does not pass or fail a release |
+
+The isolation check, the restore drill and the rollback drill create and remove throwaway accounts on staging and refuse a
+server that does not report `instance: staging`.

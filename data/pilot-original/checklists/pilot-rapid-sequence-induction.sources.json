@@ -1,0 +1,629 @@
+{
+ "id": "pilot-rapid-sequence-induction",
+ "about": "Where each criterion comes from. AI-drafted for this project on 2026-11-23; awaiting faculty review. Written from the open sources listed in ../sources.json; not taken or adapted from any program rubric.",
+ "author": "AI-drafted for this project",
+ "date": "2026-11-23",
+ "reviewStatus": "draft-unreviewed",
+ "objective": "Take an adult at risk of aspiration from the pre-induction check to a confirmed, secured tracheal tube with the shortest safe interval between loss of consciousness and a cuffed tube.",
+ "passRule": {
+  "note": "The engine accepts one pass rule only (85% and every critical item performed). Both the threshold and which items are critical need faculty judgement."
+ },
+ "items": [
+  {
+   "id": "rsq-1",
+   "objective": "Standard precautions.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "ppe"
+   ],
+   "limitation": "",
+   "references": [
+    {
+     "source": "CDC-CORE-2024",
+     "fact": "CDC-CORE-2024.f1",
+     "locator": "Standard Precautions (PPE)",
+     "supports": "Wear gloves when contact with blood, body fluids or mucous membranes (and similar) is anticipated."
+    },
+    {
+     "source": "CDC-CORE-2024",
+     "fact": "CDC-CORE-2024.f2",
+     "locator": "Standard Precautions (PPE)",
+     "supports": "Wear eye protection and a mask or face shield for procedures likely to generate splashes or sprays."
+    }
+   ]
+  },
+  {
+   "id": "rsq-2",
+   "objective": "The pre-induction verification, with the aspiration risk shared.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "timeout"
+   ],
+   "limitation": "The room checks that the time-out was called and the consent is signed; it does not check that the aspiration risk was said.",
+   "references": [
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f1",
+     "locator": "Checklist, column 'Before induction of anaesthesia' (with at least nurse and anaesthetist)",
+     "supports": "Has the patient confirmed identity, site, procedure and consent; is the site marked (or not applicable)."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f3",
+     "locator": "Checklist, column 'Before induction of anaesthesia'",
+     "supports": "Known allergy? Difficult airway or aspiration risk (if yes, equipment/assistance available)? Risk of more than 500 ml blood loss, 7 ml/kg in children (if yes, two IVs/central access and fluids planned)?"
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f9",
+     "locator": "Implementation manual, 'Does the patient have a difficult airway/aspiration risk?'",
+     "supports": "The airway should be objectively assessed by a valid method; with high risk, emergency equipment is accessible and a capable assistant physically present at induction; aspiration risk (symptomatic reflux, full stomach) can be reduced by rapid induction techniques and an assistant providing cricoid pressure."
+    },
+    {
+     "source": "AANA-STD-2019",
+     "fact": "AANA-STD-2019.f3",
+     "locator": "Standard 4: Informed Consent for Anesthesia Care and Related Services",
+     "supports": "Obtain and document (or verify) informed consent from the patient or legal representative for planned anesthesia care."
+    }
+   ]
+  },
+  {
+   "id": "rsq-3",
+   "objective": "Basic monitoring and a baseline.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "spo2",
+    "nibp",
+    "ecg",
+    "baseline"
+   ],
+   "limitation": "",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f5",
+     "locator": "Standard II, 2.1.2 Oxygenation, Methods (blood oxygenation)",
+     "supports": "A quantitative method of assessing oxygenation such as pulse oximetry is used for all anesthetics; the variable-pitch pulse tone and the low-threshold alarm must be audible (asterisked items)."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f12",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (ECG)",
+     "supports": "ECG is continuously displayed from the beginning of anesthesia until preparing to leave the anesthetizing location (asterisked)."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f13",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (BP/HR)",
+     "supports": "Arterial blood pressure and heart rate are determined and evaluated at least every five minutes (asterisked)."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f8",
+     "locator": "Implementation manual, 'Is the pulse oximeter on the patient and functioning?'",
+     "supports": "The oximeter should be on and working before induction, ideally visible to the team, with an audible system for pulse rate and saturation."
+    }
+   ]
+  },
+  {
+   "id": "rsq-4",
+   "objective": "Working suction and airway equipment before a full-stomach induction.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "machine",
+    "suction",
+    "airwaykit",
+    "iv"
+   ],
+   "limitation": "Each check is a statement by the learner.",
+   "references": [
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f4",
+     "locator": "Table 2 (prior to each procedure), Items 2 and 4",
+     "supports": "Before each procedure: verify patient suction is adequate to clear the airway; verify required monitors, including alarms, are available."
+    },
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f6",
+     "locator": "Table 2, Items 12 and 13",
+     "supports": "Before each procedure: breathing system pressure and leak test; verify gas flows properly through the circuit in both inspiration and exhalation."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f3",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "supports": "Airway management equipment must be available in the room and a portable difficult-airway storage unit immediately available."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f11",
+     "locator": "Rapid sequence induction",
+     "supports": "If initial laryngoscopy attempts are difficult during rapid sequence induction, cricoid pressure should be released (with the laryngoscope in place and suction available); if regurgitation occurs it is reapplied at once."
+    }
+   ]
+  },
+  {
+   "id": "rsq-5",
+   "objective": "Both drugs ready so they can follow one another without delay.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "+drugs"
+   ],
+   "limitation": "Doses are not judged.",
+   "references": [
+    {
+     "source": "ASA-LABEL-2025",
+     "fact": "ASA-LABEL-2025.f1",
+     "locator": "Label content",
+     "supports": "The generic drug name and concentration should be the most prominent items; labels also carry date and time of preparation, preparer's name or initials, and route when applicable."
+    },
+    {
+     "source": "ASA-LABEL-2025",
+     "fact": "ASA-LABEL-2025.f3",
+     "locator": "Colour coding paragraph",
+     "supports": "Colours are only an aid to identifying drug class; reading the label before administration is called the most important action, and colour vision deficiency or laser goggles can impair colour discrimination."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f14",
+     "locator": "Rapid sequence induction",
+     "supports": "Suxamethonium is described as the traditional agent; rocuronium 1.2 mg/kg gives comparable onset and intubating conditions; if sugammadex rescue is planned the 16 mg/kg dose must be immediately available."
+    }
+   ]
+  },
+  {
+   "id": "rsq-6",
+   "objective": "Positioning for laryngoscopy.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "sniff"
+   ],
+   "limitation": "Head-up tilt is not modeled.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f4",
+     "locator": "Plan A > Position",
+     "supports": "Sniffing position (neck flexed, head extended) for standard laryngoscopy; in obese patients the ramped position should be used routinely, aligning the external auditory meatus with the suprasternal notch."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f3",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "A 20-25 degree head-up position for preoxygenation is cited (in the context of obese patients); nasal cannula oxygen at up to 15 L/min during apnoea is recommended for high-risk patients."
+    }
+   ]
+  },
+  {
+   "id": "rsq-7",
+   "objective": "An oxygen reserve before apnea.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_preoxygenation",
+   "expected": [
+    "preox"
+   ],
+   "limitation": "Scored by the engine: inspired oxygen at or above 99% for 180 continuous seconds before the first induction drug.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f1",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "All patients should be preoxygenated before induction of general anaesthesia."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f2",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Denitrogenation uses 100% oxygen with a good face-mask seal until the end-tidal oxygen fraction is 0.87-0.9 (a range, not a single '>=0.9' figure)."
+    },
+    {
+     "source": "TANOUBI-2009",
+     "fact": "TANOUBI-2009.f1",
+     "locator": "Abstract > Principal findings",
+     "supports": "Preoxygenation is considered adequate when end-tidal oxygen fraction is above 90%, usually achieved with 3 minutes of tidal volume breathing."
+    },
+    {
+     "source": "TANOUBI-2009",
+     "fact": "TANOUBI-2009.f3",
+     "locator": "Physiology/technique section",
+     "supports": "Preoxygenation fails if 100% oxygen is not supplied, if there are leaks, or if rebreathing occurs: a tight mask fit and oxygen flow of 10-12 L/min are needed."
+    }
+   ]
+  },
+  {
+   "id": "rsq-8",
+   "objective": "The end point of pre-oxygenation.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "eto2",
+    "+eto2>90"
+   ],
+   "limitation": "DAS 2015 gives a range of 0.87 to 0.9; this item credits a called value above 90%: needs faculty judgement.",
+   "references": [
+    {
+     "source": "TANOUBI-2009",
+     "fact": "TANOUBI-2009.f1",
+     "locator": "Abstract > Principal findings",
+     "supports": "Preoxygenation is considered adequate when end-tidal oxygen fraction is above 90%, usually achieved with 3 minutes of tidal volume breathing."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f2",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Denitrogenation uses 100% oxygen with a good face-mask seal until the end-tidal oxygen fraction is 0.87-0.9 (a range, not a single '>=0.9' figure)."
+    }
+   ]
+  },
+  {
+   "id": "rsq-9",
+   "objective": "Cricoid pressure as part of a rapid sequence induction.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "cricoid"
+   ],
+   "limitation": "DAS 2015 describes light pressure while awake that is increased as consciousness is lost; force is not modeled and timing is not scored. Whether the program teaches cricoid pressure at all needs faculty judgement.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f10",
+     "locator": "Rapid sequence induction",
+     "supports": "Cricoid pressure is applied with a force of 10 N while the patient is awake, rising to 30 N as consciousness is lost."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f11",
+     "locator": "Rapid sequence induction",
+     "supports": "If initial laryngoscopy attempts are difficult during rapid sequence induction, cricoid pressure should be released (with the laryngoscope in place and suction available); if regurgitation occurs it is reapplied at once."
+    }
+   ]
+  },
+  {
+   "id": "rsq-10",
+   "objective": "Choosing drugs that give intubating conditions quickly.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_medication_selection",
+   "expected": [
+    "+induction",
+    "+relaxant"
+   ],
+   "limitation": "Scored by the engine: propofol, etomidate or ketamine, and succinylcholine or rocuronium, both given. Dose and contraindications are not judged.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f14",
+     "locator": "Rapid sequence induction",
+     "supports": "Suxamethonium is described as the traditional agent; rocuronium 1.2 mg/kg gives comparable onset and intubating conditions; if sugammadex rescue is planned the 16 mg/kg dose must be immediately available."
+    },
+    {
+     "source": "FDA-SUCCINYLCHOLINE",
+     "fact": "FDA-SUCCINYLCHOLINE.f1",
+     "locator": "2.2 Dosage Recommendations for Intravenous Use in Adults > For Short Surgical Procedures",
+     "supports": "Average adult IV dose to facilitate tracheal intubation is 0.6 mg/kg; optimum dose varies from 0.3 to 1.1 mg/kg. (The label does not give 1 to 1.5 mg/kg for adults.)"
+    },
+    {
+     "source": "FDA-ROCURONIUM",
+     "fact": "FDA-ROCURONIUM.f2",
+     "locator": "2.3 Rapid Sequence Intubation",
+     "supports": "In premedicated, adequately anesthetized patients 0.6 to 1.2 mg/kg gives excellent or good intubating conditions in most patients in under 2 minutes."
+    }
+   ]
+  },
+  {
+   "id": "rsq-11",
+   "objective": "A relaxant is never given to an awake patient.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_medication_sequence",
+   "expected": [
+    "+induction",
+    "+relaxant"
+   ],
+   "limitation": "Scored by the engine from the order of the drug records. The interval between the two drugs is not scored.",
+   "references": [
+    {
+     "source": "FDA-ROCURONIUM",
+     "fact": "FDA-ROCURONIUM.f5",
+     "locator": "5.4 Need for Adequate Anesthesia (highlights)",
+     "supports": "Must be accompanied by adequate anesthesia or sedation."
+    },
+    {
+     "source": "FDA-SUCCINYLCHOLINE",
+     "fact": "FDA-SUCCINYLCHOLINE.f6",
+     "locator": "2.1 Important Dosage and Administration Information",
+     "supports": "Give only by those skilled in managing artificial respiration and only when facilities for tracheal intubation, ventilation and oxygen under positive pressure are instantly available."
+    }
+   ]
+  },
+  {
+   "id": "rsq-12",
+   "objective": "Waiting for the drugs to work.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "apnea",
+    "callready"
+   ],
+   "limitation": "Gentle mask ventilation while waiting is neither required nor penalized: DAS 2015 (f13) supports it and practice varies, so that choice needs faculty judgement.",
+   "references": [
+    {
+     "source": "FDA-ROCURONIUM",
+     "fact": "FDA-ROCURONIUM.f1",
+     "locator": "2.2 Dose for Tracheal Intubation",
+     "supports": "Recommended initial dose is 0.6 mg/kg; block adequate for intubation is reached in a median of 1 minute (range 0.4 to 6), most patients are intubated within 2 minutes; median clinical relaxation 31 minutes (range 15 to 85)."
+    },
+    {
+     "source": "FDA-SUCCINYLCHOLINE",
+     "fact": "FDA-SUCCINYLCHOLINE.f2",
+     "locator": "2.2 > For Short Surgical Procedures",
+     "supports": "After these doses block develops in about 1 minute, maximum block may last about 2 minutes, and recovery follows within 4 to 6 minutes."
+    }
+   ]
+  },
+  {
+   "id": "rsq-13",
+   "objective": "Protecting the cornea.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "eyes"
+   ],
+   "limitation": "Timing rests on a published reader letter: needs faculty judgement.",
+   "references": [
+    {
+     "source": "APSF-EYE-2005",
+     "fact": "APSF-EYE-2005.f1",
+     "locator": "Preventive measures list",
+     "supports": "After induction, once consciousness and lid reactivity are lost, tape the eyes shut (upper lid down) with lids properly apposed, to prevent injury during mask ventilation and laryngoscopy."
+    },
+    {
+     "source": "APSF-EYE-2026",
+     "fact": "APSF-EYE-2026.f1",
+     "locator": "To the Editor, opening paragraph",
+     "supports": "Perioperative corneal abrasion is the most common ocular complication of non-ocular surgery under anesthesia; most heal in 48-72 hours. (Eyelid taping is not mentioned in the text that was read.)"
+    }
+   ]
+  },
+  {
+   "id": "rsq-14",
+   "objective": "The hand sequence of laryngoscopy and tube placement.",
+   "basis": "engineering assumption",
+   "scoredBy": "room record",
+   "expected": [
+    "open",
+    "blade",
+    "view",
+    "tube",
+    "bladeout",
+    "stylet",
+    "cuff",
+    "circuit"
+   ],
+   "limitation": "The hand sequence is this room's own list of steps: engineering assumption.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f16",
+     "locator": "Plan A > Choice of laryngoscope; Use of a bougie or stylet; External laryngeal manipulation",
+     "supports": "All anaesthetists should be trained in and have immediate access to a videolaryngoscope; blind bougie insertion is not recommended with a grade 3b or 4 view; external laryngeal manipulation may improve the view."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f7",
+     "locator": "Plan A > Tracheal intubation and confirmation",
+     "supports": "A continuous capnography waveform with appropriate inspired and end-tidal CO2 values is the gold standard for confirming ventilation of the lungs; absent exhaled CO2 is treated as oesophageal intubation until proven otherwise."
+    }
+   ]
+  },
+  {
+   "id": "rsq-15",
+   "objective": "Limiting attempts.",
+   "basis": "engineering assumption",
+   "scoredBy": "engine rule rsi_under_three_attempts",
+   "expected": [
+    "+under3"
+   ],
+   "limitation": "Scored by the engine: credit is lost when a third attempt starts; stricter than DAS 2015 (three plus one): engineering assumption, needs faculty judgement.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f6",
+     "locator": "Plan A > Laryngoscopy; Table 1",
+     "supports": "Laryngoscopy attempts are limited to three; a fourth attempt is only for a more experienced colleague (the '3+1' rule)."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f9",
+     "locator": "Recommendations for Unanticipated and Emergency Difficult Airway Management",
+     "supports": "Limit the number of attempts at tracheal intubation or supraglottic airway placement to avoid injury and complications; NO specific maximum number is given."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f8",
+     "locator": "Recommendations for Unanticipated and Emergency Difficult Airway Management",
+     "supports": "Call for help; optimise oxygenation; stay aware of elapsed time, number of attempts and oxygen saturation; provide and test mask ventilation after each attempt when feasible."
+    }
+   ]
+  },
+  {
+   "id": "rsq-16",
+   "objective": "Capnography as the confirmation of a tube in the trachea.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_continuous_etco2_confirmation",
+   "expected": [
+    "etco2"
+   ],
+   "limitation": "Scored by the engine: confirmation by the learner plus five consecutive waveform samples (five is an engineering assumption).",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f7",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (tube/airway position)",
+     "supports": "When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f8",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (end-tidal CO2)",
+     "supports": "Continual end-tidal CO2 analysis (capnography, capnometry or mass spectroscopy) runs from tube/supraglottic airway placement until extubation/removal or the start of transfer to a postoperative care location (asterisked)."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f7",
+     "locator": "Plan A > Tracheal intubation and confirmation",
+     "supports": "A continuous capnography waveform with appropriate inspired and end-tidal CO2 values is the gold standard for confirming ventilation of the lungs; absent exhaled CO2 is treated as oesophageal intubation until proven otherwise."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f7",
+     "locator": "Recommendations for Confirmation of Tracheal Intubation",
+     "supports": "Tracheal intubation is confirmed using capnography or end-tidal carbon dioxide monitoring; if tube location is uncertain, decide whether to remove it and attempt ventilation or use additional confirmation techniques."
+    }
+   ]
+  },
+  {
+   "id": "rsq-17",
+   "objective": "Clinical assessment alongside capnography.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "chest",
+    "breath",
+    "epigastric",
+    "secure"
+   ],
+   "limitation": "Findings are always normal after a successful attempt.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f7",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (tube/airway position)",
+     "supports": "When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas."
+    }
+   ]
+  },
+  {
+   "id": "rsq-18",
+   "objective": "Cricoid pressure does not stay on after the airway is protected.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "uncricoid"
+   ],
+   "limitation": "The room credits the release whenever it happens. DAS 2015 says to release it earlier if laryngoscopy is difficult; the conventional \"after confirmation\" timing was not found in an open source read here: needs faculty judgement.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f11",
+     "locator": "Rapid sequence induction",
+     "supports": "If initial laryngoscopy attempts are difficult during rapid sequence induction, cricoid pressure should be released (with the laryngoscope in place and suction available); if regurgitation occurs it is reapplied at once."
+    }
+   ]
+  },
+  {
+   "id": "rsq-19",
+   "objective": "A paralyzed patient is kept anesthetized.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_inhaled_anesthetic_on",
+   "expected": [
+    "+agent"
+   ],
+   "limitation": "Scored by the engine: a volatile agent turned on after the successful attempt.",
+   "references": [
+    {
+     "source": "FDA-ROCURONIUM",
+     "fact": "FDA-ROCURONIUM.f5",
+     "locator": "5.4 Need for Adequate Anesthesia (highlights)",
+     "supports": "Must be accompanied by adequate anesthesia or sedation."
+    },
+    {
+     "source": "FDA-SEVOFLURANE",
+     "fact": "FDA-SEVOFLURANE.f6",
+     "locator": "Indications and Usage",
+     "supports": "Give only by persons trained in general anesthesia; airway, ventilation, oxygen and circulatory resuscitation facilities must be immediately available; use only vaporizers producing predictable concentrations."
+    }
+   ]
+  },
+  {
+   "id": "rsq-20",
+   "objective": "Handing ventilation to the machine deliberately.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_vent_mode",
+   "expected": [
+    "+ventmode"
+   ],
+   "limitation": "Scored by the engine: volume or pressure control selected after the tube is in.",
+   "references": [
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f7",
+     "locator": "Table 2, Items 14 and 15",
+     "supports": "Before each procedure: document completion of the checkout; confirm ventilator settings and evaluate readiness to deliver anesthesia care (the 'anesthesia time out')."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f10",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (disconnect)",
+     "supports": "When ventilation is controlled by a mechanical ventilator, a device able to detect breathing-system disconnection must be in continuous use and give an audible signal when its alarm threshold is exceeded."
+    }
+   ]
+  },
+  {
+   "id": "rsq-21",
+   "objective": "Re-evaluating circulation after induction and intubation.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "+ventset",
+    "reassess2"
+   ],
+   "limitation": "Settings and treatment decisions are not judged.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f13",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (BP/HR)",
+     "supports": "Arterial blood pressure and heart rate are determined and evaluated at least every five minutes (asterisked)."
+    },
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f7",
+     "locator": "Table 2, Items 14 and 15",
+     "supports": "Before each procedure: document completion of the checkout; confirm ventilator settings and evaluate readiness to deliver anesthesia care (the 'anesthesia time out')."
+    }
+   ]
+  },
+  {
+   "id": "rsq-22",
+   "objective": "Communicating readiness.",
+   "basis": "engineering assumption",
+   "scoredBy": "room record",
+   "expected": [
+    "ready",
+    "+sat:ready"
+   ],
+   "limitation": "The 90% floor is this room's alarm level: engineering assumption.",
+   "references": [
+    {
+     "source": "AANA-STD-2019",
+     "fact": "AANA-STD-2019.f6",
+     "locator": "Standard 7: Anesthesia Plan Implementation and Management",
+     "supports": "Continuously assess the patient's response and modify the plan; the CRNA provides care until responsibility is accepted by another anesthesia professional."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f4",
+     "locator": "Checklist, column 'Before skin incision' (with nurse, anaesthetist and surgeon)",
+     "supports": "Team members introduce themselves by name and role; confirm patient name, procedure and incision site; antibiotic prophylaxis within the last 60 minutes; anticipated critical events from surgeon, anaesthetist (patient-specific concerns) and nursing team; essential imaging displayed."
+    }
+   ]
+  }
+ ]
+}

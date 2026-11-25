@@ -1,5 +1,6 @@
 """check_people.py: open every finished patient file the way a viewer would, and measure it against the contract.
    blender -b --factory-startup --python tools/people/check_people.py -- [REPORT.json]
+   PEOPLE_INDEX=data/pilot-original/index.json blender ... check_people.py -- [REPORT.json]     (check a second set only)
 Reads assets/people/patients.json and assets/people/patients/<id>.glb (decoding the Draco geometry), and for each file checks:
   * frame: nothing below the resting surface (y = 0), the head toward -Z, the face up, centered on x = 0, and the top of
     the head half a body-length from the origin (the origin is under the midpoint of the body's length);
@@ -26,7 +27,8 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 A = C.args_after_dashes()
 REPORT = A[0] if A else os.path.join(C.PEOPLE, 'work', 'check_report.json')
 man = json.load(open(os.path.join(REPO, 'assets', 'people', 'patients.json')))
-ids = sorted(json.load(open(os.path.join(REPO, 'data', 'mock-or-day', 'index.json')))['patients'], key=lambda p: p['id'])
+_index = os.path.expanduser(os.environ.get('PEOPLE_INDEX', '').strip()) or os.path.join('data', 'mock-or-day', 'index.json')
+ids = sorted(json.load(open(_index if os.path.isabs(_index) else os.path.join(REPO, _index)))['patients'], key=lambda p: p['id'])
 ids = [p['id'] for p in ids]
 
 

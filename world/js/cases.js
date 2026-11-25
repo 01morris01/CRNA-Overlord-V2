@@ -19,12 +19,13 @@ import { parseStudentOrders, resolveDose, ORDER_DRUGS, describeOrders } from '..
 import { createWaveformRenderer } from '../../ui/liveWaveformRenderer.js';
 import { readStudentSession, writeStudentSession } from '../../ui/studentChannel.js';
 import { assessPopulation, applyPopulationRuleToIndex } from '../../crisis-sim/sim/supportedPopulation.js';
+import { contentSet } from '../../core/contentSet.js';      // which patients, charts, keys, checklists and scenarios: data/world/pilot.json
 
 const ROOT = new URL('../../', import.meta.url), memo = new Map();
 const J = (p, fetchImpl = globalThis.fetch) => { if (!memo.has(p)) memo.set(p, fetchImpl(new URL(p, ROOT)).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); })); return memo.get(p); };
-export const loadSchedule = (f) => J('data/mock-or-day/index.json', f).then((d) => applyPopulationRuleToIndex(d).patients);   // the population rule sits on top of the file's own flags
-export const loadChart = (id, f) => J(`data/mock-or-day/patients/${id}.json`, f);
-export const loadKey = (id, f) => J(`data/mock-or-day/answer-keys/${id}.json`, f).catch(() => null);
+export const loadSchedule = (f) => contentSet(f).then((set) => J(set.index, f)).then((d) => applyPopulationRuleToIndex(d).patients);   // the population rule sits on top of the file's own flags
+export const loadChart = (id, f) => contentSet(f).then((set) => J(`${set.patients}/${id}.json`, f));
+export const loadKey = (id, f) => contentSet(f).then((set) => J(`${set.keys}/${id}.json`, f)).catch(() => null);
 /** Where the learner's pre-op work on a patient stands, read from what the Student Workstation itself saved. */
 export function planStatus(id, storage = globalThis.localStorage) {
   try { const r = JSON.parse(storage.getItem('overlord.careplan.v1.' + id) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }
@@ -99,7 +100,8 @@ const MAP = {
 const CAVEAT = { 'standard-6': 'given: choice, dose and order are not judged here', 'standard-8': 'given: agent and dose are not judged here', 'standard-13': 'set: the settings themselves are not judged here', 'standard-14': 'said: readiness is not judged beyond the saturation',
   'rsi-10': 'given: doses are not judged here', 'rsi-10b': 'drawn up and given: the doses themselves are not judged here', 'rsi-12': 'read: whether anything needed correcting is not judged here', 'rsi-38': 'read: whether anything needed correcting is not judged here', 'rsi-39': 'read: the adjustment itself is not judged here', 'rsi-40': 'said: readiness is not judged beyond the saturation',
   'emergence-6': 'done: stability is not judged beyond the saturation', 'emergence-9': 'said: stability is not judged beyond the saturation' };
-const SCENARIO = { standard: ['crisis-sim/sim/scenarios/standard_iv_healthy_001.json', 'data/rubrics/carson-newman-standard-iv-induction.json'], rsi: ['crisis-sim/sim/scenarios/rsi_full_stomach_001.json', 'data/rubrics/carson-newman-rsi-induction.json'], emergence: ['crisis-sim/sim/scenarios/emergence_residual_block_001.json', 'data/rubrics/carson-newman-anesthesia-emergence.json'] };
+// Which scenario and which rubric or checklist each kind of case runs against comes from the content set (core/contentSet.js). The pilot set's
+// own map from checklist item to room action (data/pilot-original/checklists/room-map.json) is merged into MAP and CAVEAT when a case starts.
 const OWN = { standard_iv_healthy_001: 'standard', rsi_full_stomach_001: 'rsi', rsi_failed_first_attempt_001: 'rsi', emergence_residual_block_001: 'emergence' };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -110,14 +112,16 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 export const TEAMS = {
   surgery: { lead: 'surgeon', Lead: 'Surgeon', start: 'Incision.', staged: 'The team can position and prepare.', closing: 'Closure confirmed with the surgical team: dressings in a few minutes.', readyLabel: 'Tell the surgeon you are ready', closingLabel: 'The surgeon is closing: confirm with the team' },
   endoscopy: { lead: 'endoscopist', Lead: 'Endoscopist', start: 'The endoscopist passes the scope.', staged: 'The endoscopy team can position the patient and prepare the scope.', closing: 'The endoscopist is withdrawing the scope: the procedure is nearly over.', readyLabel: 'Tell the endoscopist you are ready', closingLabel: 'The endoscopist is withdrawing the scope: confirm with the team' } };
-export async function createCase(entry, { sequence = 'standard', co2 = 'stores', fetchImpl, team = 'surgery' } = {}) {
+/*  `prepared` is for crisis drills (js/crisis.js): they bring their own runner, already in its starting state, and no rubric. */
+export async function createCase(entry, { sequence = 'standard', co2 = 'stores', fetchImpl, team = 'surgery', prepared = null } = {}) {
   const TEAM = TEAMS[team] || TEAMS.surgery;
   if (!entry.engineSupported) throw new Error(entry.engineNote || 'outside the engine range');
   { const pop = assessPopulation(entry.physiology || {}); if (!pop.assignable) throw new Error(pop.note); }      // checked again here: a row that did not come through loadSchedule, or a stale flag, must not start a case
-  const own = entry.cnRubric && entry.cnRubric.kind === 'rubric' ? entry.cnRubric.scenarioId : null, kind = own ? OWN[own] : sequence;
-  const [scenarioBase, rubric, emergenceRubric, formulary] = await Promise.all([J(own ? `crisis-sim/sim/scenarios/${own}.json` : SCENARIO[kind][0], fetchImpl), J(SCENARIO[kind][1], fetchImpl), J(SCENARIO.emergence[1], fetchImpl), loadFormulary(fetchImpl)]);
-  const ph = entry.physiology, scenario = own ? scenarioBase : { ...scenarioBase, patientProfile: { ...scenarioBase.patientProfile, ageYears: ph.ageYears, sex: ph.sex, weightKg: ph.weightKg, heightCm: ph.heightCm, baselineHR: ph.baselineHR, baselineSystolic: ph.baselineSystolic, baselineDiastolic: ph.baselineDiastolic, baselineRR: ph.baselineRR, baselineSpO2: ph.baselineSpO2, baselineTemp: ph.baselineTemp, baselineEtCO2: ph.baselineEtCO2 } };
-  const runner = new SimRunner(), loaded = runner.loadRubricScenario({ scenario, rubric }); if (!loaded || loaded.ok === false) throw new Error('the engine refused this scenario: ' + (loaded && loaded.reason));
+  const own = !prepared && entry.cnRubric && entry.cnRubric.kind === 'rubric' ? entry.cnRubric.scenarioId : null, kind = prepared ? prepared.kind : own ? OWN[own] : sequence;
+  const set = await contentSet(fetchImpl), SCENARIO = set.cases; if (set.roomMap) { const rm = await J(set.roomMap, fetchImpl); Object.assign(MAP, rm.map); Object.assign(CAVEAT, rm.caveat); }
+  const [scenarioBase, rubric, emergenceRubric, formulary] = prepared ? [prepared.scenario, null, null, await loadFormulary(fetchImpl)] : await Promise.all([J(own ? `${set.scenarioDir}/${own}.json` : SCENARIO[kind][0], fetchImpl), J(SCENARIO[kind][1], fetchImpl), J(SCENARIO.emergence[1], fetchImpl), loadFormulary(fetchImpl)]);
+  const ph = entry.physiology, scenario = own || prepared ? scenarioBase : { ...scenarioBase, patientProfile: { ...scenarioBase.patientProfile, ageYears: ph.ageYears, sex: ph.sex, weightKg: ph.weightKg, heightCm: ph.heightCm, baselineHR: ph.baselineHR, baselineSystolic: ph.baselineSystolic, baselineDiastolic: ph.baselineDiastolic, baselineRR: ph.baselineRR, baselineSpO2: ph.baselineSpO2, baselineTemp: ph.baselineTemp, ...(ph.baselineEtCO2 == null ? {} : { baselineEtCO2: ph.baselineEtCO2 }) } };      // a chart with no end-tidal CO2 leaves the engine's own default in place
+  const runner = prepared ? prepared.runner : new SimRunner(), loaded = prepared ? { ok: true } : runner.loadRubricScenario({ scenario, rubric }); if (!loaded || loaded.ok === false) throw new Error('the engine refused this scenario: ' + (loaded && loaded.reason));
   runner.v.co2Kinetics = co2 === 'legacy' ? 'legacy' : 'stores';
   const weightKg = scenario.patientProfile.weightKg || runner.config.weightKg, wave = createWaveformRenderer({ sampleRate: 100, seconds: 6 });
   const C = { team: TEAM, label: (id) => (id === 'ready' ? TEAM.readyLabel : id === 'closing' ? TEAM.closingLabel : ACTIONS[id] ? ACTIONS[id][0] : id), entry, kind, own, runner, rubric, emergenceRubric, weightKg, co2: runner.v.co2Kinetics, shelf: buildShelf(formulary), done: {}, said: [], syringes: [], given: [], apl: 30, hand: { squeezes: [], episode: null, last: null }, consent: { needed: false, signed: true }, staged: false, tubeDepthCm: null, mon: { spo2: false, nibp: false, ecg: false }, nibp: null, nibpAt: -1e9, startedEmergence: kind === 'emergence', induction: null, ended: false, speed: 1, preoxAt: null, eto2Called: null, tofChecks: [], lastSay: '' };
@@ -254,7 +258,7 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
     if (C.mon.nibp && T() - C.nibpAt > 150) cuff();
     if (s.intubationInProgress) wasIntubating = true;
     if ((wasIntubating && !s.intubationInProgress) || s.intubationAttemptCount > lastOutcomeCount && !s.intubationInProgress) { wasIntubating = false; lastOutcomeCount = s.intubationAttemptCount; C.lastAttempt = { n: s.intubationAttemptCount, outcome: s.lastIntubationOutcome, t: T() }; say(s.lastIntubationOutcome === 'succeeded' ? 'The tube is through the cords.' : 'No view of the cords: the attempt has failed. Oxygenate before you try again.', s.lastIntubationOutcome === 'succeeded'); C.onAttempt && C.onAttempt(C.lastAttempt); }
-    const shown = { ...s, hr: C.mon.ecg || C.mon.spo2 ? s.hr : NaN, spo2: C.mon.spo2 ? s.spo2 : NaN };      /* a monitor shows only what has been connected */
+    const shown = { ...s, hr: (C.mon.ecg || C.mon.spo2) && !s.arrest ? s.hr : NaN, spo2: C.mon.spo2 && s.pulseSignal !== false ? s.spo2 : NaN };      /* a monitor shows only what has been connected */
     const gas = (s.airwayDevice === 'mask' && !!C.done.preox) || (s.airwayDevice === 'intubated' && (!!C.done.circuit || kind === 'emergence'));      /* the gas line samples a sealed mask or a connected circuit, nothing else */
     wave.advance(dt, gas ? shown : { ...shown, capnogramPresent: false }); return { s, shown, wave: wave.snapshot(), mon: { ...C.mon, gas }, nibp: C.nibp, t: T(), clock: mmss(T()) };
   };

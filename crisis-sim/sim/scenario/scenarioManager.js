@@ -22,6 +22,34 @@ export const ScenarioState = {
 };
 
 const SpasmStage = { None: 0, Partial: 1, Complete: 2, Resolved: 3 };
+
+/* The timed, dose-dependent MH rule used by the 3D room's crisis drill. Every number is labelled in
+   crisis-sim/docs/crisis-recovery.md (sourced / engineering assumption / needs faculty judgement). */
+export const MH_PILOT_PROFILE = Object.freeze({
+  id: 'mh-pilot-2026-11',
+  startSeverity: 0.05,          // engineering assumption (kept from the console's gradual onset)
+  riseRatePerSec: 0.003,        // engineering assumption: untreated, full severity about 5 min after onset
+  vco2Gain: 2.5,                // engineering assumption: CO2 production up to 3.5 x resting (no open source found for a multiple)
+  resistanceGain: 0.4,          // engineering assumption (kept)
+  hrGain: 30,                   // engineering assumption (kept)
+  heatRatePerSec: 0.004,        // 1.2 C per 5 min at full severity; inside "1-2 C every five minutes" (Rosenberg 2015, doi:10.1186/s13023-015-0310-1)
+  maxHeatLoadC: 6,              // engineering assumption (was 4)
+  dantroleneThreshold: 0.3,     // engineering assumption, needs faculty judgement: no effect below about 0.75 mg/kg on board
+  dantroleneFull: 0.7,          // engineering assumption, needs faculty judgement: full effect at the level a 2.5 mg/kg bolus reaches in about 4 min (a cumulative 2 mg/kg also reaches it)
+  triggerOnFactor: 0.4,         // engineering assumption, needs faculty judgement: with the volatile still delivered, full-dose dantrolene holds the crisis about level instead of reversing it
+  resolveRatePerSec: 0.005,     // engineering assumption, needs faculty judgement: full-effect fall from 1.0 to 0.1 in 3 min
+  recoveryRatePerSec: 0.001,    // engineering assumption: the last 0.1 of severity clears in under 2 min
+  passiveCoolPerSec: 0.0003,    // engineering assumption: about 1 C per 55 min without active cooling
+  coolingRatePerSec: 0.0014,    // 2.5 C per 30 min: cold intravenous saline in volunteers (Rajek 2000, as quoted by MHAUS 2018)
+  failSeverity: 0.5, failAfterSec: 1800,      // engineering assumption (kept): arrest after 30 min above half severity
+});
+const MH_RECOVERY_DEFAULTS = Object.freeze({ recoveryRatePerSec: 0.001, passiveCoolPerSec: 0.0003, coolingRatePerSec: 0.05 });
+function normalizeMhProfile(profile) {
+  const out = { ...MH_PILOT_PROFILE, ...(profile === true ? {} : profile) };
+  for (const [k, v] of Object.entries(out)) if (k !== 'id' && !(Number.isFinite(v) && v >= 0)) throw new RangeError(`MH profile: ${k} must be a nonnegative number`);
+  if (!(out.dantroleneFull > out.dantroleneThreshold)) throw new RangeError('MH profile: dantroleneFull must exceed dantroleneThreshold');
+  return Object.freeze(out);
+}
 const administrativePreconditioningCapabilities = new WeakMap();
 
 function requireAdministrativePreconditioningCapability(manager, capability) {
@@ -90,6 +118,11 @@ export class ScenarioManager {
     this._mhFailTimer = 0; this._anaphylaxisFailTimer = 0; this._bronchoFailTimer = 0; this._opioidFailTimer = 0;
     this._naloxoneSurgeActive = false; this._naloxoneSurge = 0;
     this._restingVco2 = 200;
+    // Pilot additions (2026-11). All off by default, so the frozen C# parity fixtures are untouched; SimRunner switches
+    // crisisRecovery on for everything it drives. See crisis-sim/docs/crisis-recovery.md.
+    this.crisisRecovery = false;      // true: a resolved crisis returns its drivers to baseline; an arrest is a real arrest state
+    this._mhProfile = null;           // null: the original MH rule; an object: the timed, dose-dependent rule (MH_PILOT_PROFILE)
+    this._mhRecovering = false; this._coolingOn = false; this._arrested = false;
 
     this._hemorrhageActive = false; this._bleedingControlled = false;
     this._hemorrhageFailTimer = 0; this._lastHemorrhageClass = -1;
@@ -256,6 +289,8 @@ export class ScenarioManager {
     this._administrativePreconditioningEligible = false;
     this._administrativePreconditioningEventLogLength = null;
     this._restingVco2 = this.patient != null ? Max(120, mul(2.8, this.patient.weightKg)) : 200;
+    this._mhProfile = null; this._mhRecovering = false; this._coolingOn = false; this._arrested = false;
+    if (this.patient != null) { this.patient.circulatoryArrest = false; this.patient.heatAddsToAnesthesia = false; }
     this.eventLog = [];
     this.activePrompts = [];
     this.feedbackMessage = '';
@@ -649,6 +684,9 @@ export class ScenarioManager {
         break;
       case 'MalignantHyperthermia':
         this._mhActive = true; this._mhPeak = 0; this._mhSeverity = gradual ? f(0.05) : 1; this._mhHeatRate = gradual ? f(0.004) : f(0.02);
+        this._mhRecovering = false; this._mhFailTimer = 0;
+        this._mhProfile = evt.profile ? normalizeMhProfile(evt.profile) : null;
+        if (this._mhProfile) { this._mhSeverity = f(this._mhProfile.startSeverity); this._mhHeatRate = f(this._mhProfile.heatRatePerSec); this.patient.heatAddsToAnesthesia = true; }
         this.showPrompt('COMPLICATION: EtCO2 rising despite ventilation, tachycardia, rigidity.');
         break;
       case 'OpioidRespDepression':
@@ -725,28 +763,82 @@ export class ScenarioManager {
   }
 
   advanceMH(dt) {
-    if (!this._mhActive) return;
+    if (!this._mhActive) { if (this._mhRecovering) this.advanceMhRecovery(dt); return; }
     const p = this.patient;
+    const P = this._mhProfile;
     const triggerOff = this.ventilator == null || this.ventilator.vaporizerDial <= 0.01;
-    const dantrolene = Clamp01(p.dantroleneCe / f(0.8));
-    const resolve = f(dantrolene * (triggerOff ? 1 : 0.5));
-    if (resolve > f(0.01)) this._mhSeverity = Max(0, this._mhSeverity - resolve * f(0.025) * dt);
-    else this._mhSeverity = Min(1, this._mhSeverity + f(0.003) * dt);
+    let resolve;
+    if (P) {
+      // Timed, dose-dependent rule. Dantrolene does nothing below P.dantroleneThreshold, has its full effect at
+      // P.dantroleneFull (engine units: 1.0 is the level a 2.5 mg/kg bolus reaches), and in between both slows the
+      // rise and starts the fall. With the trigger agent still running its effect is multiplied by P.triggerOnFactor.
+      const d = Clamp01((p.dantroleneCe - P.dantroleneThreshold) / (P.dantroleneFull - P.dantroleneThreshold));
+      resolve = f(d * (triggerOff ? 1 : P.triggerOnFactor));
+      this._mhSeverity = Clamp01(this._mhSeverity + (P.riseRatePerSec * (1 - resolve) - P.resolveRatePerSec * resolve) * dt);
+    } else {
+      const dantrolene = Clamp01(p.dantroleneCe / f(0.8));
+      resolve = f(dantrolene * (triggerOff ? 1 : 0.5));
+      if (resolve > f(0.01)) this._mhSeverity = Max(0, this._mhSeverity - resolve * f(0.025) * dt);
+      else this._mhSeverity = Min(1, this._mhSeverity + f(0.003) * dt);
+    }
 
-    p.vco2MlMin = f(this._restingVco2 * (1 + 2.5 * this._mhSeverity));
-    p.airwayResistanceFactor = f(1 + f(0.4) * this._mhSeverity);
-    p.hrComplicationOffset = f(30 * this._mhSeverity);
+    this.applyMhDrivers();
 
-    const cooling = this.elapsedTime <= this._coolingUntil;
-    p.heatLoadC = Clamp(p.heatLoadC + (this._mhSeverity * (this._mhHeatRate ?? f(0.02)) - (cooling ? f(0.05) : 0)) * dt, 0, 4);
+    const cooling = this.elapsedTime <= this._coolingUntil || this._coolingOn;
+    const coolRate = P ? P.coolingRatePerSec : f(0.05);
+    p.heatLoadC = Clamp(p.heatLoadC + (this._mhSeverity * (this._mhHeatRate ?? f(0.02)) - (cooling ? coolRate : 0)) * dt, 0, P ? P.maxHeatLoadC : 4);
 
-    if (this._mhSeverity > 0.5) this._mhFailTimer = f(this._mhFailTimer + dt);
+    const failAbove = P ? P.failSeverity : 0.5, failAfter = P ? P.failAfterSec : 1800;
+    if (this._mhSeverity > failAbove) this._mhFailTimer = f(this._mhFailTimer + dt);
     else this._mhFailTimer = Max(0, this._mhFailTimer - dt);
-    if (this._mhFailTimer > 1800) { this.arrest(); this.logEvent('MH FAILURE'); }
+    if (this._mhFailTimer > failAfter) {
+      this.arrest(); this.logEvent('MH FAILURE');
+      if (this.crisisRecovery) { this._mhActive = false; this._mhRecovering = false; return; }      // an arrested patient is no longer an MH state machine
+    }
     this._mhPeak = Max(this._mhPeak ?? 0, this._mhSeverity);
     // A gradual onset starts below the resolution line; only a crisis that
     // has actually built and then come down counts as resolved.
-    if (this._mhSeverity < 0.1 && ((this._mhPeak ?? 1) >= f(0.2) || resolve > f(0.01))) { this._mhActive = false; this.logEvent('MH resolved'); this.setFeedback('MH controlled', true); }
+    if (this._mhSeverity < 0.1 && ((this._mhPeak ?? 1) >= f(0.2) || resolve > f(0.01))) {
+      this._mhActive = false; this.logEvent('MH resolved'); this.setFeedback('MH controlled', true);
+      if (this.crisisRecovery) this._mhRecovering = true;
+    }
+  }
+
+  applyMhDrivers() {
+    const p = this.patient, P = this._mhProfile;
+    p.vco2MlMin = f(this._restingVco2 * (1 + (P ? P.vco2Gain : 2.5) * this._mhSeverity));
+    p.airwayResistanceFactor = f(1 + (P ? P.resistanceGain : f(0.4)) * this._mhSeverity);
+    p.hrComplicationOffset = f((P ? P.hrGain : 30) * this._mhSeverity);
+  }
+
+  /* After "MH resolved" (crisisRecovery only). Before this existed the machine simply stopped, leaving CO2 production 25 %
+     above resting and the heat load in place for good. Now the residual severity keeps falling to zero (at the profile's
+     recoveryRatePerSec, an explicit assumption), the drivers follow it, and the heat load falls passively (and faster
+     with active cooling) until the patient is back at baseline. A second episode (recrudescence) is not modeled. */
+  advanceMhRecovery(dt) {
+    const p = this.patient, P = this._mhProfile ?? MH_RECOVERY_DEFAULTS;
+    this._mhSeverity = Max(0, this._mhSeverity - P.recoveryRatePerSec * dt);
+    this.applyMhDrivers();
+    const cooling = this.elapsedTime <= this._coolingUntil || this._coolingOn;
+    p.heatLoadC = Max(0, p.heatLoadC - (P.passiveCoolPerSec + (cooling ? P.coolingRatePerSec : 0)) * dt);
+    if (this._mhSeverity <= 0 && p.heatLoadC <= 0) {
+      this._mhRecovering = false;
+      p.vco2MlMin = f(this._restingVco2); p.airwayResistanceFactor = 1; p.hrComplicationOffset = 0; p.heatLoadC = 0;
+      this.logEvent('MH recovery complete: CO2 production and temperature back at baseline');
+    }
+  }
+
+  /** Continuous active cooling, on or off (reached from SimRunner.setActiveCooling). It lowers the MH heat load only. */
+  setCooling(on) { this._coolingOn = !!on; }
+
+  /** Read only. */
+  crisisState() {
+    return {
+      mh: { active: this._mhActive, recovering: this._mhRecovering, severity: this._mhSeverity, peak: this._mhPeak ?? 0, failTimerSec: this._mhFailTimer, profile: this._mhProfile ? this._mhProfile.id : 'original' },
+      anaphylaxis: { active: this._anaphylaxisActive, severity: this._anaphylaxisSeverity, allergenStopped: this._allergenStopped },
+      cooling: this._coolingOn || this.elapsedTime <= this._coolingUntil,
+      arrested: this._arrested,
+    };
   }
 
   advanceAnaphylaxis(dt) {
@@ -766,8 +858,15 @@ export class ScenarioManager {
     }
     if (p.meanArterialPressure < 45 && this._anaphylaxisSeverity > 0.4) this._anaphylaxisFailTimer = f(this._anaphylaxisFailTimer + dt);
     else this._anaphylaxisFailTimer = Max(0, this._anaphylaxisFailTimer - dt);
-    if (this._anaphylaxisFailTimer > 120) { this.arrest(); this.logEvent('ANAPHYLAXIS FAILURE'); }
-    if (this._anaphylaxisSeverity < 0.1) { this._anaphylaxisActive = false; this.logEvent('Anaphylaxis resolved'); this.setFeedback('Anaphylaxis controlled.', true); }
+    if (this._anaphylaxisFailTimer > 120) {
+      this.arrest(); this.logEvent('ANAPHYLAXIS FAILURE');
+      if (this.crisisRecovery) { this._anaphylaxisActive = false; return; }
+    }
+    if (this._anaphylaxisSeverity < 0.1) {
+      this._anaphylaxisActive = false; this.logEvent('Anaphylaxis resolved'); this.setFeedback('Anaphylaxis controlled.', true);
+      // crisisRecovery: the drivers go back to baseline instead of staying where severity 0.1 left them (lost volume stays lost)
+      if (this.crisisRecovery) { p.svrFactor = 1; p.shuntFraction = 0; p.airwayResistanceFactor = 1; p.hrComplicationOffset = 0; }
+    }
   }
 
   advanceBronchospasm(dt) {
@@ -889,6 +988,9 @@ export class ScenarioManager {
   arrest() {
     this.patient.hrComplicationOffset = -this.patient.baselineHR;
     this.patient.svrFactor = 0;
+    // crisisRecovery: a failure is a circulatory arrest, and the patient model shows one (no pulse, no pressure, no
+    // oximeter signal, CO2 no longer delivered to the lungs). Without it the monitor read HR 25 with SpO2 100.
+    if (this.crisisRecovery) { this._arrested = true; this.patient.circulatoryArrest = true; }
   }
 
   applyDrugEffect(evt) {

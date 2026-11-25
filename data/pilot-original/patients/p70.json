@@ -1,0 +1,628 @@
+{
+  "id": "p70",
+  "room": "OR 4",
+  "time": "0730",
+  "name": "ADEYINKA-ROSS, Folasade T",
+  "label": "Folasade A.",
+  "preferred_name": "Sade",
+  "mrn": "PX-700619",
+  "dob": "05/28/1967",
+  "age": "59 y",
+  "sex": "F",
+  "ht_cm": 162,
+  "wt_kg": 61,
+  "bmi": "23.2",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Osvaldo Brathwaite",
+  "insurance": "Employer PPO",
+  "emergency_contact": "Desmond Ross (husband) 555-0143",
+  "isolation": "",
+  "allergies": [
+    [
+      "Sulfasalazine",
+      "Widespread itchy rash after two weeks of treatment",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Lumbar laminectomy L4-L5",
+    "short": "L4-L5 laminectomy",
+    "laterality": "N/A",
+    "service": "Spine surgery",
+    "surgeon": "Dr. Casimir Oduya-Brennan",
+    "assistant": "Spine fellow",
+    "indication": "Lumbar spinal stenosis with leg pain on walking, failed injections",
+    "duration_min": 120,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Prone on a spine frame; head in a foam prone pillow, neck neutral",
+    "dispo": "PACU, then spine floor for one night",
+    "blood": "Type and screen",
+    "equipment": "Spine frame, microscope, fluoroscopy",
+    "implants": "None",
+    "surgeon_notes": "No fusion. Please keep the neck neutral for the turn: cervical films show atlantoaxial movement.",
+    "add_on": false,
+    "scheduled_on": "09/17/2026"
+  },
+  "problems": [
+    [
+      "Rheumatoid arthritis, seropositive",
+      "2004",
+      "On methotrexate, adalimumab and low-dose prednisone"
+    ],
+    [
+      "Atlantoaxial instability on flexion-extension films",
+      "10/08/2026",
+      "No arm or leg weakness; neck pain at the end of extension"
+    ],
+    [
+      "Temporomandibular joint arthritis",
+      "2016",
+      "Mouth opening 2.5 cm"
+    ],
+    [
+      "Lumbar spinal stenosis",
+      "2024",
+      "For decompression"
+    ],
+    [
+      "Anemia of chronic disease",
+      "2020",
+      "Hemoglobin about 11"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Rheumatoid arthritis for 22 years with deformity of both hands and wrists",
+      "Neck stiff and painful at the end of extension; cervical films 10/08/2026 show movement between the first and second vertebrae",
+      "Jaw joints involved; mouth opens about two finger-widths",
+      "Prednisone 5 mg every day for six years",
+      "Voice becomes hoarse by evening"
+    ],
+    "psh": [
+      [
+        "Right hand joint replacements",
+        "2012",
+        "Axillary nerve block with sedation"
+      ],
+      [
+        "Right knee arthroscopy",
+        "2021",
+        "General anesthesia; difficult intubation recorded"
+      ]
+    ],
+    "family": [
+      "Mother: rheumatoid arthritis",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "None while on methotrexate",
+      "drugs": "None",
+      "occupation": "Elementary school librarian",
+      "living": "With husband",
+      "other": "Walks two blocks before leg pain stops her; no chest pain or breathlessness"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "09/28/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "09/28/2026"
+      ],
+      [
+        "Tdap",
+        "2020"
+      ]
+    ],
+    "ob": "G2P2. Postmenopausal."
+  },
+  "home_meds": [
+    [
+      "Methotrexate 2.5 mg tablets",
+      "6 tablets (15 mg) by mouth once weekly on Fridays",
+      "Rheumatoid arthritis",
+      "10/23/2026 0800",
+      ""
+    ],
+    [
+      "Folic acid 1 mg tablet",
+      "1 tablet by mouth daily",
+      "With methotrexate",
+      "10/26/2026 0800",
+      ""
+    ],
+    [
+      "Prednisone 5 mg tablet",
+      "1 tablet by mouth every morning",
+      "Rheumatoid arthritis",
+      "10/27/2026 0530",
+      "Taken today; daily for six years"
+    ],
+    [
+      "Adalimumab 40 mg subcutaneous injection",
+      "40 mg under the skin every two weeks",
+      "Rheumatoid arthritis",
+      "10/09/2026 0900",
+      "Dose due 10/23 held on rheumatology advice"
+    ],
+    [
+      "Acetaminophen 500 mg tablet",
+      "2 tablets by mouth every 8 hours as needed",
+      "Pain",
+      "10/26/2026 2100",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 0715",
+      "Due on call to OR",
+      "Anesthesia"
+    ],
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0625",
+      "Given",
+      "Pre-op RN"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Alb",
+        "name": "Albumin",
+        "unit": "g/dL",
+        "ref": "3.4-5.4"
+      },
+      {
+        "group": "Chemistry",
+        "key": "AST",
+        "name": "AST",
+        "unit": "U/L",
+        "ref": "8-33"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALT",
+        "name": "ALT",
+        "unit": "U/L",
+        "ref": "4-36"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALP",
+        "name": "Alkaline phosphatase",
+        "unit": "U/L",
+        "ref": "20-130"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Tbili",
+        "name": "Total bilirubin",
+        "unit": "mg/dL",
+        "ref": "0.1-1.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/08/2026 1000",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "5.1",
+            ""
+          ],
+          "Hgb": [
+            "11.2",
+            "L"
+          ],
+          "Hct": [
+            "33.8",
+            "L"
+          ],
+          "MCV": [
+            "84",
+            ""
+          ],
+          "Plt": [
+            "398",
+            ""
+          ],
+          "Na": [
+            "140",
+            ""
+          ],
+          "K": [
+            "4.1",
+            ""
+          ],
+          "Cl": [
+            "104",
+            ""
+          ],
+          "CO2": [
+            "25",
+            ""
+          ],
+          "BUN": [
+            "14",
+            ""
+          ],
+          "Cr": [
+            "0.7",
+            ""
+          ],
+          "Glu": [
+            "101",
+            "H"
+          ],
+          "Ca": [
+            "9.1",
+            ""
+          ],
+          "Alb": [
+            "3.6",
+            ""
+          ],
+          "AST": [
+            "22",
+            ""
+          ],
+          "ALT": [
+            "26",
+            ""
+          ],
+          "ALP": [
+            "90",
+            ""
+          ],
+          "Tbili": [
+            "0.4",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Type and screen",
+        "O negative, antibody screen negative",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "10/08/2026",
+      "Cervical spine radiographs, flexion and extension",
+      "The gap between the front of the first vertebra and the dens measures 3 mm in extension and 7 mm in flexion. Impression: atlantoaxial instability. No fracture. Lower cervical levels show disc narrowing."
+    ],
+    [
+      "08/20/2026",
+      "MRI lumbar spine",
+      "Severe central stenosis at L4-L5 from facet and ligament thickening. No instability."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/08/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 76. Normal."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/08/2026",
+      "Pre-anesthesia clinic",
+      "Dr. Yevgenia Marchetti",
+      "Airway assessed; cervical films ordered and read the same day."
+    ],
+    [
+      "10/01/2026",
+      "Rheumatology clinic",
+      "Dr. Ottoline Babangida",
+      "Disease quiet. Hold the adalimumab dose due before surgery; continue methotrexate and prednisone."
+    ],
+    [
+      "09/17/2026",
+      "Spine clinic",
+      "Dr. Casimir Oduya-Brennan",
+      "Laminectomy booked."
+    ]
+  ],
+  "notes": [
+    [
+      "09/17/2026 1400",
+      "Spine clinic history and physical",
+      "Dr. Casimir Oduya-Brennan",
+      "Attending surgeon",
+      "Two years of buttock and leg pain on walking that eases when she sits or leans on a shopping cart; now limited to two blocks. Two epidural injections gave short relief. MRI shows severe stenosis at L4-L5 without slip. Leg strength and reflexes normal. Long-standing rheumatoid arthritis on methotrexate, adalimumab and prednisone. Plan L4-L5 laminectomy without fusion, prone. Dural tear, infection and nerve injury discussed; she understands that her medicines raise the infection risk. Consent signed."
+    ],
+    [
+      "10/01/2026 1115",
+      "Rheumatology clinic visit",
+      "Dr. Ottoline Babangida",
+      "Rheumatologist",
+      "Joints quiet on current treatment: no swollen joints today, morning stiffness about 20 minutes. Fixed deformities of both hands and wrists; wrists do not extend. For the laminectomy on 10/27: skip the adalimumab dose due on 10/23 and restart when the wound is healing; continue methotrexate on the usual day; take prednisone 5 mg on the morning of surgery. She has taken prednisone daily for six years, which the anesthesia team should know. Neck pain at the end of extension is new this year; I have asked for cervical films before she is put to sleep."
+    ],
+    [
+      "10/08/2026 1130",
+      "Pre-anesthesia clinic visit",
+      "Dr. Yevgenia Marchetti",
+      "Anesthesiologist",
+      "Record from 2021 reviewed: with the neck kept neutral, direct laryngoscopy gave a grade 3 view; a laryngeal mask was placed and the tube was passed through it with a flexible scope; she had a sore throat for three days and was given a difficult airway letter. Today: mouth opens 2.5 cm, Mallampati IV, extension about 15 degrees with pain at the end, voice hoarse. Flexion-extension films today show atlantoaxial instability. No numbness or weakness in the arms. We discussed placing the breathing tube while she is awake with the throat numbed, and positioning herself prone before sleep; she is willing."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/17/2026 1350",
+      "124/72",
+      80,
+      14,
+      98,
+      36.6,
+      5,
+      "Spine clinic"
+    ],
+    [
+      "10/08/2026 1100",
+      "120/70",
+      76,
+      14,
+      98,
+      36.5,
+      4,
+      "Pre-anesthesia clinic"
+    ],
+    [
+      "10/27/2026 0620",
+      "122/70",
+      78,
+      14,
+      98,
+      36.6,
+      4,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Oduya-Brennan"
+    ],
+    [
+      "Type and screen",
+      "10/27/2026 0610",
+      "Completed",
+      "Dr. Oduya-Brennan"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Oduya-Brennan"
+    ],
+    [
+      "Glycopyrrolate 0.2 mg IV in holding if awake intubation planned",
+      "10/27/2026 0645",
+      "Pending anesthesia decision",
+      "Anesthesia"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "O negative",
+    "antibody_screen": "Negative",
+    "units": "0 units crossmatched",
+    "notes": "Type and screen current.",
+    "specimen_expires": "10/30/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "L4-L5 laminectomy; signed 09/17/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      "Signed 10/08/2026 in clinic, including awake intubation"
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2012",
+      "Right hand joint replacements",
+      "Axillary nerve block with sedation",
+      "none"
+    ],
+    [
+      "2021",
+      "Right knee arthroscopy",
+      "General anesthesia, endotracheal tube",
+      "Grade 3 view on direct laryngoscopy with neck neutral; intubated through a laryngeal mask with a flexible scope; sore throat three days; difficult airway letter given"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0600",
+    "npo_solids": "10/26/2026 2030 dinner",
+    "npo_clears": "10/27/2026 0530 water with prednisone",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed, includes awake intubation"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Allergy band",
+        "On: sulfasalazine"
+      ],
+      [
+        "Difficult airway letter",
+        "Copy on chart"
+      ],
+      [
+        "Cervical films",
+        "Report on chart"
+      ],
+      [
+        "Type and screen",
+        "Current"
+      ],
+      [
+        "Prednisone taken today",
+        "Yes, 0530"
+      ]
+    ],
+    "nursing_note": "Husband at bedside. Brought her difficult airway letter from 2021. Hands and wrists deformed; skin over the forearms thin and bruises easily, so the IV is in the upper arm with paper tape. Cannot tilt her head back without pain at the base of the skull. Says pins and needles in the fingers come only when she looks up at a high shelf. Knows she may be awake for the breathing tube.",
+    "iv": "20 g left upper arm, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "IV",
+      "tmd": "5 cm",
+      "mouth_opening": "2.5 cm",
+      "neck": "Extension about 15 degrees, painful at the end; flexion kept to comfort",
+      "dentition": "Intact; upper incisors prominent",
+      "other": "Hoarse voice; no beard; neck circumference 33 cm; cannot protrude the lower jaw past the upper teeth",
+      "anticipated": "Yes",
+      "examined": "10/27/2026 0635"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

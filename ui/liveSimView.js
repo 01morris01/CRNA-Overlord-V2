@@ -31,6 +31,7 @@ import {
   renderLearnerCaseShell,
 } from './liveCaseModel.js';
 import { createLiveCaseController } from './liveCaseView.js';
+import { contentSet } from '../core/contentSet.js';
 import { createPatientInterview } from './patientInterview.js';
 import {
   createSimOperatorController,
@@ -910,7 +911,15 @@ export function bindRubricActionControls({
   });
 }
 
+// The instructor console's scenario list is the classic content set's. A build set to another content set (data/world/pilot.json)
+// must not request those files, so the load is refused in plain words before anything is fetched.
+async function requireClassicContentSet() {
+  const set = await contentSet();
+  if (set.id !== 'legacy') throw new Error('This scenario belongs to the classic content set, which is not part of this build.');
+}
+
 export async function loadRubricScenarioAssets(liveRunner, scenarioId, fetchImpl = globalThis.fetch) {
+  await requireClassicContentSet();
   const assets = RUBRIC_SCENARIO_ASSETS[scenarioId];
   if (!assets) throw new RangeError(`Unknown rubric scenario: ${scenarioId}`);
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
@@ -930,6 +939,7 @@ export async function loadRubricScenarioAssets(liveRunner, scenarioId, fetchImpl
 }
 
 export async function loadSelectedScenarioAssets(liveRunner, scenarioId, fetchImpl = globalThis.fetch) {
+  await requireClassicContentSet();
   const caseAssets = TEACHING_CASE_ASSETS[scenarioId];
   if (!caseAssets) return loadRubricScenarioAssets(liveRunner, scenarioId, fetchImpl);
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');

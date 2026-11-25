@@ -24,8 +24,8 @@ Nothing here has been reviewed by faculty. Sources were opened on 23 November 20
 
 ## Ultrasound provenance (S7)
 
-`data/world/pilot-content.json` is the switch. The five clips are byte-identical to files of the Regional-US/brachial_plexus
+The switch is the content set (`core/contentSet.js`, field `ultrasoundTrainer`: offered in `legacy`, absent in `pilot-original`); `data/world/pilot-content.json` is the provenance record. The five clips are byte-identical to files of the Regional-US/brachial_plexus
 dataset, whose README says de-identified and "non-commercial data use agreement"; the agreement text and a licence were not
-found, so redistribution is not established and `ultrasoundTrainer.inPilot` is false. Files are kept. The bay shows Fig. 2 of
+found, so redistribution is not established and the pilot set does not offer the trainer. Files are kept. The bay shows Fig. 2 of
 Beals et al., The Ultrasound Journal 2019;11:15, doi:10.1186/s13089-019-0131-x, CC BY 4.0, cropped into its two panels
 (`assets/ultrasound/interscalene/SOURCE.json`, `assets/LICENSES.md`, `data/world/credits.json`).

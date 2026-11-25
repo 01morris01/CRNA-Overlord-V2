@@ -1,0 +1,690 @@
+{
+  "id": "p76",
+  "room": "OR 6",
+  "time": "0730",
+  "name": "DESROCHERS, Gaston P",
+  "label": "Gaston D.",
+  "preferred_name": "",
+  "mrn": "PX-760531",
+  "dob": "01/15/1952",
+  "age": "74 y",
+  "sex": "M",
+  "ht_cm": 176,
+  "wt_kg": 124,
+  "bmi": "40.0",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Henrietta Lindqvist-Amoah",
+  "insurance": "Medicare with supplement",
+  "emergency_contact": "Odile Desrochers (wife) 555-0147",
+  "isolation": "",
+  "allergies": [
+    [
+      "Lisinopril",
+      "Dry cough that stopped when the drug was stopped",
+      "Mild (intolerance)"
+    ]
+  ],
+  "case": {
+    "procedure": "Robot-assisted laparoscopic radical prostatectomy",
+    "short": "Robotic prostatectomy",
+    "laterality": "N/A",
+    "service": "Urology",
+    "surgeon": "Dr. Evander Whitlock-Sesay",
+    "assistant": "Urology fellow at the bedside",
+    "indication": "Prostate cancer, intermediate risk, confined to the gland",
+    "duration_min": 240,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Lithotomy, steep Trendelenburg for about three hours, arms tucked, robot docked over the patient",
+    "dispo": "PACU, then urology floor overnight with continuous pulse oximetry",
+    "blood": "Type and screen",
+    "equipment": "Surgical robot, bariatric bean bag and shoulder supports",
+    "implants": "None",
+    "surgeon_notes": "Once the robot is docked the table cannot move and you cannot reach the face easily. Please keep fluids low until the bladder is joined back to the urethra. Apixaban restarts when I say the bleeding risk has passed.",
+    "add_on": false,
+    "scheduled_on": "09/16/2026"
+  },
+  "problems": [
+    [
+      "Atrial fibrillation, permanent",
+      "2020",
+      "Rate controlled; on apixaban, held for surgery"
+    ],
+    [
+      "Prostate cancer",
+      "07/2026",
+      "For prostatectomy"
+    ],
+    [
+      "Obesity, class 3",
+      "2010",
+      "BMI 40"
+    ],
+    [
+      "Hypertension",
+      "2005",
+      "Controlled"
+    ],
+    [
+      "Suspected obstructive sleep apnea",
+      "2021",
+      "Loud snoring and witnessed pauses; never tested"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Permanent atrial fibrillation since 2020; no stroke",
+      "Hypertension",
+      "Wife describes loud snoring with pauses in breathing; he naps most afternoons; no sleep study",
+      "Mask ventilation was difficult during a knee arthroscopy in 2015"
+    ],
+    "psh": [
+      [
+        "Right knee arthroscopy",
+        "2015",
+        "General anesthesia with a laryngeal mask"
+      ],
+      [
+        "Colonoscopy",
+        "2021",
+        "Sedation; airway obstruction needing jaw thrust"
+      ]
+    ],
+    "family": [
+      "Father: prostate cancer",
+      "Brother: atrial fibrillation",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Quit 1990",
+      "alcohol": "Two glasses of wine on weekends",
+      "drugs": "None",
+      "occupation": "Retired pastry chef",
+      "living": "With wife",
+      "other": "Walks 15 minutes at an easy pace; one flight of stairs with a pause at the top"
+    },
+    "immunizations": [
+      [
+        "Influenza (high dose)",
+        "09/30/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "09/30/2026"
+      ],
+      [
+        "Pneumococcal conjugate",
+        "2022"
+      ],
+      [
+        "Tdap",
+        "2019"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Apixaban 5 mg tablet",
+      "1 tablet by mouth twice daily",
+      "Atrial fibrillation, stroke prevention",
+      "10/24/2026 2000",
+      "Held on cardiology instruction: no doses on 10/25 or 10/26"
+    ],
+    [
+      "Metoprolol tartrate 50 mg tablet",
+      "1 tablet by mouth twice daily",
+      "Atrial fibrillation, rate control",
+      "10/27/2026 0530",
+      "Taken with a sip of water"
+    ],
+    [
+      "Chlorthalidone 25 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/26/2026 0800",
+      "Held this morning as instructed"
+    ],
+    [
+      "Atorvastatin 20 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Cholesterol",
+      "10/26/2026 2100",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0630",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 3 g IV",
+      "10/27/2026 0715",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "eGFR",
+        "name": "Estimated GFR",
+        "unit": "mL/min/1.73 m2",
+        "ref": ">=60"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Coagulation",
+        "key": "PT",
+        "name": "Prothrombin time",
+        "unit": "sec",
+        "ref": "11.0-13.5"
+      },
+      {
+        "group": "Coagulation",
+        "key": "INR",
+        "name": "INR",
+        "unit": "",
+        "ref": "0.8-1.1"
+      },
+      {
+        "group": "Coagulation",
+        "key": "aPTT",
+        "name": "aPTT",
+        "unit": "sec",
+        "ref": "25-35"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/27/2026 0615",
+        "comment": "Day of surgery",
+        "vals": {
+          "K": [
+            "3.9",
+            ""
+          ],
+          "Cr": [
+            "1.1",
+            ""
+          ],
+          "eGFR": [
+            "68",
+            ""
+          ],
+          "Glu": [
+            "102",
+            "H"
+          ],
+          "PT": [
+            "12.8",
+            ""
+          ],
+          "INR": [
+            "1.1",
+            ""
+          ],
+          "aPTT": [
+            "31",
+            ""
+          ]
+        }
+      },
+      {
+        "dt": "10/14/2026 1000",
+        "comment": "Pre-admission testing, on apixaban",
+        "vals": {
+          "WBC": [
+            "7.4",
+            ""
+          ],
+          "Hgb": [
+            "14.6",
+            ""
+          ],
+          "Hct": [
+            "43.9",
+            ""
+          ],
+          "MCV": [
+            "91",
+            ""
+          ],
+          "Plt": [
+            "198",
+            ""
+          ],
+          "Na": [
+            "140",
+            ""
+          ],
+          "K": [
+            "4.2",
+            ""
+          ],
+          "Cl": [
+            "102",
+            ""
+          ],
+          "CO2": [
+            "27",
+            ""
+          ],
+          "BUN": [
+            "18",
+            ""
+          ],
+          "Cr": [
+            "1.1",
+            ""
+          ],
+          "eGFR": [
+            "68",
+            ""
+          ],
+          "Glu": [
+            "99",
+            ""
+          ],
+          "Ca": [
+            "9.3",
+            ""
+          ],
+          "PT": [
+            "13.2",
+            ""
+          ],
+          "INR": [
+            "1.1",
+            ""
+          ],
+          "aPTT": [
+            "32",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Type and screen",
+        "O positive, antibody screen negative",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "08/06/2026",
+      "MRI prostate",
+      "Lesion in the right peripheral zone confined to the gland. No enlarged nodes."
+    ]
+  ],
+  "cardiology": [
+    [
+      "07/21/2026",
+      "Transthoracic echocardiogram",
+      "Left ventricular ejection fraction 55%. Left atrium moderately enlarged. No significant valve disease. Images limited by body habitus."
+    ],
+    [
+      "10/14/2026",
+      "12-lead ECG",
+      "Atrial fibrillation with a ventricular rate of 74. No ST or T wave changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/14/2026",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Apixaban hold instructions reviewed with patient and wife using the cardiology letter."
+    ],
+    [
+      "10/07/2026",
+      "Cardiology clinic",
+      "Dr. Evangeline Tsosie-Marlow",
+      "Written plan for holding and restarting apixaban."
+    ],
+    [
+      "09/16/2026",
+      "Urology clinic",
+      "Dr. Evander Whitlock-Sesay",
+      "Prostatectomy booked."
+    ]
+  ],
+  "notes": [
+    [
+      "09/16/2026 1300",
+      "Urology clinic history and physical",
+      "Dr. Evander Whitlock-Sesay",
+      "Attending surgeon",
+      "Prostate cancer found after a rising PSA; biopsy and MRI show intermediate-risk disease confined to the gland. He chose surgery over radiation. Atrial fibrillation on apixaban, hypertension, weight 124 kg. Plan robot-assisted radical prostatectomy with about three hours head-down. I consider this a high bleeding risk operation and have asked cardiology for an apixaban plan. Incontinence, erectile dysfunction, bleeding and conversion to open surgery discussed. Consent signed."
+    ],
+    [
+      "10/07/2026 1445",
+      "Cardiology clinic visit",
+      "Dr. Evangeline Tsosie-Marlow",
+      "Cardiologist",
+      "Permanent atrial fibrillation, rate 70 to 80 on metoprolol, no heart failure, no prior stroke. Echocardiogram in July: normal pumping function, enlarged left atrium, no valve disease. Kidney function normal. For the prostatectomy on 10/27, which the surgeon rates as high bleeding risk: take the last apixaban dose on the evening of Saturday 10/24 and none on 10/25 or 10/26. No heparin bridging. Take metoprolol on the morning of surgery. Restart apixaban when the surgeon confirms that bleeding is controlled. Written instructions given to him and his wife."
+    ],
+    [
+      "10/14/2026 1040",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Nurse practitioner, pre-admission testing",
+      "Went through the cardiology letter line by line; his wife keeps the pill box and will remove apixaban for 10/25 and 10/26. Record from 2015 obtained: mask ventilation needed an oral airway and two hands and a laryngeal mask was used, so no one has looked at his larynx. In 2021 he obstructed under sedation and needed a jaw thrust. Wife reports snoring with pauses most nights; he naps daily; neck 46 cm; never tested. Full white beard he would rather keep. Full upper denture. Mallampati III. Anesthesiologist to review the airway on the day."
+    ]
+  ],
+  "vitals": [
+    [
+      "10/07/2026 1435",
+      "138/80",
+      76,
+      16,
+      95,
+      36.6,
+      0,
+      "Cardiology clinic"
+    ],
+    [
+      "10/14/2026 0955",
+      "140/82",
+      74,
+      16,
+      95,
+      36.5,
+      0,
+      "Pre-admission testing"
+    ],
+    [
+      "10/27/2026 0620",
+      "144/82",
+      78,
+      16,
+      95,
+      36.5,
+      0,
+      "Pre-op holding, room air"
+    ]
+  ],
+  "orders": [
+    [
+      "Cefazolin 3 g IV within 60 minutes before incision",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Whitlock-Sesay"
+    ],
+    [
+      "Type and screen",
+      "10/27/2026 0610",
+      "Completed",
+      "Dr. Whitlock-Sesay"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Whitlock-Sesay"
+    ],
+    [
+      "Hold apixaban until surgeon orders restart",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Whitlock-Sesay"
+    ],
+    [
+      "Continuous pulse oximetry overnight",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Whitlock-Sesay"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "O positive",
+    "antibody_screen": "Negative",
+    "units": "0 units crossmatched",
+    "notes": "Type and screen current.",
+    "specimen_expires": "10/30/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Robot-assisted laparoscopic radical prostatectomy, possible open; signed 09/16/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "Living will on file; wife is health care agent if he cannot decide. Full code.",
+  "anesthesia_history": [
+    [
+      "2015",
+      "Right knee arthroscopy",
+      "General anesthesia, laryngeal mask",
+      "Difficult mask ventilation: oral airway and two-handed seal needed; laryngeal mask placed; no laryngoscopy done"
+    ],
+    [
+      "2021",
+      "Colonoscopy",
+      "Sedation with propofol",
+      "Airway obstruction with snoring; jaw thrust and nasal airway needed; saturation fell to 89% briefly"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0600",
+    "npo_solids": "10/26/2026 1900 dinner",
+    "npo_clears": "10/27/2026 0530 water with metoprolol",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Allergy band",
+        "On: lisinopril (cough)"
+      ],
+      [
+        "Last apixaban dose",
+        "10/24/2026 2000, confirmed with wife and pill box"
+      ],
+      [
+        "Metoprolol taken today",
+        "Yes, 0530"
+      ],
+      [
+        "Dentures removed",
+        "Upper denture with wife"
+      ],
+      [
+        "Type and screen",
+        "Current"
+      ]
+    ],
+    "nursing_note": "Wife at bedside with the pill box: the apixaban slots for 10/25 and 10/26 are still full and she confirms the last tablet was Saturday evening. Pulse irregular at 78. Full white beard about 4 cm long. Upper denture out. Dozed off twice during the admission questions and snored loudly with a pause; saturation dipped to 91% and came back when he woke.",
+    "iv": "18 g left forearm, saline lock",
+    "glucose": "102 mg/dL on morning labs",
+    "airway_exam": {
+      "mallampati": "III",
+      "tmd": "6 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Extension mildly reduced; thick neck",
+      "dentition": "Full upper denture (removed); own lower teeth, stable",
+      "other": "Full beard about 4 cm; neck circumference 46 cm; large tongue",
+      "anticipated": "Yes",
+      "examined": "10/27/2026 0640"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "dm-eliquis",
+        "citation": "ELIQUIS (apixaban) tablets, prescribing information. E.R. Squibb & Sons. DailyMed, revised 8/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0",
+        "used_for": "Apixaban dose for atrial fibrillation and the 48-hour stop before high bleeding risk surgery that the cardiology note follows; INR is not a measure of its effect"
+      },
+      {
+        "id": "acc-keypoints-2024",
+        "citation": "Bhave NM. 2024 AHA/ACC Perioperative CV Management Guideline: Key Points. American College of Cardiology, September 24, 2024.",
+        "url": "https://www.acc.org/Latest-in-Cardiology/ten-points-to-remember/2024/09/23/04/15/2024-aha-acc-perioperative-guideline-gl",
+        "used_for": "No routine heparin bridging"
+      },
+      {
+        "id": "sasm-osa-2016",
+        "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+        "used_for": "Screening context for suspected sleep apnea"
+      },
+      {
+        "id": "mlp-pt",
+        "citation": "MedlinePlus Medical Encyclopedia. Prothrombin time (PT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003652.htm",
+        "used_for": "PT and INR reference ranges"
+      },
+      {
+        "id": "mlp-ptt",
+        "citation": "MedlinePlus Medical Encyclopedia. Partial thromboplastin time (PTT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003653.htm",
+        "used_for": "aPTT reference range"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR reference line"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

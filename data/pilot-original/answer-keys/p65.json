@@ -1,0 +1,230 @@
+{
+  "id": "p65",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 44-year-old with BMI 48 and severe sleep apnea on CPAP for sleeve gastrectomy. Her 2019 anesthetic record documents difficult mask ventilation and a grade 3 view, and today she is Mallampati IV with a 44 cm neck.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "BMI of 40 or more with severe obstructive sleep apnea."
+  },
+  "decision": {
+    "recommendation": "proceed with a difficult-airway plan agreed before induction",
+    "rationale": "Her conditions are treated and stable; what needs deciding is how the airway is secured, with equipment and help in the room."
+  },
+  "redFlags": [
+    {
+      "id": "p65-rf1",
+      "severity": "critical",
+      "finding": "Documented difficult mask ventilation and difficult laryngoscopy",
+      "evidence": "Anesthesia history 2019: two-person mask with oral airway, grade 3 view, second attempt with video laryngoscope, desaturation to 88%; today Mallampati IV, neck 44 cm, limited extension",
+      "implication": "Both ventilation and intubation were hard before and her weight is no lower. With little oxygen reserve she will desaturate quickly if either fails.",
+      "action": "Decide between awake intubation and asleep video laryngoscopy before induction (needs faculty judgement). Either way: ramped, long preoxygenation with head up, oxygen by nasal cannula during attempts, second experienced person, video laryngoscope, supraglottic rescue, front-of-neck kit, and a limit on attempts.",
+      "keywords": [
+        "difficult airway",
+        "awake intubation",
+        "awake fiberoptic",
+        "video laryngoscope",
+        "difficult mask",
+        "grade 3",
+        "ramp"
+      ]
+    },
+    {
+      "id": "p65-rf2",
+      "severity": "major",
+      "finding": "Severe obstructive sleep apnea on CPAP",
+      "evidence": "Index 38 per hour; CPAP 11 cm H2O used 92% of nights; machine at bedside",
+      "implication": "Sedatives and opioids worsen obstruction after surgery. Guidance asks that the team knows, the device comes with her, and CPAP continues after surgery.",
+      "action": "No sedative premedication unmonitored, opioid-sparing analgesia, full reversal, extubate awake and head up, CPAP on in recovery at 11 cm H2O, continuous oximetry on the floor.",
+      "keywords": [
+        "sleep apnea",
+        "osa",
+        "cpap",
+        "opioid-sparing",
+        "oximetry"
+      ]
+    },
+    {
+      "id": "p65-rf3",
+      "severity": "major",
+      "finding": "Body size changes positioning, oxygen reserve and drug dosing",
+      "evidence": "Weight 128 kg, height 163 cm, BMI 48.2; saturation 92% lying flat",
+      "implication": "Lying flat shrinks her lung volume. Dose weight differs by drug; the sugammadex label doses on actual body weight.",
+      "action": "Ramp with ear level with sternal notch, head-up preoxygenation, recruitment and PEEP after intubation; state which weight each drug is dosed on; sugammadex on actual weight.",
+      "keywords": [
+        "obesity",
+        "bmi",
+        "ramp",
+        "peep",
+        "ideal body weight",
+        "lean body weight",
+        "actual body weight"
+      ]
+    },
+    {
+      "id": "p65-rf4",
+      "severity": "minor",
+      "finding": "High risk of nausea; retching stresses a fresh staple line",
+      "evidence": "Female, never smoked, bariatric laparoscopy; aprepitant given 0625",
+      "implication": "Risk factors add up and prophylaxis should combine drugs of different classes.",
+      "action": "Add two further antiemetics of other classes, consider a propofol-based anesthetic, and keep opioids low.",
+      "keywords": [
+        "ponv",
+        "nausea",
+        "antiemetic",
+        "aprepitant",
+        "tiva"
+      ]
+    },
+    {
+      "id": "p65-rf5",
+      "severity": "minor",
+      "finding": "Tubes in the esophagus during stapling",
+      "evidence": "Surgeon notes: 36 Fr calibration tube by anesthesia; remove other tubes before stapling",
+      "implication": "A temperature probe or orogastric tube left in the esophagus can be caught in the staple line.",
+      "action": "Say aloud what is in the esophagus; remove the probe and any gastric tube before the calibration tube goes down and confirm before firing.",
+      "keywords": [
+        "calibration tube",
+        "bougie",
+        "orogastric",
+        "staple",
+        "esophageal probe"
+      ]
+    },
+    {
+      "id": "p65-rf6",
+      "severity": "minor",
+      "finding": "Tape allergy and codeine intolerance",
+      "evidence": "Allergies: adhesive tape rash; codeine nausea and vomiting",
+      "implication": "Skin injury under standard tape; codeine is not an option afterward.",
+      "action": "Paper or silicone tape for the tube and eyes; avoid codeine.",
+      "keywords": [
+        "tape",
+        "codeine",
+        "paper tape",
+        "silicone"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube; consider propofol-based maintenance",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "tiva"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Awake intubation or asleep video laryngoscopy with rescue devices open (needs faculty judgement); second anesthesia clinician present",
+      "keywords": [
+        "awake",
+        "video laryngoscope",
+        "supraglottic",
+        "second provider",
+        "help"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Ramped, head-up preoxygenation to the highest end-tidal oxygen reachable; oxygen by nasal cannula during attempts",
+      "keywords": [
+        "preoxygenat",
+        "ramp",
+        "nasal cannula",
+        "apneic oxygenation",
+        "head up"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors with a nerve stimulator; large cuff or forearm cuff; consider an arterial line if the cuff does not read",
+      "keywords": [
+        "nerve stimulator",
+        "train of four",
+        "arterial line",
+        "standard monitor",
+        "cuff"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Steep reverse Trendelenburg with footboard and straps; pad pressure points; arms not over-extended",
+      "keywords": [
+        "reverse trendelenburg",
+        "footboard",
+        "padded",
+        "pressure point"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Enoxaparin given; cefazolin as ordered; state the dosing weight for each drug",
+      "keywords": [
+        "enoxaparin",
+        "cefazolin",
+        "dosing weight"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, local anesthetic at ports, low-dose opioid, three antiemetic classes in total",
+      "keywords": [
+        "acetaminophen",
+        "antiemetic",
+        "multimodal",
+        "opioid-sparing",
+        "local"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Full reversal by nerve stimulator; awake, head-up extubation",
+      "keywords": [
+        "awake extubation",
+        "reversal",
+        "head up",
+        "sugammadex"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "CPAP in PACU and whenever asleep; continuous pulse oximetry",
+      "keywords": [
+        "cpap",
+        "oximetry",
+        "pacu"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "sasm-osa-2016",
+        "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+        "used_for": "Team awareness, patient brings PAP, PAP continued after surgery"
+      },
+      {
+        "id": "dm-bridion",
+        "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme. DailyMed, revised 3/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+        "used_for": "Sugammadex dosing on actual body weight"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors; combining classes; avoiding volatile agents lowers baseline risk"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

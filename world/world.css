@@ -178,6 +178,44 @@ body[data-case] .hheld { left: calc((100vw - min(384px, 100vw - 24px) - 36px) / 
 
 /* credits: the sheet in the menu and world/credits.html */
 ul.credits { list-style: none; margin: 0 0 14px; padding: 0; } li.credit { padding: 9px 0; border-top: 1px solid rgba(255,255,255,.1); } li.credit b { display: block; font-weight: 500; } li.credit span { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; } li.credit a, #credits a, .fine a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* ---- your program: the stage, its requirements, the wardrobe, and the in-game practice exam ---- */
+.menu .row .sub { float: right; font-size: 12px; color: var(--dim); }
+.sw button.locked { opacity: .3; cursor: not-allowed; outline-style: dashed; background-image: linear-gradient(135deg, transparent 46%, rgba(255,255,255,.9) 46%, rgba(255,255,255,.9) 54%, transparent 54%) !important; }
+.place .stages { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 8px; } .place .stages > li { list-style: none; } .place .reqhead { margin: 10px 0 0; font-size: 11.5px; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+.place .pstage { border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.03); } .place .pstage.ahead { border-style: dashed; } .place .pstage.here { border-color: var(--warm); background: rgba(255,90,60,.07); }
+.place .pstage header { display: flex; align-items: baseline; gap: 10px; } .place .pstage header span { font: 500 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--dim); } .place .pstage header b { font-weight: 500; font-size: 16px; } .place .pstage header em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--dim); white-space: nowrap; } .place .pstage.here header em { color: var(--warm); }
+.place .pstage > .fine { margin: 3px 0 0; } .place .reqs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+.place .reqs li { display: grid; grid-template-columns: 20px 1fr; gap: 9px; align-items: start; } .place .reqs i { width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); font: 600 11px/17px 'Inter Tight'; text-align: center; font-style: normal; }
+.place .reqs li.done i { background: var(--hit); border-color: var(--hit); color: #000; } .place .reqs b { font-weight: 400; } .place .reqs li.todo b { color: var(--ink); } .place .reqs em { font-style: normal; font-size: 12px; color: var(--dim); margin-left: 4px; }
+.place .ev { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; } .place .ev.note { font-style: italic; }
+.place .unl { margin: 10px 0 0; font-size: 13px; } .place .unl span { display: block; } .place .unl span[data-held="1"] b { color: var(--hit); }
+.place .ward { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
+.place .ward li { border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; } .place .ward li.locked { border-style: dashed; opacity: .6; } .place .ward li.nomodel { border-style: dotted; }
+.place .ward b { font-weight: 500; } .place .ward em { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--hit); } .place .ward span { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.place .hist { list-style: none; margin: 8px 0; padding: 0; font-size: 13.5px; display: grid; gap: 5px; } .place .hist b { font-weight: 500; } .place .hist .chip { padding: 3px 10px; font-size: 12px; margin-left: 6px; } .place b.demo, #exam b.demo { color: #ffd166; font-weight: 500; }
+#exam { position: fixed; inset: 0; z-index: 8; background: #0b0d10; display: grid; place-items: stretch; overflow: hidden; }
+#exam .sheet { display: grid; grid-template-rows: auto 1fr auto; height: 100%; max-width: 860px; width: 100%; margin: 0 auto; padding: 0 clamp(14px, 3vw, 28px); }
+#exam header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: calc(14px + var(--sat)) 0 12px; border-bottom: 1px solid var(--line); } #exam header small { margin: 0; } #exam header b { font-size: 13.5px; font-weight: 500; }
+#exam main { overflow: auto; padding: 22px 0 20px; } #exam footer { padding: 10px 0 calc(12px + var(--sab)); border-top: 1px solid var(--line); margin: 0; }
+#exam h1 { font-size: clamp(26px, 3vw, 38px); } #exam .warn { border-left: 2px solid #ffd166; padding: 4px 0 4px 12px; color: #ffe6a8; } #exam ul.plain { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 7px; } #exam .rules b { font-weight: 500; }
+#exam .rowbtns { margin-top: 18px; max-width: 560px; } #exam .btn { margin: 0; }
+#exam .prog { display: flex; justify-content: space-between; color: var(--dim); font-size: 13px; margin-bottom: 6px; } #exam .bar { height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; } #exam .bar i { display: block; height: 100%; background: var(--ink); }
+#exam .stem { font: 400 clamp(18px, 2.1vw, 22px)/1.35 'Inter Tight'; margin: 22px 0 16px; letter-spacing: -.005em; } #exam .opts { display: grid; gap: 8px; }
+#exam .opt { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; text-align: left; padding: 14px 15px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.04); font-size: 15.5px; }
+#exam .opt i { font: 500 13px/24px ui-monospace, 'SF Mono', Menlo, monospace; width: 26px; height: 26px; text-align: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); font-style: normal; } #exam .opt.on { background: #fff; color: #000; border-color: #fff; } #exam .opt.on i { border-color: #000; }
+#exam .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin: 20px 0 10px; max-width: 560px; }
+#exam .score { font-size: 18px; } #exam .score b { font-weight: 500; } #exam h1[data-result=pass] { color: var(--hit); } #exam .unlocked b { color: var(--hit); font-weight: 500; }
+#exam .byobj { width: 100%; border-collapse: collapse; margin: 6px 0 14px; } #exam .byobj td { padding: 8px 10px 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); vertical-align: middle; font-size: 14px; } #exam .byobj td span { display: block; font-size: 12px; color: var(--dim); } #exam .byobj td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; } #exam .byobj td:nth-child(3) { width: 34%; } #exam .byobj .bar i { background: var(--hit); }
+#exam .rev { padding-left: 22px; display: grid; gap: 18px; } #exam .rev > li { padding-left: 6px; } #exam .rev .stem { font-size: 16.5px; margin: 0 0 8px; } #exam .rev ul li { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); font-size: 14.5px; }
+#exam .rev ul li i { font: 500 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; font-style: normal; margin-right: 6px; color: var(--dim); } #exam .rev ul li em { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-left: 6px; }
+#exam .rev ul li.key { border-color: var(--hit); } #exam .rev ul li.key em { color: var(--hit); } #exam .rev li.no ul li.picked { border-color: var(--miss); } #exam .rev li.no ul li.picked em { color: var(--miss); }
+#exam .rev .why { margin: 8px 0 6px; } #exam .rev .why b { font-weight: 500; } #exam .rev .refs a { color: var(--ink); } #exam .rev .meta { margin: 4px 0 0; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11px; }
+@media (max-width: 820px) { #exam .nav, #exam .rowbtns { max-width: none; } #exam .opt { padding: 12px; font-size: 15px; } .place .ward { grid-template-columns: 1fr; } .place .pstage header { flex-wrap: wrap; } .place .pstage header em { margin-left: 0; width: 100%; } }
+.hud.toast { z-index: 4; pointer-events: none; }      /* a notice is read over an open panel, not under it */
+
+/* crisis drills and the 'recorded, not simulated' tag (js/effects.js, js/crisis_ui.js) */
+.case .do > span { flex: 1; } i.fx { font-style: normal; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); white-space: nowrap; align-self: center; } .plain li i.fx { margin-left: 6px; } .rub li i.fx { font: inherit; font-size: 10.5px; }
+.case div.phh { cursor: default; } .panel .row.off, .place .row.off { display: block; opacity: .72; border-style: dashed; cursor: default; } .rub li details summary { cursor: pointer; font-size: 11.5px; color: var(--dim); margin-top: 4px; } .rub li em + em { display: block; }
 
 /* ---- neuraxial cases (js/neuraxial.js): the panel beside the stretcher in the procedure room and the labor room */
 .place.nx .nx-svg { display: block; width: 100%; max-width: 300px; margin: 10px auto; color: var(--ink); } .place.nx .nx-body { max-width: 230px; background: rgba(255,255,255,.05); border-radius: 14px; }

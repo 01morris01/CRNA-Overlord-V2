@@ -1,0 +1,207 @@
+{
+  "id": "p66",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 49-year-old with a 5 cm hiatal hernia and daily regurgitation despite twice-daily pantoprazole, for fundoplication. She regurgitated in holding when laid flat and has not signed the anesthesia consent because she wants the aspiration risk explained.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Symptomatic reflux disease and treated hypothyroidism without functional limitation."
+  },
+  "decision": {
+    "recommendation": "proceed with aspiration precautions once her questions are answered and the anesthesia consent is signed",
+    "rationale": "The operation is the treatment for the reflux; waiting does not lower the risk. Consent must come first."
+  },
+  "redFlags": [
+    {
+      "id": "p66-rf1",
+      "severity": "critical",
+      "finding": "Active regurgitation despite maximal medical therapy",
+      "evidence": "Daily symptoms on pantoprazole twice daily and famotidine; esophagram: free reflux to the clavicles when supine; nursing note 0925: brought up sour fluid when laid flat",
+      "implication": "Standard fasting intervals are written for patients whose stomach and sphincter work normally. Hers does not: fluid reaches the pharynx whenever she lies flat, so loss of airway reflexes at induction carries a real aspiration risk.",
+      "action": "Keep her head up from holding to intubation. Preoxygenate sitting, rapid sequence induction with a cuffed tube, no mask ventilation unless she desaturates, suction on. Use of cricoid pressure needs faculty judgement.",
+      "keywords": [
+        "aspiration",
+        "rapid sequence",
+        "rsi",
+        "reflux",
+        "hiatal hernia",
+        "head up",
+        "regurgitation"
+      ]
+    },
+    {
+      "id": "p66-rf2",
+      "severity": "major",
+      "finding": "Anesthesia consent not signed",
+      "evidence": "Consents: anesthesia consent not signed; checklist; nursing note",
+      "implication": "She has capacity and specific questions. No sedative and no move to the room until the discussion has happened and she has signed.",
+      "action": "Explain the aspiration risk, the plan to lower it and the alternatives; document; obtain her signature before any premedication.",
+      "keywords": [
+        "consent",
+        "not signed",
+        "unsigned",
+        "informed consent"
+      ]
+    },
+    {
+      "id": "p66-rf3",
+      "severity": "major",
+      "finding": "Regurgitation on waking from a prior sedation",
+      "evidence": "Anesthesia history 2016: regurgitation and coughing on waking after deep sedation",
+      "implication": "The risk is at both ends of the anesthetic.",
+      "action": "Empty the stomach before emergence, reverse fully, extubate awake and head up with reflexes back.",
+      "keywords": [
+        "awake extubation",
+        "emergence",
+        "orogastric",
+        "extubate awake",
+        "head up"
+      ]
+    },
+    {
+      "id": "p66-rf4",
+      "severity": "major",
+      "finding": "Retching after surgery can disrupt the wrap",
+      "evidence": "Surgeon notes: no retching afterward; female, non-smoker",
+      "implication": "She has baseline risk factors, and here vomiting has a surgical cost.",
+      "action": "Prophylaxis with at least two antiemetics of different classes, more if the team agrees; opioid-sparing analgesia; rescue from another class.",
+      "keywords": [
+        "ponv",
+        "antiemetic",
+        "retching",
+        "nausea",
+        "vomiting"
+      ]
+    },
+    {
+      "id": "p66-rf5",
+      "severity": "minor",
+      "finding": "Esophageal dilator passed by anesthesia; dissection near the pleura",
+      "evidence": "Equipment: 56 Fr dilator; surgeon note mentions pneumothorax from dissection",
+      "implication": "A dilator can perforate an inflamed esophagus; carbon dioxide can enter the chest and raise airway pressure.",
+      "action": "Pass the dilator gently with the surgeon watching and stop at resistance; watch airway pressure, saturation and end-tidal carbon dioxide and tell the surgeon about a sudden change.",
+      "keywords": [
+        "dilator",
+        "bougie",
+        "pneumothorax",
+        "capnothorax",
+        "airway pressure"
+      ]
+    },
+    {
+      "id": "p66-rf6",
+      "severity": "minor",
+      "finding": "Porcelain veneers on the four upper front teeth",
+      "evidence": "Airway exam dentition",
+      "implication": "Veneers can crack with pressure from a blade or a bite block.",
+      "action": "Warn her and document; keep the blade off the incisors; soft bite block at the molars.",
+      "keywords": [
+        "veneer",
+        "dental",
+        "teeth",
+        "dentition"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with a cuffed endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "cuffed",
+        "ett"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Head-up preoxygenation and rapid sequence induction",
+      "keywords": [
+        "rapid sequence",
+        "rsi",
+        "preoxygenat",
+        "head up"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Suction on and in hand; orogastric tube after intubation, removed before the dilator",
+      "keywords": [
+        "suction",
+        "orogastric",
+        "og tube"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors with nerve stimulator; watch peak pressure during hiatal dissection",
+      "keywords": [
+        "standard monitor",
+        "peak pressure",
+        "nerve stimulator",
+        "capnography"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Clindamycin as ordered (amoxicillin causes hives); pantoprazole taken at 0600",
+      "keywords": [
+        "clindamycin",
+        "pantoprazole",
+        "antibiotic"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Steep reverse Trendelenburg, split legs: straps, footplates, pressure points padded",
+      "keywords": [
+        "reverse trendelenburg",
+        "split-leg",
+        "footplate",
+        "pressure points"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, port-site local anesthetic, sparing opioids, three antiemetic classes",
+      "keywords": [
+        "antiemetic",
+        "acetaminophen",
+        "multimodal",
+        "local"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Awake, head-up extubation after full reversal and without coughing if possible",
+      "keywords": [
+        "awake",
+        "head up",
+        "reversal",
+        "smooth"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "The standard fasting interval that her chart meets and that does not settle her risk"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors, combining classes, rescue from another class"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

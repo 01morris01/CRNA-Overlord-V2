@@ -1,0 +1,427 @@
+{
+  "sources": [
+    {
+      "id": "mlp-cbc",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+      "url": "https://medlineplus.gov/ency/article/003642.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Adult hemoglobin 13 to 18 g/dL in men and 12 to 16 g/dL in women (Normal Results)",
+        "Adult hematocrit 40% to 55% in men and 36% to 48% in women (Normal Results)",
+        "White cell count 4,500 to 11,000 per microliter; platelets 150,000 to 400,000; MCV 80 to 100 fL (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-bmp",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Basic metabolic panel. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+      "url": "https://medlineplus.gov/ency/article/003462.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Potassium 3.7 to 5.2 mEq/L; chloride 96 to 106; carbon dioxide 23 to 29; BUN 6 to 20 mg/dL; calcium 8.5 to 10.2 mg/dL (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-cmp",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+      "url": "https://medlineplus.gov/ency/article/003468.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Sodium 135 to 145 mEq/L; potassium 3.7 to 5.2; chloride 96 to 106; carbon dioxide 23 to 29; BUN 6 to 20 mg/dL; creatinine 0.6 to 1.3 mg/dL; glucose 70 to 100 mg/dL; calcium 8.5 to 10.2 mg/dL (Normal Results)",
+        "Albumin 3.4 to 5.4 g/dL; alkaline phosphatase 20 to 130 U/L; ALT 4 to 36 U/L; AST 8 to 33 U/L; total bilirubin 0.1 to 1.2 mg/dL (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-a1c",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. A1C test. U.S. National Library of Medicine. Reviewed 5/18/2026.",
+      "url": "https://medlineplus.gov/ency/article/003640.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "A1c below 5.7% is normal; 5.7% to 6.4% is prediabetes; 6.5% or higher is diabetes (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-pt",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Prothrombin time (PT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+      "url": "https://medlineplus.gov/ency/article/003652.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "PT 11 to 13.5 seconds and INR 0.8 to 1.1 in people not taking warfarin (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-ptt",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Partial thromboplastin time (PTT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+      "url": "https://medlineplus.gov/ency/article/003653.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "PTT 25 to 35 seconds (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-ferritin",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Ferritin blood test. U.S. National Library of Medicine. Reviewed 1/10/2026.",
+      "url": "https://medlineplus.gov/ency/article/003490.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Ferritin 30 to 400 ng/mL in men and 13 to 150 ng/mL in women (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-tsh",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. TSH test. U.S. National Library of Medicine. Reviewed 1/25/2026.",
+      "url": "https://medlineplus.gov/ency/article/003684.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "TSH 0.4 to 4.8 microunits per milliliter (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-mg",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Magnesium blood test. U.S. National Library of Medicine. Reviewed 2/13/2025.",
+      "url": "https://medlineplus.gov/ency/article/003487.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Magnesium 1.7 to 2.2 mg/dL (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-lactate",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. Lactic acid test. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+      "url": "https://medlineplus.gov/ency/article/003507.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Lactate 0.5 to 2.2 mmol/L (Normal Results)"
+      ]
+    },
+    {
+      "id": "mlp-hyperk",
+      "kind": "reference page",
+      "citation": "MedlinePlus Medical Encyclopedia. High potassium level. U.S. National Library of Medicine. Reviewed 10/1/2025.",
+      "url": "https://medlineplus.gov/ency/article/001179.htm",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Kidney disease, ACE inhibitors, ARBs and spironolactone are listed causes of a high potassium (Causes)",
+        "ECG changes with a high potassium are a danger sign needing emergency treatment; cardiac arrest is a listed complication (Exams and Tests; Possible Complications)",
+        "Emergency treatments listed: IV calcium, IV glucose with insulin, dialysis, potassium-binding medicines, sodium bicarbonate when acidosis is the cause, diuretics (Treatment)"
+      ]
+    },
+    {
+      "id": "niddk-ckd",
+      "kind": "reference page",
+      "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+      "doi": "",
+      "access": "open (U.S. government page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "A GFR of 60 or more is in the normal range; below 60 may mean kidney disease; 15 or lower may mean kidney failure (Blood test for GFR)"
+      ]
+    },
+    {
+      "id": "asa-glp1-2024",
+      "kind": "society guidance (news release)",
+      "citation": "American Society of Anesthesiologists. Most Patients Can Continue Diabetes, Weight Loss GLP-1 Drugs Before Surgery, Those at Highest Risk for GI Problems Should Follow Liquid Diet Before Procedure. News release on the multisociety clinical practice guidance (ASA, AGA, ASMBS, ISPCOP, SAGES), October 29, 2024.",
+      "url": "https://www.asahq.org/about-asa/newsroom/news-releases/2024/10/new-multi-society-glp-1-guidance",
+      "doi": "",
+      "access": "open (society web page; the full guidance in the journal was not opened)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Most patients can continue a GLP-1 receptor agonist before elective surgery; the decision is shared and weighs aspiration risk against the risks of stopping (paragraphs 1 to 3)",
+        "Higher risk of delayed emptying: dose-escalation phase, higher doses, current GI symptoms (nausea, vomiting, abdominal pain, constipation), and other conditions that slow gastric emptying (bulleted list)",
+        "Elective surgery is deferred until the escalation phase is over and GI symptoms have resolved (bulleted list)",
+        "Highest-risk patients follow a liquid diet for 24 hours before the procedure; gastric ultrasound can assess stomach contents on the day; the anesthetic plan is adjusted to lower aspiration risk (bulleted list)"
+      ]
+    },
+    {
+      "id": "dm-ozempic",
+      "kind": "FDA label",
+      "citation": "OZEMPIC (semaglutide) injection, prescribing information. Novo Nordisk. DailyMed, revised 5/2026.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adec4fd2-6858-4c99-91d4-531f5f2a2d79",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Once weekly dosing: 0.25 mg for 4 weeks, then 0.5 mg; may increase to 1 mg and then 2 mg after at least 4 weeks at each step; maximum 2 mg weekly (Dosage and Administration)",
+        "Rare reports of pulmonary aspiration under general anesthesia or deep sedation, some despite fasting as instructed; data are insufficient to recommend how to lower the risk; patients should tell clinicians before procedures (section 5.10)",
+        "Delays gastric emptying (section 7.2); elimination half-life about 1 week (section 12.3)"
+      ]
+    },
+    {
+      "id": "dm-eliquis",
+      "kind": "FDA label",
+      "citation": "ELIQUIS (apixaban) tablets, prescribing information. E.R. Squibb & Sons. DailyMed, revised 8/2026.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Nonvalvular atrial fibrillation: 5 mg twice daily; 2.5 mg twice daily with two of age 80 or more, weight 60 kg or less, creatinine 1.5 mg/dL or more (section 2.1)",
+        "Stop at least 48 hours before elective surgery with moderate or high bleeding risk, at least 24 hours before low-risk procedures; bridging is generally not required; restart when hemostasis is adequate (section 2.4)",
+        "Boxed warning: epidural or spinal hematoma with neuraxial anesthesia or spinal puncture (boxed warning)",
+        "PT, INR and aPTT changes at therapeutic doses are small and variable and are not useful for monitoring (section 12.2)"
+      ]
+    },
+    {
+      "id": "dm-plavix",
+      "kind": "FDA label",
+      "citation": "PLAVIX (clopidogrel) tablets, prescribing information. Sanofi-Aventis U.S. DailyMed, revised 5/2025.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=de8b0b67-eb25-4684-83b5-7ad785314227",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Maintenance dose 75 mg once daily (Dosage and Administration)",
+        "When possible, interrupt for five days before elective surgery and resume as soon as hemostasis is achieved (Warnings and Precautions)",
+        "Stopping clopidogrel increases the risk of cardiovascular events (Warnings and Precautions)",
+        "Avoid use with omeprazole or esomeprazole (Drug Interactions)"
+      ]
+    },
+    {
+      "id": "dm-anectine",
+      "kind": "FDA label",
+      "citation": "ANECTINE (succinylcholine chloride) injection, prescribing information. Sandoz. DailyMed, revised 11/2023.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04a4e6f5-6fa1-42e1-a3f9-21fca7786b15",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Contraindicated with known or suspected genetic susceptibility to malignant hyperthermia and with skeletal muscle myopathies (Contraindications)",
+        "Patients with electrolyte abnormalities can have serious arrhythmias or cardiac arrest from the potassium rise; consider avoiding it or confirm a normal baseline potassium (section 5.4)",
+        "Can trigger malignant hyperthermia in susceptible people, more so with volatile agents (section 5.5)"
+      ]
+    },
+    {
+      "id": "dm-ultane",
+      "kind": "FDA label",
+      "citation": "ULTANE (sevoflurane) volatile liquid for inhalation, prescribing information. AbbVie. DailyMed, revised 2/2025.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c9aa6489-5a36-44ed-9512-b996833d82f7",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Contraindicated with known or suspected genetic susceptibility to malignant hyperthermia (Contraindications)",
+        "Susceptibility can come from genetic factors or family history; signs include hypercapnia, rigidity, tachycardia, tachypnea and hyperthermia; treatment is stopping triggers, IV dantrolene and supportive care (Warnings)",
+        "MAC in oxygen falls with age: 2.6% at 25 years, 2.1% at 40, 1.7% at 60, 1.4% at 80 (MAC table)"
+      ]
+    },
+    {
+      "id": "dm-ryanodex",
+      "kind": "FDA label",
+      "citation": "RYANODEX (dantrolene sodium) for injectable suspension, prescribing information. Eagle Pharmaceuticals. DailyMed, revised 4/2024.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f7b3ac0-604d-4c78-b545-5e0f8ea3d698",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Treatment of malignant hyperthermia: IV push starting at a minimum of 1 mg/kg, repeated to a cumulative 10 mg/kg if signs continue (Dosage and Administration)",
+        "Each 250 mg vial is mixed with 5 mL sterile water for injection (Dosage and Administration)"
+      ]
+    },
+    {
+      "id": "dm-scop",
+      "kind": "FDA label",
+      "citation": "TRANSDERM SCOP (scopolamine) transdermal system, prescribing information. Baxter Healthcare. DailyMed, revised 6/2025.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b877a694-a1d0-4280-937a-a06820b12a88",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "For postoperative nausea and vomiting in adults: one patch behind the ear the evening before surgery, removed 24 hours after surgery (Dosage and Administration)",
+        "Contraindicated in angle closure glaucoma (Contraindications)",
+        "Older adults have more confusion and other CNS reactions; can cause urinary retention; eye contact causes a dilated pupil and blurred vision (Warnings and Precautions; Geriatric Use)"
+      ]
+    },
+    {
+      "id": "dm-bridion",
+      "kind": "FDA label",
+      "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme. DailyMed, revised 3/2026.",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+      "doi": "",
+      "access": "open (DailyMed)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Dose is based on actual body weight: 2 mg/kg at reappearance of the second twitch, 4 mg/kg at 1 to 2 post-tetanic counts, 16 mg/kg for immediate reversal after rocuronium 1.2 mg/kg (Dosage and Administration)",
+        "Patients on hormonal contraceptives need an additional non-hormonal method for 7 days after a dose (Drug Interactions)",
+        "Not recommended with creatinine clearance below 30 mL/min (Renal Impairment)",
+        "Marked bradycardia, sometimes with arrest, has occurred within minutes of a dose (Warnings and Precautions)"
+      ]
+    },
+    {
+      "id": "mhaus-machine",
+      "kind": "society web page",
+      "citation": "Malignant Hyperthermia Association of the United States. Preparing the Anesthesia Machine for MHS Patients.",
+      "url": "https://www.mhaus.org/healthcare-professionals/be-prepared/preparing-the-anesthesia-machine/",
+      "doi": "",
+      "access": "open (society web page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Vaporizers are removed or taped off; a new circuit and reservoir bag are fitted; the absorbent is changed; the machine is flushed at 10 L/min for a time that depends on the workstation (20 minutes on older machines, up to 104 minutes on newer ones); the manufacturer is consulted (whole page)",
+        "Activated charcoal filters on both limbs are an alternative after a 90-second flush at 10 L/min or more; they keep agent under 5 ppm for up to 12 hours with fresh gas flow of at least 3 L/min (whole page)"
+      ]
+    },
+    {
+      "id": "rosenberg-mh-2015",
+      "kind": "open-access review",
+      "citation": "Rosenberg H, Pollock N, Schiemann A, Bulger T, Stowell K. Malignant hyperthermia: a review. Orphanet J Rare Dis. 2015;10:93. CC BY 4.0.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4524368/",
+      "doi": "10.1186/s13023-015-0310-1",
+      "access": "open access (CC BY 4.0)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Autosomal dominant; the offspring and siblings of a susceptible person each have a 50% chance of being susceptible (review text, genetics and counselling)",
+        "Triggers are all potent inhalation anesthetics and succinylcholine; propofol, ketamine, nitrous oxide, intravenous induction agents and nondepolarizing relaxants are not triggers, and regional or local anesthesia can be used (review text, triggers)",
+        "Earliest signs are tachycardia and a rising end-tidal CO2 despite more ventilation, often with rigidity; temperature rise may come later (review text, clinical signs)",
+        "People who have not been tested are treated as susceptible; dantrolene pretreatment is not considered necessary; core temperature is monitored; routine four-hour recovery stays after a trigger-free anesthetic are no longer thought necessary (review text, management of susceptible patients)"
+      ]
+    },
+    {
+      "id": "cohn-ccjm-2025",
+      "kind": "journal review of a guideline",
+      "citation": "Cohn SL. 2024 ACC/AHA guideline on perioperative cardiovascular management before noncardiac surgery: What's new? Cleve Clin J Med. 2025;92(4):213-219. (A review of the guideline; the guideline text itself returned HTTP 403 and was not opened.)",
+      "url": "https://www.ccjm.org/content/92/4/213",
+      "doi": "10.3949/ccjm.92a.24125",
+      "access": "free to read on the journal site; copyright Cleveland Clinic Foundation",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "After a drug-eluting stent placed for an acute coronary syndrome, elective noncardiac surgery is delayed at least 12 months; for chronic coronary disease at least 6 months is reasonable; time-sensitive surgery may be considered from 3 months (review text, timing after PCI)",
+        "Aspirin is continued perioperatively when possible in stented patients; if a P2Y12 inhibitor must be stopped, clopidogrel is held 5 days, ticagrelor 3, prasugrel 7 (review text, antiplatelets)",
+        "With controlled chronic hypertension, withholding an ACE inhibitor or ARB 24 hours before surgery may limit intraoperative hypotension (review text, medications)",
+        "Beta blockers and statins already being taken are continued (review text, medications)",
+        "Delay of elective surgery is considered when the blood pressure before the day of surgery is 180/110 mm Hg or higher; intraoperative MAP is kept at 60 to 65 mm Hg or more (review text, blood pressure)",
+        "Poor functional capacity is under 4 METs; a structured questionnaire (DASI) is preferred to a clinician estimate (review text, functional capacity)"
+      ]
+    },
+    {
+      "id": "acc-keypoints-2024",
+      "kind": "society summary of a guideline",
+      "citation": "Bhave NM. 2024 AHA/ACC Perioperative CV Management Guideline: Key Points. American College of Cardiology, September 24, 2024.",
+      "url": "https://www.acc.org/Latest-in-Cardiology/ten-points-to-remember/2024/09/23/04/15/2024-aha-acc-perioperative-guideline-gl",
+      "doi": "",
+      "access": "open (society web page)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Oral anticoagulants are withheld before most surgery and bridging with heparin is not routine because it adds bleeding (key points on anticoagulation)",
+        "SGLT2 inhibitors are stopped 3 to 4 days before planned surgery (key point on SGLT2 inhibitors)",
+        "Validated risk tools such as RCRI inform decisions in patients with known cardiovascular disease (key point on risk tools)"
+      ]
+    },
+    {
+      "id": "sasm-osa-2016",
+      "kind": "open-access guideline",
+      "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+      "doi": "10.1213/ANE.0000000000001416",
+      "access": "open access (CC BY-NC-ND 4.0)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "The whole team should know the patient has OSA before the procedure (recommendation 3.1.1)",
+        "Patients bring their own PAP device or the facility has one available, and PAP is continued before and after surgery (recommendations 3.1.3 and 3.1.4)",
+        "More cardiopulmonary evaluation is considered for hypoventilation, severe pulmonary hypertension or unexplained resting hypoxemia (recommendation 3.2.4)",
+        "STOP-Bang is the most validated screening tool in surgical patients (recommendation 2.2.1)"
+      ]
+    },
+    {
+      "id": "jin-ponv-2020",
+      "kind": "open-access review",
+      "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+      "doi": "10.2147/TCRM.S256234",
+      "access": "open access (CC BY-NC 3.0)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Patient risk factors: female sex, non-smoker, history of PONV or motion sickness; postoperative opioids add risk (review text, risk factors)",
+        "Baseline risk is lowered by opioid-sparing multimodal analgesia and by avoiding volatile anesthetics and nitrous oxide (review text, risk reduction)",
+        "Prophylaxis in at-risk adults uses at least two agents from different classes; the number follows the number of risk factors (review text, prophylaxis)",
+        "Rescue uses a drug of a different class; a 5-HT3 antagonist is not repeated within 6 hours (review text, rescue)"
+      ]
+    },
+    {
+      "id": "ada-hospital-2025",
+      "kind": "open-access guideline",
+      "citation": "American Diabetes Association Professional Practice Committee. 16. Diabetes Care in the Hospital: Standards of Care in Diabetes-2025. Diabetes Care. 2025;48(Suppl 1):S321-S334.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11635037/",
+      "doi": "10.2337/dc25-S016",
+      "access": "free full text on PMC",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "Perioperative blood glucose goal 100 to 180 mg/dL within 4 hours of surgery (Perioperative Care)",
+        "A1c goal for elective surgery is under 8% when possible (Perioperative Care)",
+        "Metformin is held on the day of surgery; other oral agents are held the morning of surgery (Perioperative Care)",
+        "Glucose is checked at least every 2 to 4 hours while the patient takes nothing by mouth (Perioperative Care)"
+      ]
+    },
+    {
+      "id": "dagher-fasting-2019",
+      "kind": "open-access paper",
+      "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+      "doi": "10.4103/sja.SJA_720_18",
+      "access": "open access (CC BY-NC-SA 4.0)",
+      "checkedOn": "2026-11-23",
+      "checkedHow": "Text loaded and read by an AI drafting pass on 2026-11-23; not checked by faculty.",
+      "factsUsed": [
+        "States the ASA fasting routine for elective surgery as 2 hours for clear fluids and 6 hours for solid food (Introduction)"
+      ]
+    }
+  ]
+}

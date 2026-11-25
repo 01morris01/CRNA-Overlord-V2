@@ -1,0 +1,762 @@
+{
+  "id": "p71",
+  "room": "OR 6",
+  "time": "1300",
+  "name": "KOWALCZYK, Tadeusz J",
+  "label": "Tadeusz K.",
+  "preferred_name": "Tad",
+  "mrn": "PX-710497",
+  "dob": "07/19/1960",
+  "age": "66 y",
+  "sex": "M",
+  "ht_cm": 183,
+  "wt_kg": 88,
+  "bmi": "26.3",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Marisol Etxeberria",
+  "insurance": "Medicare",
+  "emergency_contact": "Halina Kowalczyk (wife) 555-0170",
+  "isolation": "",
+  "allergies": [],
+  "case": {
+    "procedure": "Exploratory laparotomy with lysis of adhesions, possible small bowel resection",
+    "short": "Ex lap, lysis of adhesions",
+    "laterality": "N/A",
+    "service": "General surgery",
+    "surgeon": "Dr. Anselm Okpara",
+    "assistant": "Surgical resident",
+    "indication": "Small bowel obstruction not resolving after 40 hours of tube decompression; rising lactate",
+    "duration_min": 150,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, arms out",
+    "dispo": "PACU, then surgical floor; intensive care if bowel is resected or pressors are needed",
+    "blood": "Type and crossmatch 2 units",
+    "equipment": "Laparotomy set, bowel staplers",
+    "implants": "None",
+    "surgeon_notes": "Urgent add-on. Nasogastric tube stays in. Midline incision through the old scar.",
+    "add_on": true,
+    "scheduled_on": "10/27/2026"
+  },
+  "problems": [
+    [
+      "Small bowel obstruction from adhesions",
+      "10/25/2026",
+      "Not resolving"
+    ],
+    [
+      "Acute kidney injury",
+      "10/25/2026",
+      "Creatinine 1.6 on admission, baseline 0.9"
+    ],
+    [
+      "Low potassium and magnesium",
+      "10/25/2026",
+      "Being replaced"
+    ],
+    [
+      "Hypertension",
+      "2012",
+      "Losartan held since admission"
+    ],
+    [
+      "Benign prostate enlargement",
+      "2020",
+      "On tamsulosin at home"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Two days of vomiting before admission on 10/25/2026",
+      "Hypertension",
+      "Benign prostate enlargement",
+      "Baseline creatinine 0.9 in 06/2026"
+    ],
+    "psh": [
+      [
+        "Sigmoid colectomy, open, for diverticulitis",
+        "2020",
+        "General anesthesia; uneventful"
+      ]
+    ],
+    "family": [
+      "Father: colon cancer at 74",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Quit 1995",
+      "alcohol": "One beer on weekends",
+      "drugs": "None",
+      "occupation": "Retired machinist",
+      "living": "With wife",
+      "other": "Cycles 15 km twice a week when well"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/03/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/03/2026"
+      ],
+      [
+        "Tdap",
+        "2019"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Losartan 100 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/25/2026 0800",
+      "Vomited soon after; held in hospital"
+    ],
+    [
+      "Tamsulosin 0.4 mg capsule",
+      "1 capsule by mouth at bedtime",
+      "Prostate enlargement",
+      "10/24/2026 2100",
+      "Held in hospital"
+    ]
+  ],
+  "mar": [
+    [
+      "Lactated Ringer 150 mL/h IV",
+      "10/25/2026 2200",
+      "Running",
+      "Floor RN"
+    ],
+    [
+      "Lactated Ringer 1,000 mL IV bolus",
+      "10/27/2026 1130",
+      "Running, 400 mL in at 1215",
+      "Floor RN"
+    ],
+    [
+      "Potassium chloride 20 mEq IV over 2 hours",
+      "10/27/2026 0800",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Magnesium sulfate 2 g IV",
+      "10/27/2026 1000",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Pantoprazole 40 mg IV daily",
+      "10/27/2026 0900",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Heparin 5,000 units subcutaneous every 8 hours",
+      "10/27/2026 0600",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Hydromorphone 0.5 mg IV",
+      "10/27/2026 1105",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Ondansetron 4 mg IV",
+      "10/27/2026 0745",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Cefoxitin 2 g IV",
+      "10/27/2026 1245",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "eGFR",
+        "name": "Estimated GFR",
+        "unit": "mL/min/1.73 m2",
+        "ref": ">=60"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Mg",
+        "name": "Magnesium",
+        "unit": "mg/dL",
+        "ref": "1.7-2.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Lactate",
+        "name": "Lactate",
+        "unit": "mmol/L",
+        "ref": "0.5-2.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/27/2026 1100",
+        "comment": "Before OR",
+        "vals": {
+          "WBC": [
+            "13.8",
+            "H"
+          ],
+          "Hgb": [
+            "16.2",
+            ""
+          ],
+          "Hct": [
+            "48.5",
+            ""
+          ],
+          "MCV": [
+            "90",
+            ""
+          ],
+          "Plt": [
+            "310",
+            ""
+          ],
+          "Na": [
+            "134",
+            "L"
+          ],
+          "K": [
+            "3.3",
+            "L"
+          ],
+          "Cl": [
+            "93",
+            "L"
+          ],
+          "CO2": [
+            "31",
+            "H"
+          ],
+          "BUN": [
+            "34",
+            "H"
+          ],
+          "Cr": [
+            "1.4",
+            "H"
+          ],
+          "eGFR": [
+            "55",
+            "L"
+          ],
+          "Glu": [
+            "112",
+            "H"
+          ],
+          "Ca": [
+            "8.8",
+            ""
+          ],
+          "Mg": [
+            "1.6",
+            "L"
+          ],
+          "Lactate": [
+            "2.6",
+            "H"
+          ]
+        }
+      },
+      {
+        "dt": "10/26/2026 0600",
+        "comment": "Hospital day 2",
+        "vals": {
+          "WBC": [
+            "11.2",
+            "H"
+          ],
+          "Hgb": [
+            "15.8",
+            ""
+          ],
+          "Hct": [
+            "47.3",
+            ""
+          ],
+          "Plt": [
+            "298",
+            ""
+          ],
+          "Na": [
+            "135",
+            ""
+          ],
+          "K": [
+            "3.1",
+            "L"
+          ],
+          "Cl": [
+            "94",
+            "L"
+          ],
+          "CO2": [
+            "30",
+            "H"
+          ],
+          "BUN": [
+            "36",
+            "H"
+          ],
+          "Cr": [
+            "1.5",
+            "H"
+          ],
+          "eGFR": [
+            "51",
+            "L"
+          ],
+          "Glu": [
+            "104",
+            "H"
+          ],
+          "Mg": [
+            "1.5",
+            "L"
+          ],
+          "Lactate": [
+            "1.8",
+            ""
+          ]
+        }
+      },
+      {
+        "dt": "10/25/2026 2100",
+        "comment": "Emergency department",
+        "vals": {
+          "WBC": [
+            "11.9",
+            "H"
+          ],
+          "Hgb": [
+            "16.9",
+            ""
+          ],
+          "Hct": [
+            "50.6",
+            ""
+          ],
+          "Plt": [
+            "322",
+            ""
+          ],
+          "Na": [
+            "133",
+            "L"
+          ],
+          "K": [
+            "3.4",
+            "L"
+          ],
+          "Cl": [
+            "92",
+            "L"
+          ],
+          "CO2": [
+            "31",
+            "H"
+          ],
+          "BUN": [
+            "38",
+            "H"
+          ],
+          "Cr": [
+            "1.6",
+            "H"
+          ],
+          "eGFR": [
+            "47",
+            "L"
+          ],
+          "Glu": [
+            "118",
+            "H"
+          ],
+          "Ca": [
+            "9.0",
+            ""
+          ],
+          "Lactate": [
+            "2.0",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Type and crossmatch",
+        "A negative, antibody screen negative, 2 units crossmatched",
+        ""
+      ],
+      [
+        "10/27/2026",
+        "Urine output",
+        "150 mL over the last 6 hours, dark",
+        "Bladder scan 60 mL"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "10/27/2026",
+      "CT abdomen and pelvis with IV contrast (0930)",
+      "Dilated small bowel to 4.5 cm with a transition point in the right lower abdomen. Mesenteric swirl and a small amount of free fluid, new since 10/25. Stomach distended with fluid despite the nasogastric tube, whose tip is in the body of the stomach. No free air."
+    ],
+    [
+      "10/25/2026",
+      "CT abdomen and pelvis with IV contrast",
+      "Small bowel obstruction with a transition point in the right lower abdomen. No free fluid. Fluid-filled stomach."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/25/2026",
+      "12-lead ECG",
+      "Sinus tachycardia at 110. Flattened T waves. No ST changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/27/2026",
+      "Surgery rounds",
+      "Dr. Anselm Okpara",
+      "No flatus, more pain, repeat CT worse. To the operating room today."
+    ],
+    [
+      "10/25/2026",
+      "Emergency department",
+      "Dr. Lucian Marchetti-Boyd",
+      "Vomiting and distension. CT: obstruction. Nasogastric tube placed, admitted to surgery."
+    ]
+  ],
+  "notes": [
+    [
+      "10/25/2026 2145",
+      "Surgery admission history and physical",
+      "Dr. Anselm Okpara",
+      "Attending surgeon",
+      "Two days of crampy abdominal pain, distension and repeated green vomiting; no stool or gas since 10/24. Open sigmoid colectomy in 2020. Heart rate 112, dry mouth, abdomen distended and tympanitic with a healed midline scar, mild tenderness, no guarding. CT shows small bowel obstruction with a transition point. Creatinine 1.6 from a baseline of 0.9, potassium 3.4. Nasogastric tube placed with 900 mL of green fluid returned at once. Plan: nothing by mouth, fluids, replace potassium, repeat examination; operate if no progress in 24 to 48 hours."
+    ],
+    [
+      "10/27/2026 1000",
+      "Surgery progress note",
+      "Dr. Anselm Okpara",
+      "Attending surgeon",
+      "Hospital day 3. No gas or stool. Pain is now constant rather than crampy and he needed hydromorphone twice this morning. Nasogastric output 1,450 mL in the last 24 hours. Heart rate 104 to 108, temperature 37.5, urine output about 25 mL an hour. White count up to 13.8 and lactate up to 2.6. Repeat CT shows a mesenteric swirl and new free fluid, worrying for a closed loop. He needs a laparotomy today. Fluid bolus now, continue potassium and magnesium. Crossmatch two units. Discussed with patient and wife, including the chance of bowel resection; consent signed."
+    ]
+  ],
+  "vitals": [
+    [
+      "10/25/2026 2030",
+      "108/66",
+      112,
+      20,
+      97,
+      37.2,
+      8,
+      "Emergency department"
+    ],
+    [
+      "10/26/2026 0800",
+      "118/70",
+      98,
+      18,
+      96,
+      37,
+      5,
+      "Surgical floor"
+    ],
+    [
+      "10/27/2026 0800",
+      "112/68",
+      104,
+      18,
+      96,
+      37.4,
+      6,
+      "Surgical floor"
+    ],
+    [
+      "10/27/2026 1215",
+      "104/62",
+      108,
+      20,
+      95,
+      37.5,
+      7,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "NPO; nasogastric tube to low intermittent suction",
+      "10/25/2026 2150",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Lactated Ringer 1,000 mL bolus, then 150 mL/h",
+      "10/27/2026 1010",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Type and crossmatch 2 units",
+      "10/27/2026 1010",
+      "Completed",
+      "Dr. Okpara"
+    ],
+    [
+      "Cefoxitin 2 g IV within 60 minutes before incision",
+      "10/27/2026 1010",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Urinary catheter in OR",
+      "10/27/2026 1010",
+      "Active",
+      "Dr. Okpara"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "A negative",
+    "antibody_screen": "Negative",
+    "units": "2 units crossmatched and available",
+    "notes": "Crossmatch completed 10/27/2026 1140.",
+    "specimen_expires": "10/30/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Exploratory laparotomy, lysis of adhesions, possible bowel resection, possible ostomy; signed 10/27/2026 1005"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file. Wife is next of kin.",
+  "anesthesia_history": [
+    [
+      "2020",
+      "Open sigmoid colectomy",
+      "General anesthesia, endotracheal tube",
+      "none; record notes a grade 1 view"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 1205 from the surgical floor (admitted 10/25/2026)",
+    "npo_solids": "10/24/2026 1800 last meal kept down; vomiting since",
+    "npo_clears": "10/25/2026 1900 sips before admission; nothing by mouth since",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Type and crossmatch",
+        "2 units available"
+      ],
+      [
+        "Nasogastric tube",
+        "In place, right nostril, on suction"
+      ],
+      [
+        "Antibiotic",
+        "Cefoxitin due on call"
+      ],
+      [
+        "Last heparin dose",
+        "10/27/2026 0600"
+      ]
+    ],
+    "nursing_note": "Wife at bedside. Looks tired and dry; lips cracked. Abdomen tight and tender. Nasogastric tube to suction draining dark green fluid, 300 mL since 0600; he still feels sick and belched up bitter fluid around the tube during transport. Urine dark, 150 mL in six hours. Bolus running. Trimmed short beard. Pain 7 of 10 after hydromorphone at 1105.",
+    "iv": "18 g right forearm with bolus running; 20 g left hand",
+    "glucose": "112 mg/dL on 1100 labs",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "7 cm",
+      "mouth_opening": "4.5 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Crowns on upper molars; no loose teeth",
+      "other": "Nasogastric tube in the right nostril; trimmed short beard; neck circumference 39 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 1220"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "mlp-mg",
+        "citation": "MedlinePlus Medical Encyclopedia. Magnesium blood test. U.S. National Library of Medicine. Reviewed 2/13/2025.",
+        "url": "https://medlineplus.gov/ency/article/003487.htm",
+        "used_for": "Magnesium reference range"
+      },
+      {
+        "id": "mlp-lactate",
+        "citation": "MedlinePlus Medical Encyclopedia. Lactic acid test. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+        "url": "https://medlineplus.gov/ency/article/003507.htm",
+        "used_for": "Lactate reference range"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR reference line"
+      },
+      {
+        "id": "mlp-bmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Basic metabolic panel. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+        "url": "https://medlineplus.gov/ency/article/003462.htm",
+        "used_for": "Potassium reference range"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

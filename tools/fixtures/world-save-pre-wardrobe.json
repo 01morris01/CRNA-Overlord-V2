@@ -1,0 +1,520 @@
+{
+ "v": 3,
+ "createdAt": 1792508400000,
+ "lastSeen": 1793545205000,
+ "visits": 14,
+ "character": {
+  "name": "Returning",
+  "person": "scrubs",
+  "colour": "teal"
+ },
+ "game": {
+  "pos": null,
+  "prefs": null,
+  "rewards": [],
+  "collection": [
+   {
+    "id": "plexus-specimen",
+    "at": 1792594800000,
+    "from": "identified the plexus without labels, 7 of 8"
+   },
+   {
+    "id": "regional-patch",
+    "at": 1792681200000,
+    "from": "completed the regional series"
+   },
+   {
+    "id": "case:interscalene-shoulder",
+    "at": 1792681200000,
+    "from": "completed and explained the case"
+   },
+   {
+    "id": "airway-sections",
+    "at": 1792767600000,
+    "from": "identified the airway and neck without labels, 7 of 8"
+   }
+  ],
+  "cases": {},
+  "notes": {
+   "plexus:musculocutaneous": "pierces coracobrachialis"
+  },
+  "best": {},
+  "progress": {
+   "sawStudio": true,
+   "regionalDone": true,
+   "sawPreop": true
+  },
+  "lessonDone": true,
+  "filmDone": true,
+  "or": {
+   "cases": {
+    "p51": {
+     "attempts": [
+      {
+       "t": 1792940400000,
+       "kind": "standard",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 92,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "list",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      },
+      {
+       "t": 1792944000000,
+       "kind": "standard",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 96,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "memory",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p52": {
+     "attempts": [
+      {
+       "t": 1793026800000,
+       "kind": "rsi",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 96,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "memory",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p54": {
+     "attempts": [
+      {
+       "t": 1793113200000,
+       "kind": "emergence",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": null,
+       "inductionPass": null,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "memory",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p05": {
+     "attempts": [
+      {
+       "t": 1793286000000,
+       "kind": "standard",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 96,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "list",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p08": {
+     "attempts": [
+      {
+       "t": 1793372400000,
+       "kind": "standard",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 96,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "list",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p12": {
+     "attempts": [
+      {
+       "t": 1793458800000,
+       "kind": "rsi",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 96,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "list",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p17": {
+     "attempts": [
+      {
+       "t": 1793545200000,
+       "kind": "standard",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": 96,
+       "inductionPass": true,
+       "emergence": 94,
+       "emergencePass": true,
+       "unplanned": false,
+       "steps": "list",
+       "rubricOpened": false,
+       "ended": "handover",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    },
+    "p21": {
+     "attempts": [
+      {
+       "t": 1793545205000,
+       "kind": "standard",
+       "co2": "stores",
+       "minutes": 22,
+       "induction": null,
+       "inductionPass": null,
+       "emergence": null,
+       "emergencePass": null,
+       "unplanned": false,
+       "steps": "list",
+       "rubricOpened": false,
+       "ended": "stopped early",
+       "lowestSpo2": 97,
+       "attempts": 1,
+       "room": "or",
+       "decision": null,
+       "positions": []
+      }
+     ]
+    }
+   },
+   "seq": {},
+   "co2": "stores",
+   "bays": [
+    "p51",
+    "p52",
+    "p05",
+    "p54"
+   ],
+   "inOR": null
+  }
+ },
+ "learning": {
+  "objectives": {
+   "plexus.identify": {
+    "seen": 8,
+    "correct": 7,
+    "byEvidence": {
+     "identified": {
+      "seen": 8,
+      "correct": 7
+     }
+    },
+    "last": 1792594800000,
+    "outline": "II.A"
+   },
+   "or.induction": {
+    "seen": 0,
+    "correct": 0,
+    "byEvidence": {},
+    "last": 1793545200000,
+    "assisted": 4
+   }
+  },
+  "attempts": [
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:0",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4200,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:1",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4300,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:2",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4400,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:3",
+    "evidence": "identified",
+    "correct": false,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4500,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:4",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4600,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:5",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4700,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:6",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4800,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1792594800000,
+    "objective": "plexus.identify",
+    "outline": "II.A",
+    "item": "plexus:7",
+    "evidence": "identified",
+    "correct": true,
+    "confidence": 3,
+    "picked": null,
+    "assist": null,
+    "ms": 4900,
+    "where": "gallery",
+    "view": null
+   },
+   {
+    "t": 1793286000000,
+    "objective": "or.induction",
+    "outline": null,
+    "item": "p05:induction",
+    "evidence": "applied",
+    "correct": true,
+    "confidence": null,
+    "picked": "96%",
+    "assist": "labels",
+    "ms": 600000,
+    "where": "or",
+    "view": null
+   },
+   {
+    "t": 1793372400000,
+    "objective": "or.induction",
+    "outline": null,
+    "item": "p08:induction",
+    "evidence": "applied",
+    "correct": true,
+    "confidence": null,
+    "picked": "96%",
+    "assist": "labels",
+    "ms": 600000,
+    "where": "or",
+    "view": null
+   },
+   {
+    "t": 1793458800000,
+    "objective": "or.induction",
+    "outline": null,
+    "item": "p12:induction",
+    "evidence": "applied",
+    "correct": true,
+    "confidence": null,
+    "picked": "96%",
+    "assist": "labels",
+    "ms": 600000,
+    "where": "or",
+    "view": null
+   },
+   {
+    "t": 1793545200000,
+    "objective": "or.induction",
+    "outline": null,
+    "item": "p17:induction",
+    "evidence": "applied",
+    "correct": true,
+    "confidence": null,
+    "picked": "96%",
+    "assist": "labels",
+    "ms": 600000,
+    "where": "or",
+    "view": null
+   }
+  ],
+  "due": [
+   {
+    "item": "plexus:0",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   },
+   {
+    "item": "plexus:1",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   },
+   {
+    "item": "plexus:2",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   },
+   {
+    "item": "plexus:3",
+    "objective": "plexus.identify",
+    "at": 1792681200000,
+    "set": 1792594800000,
+    "reason": "missed"
+   },
+   {
+    "item": "plexus:4",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   },
+   {
+    "item": "plexus:5",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   },
+   {
+    "item": "plexus:6",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   },
+   {
+    "item": "plexus:7",
+    "objective": "plexus.identify",
+    "at": 1793113200000,
+    "set": 1792594800000,
+    "reason": "spaced"
+   }
+  ]
+ },
+ "settings": {
+  "shareStanding": false
+ }
+}

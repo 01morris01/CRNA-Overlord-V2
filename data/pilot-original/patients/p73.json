@@ -1,0 +1,702 @@
+{
+  "id": "p73",
+  "room": "OR 5",
+  "time": "0730",
+  "name": "CASTELLANOS, Yaretzi M",
+  "label": "Yaretzi C.",
+  "preferred_name": "Yari",
+  "mrn": "PX-730842",
+  "dob": "10/03/1980",
+  "age": "46 y",
+  "sex": "F",
+  "ht_cm": 170,
+  "wt_kg": 82,
+  "bmi": "28.4",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Marisol Etxeberria",
+  "insurance": "Employer PPO",
+  "emergency_contact": "Ignacio Castellanos (husband) 555-0189",
+  "isolation": "",
+  "allergies": [
+    [
+      "Latex",
+      "Itching and hives on the hands with latex gloves",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Total laparoscopic hysterectomy with bilateral salpingectomy",
+    "short": "TLH, bilateral salpingectomy",
+    "laterality": "N/A",
+    "service": "Gynecology",
+    "surgeon": "Dr. Marguerite Olawale-Finch",
+    "assistant": "Gynecology resident",
+    "indication": "Uterine fibroids with heavy menstrual bleeding and iron deficiency anemia",
+    "duration_min": 150,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Lithotomy, steep Trendelenburg, both arms tucked",
+    "dispo": "PACU, then gynecology floor overnight",
+    "blood": "Type and crossmatch 2 units",
+    "equipment": "Laparoscopy tower, uterine manipulator, latex-free setup",
+    "implants": "None",
+    "surgeon_notes": "Uterus about 16-week size. She is bleeding now. I want two units in the room refrigerator before incision. Latex-free room, first case.",
+    "add_on": false,
+    "scheduled_on": "09/22/2026"
+  },
+  "problems": [
+    [
+      "Uterine fibroids with heavy menstrual bleeding",
+      "2023",
+      "Bleeding since 10/24/2026"
+    ],
+    [
+      "Iron deficiency anemia",
+      "2025",
+      "Hemoglobin 8.6 today after two iron infusions"
+    ],
+    [
+      "Red cell antibody (anti-E)",
+      "10/20/2026",
+      "Found on type and screen"
+    ],
+    [
+      "Depression",
+      "2021",
+      "Stable on sertraline"
+    ],
+    [
+      "Latex allergy",
+      "2016",
+      "Skin reaction only"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Periods lasting eight to ten days with clots for three years",
+      "Tired, with a pounding heart on one flight of stairs since the summer",
+      "Iron infusions on 09/29 and 10/06/2026",
+      "Transfused 2 units after her second cesarean in 2012",
+      "Depression"
+    ],
+    "psh": [
+      [
+        "Cesarean delivery",
+        "2009",
+        "Spinal anesthesia"
+      ],
+      [
+        "Cesarean delivery",
+        "2012",
+        "Spinal anesthesia; hemorrhage, 2 units transfused"
+      ]
+    ],
+    "family": [
+      "Mother: fibroids, hysterectomy at 50",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "One glass of wine a week",
+      "drugs": "None",
+      "occupation": "Dental hygienist",
+      "living": "With husband and two children",
+      "other": "Stopped her exercise class in August because of tiredness"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/06/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/06/2026"
+      ],
+      [
+        "Tdap",
+        "2022"
+      ]
+    ],
+    "ob": "G2P2, two cesareans. Urine hCG negative 10/27/2026. Period started 10/24/2026, heavy."
+  },
+  "home_meds": [
+    [
+      "Ferrous sulfate 325 mg tablet",
+      "1 tablet by mouth every other day",
+      "Iron deficiency",
+      "10/25/2026 0800",
+      ""
+    ],
+    [
+      "Tranexamic acid 650 mg tablets",
+      "2 tablets by mouth three times daily during periods, up to 5 days",
+      "Heavy menstrual bleeding",
+      "10/26/2026 2100",
+      "Taking since 10/24"
+    ],
+    [
+      "Sertraline 50 mg tablet",
+      "1 tablet by mouth every morning",
+      "Depression",
+      "10/27/2026 0530",
+      "Taken with a sip of water"
+    ],
+    [
+      "Ibuprofen 200 mg tablets",
+      "2 tablets by mouth every 6 hours as needed",
+      "Cramps",
+      "10/25/2026 2200",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0630",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 0715",
+      "Due on call to OR",
+      "Anesthesia"
+    ],
+    [
+      "Heparin 5,000 units subcutaneous",
+      "10/27/2026 0715",
+      "Due on call to OR",
+      "Pre-op RN"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Iron studies",
+        "key": "Ferritin",
+        "name": "Ferritin",
+        "unit": "ng/mL",
+        "ref": "13-150"
+      },
+      {
+        "group": "Coagulation",
+        "key": "PT",
+        "name": "Prothrombin time",
+        "unit": "sec",
+        "ref": "11.0-13.5"
+      },
+      {
+        "group": "Coagulation",
+        "key": "INR",
+        "name": "INR",
+        "unit": "",
+        "ref": "0.8-1.1"
+      },
+      {
+        "group": "Coagulation",
+        "key": "aPTT",
+        "name": "aPTT",
+        "unit": "sec",
+        "ref": "25-35"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/27/2026 0615",
+        "comment": "Day of surgery",
+        "vals": {
+          "WBC": [
+            "6.0",
+            ""
+          ],
+          "Hgb": [
+            "8.6",
+            "L"
+          ],
+          "Hct": [
+            "26.5",
+            "L"
+          ],
+          "MCV": [
+            "74",
+            "L"
+          ],
+          "Plt": [
+            "420",
+            "H"
+          ]
+        }
+      },
+      {
+        "dt": "10/20/2026 0900",
+        "comment": "Pre-admission testing, two weeks after iron infusions",
+        "vals": {
+          "WBC": [
+            "5.8",
+            ""
+          ],
+          "Hgb": [
+            "8.9",
+            "L"
+          ],
+          "Hct": [
+            "27.4",
+            "L"
+          ],
+          "MCV": [
+            "72",
+            "L"
+          ],
+          "Plt": [
+            "405",
+            "H"
+          ],
+          "Na": [
+            "139",
+            ""
+          ],
+          "K": [
+            "4.0",
+            ""
+          ],
+          "Cl": [
+            "104",
+            ""
+          ],
+          "CO2": [
+            "24",
+            ""
+          ],
+          "BUN": [
+            "10",
+            ""
+          ],
+          "Cr": [
+            "0.7",
+            ""
+          ],
+          "Glu": [
+            "90",
+            ""
+          ],
+          "Ca": [
+            "9.0",
+            ""
+          ],
+          "Ferritin": [
+            "96",
+            ""
+          ],
+          "PT": [
+            "12.0",
+            ""
+          ],
+          "INR": [
+            "1.0",
+            ""
+          ],
+          "aPTT": [
+            "28",
+            ""
+          ]
+        }
+      },
+      {
+        "dt": "09/22/2026 1400",
+        "comment": "Gynecology clinic",
+        "vals": {
+          "WBC": [
+            "6.1",
+            ""
+          ],
+          "Hgb": [
+            "7.9",
+            "L"
+          ],
+          "Hct": [
+            "24.6",
+            "L"
+          ],
+          "MCV": [
+            "70",
+            "L"
+          ],
+          "Plt": [
+            "431",
+            "H"
+          ],
+          "Ferritin": [
+            "6",
+            "L"
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Urine hCG",
+        "Negative",
+        "Pre-op holding"
+      ],
+      [
+        "10/27/2026",
+        "Type and screen (new sample 0615)",
+        "B positive; antibody screen POSITIVE, anti-E identified again",
+        "Blood bank looking for E-negative units"
+      ],
+      [
+        "10/20/2026",
+        "Type and screen",
+        "B positive; antibody screen positive, anti-E identified",
+        "Likely from transfusion in 2012"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "09/15/2026",
+      "Pelvic ultrasound",
+      "Enlarged uterus 15 x 9 x 8 cm with several fibroids, largest 6 cm. Ovaries normal."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/20/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 96. Normal intervals. No ST or T wave changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/20/2026",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Hemoglobin 8.9. Antibody found; blood bank told surgery date; day-of-surgery count and new sample ordered."
+    ],
+    [
+      "10/06/2026",
+      "Infusion center",
+      "Infusion RN",
+      "Second iron infusion given without reaction."
+    ],
+    [
+      "09/22/2026",
+      "Gynecology clinic",
+      "Dr. Marguerite Olawale-Finch",
+      "Hemoglobin 7.9, ferritin 6. Iron infusions arranged; hysterectomy booked."
+    ]
+  ],
+  "notes": [
+    [
+      "09/22/2026 1430",
+      "Gynecology clinic history and physical",
+      "Dr. Marguerite Olawale-Finch",
+      "Attending surgeon",
+      "Three years of heavy periods with clots, soaking a pad every hour on the worst days, now with tiredness and a pounding heart on stairs. Hormone pills and tranexamic acid have not controlled it. Uterus enlarged to about 16-week size with fibroids on ultrasound. Hemoglobin 7.9 and ferritin 6 today. She has finished childbearing and wants a hysterectomy. Plan two iron infusions now and total laparoscopic hysterectomy with removal of both tubes in five weeks. Two prior cesareans, so bladder adhesions are likely. Bleeding, transfusion, bladder and ureter injury discussed. Consent signed, including blood."
+    ],
+    [
+      "10/20/2026 0940",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Nurse practitioner, pre-admission testing",
+      "Hemoglobin 8.9 two weeks after the second iron infusion, up from 7.9; ferritin now 96. Still short of breath on one flight of stairs, heart rate 94 at rest. The type and screen shows an anti-E antibody, probably from her transfusion in 2012. Blood bank says matching units will take extra time and asks for a fresh sample on the morning of surgery. Her next period is due about three days before the operation. Ordered a blood count and new sample on arrival. Latex allergy is to gloves, skin only. Two cesareans under spinal without problems."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/22/2026 1410",
+      "110/68",
+      102,
+      16,
+      99,
+      36.7,
+      2,
+      "Gynecology clinic"
+    ],
+    [
+      "10/20/2026 0855",
+      "114/70",
+      94,
+      16,
+      99,
+      36.6,
+      0,
+      "Pre-admission testing"
+    ],
+    [
+      "10/27/2026 0635",
+      "108/64",
+      98,
+      16,
+      99,
+      36.7,
+      3,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Blood count and type and screen on arrival",
+      "10/20/2026 0945",
+      "Completed",
+      "Renata Osei-Bonsu, NP"
+    ],
+    [
+      "Crossmatch 2 units E-negative red cells",
+      "10/27/2026 0620",
+      "In process: blood bank estimates 0830",
+      "Dr. Olawale-Finch"
+    ],
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Olawale-Finch"
+    ],
+    [
+      "Latex-free precautions",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Olawale-Finch"
+    ],
+    [
+      "Sequential compression devices; heparin 5,000 units subcutaneous on call",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Olawale-Finch"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "B positive",
+    "antibody_screen": "Positive: anti-E",
+    "units": "0 of 2 units ready at 0650",
+    "notes": "E-negative units are being matched; blood bank estimates 0830. Uncrossmatched blood would not be E-negative.",
+    "specimen_expires": "10/30/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Total laparoscopic hysterectomy, bilateral salpingectomy, possible open; signed 09/22/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2009",
+      "Cesarean delivery",
+      "Spinal",
+      "none"
+    ],
+    [
+      "2012",
+      "Cesarean delivery",
+      "Spinal",
+      "none from the anesthetic; hemorrhage with 2 units transfused"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0600",
+    "npo_solids": "10/26/2026 1930 dinner",
+    "npo_clears": "10/27/2026 0530 water with sertraline",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "Blood consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Allergy band",
+        "On: latex"
+      ],
+      [
+        "Latex-free room",
+        "Confirmed with OR desk"
+      ],
+      [
+        "Urine hCG",
+        "Negative 10/27/2026"
+      ],
+      [
+        "Blood available",
+        "NOT yet: 0 of 2 units, estimate 0830"
+      ]
+    ],
+    "nursing_note": "Husband at bedside. Pale, with pale inner eyelids. Changed a soaked pad on arrival and again at 0640; passing clots. Light-headed when she stood to change. Heart rate 98 lying down, 116 standing. Blood bank phoned at 0650: antibody confirmed, two matching units not expected before 0830. Surgeon told and asked that anesthesia be informed. Lower front teeth have a bonded wire retainer behind them.",
+    "iv": "18 g left forearm, saline lock; surgeon asks for a second IV",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "6.5 cm",
+      "mouth_opening": "4.5 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Intact; bonded wire retainer behind the lower front teeth",
+      "other": "No beard; neck circumference 34 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 0645"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "mlp-ferritin",
+        "citation": "MedlinePlus Medical Encyclopedia. Ferritin blood test. U.S. National Library of Medicine. Reviewed 1/10/2026.",
+        "url": "https://medlineplus.gov/ency/article/003490.htm",
+        "used_for": "Ferritin reference range"
+      },
+      {
+        "id": "mlp-pt",
+        "citation": "MedlinePlus Medical Encyclopedia. Prothrombin time (PT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003652.htm",
+        "used_for": "PT and INR reference ranges"
+      },
+      {
+        "id": "mlp-ptt",
+        "citation": "MedlinePlus Medical Encyclopedia. Partial thromboplastin time (PTT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003653.htm",
+        "used_for": "aPTT reference range"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors the chart shows (female, non-smoker)"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}
