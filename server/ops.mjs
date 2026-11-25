@@ -31,7 +31,7 @@ export function instanceInfo(root, env = process.env) {
   const content = { set, root: existsSync(join(root, '.git')) ? 'git checkout' : 'folder' };
   if (manifest && typeof manifest === 'object') {
     // Only a few plain facts from the manifest; never the whole thing (it may list file paths).
-    for (const k of ['commit', 'builtAt', 'files', 'fileCount', 'denied', 'deniedCount']) {
+    for (const k of ['commit', 'builtAt', 'files', 'fileCount', 'denied', 'deniedCount', 'heldBack', 'manifestSha256']) {
       const v = manifest[k];
       if (typeof v === 'string' || typeof v === 'number') content[k] = v;
       else if (Array.isArray(v)) content[k + 'Count'] = v.length;
