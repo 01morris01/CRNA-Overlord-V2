@@ -916,7 +916,7 @@ export class ScenarioManager {
     if (p.meanArterialPressure < P.failMapBelow && s > 0.4) this._anaphylaxisFailTimer = f(this._anaphylaxisFailTimer + dt);
     else this._anaphylaxisFailTimer = Max(0, this._anaphylaxisFailTimer - dt);
     if (this._anaphylaxisFailTimer > P.failAfterSec) { this.arrest(); this.logEvent('ANAPHYLAXIS FAILURE'); this._anaphylaxisActive = false; return; }
-    if (s < P.resolvedBelow && x < P.resolvedExposureBelow && this._anaPeak >= 0.3) {
+    if (s < P.resolvedBelow && x < P.resolvedExposureBelow) {      /* x starts at 1, so this cannot fire at onset; a reaction treated before it grew still ends when the trigger's drive has gone */
       this._anaphylaxisActive = false; this.logEvent('Anaphylaxis resolved'); this.setFeedback('Anaphylaxis controlled.', true);
       p.svrFactor = 1; p.shuntFraction = 0; p.airwayResistanceFactor = 1; p.hrComplicationOffset = 0;      // lost volume stays lost until it is replaced
     }

@@ -260,6 +260,10 @@ describe('the second drill, perioperative anaphylaxis, through the same framewor
     expect(st(d, 'an-3').detail).toMatch(/100 mcg IV .*matches the 2019 international consensus/); expect(d.fluidMl).toBe(1000); expect(d.atEndMore.map).toBeGreaterThan(65); expect(d.low.map).toBeGreaterThan(40); expect(d.peak.sbp).toBeLessThan(145);
     expect(d.dose).toMatchObject({ drug: 'Epinephrine', firstMg: 0.1, totalMg: 0.1 }); expect(d.times.firstDoseFromFirstCueSec).toBeLessThan(60);
   });
+  it('treated at the very first sign, before the reaction has grown, it still ends and is reported as controlled (found in the browser run)', async () => {
+    const C = await createDrill(ana, { fetchImpl: nodeFetch }); advance(C, 128); C.act('stoptrigger'); const sy = C.draw('Epinephrine', 100, 'mcg'); C.give(sy.syringe.id); C.act('fluid'); advance(C, 900);
+    const d = C.drillDebrief(); expect(d.peak.hr).toBeLessThan(125); expect(d.clinicalOutcome.result).toBe('controlled'); expect(d.times.resolvedAt).not.toBeNull();
+  });
   it('the United Kingdom dose of 50 mcg, repeated, then an infusion after the fourth bolus, also controls it and is named as matching three sources', async () => {
     const { d } = await play('rcuk-50', A); expect(d.clinicalOutcome.result).toBe('controlled'); expect(st(d, 'an-3').detail).toMatch(/Resuscitation Council UK algorithm/); expect(st(d, 'an-7').status).toBe('met'); expect(d.dose.doses).toHaveLength(4);
   });

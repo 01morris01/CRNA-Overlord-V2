@@ -174,7 +174,7 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
       if (D.coolingOn && D.coolBelow != null && s.temp < D.coolBelow - 0.5 && D.coolLeftOnBelow == null) D.coolLeftOnBelow = t;
       D.peak.etco2 = Math.max(D.peak.etco2, s.etco2); D.peak.temp = Math.max(D.peak.temp, s.temp); D.peak.hr = Math.max(D.peak.hr, s.hr); D.peak.sbp = Math.max(D.peak.sbp || 0, s.sbp); D.peak.ppeak = Math.max(D.peak.ppeak, s.ppeak); D.peak.severity = Math.max(D.peak.severity, me.severity || 0);
       if (!s.arrest) { D.low.spo2 = Math.min(D.low.spo2, s.spo2); D.low.map = Math.min(D.low.map, s.map); }
-      if (D.resolvedAt == null && !me.active && !st.arrested && D.peak.severity >= 0.2) { D.resolvedAt = t; event('resolved', 'The crisis is controlled: the engine reports it resolved', 'engine'); }
+      if (D.resolvedAt == null && !me.active && !st.arrested && t > D.onsetAt + 1) { D.resolvedAt = t; event('resolved', 'The crisis is controlled: the engine reports it resolved', 'engine'); }
       if (s.arrest && D.arrestAt == null) { D.arrestAt = t; say(def.end.arrestText, false); }
       if (D.arrestAt != null) { if (def.end.arrestEnds && t - D.arrestAt >= 12) end('arrest'); }      /* the arrest stays on the monitor for twelve seconds, then the drill ends */
       else if (t - t0 >= def.end.maxSeconds) end('time');
