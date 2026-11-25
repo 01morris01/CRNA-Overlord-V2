@@ -26,7 +26,7 @@ from pilot_journey_check import open_page, sign_in, api
 
 KNOWN_M = {"desk", "go", "skip", "call", "back", "endo-run"}
 PANEL = """() => { const E = document.getElementById('wPlace'); return { hidden: E.hidden, text: E.innerText, offer: [...E.querySelectorAll('[data-offer]')].map((x) => ({ tag: x.dataset.offer, text: x.innerText })),
-  buttons: [...E.querySelectorAll('button')].map((b) => ({ m: b.dataset.m || null, seq: b.dataset.seq || null, endo: b.dataset.endo || null, x: 'x' in b.dataset, disabled: b.disabled, label: (b.querySelector('b') || b).innerText.trim() })) }; }"""
+  buttons: [...E.querySelectorAll('button')].map((b) => ({ m: b.dataset.m || null, seq: b.dataset.seq || null, endo: b.dataset.endo || null, dec: b.dataset.dec || null, x: 'x' in b.dataset, disabled: b.disabled, label: (b.querySelector('b') || b).innerText.trim() })) }; }"""
 DESK = """() => { const d = document.getElementById('deskFrame').contentDocument; if (!d || !d.getElementById('student-next')) return null; const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const shown = d.querySelector('[data-step]:not([hidden])'), tab = d.querySelector('[data-step-tab="or"]'), next = d.getElementById('student-next');
   return { step: shown && shown.dataset.step, orTabVisible: vis(tab), nextVisible: vis(next), nextLabel: next.textContent.trim(), gate: d.getElementById('student-gate').textContent.trim(), title: d.getElementById('student-patient-title').textContent.trim(),
@@ -59,15 +59,18 @@ def main():
             t0 = time.time(); L = f"{pid} ({kind})"
             pg.evaluate("(id) => __ov.periop.setBay(1, id)", pid); pg.evaluate("__ov.periop.open.bay1()"); pg.wait_for_timeout(350)
             pan = pg.evaluate(PANEL); ms = [x["m"] for x in pan["buttons"] if x["m"]]; endo = [x["endo"] for x in pan["buttons"] if x["endo"]]
-            ok(f"{L}: the bay panel has no button that is not on the list", all(x["m"] in KNOWN_M or x["seq"] or x["endo"] or x["x"] for x in pan["buttons"]), pan["buttons"])
+            ok(f"{L}: the bay panel has no button that is not on the list", all(x["m"] in KNOWN_M or x["seq"] or x["endo"] or x["dec"] or x["x"] for x in pan["buttons"]), pan["buttons"])
             ok(f"{L}: the bay says what this patient is offered", any(x["tag"] == o["tag"] for x in pan["offer"]) or kind == "decision", pan["offer"])
             stale = "Student Workstation's own operating-room step" in pan["text"]
             ok(f"{L}: the bay does not send the student to the workstation's operating-room step", not stale)
             if kind == "plan-only":
                 ok(f"{L}: chart-and-plan only is said in those words, and no case is offered", "No case runs for this patient" in pan["text"] and "go" not in ms and "skip" not in ms and not endo, f"{ms} {pan['text'][:200]}")
             elif kind == "case":
-                go = next((x for x in pan["buttons"] if x["m"] == "go"), None)
-                ok(f"{L}: 'Take to the operating room' is there and held back until a plan is in; 'go without a plan' is offered", go is not None and go["disabled"] and "skip" in ms, ms)
+                go = next((x for x in pan["buttons"] if x["m"] == "go"), None); decs = [x for x in pan["buttons"] if x["dec"]]
+                if SET == "pilot-original":      # the pilot set asks for a recorded decision at the bedside before the operating room (world/js/decision.js)
+                    ok(f"{L}: before a plan is in, the bedside decision is shown but cannot be made, no way to the operating room is offered, and 'go without a plan' is", go is None and len(decs) == 3 and all(x["disabled"] for x in decs) and "skip" in ms, f"{ms} {[(x['dec'], x['disabled']) for x in decs]}")
+                else:
+                    ok(f"{L}: 'Take to the operating room' is there and held back until a plan is in; 'go without a plan' is offered", go is not None and go["disabled"] and "skip" in ms, ms)
                 txt = " ".join(x["text"] for x in pan["offer"])
                 ok(f"{L}: the bay says what will run" + ("" if o["asBooked"] else ", what is booked, and what is not run"), ("What will run: " in txt) if o["asBooked"] else ("plainer than what is booked" in txt and "Not run here: " in txt and q["an"] in txt), txt[:300])
             else:
@@ -75,7 +78,7 @@ def main():
             # ---- the workstation, with the plan already in and the session at its last step
             made = pg.evaluate("""async (id) => { const m = await import('/ui/carePlanSheet.js'), c = await import('/ui/studentChannel.js'); const now = new Date().toISOString();
                 const cs = await (await import('/core/contentSet.js')).contentSet();      // the patients of whichever content set this server serves
-                const get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null), [pt, key] = await Promise.all([get('/' + cs.patients + '/' + id + '.json'), get('/' + cs.keys + '/' + id + '.json')]);
+                const get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null), [pt, key] = await Promise.all([get('/' + cs.patients + '/' + id + '.json'), cs.id === 'legacy' ? get('/' + cs.keys + '/' + id + '.json') : null]);      // the pilot set's keys are not files; the plan is graded without one here
                 const values = { asa: '2', decision: 'proceed', technique: 'GA with ETT', airwayPlanA: 'check entry', prob1_problem: 'check entry', prob1_implication: 'check entry', prob1_plan: 'check entry', prob2_problem: 'check entry', prob2_implication: 'check entry', prob2_plan: 'check entry', prob3_problem: 'check entry', prob3_implication: 'check entry', prob3_plan: 'check entry' };
                 const grade = m.gradeCarePlan(values, key, pt);      // the workstation's own grader, so the stored record is one the workstation itself could have written
                 m.saveStoredPlan(localStorage, id, { values, savedAt: now, submittedAt: now, grade, verdict: m.offlinePlanVerdict(grade, { meanness: 1 }), verdictSource: 'ai' });
@@ -97,6 +100,10 @@ def main():
             if kind == "case":
                 pg.click("#deskGo")
                 try:
+                    if SET == "pilot-original":      # the bar leads to the bedside: record a decision with reasons, then the way to the operating room is offered
+                        pg.wait_for_selector("#wPlace [data-dec]:not([disabled])", timeout=15000); pg.fill("#wPlace [data-reasons]", "Checked by tools/bays_check.py: proceeding as planned."); pg.click('#wPlace [data-dec="proceed"]'); pg.wait_for_selector("#wPlace [data-decision]", timeout=10000)
+                        ok(f"{L}: with the plan in, a decision with reasons is recorded at the bedside and only then is the operating room offered", pg.query_selector('#wPlace [data-m="go"]') is not None)
+                        pg.click('#wPlace [data-m="go"]')
                     pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=40000); pg.wait_for_timeout(500)
                     hud = pg.evaluate("(() => { const H = document.getElementById('caseHud'); return { list: !!H.querySelector('[data-start=list]'), memory: !!H.querySelector('[data-start=memory]'), back: !!H.querySelector('[data-back]'), room: __ov.world.room, text: H.innerText.slice(0, 160) }; })()")
                     ok(f"{L}: in the operating room the brief offers the step list, from memory, and a way back", hud["list"] and hud["memory"] and hud["back"] and hud["room"] == "or", json.dumps(hud))
@@ -124,6 +131,8 @@ def main():
             rows.append((pid, q["room"], q["an"], kind, o["tag"], "; ".join(o["notRun"]), "FAIL: " + " / ".join(f.split(": ", 1)[1] for f in fails) if fails else "ok")); print(f"{'ok  ' if not fails else 'FAIL'} {pid} {kind:9} {o['tag']:26} {round(time.time() - t0, 1)} s", flush=True)
         ok(f"the answers add up for the '{SET}' set: {WANT[1]}", counts == WANT[1], counts)
         errs = [l for l in pg.log if l[0] in ("error", "pageerror")]; bad = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in pg.net if isinstance(s, int) and s >= 400})
+        if SET == "pilot-original":      # by design the pilot server answers 403 for a key that has not been released (core/pilotKey.js), and the browser logs that
+            bad = [q for q in bad if not (q[0] == 403 and q[2].startswith("/api/pilot/key"))]; errs = [l for l in errs if "status of 403" not in l[1]]
         ok("no console errors and no failed requests across the whole schedule", not errs and not bad, f"{errs[:4]} {bad[:6]}")
         ctx.close(); b.close()
     with open(f"{OUT}/bays.md", "w") as f:
