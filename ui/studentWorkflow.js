@@ -31,7 +31,7 @@ import {
   writeStudentSession,
 } from './studentChannel.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
-import { loadAnswerKey } from '../core/answerKeys.js';
+import * as pilotKey from '../core/pilotKey.js';
 
 export const STEPS = Object.freeze(['patient', 'chart', 'interview', 'plan', 'grade', 'or']);
 export const REVIEW_ITEMS = Object.freeze(['allergies', 'meds', 'labs', 'history', 'logistics', 'notes']);
@@ -153,7 +153,9 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   $('student-plan-host').innerHTML = renderCarePlanModal();
   const planModal = $('careplan-modal');
   planModal.hidden = false;
+  const REAL_FETCH = !(arguments[0] && 'fetchImpl' in arguments[0]);      // a test's stand-in fetch reads keys as files; the page asks the server
   const carePlan = createCarePlanController({
+    keyAfterPlan: REAL_FETCH ? (id, values) => pilotKey.keyAfterPlan(`${MOCK_OR_BASE}/answer-keys`, id, values).then((key) => { if (key) answerKey = key; return key; }) : null,
     root,
     storage,
     inline: true,
@@ -285,7 +287,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     state.patientId = id;
     [patient, answerKey] = await Promise.all([
       getJson(`${MOCK_OR_BASE}/patients/${id}.json`),
-      loadAnswerKey(id, `${MOCK_OR_BASE}/answer-keys/${id}.json`, { fetchImpl }),      // core/answerKeys.js: the seam for keys released by the server
+      (REAL_FETCH ? pilotKey.loadKey(`${MOCK_OR_BASE}/answer-keys`, id) : getJson(`${MOCK_OR_BASE}/answer-keys/${id}.json`).catch(() => null)),      // core/pilotKey.js: null until this student's plan is on record, where the server holds the keys
     ]);
     $('student-patient-title').textContent = `${patient.label} · ${patient.age} ${patient.sex}`;
     $('student-patient-sub').textContent = `${patient.case?.procedure ?? ''} · ${patient.room} at ${patient.time}${entry.engineSupported ? '' : ' · chart only (outside the engine range)'}`;

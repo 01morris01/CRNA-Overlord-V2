@@ -10,7 +10,8 @@ by `tools/pilot_content_path_check.py` (a file the path asks for and does not ge
 | Piece | Where | State |
 |---|---|---|
 | Schedule, chart, interview, care plan, grade | `student.html`, `ui/studentWorkflow.js`, `ui/carePlanSheet.js`, `ui/mockOrDay.js`, `ui/patientInterview.js` | In. Reads the pilot set through `core/contentSet.js`; the chart page is `pilot/chart.html` |
-| Draft answer keys | `core/answerKeys.js` | In, as static files today. One seam for keys released by the server after a plan is handed in (pilot/ops2): see the header of that file for the one change still to make in the workstation |
+| Draft answer keys | `core/pilotKey.js` (ops), used by `world/js/cases.js`, `ui/studentWorkflow.js`, `ui/mockOrDay.js`, `ui/carePlanSheet.js` | In. On the pilot server a key is released only after that student's plan or bedside decision for the patient is on the server's record; the plan is then graded with it |
+| Practice-exam answers | `server/exam.mjs`, `world/js/exam_remote.js` | In. The export serves stems and options only; the server scores a submitted sitting and returns the review |
 | Model care plan | `ui/modelCarePlan.js` | In, built from the chart and key only. The per-patient anesthetic choices (`ui/modelPlanSpecs.js`) belong to the classic patients and are never requested |
 | Bedside decision, OR case, debrief | `world/js/periop.js`, `world/js/cases.js`, `world/js/decision.js` | In, against the pilot checklists |
 | Practice exam, program sheet, scrubs | `world/js/exam*.js`, `program*.js`, `data/exam/` | In (demonstration form only when the build's flag allows it) |

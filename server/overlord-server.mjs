@@ -33,6 +33,7 @@ import { join, extname, normalize, sep, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
 import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
+import { openExam } from './exam.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -126,7 +127,7 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, env = process.env } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env } = {}) {
   const info = instanceInfo(root, env);
   // Per-address limits. The per-username lockout in store.mjs stops guessing one account; these stop one client
   // walking through many usernames, or filling the disk with accounts.
@@ -257,6 +258,22 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       return send(res, 404, { ok: false, error: 'No such endpoint.' });
     }
 
+    // ---- /api/exam/* — the in-game practice exam is scored here; keys and rationales leave only for a submitted sitting (exam.mjs) ----
+    if (path.startsWith('/api/exam')) {
+      if (!exam || !exam.available) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      if (path === '/api/exam/submit' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = await exam.submit(who, body);
+        if (!r.ok) return send(res, r.code, { ok: false, why: r.why, detail: r.detail, until: r.until, error: r.error });
+        return send(res, 200, r);
+      }
+      if (path === '/api/exam/review' && req.method === 'GET') { const r = await exam.review(who, url.searchParams.get('sitting')); return send(res, r.ok ? 200 : r.code, r.ok ? r : { ok: false, error: r.error }); }
+      if (path === '/api/exam/attempts' && req.method === 'GET') return send(res, 200, exam.attempts(who));
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
+    }
+
     // ---- /api/device-test/* — only where the operator switched it on (staging) ----
     if (path.startsWith('/api/device-test')) {
       if (!deviceTests || !info.deviceTests) return send(res, 404, { ok: false, error: 'No such endpoint.' });
@@ -342,7 +359,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
-    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test') || p.startsWith('/api/pilot')) {
+    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test') || p.startsWith('/api/pilot') || p.startsWith('/api/exam')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -406,7 +423,8 @@ export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root =
   const worldStore = openWorldStore(data);
   const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
   const pilot = openPilot(data, { root, env });
-  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, env });
+  const exam = openExam(data, { root, env });
+  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env });
   const servers = [];
 
   const plain = http.createServer(handle);

@@ -11,7 +11,7 @@
 // (js/clinical.js). The steps are the program's own rubrics, in their own words. Nothing here decides what is clinically
 // right: the engine and the rubrics do, and the record says which of them scored what.
 import * as THREE from 'three';
-import { loadSchedule, loadChart, loadKey, planStatus, pointWorkstationAt, createCase, DRUGS, DRUG_CLASS, ACTIONS, PHASES } from './cases.js';
+import { loadSchedule, loadChart, loadKey, keyAfterDecision, planStatus, pointWorkstationAt, createCase, DRUGS, DRUG_CLASS, ACTIONS, PHASES } from './cases.js';
 import { recordAttempt } from './save.js';
 import { contentSet } from '../../core/contentSet.js';
 import { CHOICES, reasonOk, makeDecision, comparisonHTML, keyOnlyHTML, decisionForRecord, MIN_REASON } from './decision.js';      // the pilot set's go / postpone / consult decision at the bedside      // which patients and whose checklists: data/world/pilot.json
@@ -144,7 +144,7 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
   async function pilotDecided(n, e, kind, reasons, sequence) {
     if (!reasonOk(reasons)) { world.toast(`Say why first: at least ${MIN_REASON} characters in "Your reasons".`, 5); return; }
     const rec = makeDecision(kind, reasons, { planned: planStatus(e.id).submitted }), list = decisionsOf(e.id); list.push(rec); if (list.length > 20) list.shift(); G.decisions[e.id] = list; persist();
-    const key = await loadKey(e.id).catch(() => null);
+    const key = await keyAfterDecision(e.id, { choice: rec.choice, reasons: rec.reasons, at: rec.t }).catch(() => null) || await loadKey(e.id).catch(() => null);      // the decision goes on the server's record, which is what releases the key there
     const next = kind === 'proceed' ? `<button class="row go" data-m="go" ${C ? 'disabled' : ''}><b>Take ${esc(who(e))} to ${CASE_ROOMS[roomFor(e)].short}</b><span>${C ? 'A case is already under way.' : `The case runs on the simulator, against ${W.rubric}.`}</span></button>`
       : kind === 'postpone' ? '<p data-nocase><b>Recorded. No case today for this patient.</b> The team and the patient are told why. Nothing further happens for this patient in the building today, and nothing in the simulation changed.</p>'
       : '<p data-nocase><b>Recorded. No case starts yet.</b> The consult and its answer are not simulated: nobody replies. When you have settled what you would ask and what answer would change your mind, come back and decide.</p>';
@@ -157,7 +157,7 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
       ${Object.entries(ENDO).map(([k, o]) => `<button class="row" data-endo="${k}"><b>${esc(o.title)}</b><span>${esc(o.what)}</span></button>`).join('')}`; }
   function decide(e, kind) { const list = decisionsOf(e.id), rec = { kind, choice: ENDO[kind].record, t: Date.now(), planned: planStatus(e.id).submitted, status: kind === 'sedation' ? `${RECORDED_LABEL}: ${DECISIONS['endo-sedation'].note}` : kind === 'postpone' ? `${RECORDED_LABEL}: no case today` : 'recorded; case offered in the endoscopy suite' };
     list.push(rec); if (list.length > 20) list.shift(); G.decisions[e.id] = list; persist(); return rec; }
-  async function decided(n, e, kind) { const rec = decide(e, kind), key = await loadKey(e.id).catch(() => null), d = key && key.decision, pl = planStatus(e.id);
+  async function decided(n, e, kind) { const rec = decide(e, kind), key = await keyAfterDecision(e.id, { choice: rec.choice, at: rec.t }).catch(() => null) || await loadKey(e.id).catch(() => null), d = key && key.decision, pl = planStatus(e.id);
     const next = kind === 'sedation' ? `<p><b>Recorded. The sedation case does not start.</b> This simulator cannot yet run sedation truthfully: its propofol never stops breathing or relaxes the airway, and oxygen by cannula is not modeled, so the case would stay uneventful whatever you did. Your decision stays on the record as you made it.</p>`
       : kind === 'postpone' ? `<p><b>Recorded.</b> The procedure is postponed and the team is told why. Nothing further happens for this patient in the building today.</p>`
       : `<p><b>Recorded.</b> The case can run in the endoscopy suite on the simulator, scored against ${W.rsi} for the induction and ${W.emergence} at the end.${pl.submitted ? '' : ' No care plan is submitted, so it would be recorded as unplanned practice.'}</p>

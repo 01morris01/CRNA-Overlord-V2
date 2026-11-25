@@ -17,7 +17,7 @@
 
 import { buildParticipants } from './interviewParticipants.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
-import { loadAnswerKey } from '../core/answerKeys.js';
+import * as pilotKey from '../core/pilotKey.js';
 import { contentSet, abs } from '../core/contentSet.js';
 
 // Which patients and which chart page: the content set (core/contentSet.js, data/world/pilot.json). Both sets keep the same
@@ -273,6 +273,7 @@ export function createMockOrController({
   onExit = () => {},
   onStateChange = () => {},
 } = {}) {
+  const REAL_FETCH = !(arguments[0] && 'fetchImpl' in arguments[0]);      // a test's stand-in fetch reads keys as files; the page asks the server (core/pilotKey.js)
   const q = (id) => root?.getElementById?.(id) ?? null;
   const select = q('mockor-select');
   const loadButton = q('mockor-load');
@@ -343,7 +344,7 @@ export function createMockOrController({
     try {
       const [patient, answerKey] = await Promise.all([
         getJson(`${MOCK_OR_BASE}/patients/${id}.json`),
-        loadAnswerKey(id, `${MOCK_OR_BASE}/answer-keys/${id}.json`, { fetchImpl }),      // core/answerKeys.js: the seam for keys released by the server
+        (REAL_FETCH ? pilotKey.loadKey(`${MOCK_OR_BASE}/answer-keys`, id) : getJson(`${MOCK_OR_BASE}/answer-keys/${id}.json`).catch(() => null)),      // core/pilotKey.js: null until this student's plan is on record, where the server holds the keys
       ]);
       const chartDigest = buildChartDigest(patient, { maxChars: 9000 });
       const planStatus = carePlan?.load({ patient, answerKey, chartDigest }) ?? { submitted: false };

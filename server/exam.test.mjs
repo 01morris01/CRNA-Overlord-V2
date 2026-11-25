@@ -54,3 +54,34 @@ test('only a sitting this bank could have drawn is scored', async () => { const 
   assert.equal((await s.exam.submit(ann, null, T0)).why, 'bad-request'); assert.equal((await s.exam.submit(ann, { sitting: { ...ok, answers: { ...ok.answers, EXTRA: 'a' } } }, T0 + HOUR)).ok, true, 'an answer to a question not in the sitting is ignored');
   s.done(); });
 test('a demonstration form is scored only where the build allows it', async () => { const s = site(); writeFileSync(join(s.root, 'data/world/pilot.json'), JSON.stringify({ allowDemoExam: false })); const r = await s.exam.submit(ann, { sitting: sit('sdemo0001', 24) }, T0 + HOUR); assert.equal(r.why, 'void'); assert.equal(s.exam.attempts(ann).attempts.length, 0); s.done(); });
+
+// ---- over HTTP, on a real export built from this checkout
+import { realpathSync } from 'node:fs';
+import { start } from './overlord-server.mjs';
+import { writeExport } from '../tools/pilot_export.mjs';
+const xdir = realpathSync(mkdtempSync(join(tmpdir(), 'overlord-exam-export-'))), OUT = join(xdir, 'site'); writeExport(OUT);
+{ const p = join(OUT, 'data/world/pilot.json'), j = JSON.parse(readFileSync(p, 'utf8')); j.allowDemoExam = true; writeFileSync(p, JSON.stringify(j)); }      // this test's build offers the demonstration form
+test.after(() => rmSync(xdir, { recursive: true, force: true }));
+async function serve(root) { const data = mkdtempSync(join(tmpdir(), 'overlord-exam-test-')), { servers } = start({ port: 0, data, root, cert: null, key: null, env: {} }); if (!servers[0].listening) await new Promise((ok) => servers[0].once('listening', ok));
+  return { base: `http://127.0.0.1:${servers[0].address().port}`, close: () => { servers.forEach((s) => { s.close(); s.closeAllConnections?.(); }); rmSync(data, { recursive: true, force: true }); } }; }
+const call = async (base, method, path, { body = null, token = null } = {}) => { const h = {}; if (token) h.authorization = `Bearer ${token}`; if (body !== null) h['content-type'] = 'application/json'; const r = await fetch(base + path, { method, headers: h, body: body === null ? undefined : JSON.stringify(body), redirect: 'manual' }), text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* not json */ } return { status: r.status, json, text }; };
+const account = async (base, name) => (await call(base, 'POST', '/api/sync/register', { body: { username: name, password: 'pw-' + name } })).json.token;
+const ANSWERS = /"key"\s*:|"rationale"|"references"|"supports"/;
+
+test('in an export, every served exam file is without keys, rationales and references, signed out or signed in, however it is asked for', async () => { const s = await serve(OUT);
+  try { const t = await account(s.base, 'cal'), idx = (await call(s.base, 'GET', '/data/exam/index.json')).json; assert.ok(idx.items.length >= 2);
+    for (const token of [null, t]) { for (const f of idx.items) { const r = await call(s.base, 'GET', '/data/exam/' + f, { token }); assert.equal(r.status, 200); assert.ok(!ANSWERS.test(r.text), f + ' carries answers'); assert.equal(r.json.keysHeld, true); assert.ok(r.json.items.every((i) => i.held === true && i.stem && i.options.length >= 3)); }
+      for (const p of ['/..%2fsite.protected/exam/items/demo-core.json', '/site.protected/exam/items/demo-core.json', '/exam/items/demo-core.json', '/data/exam/items/../../../site.protected/exam/items/demo-core.json', '/DATA/EXAM/ITEMS/DEMO-CORE.JSON']) { const r = await call(s.base, 'GET', p, { token }); assert.ok(!ANSWERS.test(r.text), `${p} answered ${r.status} with answers`); } }
+    assert.ok(ANSWERS.test(readFileSync(join(OUT + '.protected', 'exam/items/demo-core.json'), 'utf8')), 'the full bank is beside the export, for the server');
+  } finally { s.close(); } });
+test('anonymous: every exam route answers 401; a student who has not submitted gets no key, rationale or reference from any route', async () => { const s = await serve(OUT);
+  try { for (const [m, p] of [['POST', '/api/exam/submit'], ['GET', '/api/exam/review?sitting=sabc12345'], ['GET', '/api/exam/attempts']]) { const r = await call(s.base, m, p, { body: m === 'POST' ? { sitting: sit('sanon0001', 24) } : null }); assert.equal(r.status, 401, p); assert.ok(!ANSWERS.test(r.text)); }
+    const t = await account(s.base, 'dee'); for (const [m, p, body] of [['GET', '/api/exam/attempts', null], ['GET', '/api/exam/review?sitting=snone0001', null], ['GET', '/api/exam/review', null], ['GET', '/api/exam/key?item=DEMO-MON-001', null], ['GET', '/api/exam/items', null], ['POST', '/api/exam/submit', {}], ['POST', '/api/exam/submit', { sitting: { id: 'sbad00001', form: 'demo-a', order: ['DEMO-MON-001'], answers: {}, itemVersions: { 'DEMO-MON-001': 1 }, formVersion: 2 } }]]) { const r = await call(s.base, m, p, { token: t, body }); assert.ok(!ANSWERS.test(r.text), `${m} ${p} gave answers (${r.status})`); }
+    assert.deepEqual((await call(s.base, 'GET', '/api/exam/attempts', { token: t })).json, { ok: true, attempts: [] });
+  } finally { s.close(); } });
+test('a submitted sitting is scored by the server exactly as the page used to score it, recorded, and reviewable by its owner only', async () => { const s = await serve(OUT);
+  try { const t = await account(s.base, 'eve'), other = await account(s.base, 'fay'), st = sit('seve00001', 16, 1), local = X.scoreSitting({ ...st, formStatus: 'demo' }, full);
+    const r = await call(s.base, 'POST', '/api/exam/submit', { token: t, body: { sitting: st } }); assert.equal(r.status, 200); assert.deepEqual(r.json.score, JSON.parse(JSON.stringify(local))); assert.equal(r.json.attempt.percent, local.percent); assert.equal(r.json.review.length, 24); assert.ok(r.json.review.every((q) => q.key && q.rationale));
+    assert.equal((await call(s.base, 'GET', '/api/exam/review?sitting=seve00001', { token: t })).json.review.length, 24); const no = await call(s.base, 'GET', '/api/exam/review?sitting=seve00001', { token: other }); assert.equal(no.status, 404); assert.ok(!ANSWERS.test(no.text));
+    assert.equal((await call(s.base, 'GET', '/api/exam/attempts', { token: t })).json.attempts.length, 1); const wait = await call(s.base, 'POST', '/api/exam/submit', { token: t, body: { sitting: sit('seve00002', 24) } }); assert.equal(wait.status, 409); assert.equal(wait.json.why, 'wait'); assert.ok(!ANSWERS.test(wait.text));
+  } finally { s.close(); } });
