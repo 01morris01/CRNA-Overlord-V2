@@ -23,7 +23,10 @@
 # The rules are kept (not deleted) so that Windows does not ask the question again and make new wide ones.
 param([switch]$Apply, [switch]$Lan, [switch]$Revert)
 $ErrorActionPreference = 'Stop'
-$local = @('127.0.0.1', '::1')
+# Windows refuses loopback addresses as a rule scope (and loopback is never filtered anyway), so "this machine only" is
+# written as the box's own LAN address: no other machine can have it.
+$local = @((Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.*' } | Select-Object -First 1).IPAddress)
+if (-not $local[0]) { throw 'could not read the LAN address of this machine' }
 $plan = [ordered]@{ 'zenserver' = $local; 'epicwebhelper' = $local; 'epicgameslauncher' = $local; 'unrealtraceserver' = $(if ($Lan) { 'LocalSubnet' } else { $local }); 'unrealeditor' = $(if ($Lan) { 'LocalSubnet' } else { $local }) }
 $rules = Get-NetFirewallRule -Direction Inbound | Where-Object { $_.Action -eq 'Allow' } | ForEach-Object {
   $prog = ($_ | Get-NetFirewallApplicationFilter).Program

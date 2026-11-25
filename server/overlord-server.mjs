@@ -36,6 +36,7 @@ import { join, extname, normalize, sep, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
 import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
+import { isPrivate, bannerText, cookieToken, sessionCookie, clearCookie, isLanAddress, signInPage, htmlWithBanner } from './private.mjs';
 import { openExam } from './exam.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 import { createFeatures, featuresFromEnv } from './features.mjs';
@@ -205,6 +206,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
         return send(res, r.code, { ok: false, error: r.error });
       }
       if (isRegister) registrations.note(from);
+      if (isPrivate(env)) res.setHeader('set-cookie', sessionCookie(r.token));      // pages and models are fetched without a bearer token; the cookie carries the session for those
       return send(res, 200, { ok: true, token: r.token, displayName: r.displayName });
     }
 
@@ -377,6 +379,20 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
+    // ---- an owner-only instance (private.mjs): no session, nothing ----
+    if (isPrivate(env)) {
+      if (env.OVERLORD_LAN_ONLY === '1' && !isLanAddress(req.socket && req.socket.remoteAddress)) { res.writeHead(403, { 'cache-control': 'no-store' }); return res.end('not from this network'); }
+      const h = req.headers.authorization || '';
+      const who = store.whoIs(h.startsWith('Bearer ') ? h.slice(7).trim() : null) || store.whoIs(cookieToken(req));
+      const openApi = (p === '/api/sync/login' && req.method === 'POST');
+      if (!who && !openApi) {
+        if (p === '/api/sync/health') { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ ok: true, sync: true, private: true, registration: 'closed' })); }
+        const wantsPage = req.method === 'GET' && !p.startsWith('/api/') && (p === '/' || p.endsWith('/') || p.endsWith('.html')) && String(req.headers.accept || '').includes('text/html');
+        if (wantsPage) { res.writeHead(401, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': clearCookie() }); return res.end(signInPage(env)); }
+        res.writeHead(401, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ ok: false, error: 'Sign in first.' }));
+      }
+    }
+
     if (p.startsWith('/api/')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
@@ -421,14 +437,18 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     if (st.isDirectory()) {
       const idx = join(real, 'index.html');
       if (!existsSync(idx)) { res.writeHead(403); return res.end('no index'); }
-      return sendFile(idx, res, req);
+      return sendFile(idx, res, req, env);
     }
-    sendFile(real, res, req);
+    sendFile(real, res, req, env);
   };
 }
 
-function sendFile(file, res, req) {
+function sendFile(file, res, req, env = process.env) {
   const t = TYPES[extname(file).toLowerCase()] || 'application/octet-stream';
+  if (bannerText(env) && extname(file).toLowerCase() === '.html') {          // a labelled build says what it is on every page
+    res.writeHead(200, { 'content-type': t, 'cache-control': isPrivate(env) ? 'no-store' : 'no-cache' });
+    return res.end(req && req.method === 'HEAD' ? undefined : htmlWithBanner(file, env));
+  }
   res.writeHead(200, { 'content-type': t, 'cache-control': 'no-cache' });
   if (req && req.method === 'HEAD') return res.end();
   createReadStream(file).on('error', () => { if (!res.headersSent) res.writeHead(500); res.end(); }).pipe(res);

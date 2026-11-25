@@ -326,7 +326,7 @@ def main():
         note(f"Conflict rule as it ran: saves are merged (core/merge.js; the server merges a write that was behind and keeps every revision). {'B’s recorded case was LOST' if lost_live else 'B’s case survived A’s stale save'}.")
         # ------------------------------------------------------------ what the pages said to the console and the network
         for name, pg in (("A", A), ("B", Bp)):
-            errs = [l for l in pg.log if l[0] in ("error", "pageerror")]; bad = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in pg.net if s == "FAILED" or (isinstance(s, int) and s >= 400)} - {("FAILED", "PUT", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=app"), ("FAILED", "PUT", "/api/sync/save?slot=app")})
+            errs = [l for l in pg.log if l[0] in ("error", "pageerror")]; bad = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in pg.net if s == "FAILED" or (isinstance(s, int) and s >= 400)} - {("FAILED", "PUT", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=app"), ("FAILED", "PUT", "/api/sync/save?slot=app")}, key=str)
             ext = sorted({u.split("/")[2] for s, m, u in pg.net if u.startswith("http") and "127.0.0.1" not in u})
             ok(f"device {name}: no console errors, no failed requests and no request to an outside host on the whole path", not errs and not bad and not ext, f"{len(errs)} console errors {errs[:2]}; failed or 4xx/5xx: {bad[:8]}; hosts other than this server: {ext}")
             json.dump({"console": pg.log, "bad": bad, "external": ext}, open(f"{OUT}/device-{name}-log.json", "w"), indent=1)

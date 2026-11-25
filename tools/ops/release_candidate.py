@@ -31,7 +31,7 @@ def sh(cmd, cwd=None, timeout=None, env=None):
     return p.returncode, (p.stdout + p.stderr).replace("\r", "")
 def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 REPO = os.path.dirname(sh(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=OPS_WT)[1].strip())
-REF = opt("--ref", "pilot/integration"); CONTENT = opt("--content-set", "auto")
+REF = opt("--ref", "pilot/integration"); CONTENT = opt("--content-set", "export"); REGISTRATION = opt("--registration", "closed")
 ONLY = [x.strip().lower() for x in (opt("--only") or "").split(";") if x.strip()]; SKIP = [x.strip().lower() for x in (opt("--skip") or "").split(";") if x.strip()]     # parts of check names, separated by ;
 BOX = os.environ.get("BOX_IP", "192.168.1.78"); KEY = os.path.expanduser("~/.ssh/id_ed25519"); TSNAME = "3080-hub.tail9eadeb.ts.net"
 HUB = os.path.expanduser(os.environ.get("HUB", "~/Desktop/3080-hub")); PORT = "8251"
@@ -69,7 +69,7 @@ if "--no-deploy" not in sys.argv:
     say("    mirror: " + out.strip().splitlines()[-1])
     for f in sorted(os.listdir(os.path.join(HUB, "win"))):
         if re.match(r"6[1-9]-.*\.ps1$", f): sh(["scp", "-q", "-i", KEY, os.path.join(HUB, "win", f), f"User 11@{BOX}:C:/3080-hub/win/{f}"])
-    args = ["-Branch", REF if sh(["git", "show-ref", "--verify", "-q", f"refs/heads/{REF}"], cwd=REPO)[0] == 0 else "pilot/integration", "-Commit", target, "-ContentSet", CONTENT]
+    args = ["-Branch", REF if sh(["git", "show-ref", "--verify", "-q", f"refs/heads/{REF}"], cwd=REPO)[0] == 0 else "pilot/integration", "-Commit", target, "-ContentSet", CONTENT, "-Registration", REGISTRATION]
     cur = stg_before.get("commit")
     if cur and cur != commit and sh(["git", "merge-base", "--is-ancestor", cur, commit], cwd=REPO)[0] != 0:
         args.append("-AllowRollback"); notes.append(f"Staging was serving {cur[:7]} ({stg_before.get('branch')}), which the candidate does not descend from, so the deploy was run with -AllowRollback. That commit is still in the mirror.")
@@ -123,6 +123,18 @@ tests = sorted(os.path.relpath(f, WT) for pat in ("server/*.test.mjs", "tools/*.
 run(f"Node unit tests ({len(tests)} files: server, save shape, program, exam, wardrobe, ops)", ["node", "--test"] + tests, WT, 900, "local")
 open(f"{OUT}/unit-test-files.txt", "w").write("\n".join(tests) + "\n")
 
+# Where registration is closed nobody can create an account from a page, the checks included. A batch is issued on the box
+# (67-staging-create-accounts.ps1), read once over ssh, and the passwords file there is deleted.
+ISSUED = []
+if health(f"http://{BOX}:8810").get("registration") == "closed":
+    code, out = box_ps(r"C:\3080-hub\win\67-staging-create-accounts.ps1", "-Count", "24", "-Prefix", f"rc-{stamp}")
+    code, txt = sh(SSH + ['powershell -NoProfile -Command "Get-ChildItem C:\\hub\\staging-accounts-*.txt | ForEach-Object { Get-Content $_.FullName; Remove-Item $_.FullName -Force }"'])
+    ISSUED = [{"username": l.split()[0], "password": l.split()[1]} for l in txt.splitlines() if len(l.split()) == 2 and l.startswith("rc-")]
+    say(f"    registration is closed: {len(ISSUED)} accounts issued on the box for the checks")
+    if len(ISSUED) < 20: sys.exit("could not issue accounts for the checks")
+def issued_file(name):
+    a = ISSUED.pop(0); f = os.path.join(OUT, name); json.dump(a, open(f, "w")); os.chmod(f, 0o600); return f
+
 # ---------------------------------------------------------------- 4. browser checks against staging, through a tunnel
 tunnel = subprocess.Popen(SSH[:-1] + ["-N", "-o", "ExitOnForwardFailure=yes", "-L", f"127.0.0.1:{PORT}:127.0.0.1:8810", SSH[-1]])
 try:
@@ -137,35 +149,49 @@ try:
     # dev server, where an account lives in one browser; on a real server a shared account's save would follow one check
     # into the next, and a first sign-in for an account that does not exist yet logs a 401 that the checks count as an error.
     made = [0]
-    class Acc(str): pass
     def acc():
-        made[0] += 1; a = {"username": f"rc-{stamp}-{made[0]:02d}", "password": f"rc-{int(time.time() * 1000) % 10**9}-{made[0]}"}
-        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/sync/register", data=json.dumps(a).encode(), headers={"content-type": "application/json"}, method="POST")
-        try: urllib.request.urlopen(req, timeout=20).read()
-        except Exception as e: say(f"    could not pre-register {a['username']}: {e}")
-        f = o(f"account-{made[0]:02d}.json"); json.dump(a, open(f, "w")); return f
+        made[0] += 1
+        if ISSUED: a = ISSUED.pop(0)
+        else:
+            a = {"username": f"rc-{stamp}-{made[0]:02d}", "password": f"rc-{int(time.time() * 1000) % 10**9}-{made[0]}"}
+            req = urllib.request.Request(f"http://127.0.0.1:{PORT}/api/sync/register", data=json.dumps(a).encode(), headers={"content-type": "application/json"}, method="POST")
+            try: urllib.request.urlopen(req, timeout=20).read()
+            except Exception as e: say(f"    could not pre-register {a['username']}: {e}")
+        f = o(f"account-{made[0]:02d}.json"); json.dump(a, open(f, "w")); os.chmod(f, 0o600); return f
     ACCOUNT = '<account>'
+    # On STAGING the build is the pilot export: the pilot content set, no classic app, no legacy cases. The checks here are
+    # the ones written for (or indifferent to) that set. The checks that walk the classic content set run further down,
+    # against a server started from the candidate's own checkout; the report says which is which.
+    S3 = ["numpy", "scipy", "pillow"]
     B = [("Offline load", uv([], "tools/offline_check.py", PORT), 300),
-         ("OR case", uv([], "tools/periop_check.py", o("periop"), ACCOUNT, PORT), 1200),
-         ("Endoscopy case", uv([], "tools/endo_check.py", o("endo"), ACCOUNT, PORT), 900),
-         ("Hand-held kit", uv([], "tools/kit_check.py", o("kit"), ACCOUNT, PORT), 600),
-         ("Clinical rooms", uv([], "tools/clinical_check.py", o("clinical"), ACCOUNT, PORT), 600),
-         ("Plexus + regional journey", uv([], "tools/journey_check.py", o("journey"), ACCOUNT, PORT), 1200),
+         ("First visit (a new student's first minutes)", uv(S3, "tools/first_visit_check.py", o("first-visit"), ACCOUNT, PORT), 1200),
+         ("Every scheduled patient at a bay, every button", uv(S3, "tools/bays_check.py", o("bays"), ACCOUNT, PORT), 2400),
+         ("Two devices (pre-op work, character, record)", uv(S3, "tools/two_device_check.py", o("two-device"), ACCOUNT, PORT), 1500),
+         ("Hands", uv(S3, "tools/hands_check.py", o("hands"), ACCOUNT, PORT), 900),
          ("CT exhibit", uv([], "tools/scan_check.py", o("scan"), ACCOUNT, PORT), 600),
          ("Plexus navigation", uv([], "tools/plexus_nav_check.py", o("plexus-nav"), ACCOUNT, PORT), 600),
-         ("Sectioned figure labels", uv([], "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, PORT), 900),
          ("Phone and tablet sizes (emulated)", uv([], "tools/small_screen_check.py", o("small-screen"), ACCOUNT, PORT), 600),
          ("Twin-stick controls", uv([], "tools/twin_stick_check.py", o("twin-stick"), ACCOUNT, PORT), 600),
-         ("New rooms on foot", uv(["numpy", "scipy", "pillow"], "tools/rooms_check.py", o("rooms"), ACCOUNT, PORT), 1500),
-         ("Movement in the OR", uv(["numpy", "scipy", "pillow"], "tools/movement_check.py", o("movement"), ACCOUNT, PORT), 900),
-         ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600),
-         ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACCOUNT, PORT), 900)]
+         ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600)]
+    LOCAL = [("OR case (classic set)", uv([], "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
+         ("Endoscopy case (classic set)", uv([], "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),
+         ("Hand-held kit (classic set)", uv([], "tools/kit_check.py", o("kit"), ACCOUNT, "8252"), 600),
+         ("Clinical rooms (classic set)", uv([], "tools/clinical_check.py", o("clinical"), ACCOUNT, "8252"), 600),
+         ("Plexus + regional journey", uv([], "tools/journey_check.py", o("journey"), ACCOUNT, "8252"), 1200),
+         ("Sectioned figure labels", uv([], "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, "8252"), 900),
+         ("New rooms on foot", uv(S3, "tools/rooms_check.py", o("rooms"), ACCOUNT, "8252"), 1500),
+         ("Movement in the OR", uv(S3, "tools/movement_check.py", o("movement"), ACCOUNT, "8252"), 900),
+         ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACCOUNT, "8252"), 900)]
     for name, cmd, to in B:
         if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])):
             skip = (ONLY and not any(x in name.lower() for x in ONLY)) or any(x in name.lower() for x in SKIP)
             run(name, [(acc() if c == ACCOUNT and not skip else c) for c in cmd], WT, to, "staging via tunnel")
         else: rows.append({"name": name, "kind": "staging via tunnel", "ran": False, "summary": "the check script is not in this commit", "ok": None})
-    jacc = o("journey-account.json"); json.dump({"username": f"rc-{stamp}", "password": f"rc-pass-{int(time.time()) % 1000000}"}, open(jacc, "w"))
+    jacc = o("journey-account.json")
+    if ISSUED: issued_file("journey-account.json")
+    else: json.dump({"username": f"rc-{stamp}", "password": f"rc-pass-{int(time.time()) % 1000000}"}, open(jacc, "w"))
+    if os.path.exists(os.path.join(WT, "tools", "crisis_check.py")): run("Malignant hyperthermia drill", uv([], "tools/crisis_check.py", o("crisis"), acc(), PORT), WT, 1500, "staging via tunnel")
+    if os.path.exists(os.path.join(WT, "tools", "neuraxial_check.py")): run("Spinal and epidural cases", uv(["numpy", "scipy", "pillow"], "tools/neuraxial_check.py", o("neuraxial"), acc(), PORT), WT, 1500, "staging via tunnel")
     run("Student path, two devices, conflict", uv(["numpy", "scipy"], "tools/pilot_journey_check.py", o("pilot-journey"), jacc, PORT), WT, 2400, "staging via tunnel")
 finally:
     tunnel.send_signal(signal.SIGTERM)
@@ -174,8 +200,29 @@ finally:
 
 # The progression check needs demonstration exam forms switched on (data/world/pilot.local.json), which staging does not
 # have and should not have. It runs against a server started here from the candidate's own files, with a scratch data folder.
+if "--staging-only" not in sys.argv:
+    import tempfile
+    scratch0 = tempfile.mkdtemp(prefix="overlord-rc-classic-")
+    srv0 = subprocess.Popen(["node", "server/overlord-server.mjs"], cwd=WT, env={**os.environ, "OVERLORD_PORT": "8252", "OVERLORD_HTTPS_PORT": "0", "OVERLORD_DATA": scratch0, "OVERLORD_TLS_CERT": "", "OVERLORD_TLS_KEY": "", "OVERLORD_ROOT": WT}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(2); n0 = [0]
+        def local_acc():
+            n0[0] += 1; a = {"username": f"rc-local-{n0[0]:02d}", "password": f"rc-local-pass-{n0[0]}"}
+            try: urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8252/api/sync/register", data=json.dumps(a).encode(), headers={"content-type": "application/json"}, method="POST"), timeout=20).read()
+            except Exception as e: say(f"    could not register {a['username']} on the local server: {e}")
+            f = os.path.join(OUT, f"local-account-{n0[0]:02d}.json"); json.dump(a, open(f, "w")); return f
+        for name, cmd, to in LOCAL:
+            if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])):
+                skip = (ONLY and not any(x in name.lower() for x in ONLY)) or any(x in name.lower() for x in SKIP)
+                run(name, [(local_acc() if c == ACCOUNT and not skip else c) for c in cmd], WT, to, "local server, candidate checkout (classic content set)")
+    finally:
+        srv0.terminate()
+        try: srv0.wait(timeout=10)
+        except Exception: srv0.kill()
+        shutil.rmtree(scratch0, ignore_errors=True)
+
 prog = os.path.join(WT, "tools", "progression_check.py")
-if os.path.exists(prog):
+if os.path.exists(prog) and "--staging-only" not in sys.argv:
     import tempfile
     local_cfg = os.path.join(WT, "data", "world", "pilot.local.json"); made = not os.path.exists(local_cfg)
     if made: open(local_cfg, "w").write('{ "allowDemoExam": true }\n')
@@ -192,11 +239,17 @@ if os.path.exists(prog):
         if made: os.remove(local_cfg)
 
 # ---------------------------------------------------------------- 5. ops checks against staging itself
-run("Access isolation (two accounts, signed-out surface, lockout)", ["node", "tools/ops/isolation_check.mjs", f"https://{TSNAME}:8811", "--resolve", BOX, "--json", o("isolation.json"), "--any"], OPS_WT, 300, "staging direct")     # --any: a candidate that predates the instance field cannot say "staging"; this script deployed it to staging itself
+iso = ["--account-a", issued_file("iso-a.json"), "--account-b", issued_file("iso-b.json")] if ISSUED else []
+run("Access isolation (two accounts, signed-out surface, lockout)", ["node", "tools/ops/isolation_check.mjs", f"https://{TSNAME}:8811", "--resolve", BOX, "--json", o("isolation.json"), "--any"] + iso, OPS_WT, 300, "staging direct")
+exp_acc = issued_file("exposure-account.json") if ISSUED else None
+if exp_acc:
+    run("Exposure: every excluded path class, signed out and as a student", ["node", "tools/ops/exposure_check.mjs", f"http://{BOX}:8810", "--account", exp_acc, "--json", o("exposure.json")], OPS_WT, 1500, "staging direct")
+    run("Sign-in card with registration closed, program sheet, key release in the page", ["uv", "run", "--with", PW, "python3", "tools/ops/gate_check.py", f"http://{BOX}:8810", o("gate"), issued_file("gate-account.json")], OPS_WT, 600, "staging direct")
+run("Older build's caches are removed (kept browser profile, local servers from this branch)", ["uv", "run", "--with", PW, "python3", "tools/ops/cache_check.py", o("cache"), "8252"], OPS_WT, 600, "local")     # --any: a candidate that predates the instance field cannot say "staging"; this script deployed it to staging itself
 sacc = os.path.expanduser("~/Developer/crna-builds/overlord-pilot/ops/staging-test-account.json")
 if os.path.exists(sacc): run("Student account on two devices over the tailnet name", ["uv", "run", "--with", PW, "python3", "tools/ops/staging_check.py", o("staging-check"), sacc, "--resolve", BOX], OPS_WT, 900, "staging direct")
 if os.path.exists(os.path.join(WT, "world", "device-test.html")):
-    run("Device-test page (EMULATED phone and tablet)", ["uv", "run", "--with", PW, "python3", "tools/ops/device_test_check.py", f"https://{TSNAME}:8811", o("device-test"), "--resolve", f"{TSNAME}={BOX}"], OPS_WT, 900, "staging direct")
+    run("Device-test page (EMULATED phone and tablet)", ["uv", "run", "--with", PW, "python3", "tools/ops/device_test_check.py", f"https://{TSNAME}:8811", o("device-test"), "--resolve", f"{TSNAME}={BOX}"] + (["--account", issued_file("device-test-account.json")] if ISSUED else []), OPS_WT, 900, "staging direct")
 else: rows.append({"name": "Device-test page (EMULATED phone and tablet)", "kind": "staging direct", "ran": False, "summary": "world/device-test.html is not in this commit (it is on pilot/ops)", "ok": None})
 run("Port scan of the box from the Mac", ["python3", "tools/ops/port_scan.py", BOX, "--json", o("port-scan.json")], OPS_WT, 900, "box")
 run("Hub verification (verify.sh, model generation skipped)", ["bash", os.path.join(HUB, "win", "verify.sh")], OPS_WT, 900, "box", env={**os.environ, "SKIP_GENERATE": "1"},
@@ -213,8 +266,15 @@ for r in rows:
     if not r["ran"]: blockers.append(f"Check not run: **{r['name']}**: {r['summary']}")
 cset = (stg_after.get("content") or {}).get("set")
 if cset is None: blockers.append("Staging does not report its content set: the candidate predates the health fields on `pilot/ops` (merge that branch). It is serving the whole checkout.")
+elif cset != "pilot-export" and False: pass
 elif cset != "pilot-export": blockers.append("Staging serves the **whole checkout**, not a pilot export (roadmap R7): every file in the repository that is not on the server's deny list can be fetched by address. `tools/pilot_export.mjs` was not in this commit or did not build.")
 if stg_after.get("registration", "open") != "closed": blockers.append("Registration on staging is **open**: anyone who can reach the page can create an account. Acceptable on the LAN and the tailnet; must be closed before any public address (`61-overlord-staging.ps1 -Registration closed -TrustProxy`).")
+try:
+    for path, what in (("data/pilot-original/answer-keys/p61.json", "an answer key"), ("PILOT_EXPORT_MANIFEST.json", "the export manifest")):
+        try: st = urllib.request.urlopen(f"http://{BOX}:8810/{path}", timeout=10).status
+        except urllib.error.HTTPError as e: st = e.code
+        if st == 200: blockers.append(f"Staging serves {what} as a static file to anyone (`/{path}` answered 200). Fixed on `pilot/ops2` (keys behind `/api/pilot/key`); this candidate does not have it.")
+except Exception: pass
 if real_device.strip() in ("0", "?"): blockers.append("No result from a real phone or tablet has been received by staging (roadmap D1). Every device run so far is emulated. The owner opens the device-test link on the iPad and the phone (steps in REPORT.md).")
 blockers.append("Off-LAN access is prepared and not enabled (roadmap D2): the tailnet has no other devices and Funnel is off. The owner chooses option A (Funnel) or B (tailnet only); commands in the runbook.")
 try:
@@ -229,13 +289,13 @@ same = all(live_before.get(k) == live_after.get(k) for k in ("commit", "branch",
 L.append(f"Live instance on 8800: `{str(live_after.get('commit'))[:7]}` on `{live_after.get('branch')}`, started {live_after.get('started')}; {'identical before and after this run (never restarted)' if same else '**CHANGED during this run: ' + json.dumps(live_before) + ' -> ' + json.dumps(live_after) + '**'}.  ")
 L.append("This report lists what ran and what is open. It is not a statement that the build is ready for students; that decision is the owner's.\n")
 for n in notes: L.append(f"- Note: {n}")
-L.append("\n## Checks\n\nBrowser checks ran in Chromium on the Mac against the staging server on the box (through an ssh tunnel to its port 8810, or directly). Timings depend on what else the Mac was doing.\n")
+L.append("\n## Checks\n\nThe 'Where' column says what each check ran against. 'staging' rows are the deployed build on the box (the pilot export), reached through an ssh tunnel to its port 8810 or directly. 'local server' rows ran against a server started on the Mac from the same commit's checkout, because they walk the classic content set, which the export does not contain. Browser: Chromium on the Mac; every phone or tablet run is emulated.\n")
 L.append("| Check | Where | Result | Exit | Time | Last line or count |\n|---|---|---|---|---|---|")
 for r in rows:
     L.append(f"| {r['name']} | {r['kind']} | {'not run' if not r['ran'] else ('ok' if r['ok'] else '**FAIL**')} | {r.get('exit', '')} | {str(r.get('seconds', '')) + ' s' if r['ran'] else ''} | {r['summary'].replace('|', '/')} |")
 ran = [r for r in rows if r["ran"]]
 L.append(f"\n{sum(1 for r in ran if r['ok'])} of {len(ran)} checks that ran ended ok; {len(rows) - len(ran)} did not run. Full output of each is beside this file.\n")
-L.append("Known before this run (docs/pilot/CHECKS.md, 22 Nov): `kit_check`, `clinical_check` and `rooms_check` carry stale expectations from before the twin-stick controls and the new rooms, and `kit_check` and `clinical_check` exit 0 even when lines fail, so read their counts, not their exit codes. The student-path check's conflict step fails on defect D1.\n")
+L.append("A check's own count decides its result here, not its exit code (some exit 0 with failed lines).\n")
 L.append("## Remaining blockers\n")
 for b in blockers: L.append(f"- {b}")
 if open_rows:

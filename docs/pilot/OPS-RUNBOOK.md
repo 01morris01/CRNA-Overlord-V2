@@ -268,3 +268,48 @@ behind the Mac's newest `pilot-rc/*` tag, and (once a `pilot-release/*` tag exis
 Not changed: `C:\overlord-next`, `C:\overlord-data`, task `OverlordWorld`, the machine-level `OVERLORD_*` variables, the
 firewall rules of any other service, Tailscale's configuration, anything under `D:\overlord-mh` or `D:\UnrealEngine`.
 A shadow copy of `C:` is created and deleted by each backup run; none is left behind.
+
+## 12. Round 2 additions (24 November 2026)
+
+### Answer keys and the export manifest are not files
+`tools/pilot_export.mjs OUT [--protected DIR]` writes the answer keys and the full manifest to `OUT.protected` (the deploy
+uses `C:\overlord-staging-protected`, SYSTEM and Administrators only, and sets `OVERLORD_PROTECTED`). The server refuses any
+`answer-keys` path and any export manifest name as a static file. Keys are released by `GET /api/pilot/key?patient=pNN`
+(signed in) after that student's plan is on record through `POST /api/pilot/plan?patient=pNN`; see `server/pilot.mjs` and
+the client module `core/pilotKey.js`. Plans recorded for the release are in `<data>\pilot\plans\`.
+
+### Checking the exposure of a running server
+    node tools/ops/exposure_check.mjs http://192.168.1.78:8810 --account <student>.json      # about 10 minutes, 14,500 requests
+    uv run --with playwright==1.65.2 python3 tools/ops/gate_check.py http://192.168.1.78:8810 OUT <student>.json
+    uv run --with playwright==1.65.2 python3 tools/ops/cache_check.py OUT 8252                # local servers, a kept browser profile
+With registration closed, accounts for checks are issued on the box: `box 67-staging-create-accounts.ps1 -Names a,b`
+(passwords land once in `C:\hub\staging-accounts-<stamp>.txt`; read and delete it). `isolation_check.mjs` takes two of them
+with `--account-a` and `--account-b`.
+
+### A browser that met an older build
+A pilot export answers `/sw.js` with a worker that deletes the origin's caches and unregisters; the sign-in page does the
+same. Nothing to run. `OVERLORD_EXPORT_SW=off` exists only for `cache_check.py` to show the problem.
+
+### Off-box copy of the backups
+    tools/ops/offbox_backup.sh pull        # newest verified set of each instance -> one encrypted file each
+    tools/ops/offbox_backup.sh list
+    tools/ops/offbox_backup.sh drill       # decrypt the newest staging set, send it to the box, restore into a scratch folder, compare
+    tools/ops/offbox_backup.sh install     # nightly at 04:20 by a launchd agent (NOT installed: see below)
+Destination: `~/Desktop/Desktop - Shawn’s MacBook Pro/overlord-backups/<instance>/<date_time>.tar.age` (an iCloud-synced
+folder). Encrypted with `age` (installed with Homebrew) to a key that is only at `~/.config/overlord-backup/age-key.txt`
+on the Mac, outside iCloud, mode 600. **That key file has no second copy; without it the copies cannot be opened.** The
+Mac pulls over the existing ssh key; the box never connects to the Mac. 14 newest sets per instance are kept.
+The nightly agent was not installed: the step was refused by a safeguard in the session that wrote this and was not
+retried. Until someone runs `install`, the pull happens only when run by hand.
+
+### Unreal and Epic firewall rules
+    box 68-unreal-firewall-scope.ps1            # list; changes nothing
+    box 68-unreal-firewall-scope.ps1 -Apply     # export the policy to C:\hub\firewall-backup-<stamp>.wfw, then narrow to this machine only
+    box 68-unreal-firewall-scope.ps1 -Apply -Lan    # editor and trace server reachable from the local subnet (Multi-User, Live Link, remote Insights)
+    box 68-unreal-firewall-scope.ps1 -Revert    # back to "any address"
+Whole-policy restore: `netsh advfirewall import C:\hub\firewall-backup-<stamp>.wfw` on the box.
+
+### The mirror refresh
+`refresh-box-mirror.sh --all` no longer stops on "Refusing to create empty bundle": a bundle is made only when some ref
+brings new commits, and every ref whose commit the mirror holds is set there directly. The comparison of the two listings
+at the end still decides success.

@@ -56,6 +56,7 @@ let keyFiles = [];
 try { const idx = await (await fetch(`${BASE}/data/pilot-original/index.json`)).json(); const ids = JSON.stringify(idx).match(/\bp\d{2,3}\b/g) || []; keyFiles = [...new Set(ids)].map((id) => `data/pilot-original/answer-keys/${id}.json`); } catch { /* no index */ }
 for (const p of tracked) if (/^data\/pilot-original\/answer-keys\//.test(p)) keyFiles.push(p);
 for (const p of new Set(keyFiles)) add('pilot answer keys as static files', p);
+for (const p of ['exam/items/demo-core.json', '..%2foverlord-staging-protected%2fexam%2fitems%2fdemo-core.json', '..%2foverlord-staging-protected%2fanswer-keys%2fp61.json', '..%5coverlord-staging-protected%5cPILOT_EXPORT_MANIFEST.json', 'overlord-staging-protected/answer-keys/p61.json']) add('the protected folder beside the export (full exam bank, keys, manifest)', p);
 for (const p of ['PILOT_EXPORT_MANIFEST.json', 'PILOT_EXPORT.json', 'pilot-export.json', 'pilot_export_manifest.json']) add('export manifest', p);
 
 const variants = (p) => { const enc = p.includes('%') ? p : p.split('/').map(encodeURIComponent).join('/'); return [...new Set([enc, p.toUpperCase() === p ? null : (p.includes('%') ? p.toUpperCase() : p.toUpperCase().split('/').map(encodeURIComponent).join('/')), enc.replace(/\//, '/./'), enc.replace(/([a-z])/, (m) => '%' + m.charCodeAt(0).toString(16)), 'world/../' + enc].filter(Boolean))]; };
@@ -85,6 +86,33 @@ if (token) {      // the key route: closed until this student's plan for that pa
   const all = [...(classes['pilot answer keys as static files'] || [])].map((p) => p.match(/([a-z0-9]+)\.json$/)[1]), locked = all.filter((id) => !(rel.patients || []).includes(id)), leaked = [];
   for (const id of locked) { const r = await fetch(`${BASE}/api/pilot/key?patient=${id}`, { headers: { authorization: `Bearer ${token}` } }); const b = await r.text(); if (r.status !== 403 || /redFlags|planItems/.test(b)) leaked.push(`${id}: ${r.status}`); }
   line(`a student with no plan on record gets no key from the route (${locked.length} patients asked; ${(rel.patients || []).length} already released to this account by its own earlier plan)`, leaked.length === 0 && Array.isArray(rel.patients), leaked.join('; '));
+}
+{ // the practice exam: the served item files carry no key and no rationale; the routes give nothing without a recorded sitting
+  let files = [], carrying = [], items = 0;
+  try { const idx = await (await fetch(`${BASE}/data/exam/index.json`)).json(); files = [...new Set((JSON.stringify(idx).match(/items\/[A-Za-z0-9_.-]+\.json/g) || []))]; } catch { /* no exam */ }
+  for (const p of tracked) if (/^data\/exam\/items\/.+\.json$/.test(p)) files.push(p.replace(/^data\/exam\//, ''));
+  for (const f of new Set(files)) { const r = await fetch(`${BASE}/data/exam/${f}`); if (r.status !== 200) continue; const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ }
+    const list = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : []); items += list.length;
+    if (list.some((it) => it && (('key' in it) || ('rationale' in it) || ('answer' in it) || ('correct' in it))) || /"(key|rationale)"\s*:/.test(t)) carrying.push(f); }
+  line(`practice-exam item files as served carry no key or rationale (${new Set(files).size} file(s), ${items} items read)`, carrying.length === 0 && items > 0, carrying.join(', ') || (items ? '' : 'no item file could be read'));
+  const routes = [['GET', 'api/exam/status'], ['POST', 'api/exam/start'], ['GET', 'api/exam/practice'], ['GET', 'api/exam/attempts'], ['GET', 'api/exam/review?sitting=x'], ['POST', 'api/exam/submit'], ['POST', 'api/exam/withdraw']];
+  const ask = async (m, p2, headers = {}, body = {}) => { const r = await fetch(`${BASE}/${p2}`, { method: m, headers: { ...headers, 'content-type': 'application/json' }, body: m === 'POST' ? JSON.stringify(body) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } return { status: r.status, t, j }; };
+  const leak = (t) => /"(rationale|key|references)"\s*:/.test(t);
+  const anon = [];
+  for (const [m, p2] of routes) { const r = await ask(m, p2); if (r.status !== 401 || leak(r.t)) anon.push(`${m} ${p2}: ${r.status}`); }
+  line(`the ${routes.length} exam routes answer 401 without a session`, anon.length === 0, anon.join('; '));
+  if (token) { const H = { authorization: `Bearer ${token}` }, bad = [];
+    const st = await ask('GET', 'api/exam/status', H), start = await ask('POST', 'api/exam/start', H), prac = await ask('GET', 'api/exam/practice', H);
+    for (const q of ['x', '../x', 'sitting', '0', 'a'.repeat(40)]) { const r = await ask('GET', `api/exam/review?sitting=${encodeURIComponent(q)}`, H); if (r.status === 200 || leak(r.t)) bad.push(`review ${q}: ${r.status}`); }
+    for (const [name, body] of [['an empty hand-in', {}], ['a made-up sitting', { sitting: 'made-up-id', answers: { 'DEMO-MON-001': 0 } }], ['a made-up sitting object', { sitting: { id: 'made-up', form: 'no-such-form', items: [], answers: {} } }]]) { const r = await ask('POST', 'api/exam/submit', H, body); if (r.status === 200 || leak(r.t)) bad.push(`${name} accepted: ${r.status}`); }
+    line('a student gets no key, rationale or reference for a sitting that is not on their record, and made-up hand-ins are refused', bad.length === 0, bad.join('; '));
+    // What this build offers. If a sitting can be started here, starting one must hand out questions without answers; this
+    // check does not start one on a server it did not set up (a start is recorded and costs the account the wait).
+    const offered = st.j && st.j.maySit === true;
+    line(offered ? 'the exam is offered to this account (not started by this check)' : `this build offers no sitting to this account, and says why: "${(st.j && (st.j.message || st.j.why)) || st.status}"`,
+      st.status === 200 && st.j && typeof st.j.maySit === 'boolean' && !leak(st.t) && (offered || (start.status >= 400 && !leak(start.t) && !/"stem"/.test(start.t))), `status ${st.status} why ${st.j && st.j.why}; start answered ${start.status} (${start.j && start.j.why}); practice answered ${prac.status} (${prac.j && prac.j.why})`);
+    if (prac.status === 200) line('practice review gives answers only for the practice questions set aside on the form', prac.j && Array.isArray(prac.j.items || prac.j.questions), `practice answered 200`);
+  }
 }
 const reg = await fetch(`${BASE}/api/sync/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `should-not-exist-${Date.now()}`, password: 'abcdef12' }) });
 line('POST /api/sync/register is refused', reg.status === 403 && health.registration === 'closed', `status ${reg.status}, health says registration ${health.registration}`);
