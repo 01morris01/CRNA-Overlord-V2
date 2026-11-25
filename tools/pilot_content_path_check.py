@@ -149,7 +149,14 @@ def main():
         A.click(f'{HUD} [data-start="list"]'); A.wait_for_timeout(900); C.act("ppe", "timeout"); A.click(f"{HUD} [data-end]"); A.wait_for_function("!document.getElementById('wPlace').hidden && document.getElementById('wPlace').innerText.toLowerCase().includes('debrief')", timeout=20000); A.wait_for_timeout(700)
         d2 = A.inner_text("#wPlace"); against = A.query_selector("#wPlace [data-ran-against-key]") is not None; last2 = A.evaluate("__ov.periop.last"); shot("11-debrief-against-key"); open(f"{OUT}/debrief-against-key.txt", "w").write(d2)
         ok("the debrief of that case says what the key recommended and why, that the case was run all the same, and that an uneventful case proves nothing about it", against and "Case stopped" in d2 and "says nothing about whether proceeding was safe" in d2 and "potassium" in d2.lower() and last2["decision"]["relation"] == "different" and last2["decision"]["keyDirection"] == "postpone" and last2["ended"] == "stopped early", json.dumps(last2.get("decision"))[:200])
-        A.wait_for_timeout(2500)
+        # ---- the lessons speak in this build: the recordings are there, their words are the captions, and one plays
+        A.click('#wPlace [data-m="leave"]'); A.wait_for_timeout(2500)
+        nar = A.evaluate("""(async () => { const V = await import('/world/js/voice.js'), P = await import('/world/data/plexus.js'), R = await import('/world/data/regional.js'); const info = await V.loadVoice(); const caps = [...P.FILM.cues.map(c => c.say), ...R.NARRATION.map(n => n.say)];
+          const files = await Promise.all(info.clips.map(c => fetch('/assets/audio/narration/' + c.file).then(r => [r.status, r.headers.get('content-type') || '', +(r.headers.get('content-length') || 0)])));
+          const used = V.say(P.FILM.cues[0].say); await new Promise(r => setTimeout(r, 1800)); const speaking = V.speaking(); V.stop();
+          return { clips: info.clips.length, voice: V.voiceName(), captions: caps.length, allRecorded: caps.every(t => V.recorded(t)), wordsAreCaptions: info.clips.every(c => caps.includes(c.text)), files, used, speaking }; })()""")
+        ok("the lessons speak: 15 recordings are served, every caption has its recording with the same words, and a film line plays as audio", nar["clips"] == 15 and nar["allRecorded"] and nar["wordsAreCaptions"] and all(f[0] == 200 and "audio" in f[1] for f in nar["files"]) and nar["used"] and nar["speaking"], json.dumps({k: v for k, v in nar.items() if k != "files"}))
+        A.wait_for_timeout(1500)
         # ---- the network record
         paths = sorted({unquote(urlparse(u).path).lstrip("/") for u in REQ if u.startswith(ORIGIN)}); ext = sorted({urlparse(u).netloc for u in REQ if not u.startswith(ORIGIN) and urlparse(u).scheme in ("http", "https")})
         json.dump({"requests": len(REQ), "paths": paths, "otherHosts": ext}, open(f"{OUT}/network.json", "w"), indent=1)
