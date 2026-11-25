@@ -13,7 +13,7 @@
 import https from 'node:https';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const BASE = (args.find((a) => /^https?:/.test(a)) || '').replace(/\/$/, '');
@@ -56,10 +56,16 @@ if (health?.instance !== 'staging' && !ANY) {
 const tag = randomBytes(4).toString('hex');
 const A = { username: `iso-a-${tag}`, password: `pw-a-${tag}-${randomBytes(6).toString('hex')}` };
 const B = { username: `iso-b-${tag}`, password: `pw-b-${tag}-${randomBytes(6).toString('hex')}` };
-const ra = await call('POST', '/api/sync/register', { body: A });
-const rb = await call('POST', '/api/sync/register', { body: B });
+// Where registration is closed the two accounts are made beforehand on the box (67-staging-create-accounts.ps1) and handed
+// in: --account-a A.json --account-b B.json ({ username, password }). They sign in instead of registering.
+const given = (flag) => { const f = opt(flag); return f ? JSON.parse(readFileSync(f, 'utf8')) : null; };
+const ga = given('--account-a'), gb = given('--account-b');
+if (ga && gb) { Object.assign(A, { username: ga.username, password: ga.password }); Object.assign(B, { username: gb.username, password: gb.password }); }
+const enter = ga && gb ? '/api/sync/login' : '/api/sync/register';
+const ra = await call('POST', enter, { body: A });
+const rb = await call('POST', enter, { body: B });
 if (ra.status !== 200 || rb.status !== 200) {
-  check('two throwaway accounts could be created', false, `register answered ${ra.status} and ${rb.status}: ${ra.json?.error || ''}`);
+  check('two accounts could be opened (created, or signed in when handed in)', false, `register answered ${ra.status} and ${rb.status}: ${ra.json?.error || ''}`);
 } else {
   const a = ra.json.token, b = rb.json.token;
   const marker = `only-a-${randomBytes(8).toString('hex')}`;
@@ -68,6 +74,7 @@ if (ra.status !== 200 || rb.status !== 200) {
   for (const slot of ['world', 'app']) {
     const w = await call('PUT', `/api/sync/save?slot=${slot}`, { token: a, body: { baseRev: 0, data: { marker, slot } } });
     check(`A stores a ${slot} save`, w.status === 200 && w.json.rev === 1, `status ${w.status}`);
+    if (w.status !== 200) process.exitCode = 1;
   }
   let leaked = false;
   for (const slot of ['world', 'app']) {

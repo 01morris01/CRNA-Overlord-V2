@@ -31,7 +31,7 @@ export function instanceInfo(root, env = process.env) {
   const content = { set, root: existsSync(join(root, '.git')) ? 'git checkout' : 'folder' };
   if (manifest && typeof manifest === 'object') {
     // Only a few plain facts from the manifest; never the whole thing (it may list file paths).
-    for (const k of ['commit', 'builtAt', 'files', 'fileCount', 'denied', 'deniedCount']) {
+    for (const k of ['commit', 'builtAt', 'files', 'fileCount', 'denied', 'deniedCount', 'heldBack', 'manifestSha256']) {
       const v = manifest[k];
       if (typeof v === 'string' || typeof v === 'number') content[k] = v;
       else if (Array.isArray(v)) content[k + 'Count'] = v.length;
@@ -61,6 +61,10 @@ export function staticDenied(urlPath, env = process.env) {
   if (!segs.length) return false;
   if (DENY_TOP_DIRS.has(segs[0])) return true;
   if (segs.length === 1 && (DENY_TOP_FILES.has(segs[0]) || segs[0].endsWith('.md'))) return true;
+  // Faculty answer keys are released through /api/pilot/key, never as files (server/pilot.mjs). And the export's own
+  // manifest lists every file and every pending item; it is for the operator, on disk.
+  if (segs.includes('answer-keys')) return true;
+  if (segs.length === 1 && /^pilot[_-]export.*\.json$/.test(segs[0])) return true;
   // Windows resolves "server." and "server " to "server", and "x::$DATA" to x. Refuse anything shaped like that.
   if (segs.some((s) => DENY_ANY_SEGMENT.has(s) || /[. ]$/.test(s) || s.includes(':'))) return true;
   return false;

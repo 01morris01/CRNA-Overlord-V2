@@ -776,6 +776,9 @@ export function createCarePlanController({
   onOpenChart = () => {},
   onGraded = () => {},
   inline = false, // student workstation: the sheet is part of the page, not a closable dialog
+  // Where answer keys are released by the server only after a plan is on record (core/pilotKey.js), the page gives this:
+  // (patientId, values) => the key, or null. It is called once the plan is complete, and the plan is then graded with the key.
+  keyAfterPlan = null,
 } = {}) {
   const modal = root?.getElementById?.('careplan-modal');
   const form = root?.getElementById?.('careplan-form');
@@ -850,9 +853,10 @@ export function createCarePlanController({
   async function submit() {
     if (!current) return null;
     const values = readValues();
-    const grade = gradeCarePlan(values, current.answerKey, current.patient);
-    const verdict = offlinePlanVerdict(grade, { meanness: getMeanness() });
+    let grade = gradeCarePlan(values, current.answerKey, current.patient);      // first for completeness: the required items are not in the key
     const complete = grade.completeness.length === 0;
+    if (complete && keyAfterPlan) { try { const key = await keyAfterPlan(current.patient.id, values); if (key) { current.answerKey = key; grade = gradeCarePlan(values, key, current.patient); } } catch (e) { /* no key: graded without one, as before */ } }
+    const verdict = offlinePlanVerdict(grade, { meanness: getMeanness() });
     persist({ grade, verdict, submittedAt: complete ? new Date().toISOString() : null });
     showTab('result');
     renderResult({ aiPending: complete && Boolean(fetchImpl) });

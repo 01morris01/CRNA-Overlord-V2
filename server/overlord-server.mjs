@@ -32,6 +32,8 @@ import { createReadStream, statSync, existsSync, realpathSync, readFileSync } fr
 import { join, extname, normalize, sep, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
+import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
+import { openExam } from './exam.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -125,7 +127,7 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, env = process.env } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env } = {}) {
   const info = instanceInfo(root, env);
   // Per-address limits. The per-username lockout in store.mjs stops guessing one account; these stop one client
   // walking through many usernames, or filling the disk with accounts.
@@ -235,6 +237,43 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       return send(res, 405, { ok: false, error: 'Method not allowed.' });
     }
 
+    // ---- /api/pilot/* — answer keys, released per student and per patient after a plan is on record ----
+    if (path.startsWith('/api/pilot')) {
+      if (!pilot || !pilot.keysAvailable) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      const patient = url.searchParams.get('patient');
+      if (path === '/api/pilot/plan' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = pilot.recordPlan(who, patient, body);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
+        return send(res, 200, { ok: true, released: true, first: r.first, firstAt: r.firstAt });
+      }
+      if (path === '/api/pilot/key' && req.method === 'GET') {
+        const r = pilot.key(who, patient);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error, released: false });
+        return send(res, 200, { ok: true, released: true, releasedAt: r.releasedAt, key: r.key });
+      }
+      if (path === '/api/pilot/released' && req.method === 'GET') return send(res, 200, { ok: true, patients: pilot.released(who) });
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
+    }
+
+    // ---- /api/exam/* — the in-game practice exam is scored here; keys and rationales leave only for a submitted sitting (exam.mjs) ----
+    if (path.startsWith('/api/exam')) {
+      if (!exam || !exam.available) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      if (path === '/api/exam/submit' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = await exam.submit(who, body);
+        if (!r.ok) return send(res, r.code, { ok: false, why: r.why, detail: r.detail, until: r.until, error: r.error });
+        return send(res, 200, r);
+      }
+      if (path === '/api/exam/review' && req.method === 'GET') { const r = await exam.review(who, url.searchParams.get('sitting')); return send(res, r.ok ? 200 : r.code, r.ok ? r : { ok: false, error: r.error }); }
+      if (path === '/api/exam/attempts' && req.method === 'GET') return send(res, 200, exam.attempts(who));
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
+    }
+
     // ---- /api/device-test/* — only where the operator switched it on (staging) ----
     if (path.startsWith('/api/device-test')) {
       if (!deviceTests || !info.deviceTests) return send(res, 404, { ok: false, error: 'No such endpoint.' });
@@ -320,7 +359,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
-    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test')) {
+    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test') || p.startsWith('/api/pilot') || p.startsWith('/api/exam')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -329,6 +368,13 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end('method not allowed'); }
+    // A pilot export has no offline worker. A browser that met an older build may still run that build's worker and hold
+    // its cache, so /sw.js answers with one that removes them (see TOMBSTONE_SW). Clear-Site-Data "cache" also empties
+    // the HTTP cache where the browser honors it (secure contexts); it does not touch localStorage.
+    if (p === '/sw.js' && info.content.set === 'pilot-export' && env.OVERLORD_EXPORT_SW !== 'off' && !existsSync(join(root, 'sw.js'))) {      // 'off' exists only so tools/ops/cache_check.py can show the problem this solves
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'clear-site-data': '"cache"', 'service-worker-allowed': '/' });
+      return res.end(req.method === 'HEAD' ? undefined : TOMBSTONE_SW);
+    }
     if (p === '/') p = '/world/index.html';
 
     // Resolve, then confirm the result is still inside the root. normalize() alone is not enough on
@@ -345,8 +391,8 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     }
     // Server code, build tools and working notes are inside the root but are not part of what a browser needs.
     // 404, not 403: the answer should not say whether the file exists.
-    if (staticDenied(p, env)) { res.writeHead(404); return res.end('not found'); }
-    if (!existsSync(target)) { res.writeHead(404); return res.end('not found'); }
+    if (staticDenied(p, env)) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found'); }
+    if (!existsSync(target)) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found'); }
 
     let real, st;
     try { real = realpathSync(target); st = statSync(real); }
@@ -376,7 +422,9 @@ export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root =
   const store = openStore(data);
   const worldStore = openWorldStore(data);
   const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
-  const handle = createHandler(store, { root, worldStore, deviceTests, env });
+  const pilot = openPilot(data, { root, env });
+  const exam = openExam(data, { root, env });
+  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env });
   const servers = [];
 
   const plain = http.createServer(handle);

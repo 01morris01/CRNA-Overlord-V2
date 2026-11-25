@@ -1,13 +1,13 @@
 {
- "about": "Forms are what a learner sits. status demo: may hold unreviewed items, is labeled on screen, and is offered only when data/world/pilot.json allows it. status reviewed: may hold only faculty-approved items. The pass mark and the wait between sittings are rules (world/js/wardrobe.js NCE), not properties of a form; length is the number of items in the form.",
+ "about": "Forms are what a learner sits. status demo: may hold unreviewed items, is labeled on screen, and is offered only when data/world/pilot.json allows it. status reviewed: may hold only faculty-approved items. A form with draw holds a pool: each sitting asks draw.count of its items, spread evenly over the learning objectives (world/js/exam.js drawItems); a form without draw asks every item. The pass mark and the wait between sittings are rules (world/js/wardrobe.js NCE), not properties of a form.",
  "forms": [
   {
    "id": "demo-a",
-   "version": 1,
+   "version": 2,
    "status": "demo",
    "title": "Demonstration form A",
    "label": "Demonstration form: questions not yet faculty-reviewed",
-   "about": "Twenty-four AI-drafted questions on eight topics the game already teaches. Offered only in a build whose pilot flag allows demonstration forms.",
+   "about": "A pool of 64 AI-drafted questions on the topics the game teaches. Each sitting asks 24 of them, spread evenly over the learning objectives. Offered only in a build whose pilot flag allows demonstration forms.",
    "items": [
     "DEMO-MON-001",
     "DEMO-MON-002",
@@ -32,7 +32,47 @@
     "DEMO-POS-003",
     "DEMO-PLEX-001",
     "DEMO-PLEX-002",
-    "DEMO-PLEX-003"
+    "DEMO-PLEX-003",
+    "P2-MON-001",
+    "P2-MON-002",
+    "P2-MON-003",
+    "P2-MON-004",
+    "P2-PREOX-001",
+    "P2-PREOX-002",
+    "P2-NMB-001",
+    "P2-NMB-002",
+    "P2-NMB-003",
+    "P2-CAP-001",
+    "P2-CAP-002",
+    "P2-CAP-003",
+    "P2-POS-001",
+    "P2-POS-002",
+    "P2-PLEX-001",
+    "P2-PLEX-002",
+    "P2-RSI-001",
+    "P2-RSI-002",
+    "P2-RSI-003",
+    "P2-RSI-004",
+    "P2-RSI-005",
+    "P2-EMERGE-001",
+    "P2-EMERGE-002",
+    "P2-EMERGE-003",
+    "P2-INDUCT-001",
+    "P2-INDUCT-002",
+    "P2-INDUCT-003",
+    "P2-INDUCT-004",
+    "P2-INDUCT-005",
+    "P2-REVERSAL-001",
+    "P2-REVERSAL-002",
+    "P2-REVERSAL-003",
+    "P2-REVERSAL-004",
+    "P2-NPO-001",
+    "P2-NPO-002",
+    "P2-NPO-003",
+    "P2-MH-001",
+    "P2-MH-002",
+    "P2-MH-003",
+    "P2-MH-004"
    ],
    "changelog": [
     {
@@ -40,8 +80,18 @@
      "date": "2026-11-22",
      "by": "AI-drafted",
      "note": "First form: all 24 demonstration items."
+    },
+    {
+     "version": 2,
+     "date": "2026-11-24",
+     "by": "AI-drafted",
+     "note": "Pool of 64 items (the 24 demonstration items and the 40 of pilot set 2); each sitting draws 24, balanced by objective."
     }
-   ]
+   ],
+   "draw": {
+    "count": 24,
+    "balance": "objective"
+   }
   }
  ]
 }
