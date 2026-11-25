@@ -44,6 +44,7 @@ export class ScenarioManager {
     this.patient = null;
     this.drugSystem = null;
     this.lidocaineSystem = null;
+    this.neuraxialSystem = null;
     this.ventilator = null;
     this.airwayProcedure = null;
     this.alarmSystem = null;
@@ -632,6 +633,14 @@ export class ScenarioManager {
         break;
       case 'HighSpinal':
       case 'Sympathectomy':
+        // With a spinal on record the event is not scripted: the block that exists is taken upward and the pressure, the heart
+        // rate and the breathing follow from its height (sim/neuraxialSystem.js). With no spinal given there is no level to
+        // drive, and the original scripted fall in tone runs, logged as scripted.
+        if (evt.complicationType === 'HighSpinal' && this.neuraxialSystem != null && this.neuraxialSystem.hasIntrathecalBlock) {
+          this.neuraxialSystem.forceCephaladSpread({ toLevel: evt.toLevel || 'C5', overMin: gradual ? 3 : 0.5 });
+          this.logEvent('high_spinal_block_height_driven');
+          break;
+        }
         this._sympActive = true; this._sympSeverity = gradual ? f(0.2) : 1; this._sympRising = gradual;
         break;
       case 'Anaphylaxis':

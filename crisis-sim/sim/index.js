@@ -4,6 +4,7 @@ export { SimRandom } from './simRandom.js';
 export { PatientPhysiology, Status, AirwayDevice } from './patientPhysiology.js';
 export { DrugSystem } from './drugSystem.js';
 export { LidocaineSystem } from './lidocaineSystem.js';
+export { NeuraxialSystem, SEGMENTS, segmentIndex, segmentName, predictPeakLevel } from './neuraxialSystem.js';
 export { rocuroniumBlockFromCe } from './neuromuscularModel.js';
 export { VentilatorSystem, VentMode } from './ventilatorSystem.js';
 export { AirwayProcedureSystem } from './airwayProcedureSystem.js';
@@ -26,6 +27,7 @@ export {
 import { PatientPhysiology } from './patientPhysiology.js';
 import { DrugSystem } from './drugSystem.js';
 import { LidocaineSystem } from './lidocaineSystem.js';
+import { NeuraxialSystem } from './neuraxialSystem.js';
 import { VentilatorSystem } from './ventilatorSystem.js';
 import { AirwayProcedureSystem } from './airwayProcedureSystem.js';
 import { SimulationCore } from './simulationCore.js';
@@ -42,14 +44,15 @@ export function buildRig(seed) {
   const v = new VentilatorSystem(); v.patient = p;
   const a = new AirwayProcedureSystem(); a.patient = p; a.ventilator = v;
   v.airwayProcedure = a;
+  const nx = new NeuraxialSystem(); nx.patient = p;
   const s = new ScenarioManager();
-  s.patient = p; s.drugSystem = d; s.lidocaineSystem = l; s.ventilator = v; s.airwayProcedure = a;
+  s.patient = p; s.drugSystem = d; s.lidocaineSystem = l; s.neuraxialSystem = nx; s.ventilator = v; s.airwayProcedure = a;
   const core = new SimulationCore();
-  core.patient = p; core.drugSystem = d; core.lidocaineSystem = l; core.ventilator = v; core.airwayProcedure = a;
+  core.patient = p; core.drugSystem = d; core.lidocaineSystem = l; core.neuraxialSystem = nx; core.ventilator = v; core.airwayProcedure = a;
   core.alarmSystem = null; core.scenario = s; core.autoDrive = false;
   p.resetToBaseline();
   core.initialize(seed);
-  return { p, d, l, v, a, s, core };
+  return { p, d, l, nx, v, a, s, core };
 }
 
 /**
@@ -64,10 +67,11 @@ export function buildPhysRig(seed, weightKg = 70, heightCm = 170, ageYears = 45)
   const v = new VentilatorSystem(); v.patient = p;
   const a = new AirwayProcedureSystem(); a.patient = p; a.ventilator = v;
   v.airwayProcedure = a;
+  const nx = new NeuraxialSystem(); nx.patient = p;
   const core = new SimulationCore();
-  core.patient = p; core.drugSystem = d; core.lidocaineSystem = l; core.ventilator = v; core.airwayProcedure = a;
+  core.patient = p; core.drugSystem = d; core.lidocaineSystem = l; core.neuraxialSystem = nx; core.ventilator = v; core.airwayProcedure = a;
   core.alarmSystem = null; core.scenario = null; core.autoDrive = false;
   p.resetToBaseline();
   core.initialize(seed);
-  return { p, d, l, v, a, core };
+  return { p, d, l, nx, v, a, core };
 }
