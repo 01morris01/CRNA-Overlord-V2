@@ -1,10 +1,10 @@
 // The export plan and the path patterns.     node --test tools/pilot_export.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, existsSync, readFileSync, rmSync, mkdirSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { planExport, writeExport } from './pilot_export.mjs';
+import { planExport, writeExport, narrationPlan } from './pilot_export.mjs';
 import { isLegacyPath, isPending, LEGACY_PATTERNS, PENDING, privateDenyList, uncovered } from './pilot_paths.mjs';
 const plan = planExport();
 test('legacy content paths are recognized, with or without a leading slash, and pilot paths are not', () => {
@@ -17,8 +17,13 @@ test('the plan exports the pilot set and the world, and nothing legacy', () => {
   assert.equal(plan.files.filter(isLegacyPath).length, 0); assert.ok(plan.left.legacy.length > 0);
   for (const p of plan.files) assert.ok(!/^(tools|docs|server|scripts|analysis|legacy|api)\//.test(p) && !/(^|\/)test\//.test(p) && !p.startsWith('.'), p);
   for (const p of ['index.html', 'app.js', 'sw.js', 'core/nodeConfig.js', 'ui/menus.js', 'data/world/pilot-export.json', 'live-sim-display.html']) assert.ok(!f.has(p), p); });
-test('pending items are the only private-list paths that can be exported, narration is left out unless asked for', () => { assert.deepEqual(plan.pending.sort(), ['world/data/plexus.js', 'world/data/regional.js']); assert.ok(!plan.files.some((p) => p.startsWith('assets/audio/narration/')));
-  const w = planExport({ withNarration: true }); assert.ok(w.files.some((p) => p.startsWith('assets/audio/narration/'))); assert.ok(w.pending.every(isPending)); assert.equal(Object.keys(PENDING).length, 3); });
+test('pending items are the only private-list paths that can be exported; narration goes in by default and can be left out', () => { const nar = plan.files.filter((p) => p.startsWith('assets/audio/narration/'));
+  assert.equal(nar.length, 16, '15 recordings and the manifest'); assert.deepEqual([...new Set(plan.pending.map((p) => (p.startsWith('assets/audio/narration/') ? 'narration' : p)))].sort(), ['narration', 'world/data/plexus.js', 'world/data/regional.js']); assert.ok(plan.pending.every(isPending)); assert.equal(Object.keys(PENDING).length, 3);
+  const w = planExport({ withNarration: false }); assert.ok(!w.files.some((p) => p.startsWith('assets/audio/narration/'))); assert.equal(w.narration, null); });
+test('only a recording whose words are a caption shown today is exported, and the exported manifest lists exactly those', () => { const n = narrationPlan(plan.src); assert.equal(n.manifest.clips.length, 15); assert.deepEqual(n.dropped, []);
+  const dir = mkdtempSync(join(tmpdir(), 'pilot-nar-')), copy = join(dir, 'src'); cpSync(join(plan.src, 'world/data'), join(copy, 'world/data'), { recursive: true }); cpSync(join(plan.src, 'assets/audio/narration'), join(copy, 'assets/audio/narration'), { recursive: true });
+  const mf = join(copy, 'assets/audio/narration/manifest.json'), m = JSON.parse(readFileSync(mf, 'utf8')), changed = m.clips[3].file; m.clips[3].text += ' An extra sentence the caption does not show.'; rmSync(join(copy, 'assets/audio/narration', m.clips[5].file)); const gone = m.clips[5].file; writeFileSync(mf, JSON.stringify(m));
+  const n2 = narrationPlan(copy); assert.equal(n2.manifest.clips.length, 13); assert.deepEqual(n2.dropped.map((d) => d.file).sort(), [changed, gone].sort()); assert.ok(!n2.files.some((f) => f.endsWith(changed) || f.endsWith(gone))); rmSync(dir, { recursive: true }); });
 test('writeExport writes pilot-original into the build, a manifest and VERSION; refuses a folder that is not an export or that holds the repository', () => { const dir = mkdtempSync(join(tmpdir(), 'pilot-export-')), out = join(dir, 'site');
   const { report } = writeExport(out); assert.equal(JSON.parse(readFileSync(join(out, 'data/world/pilot.json'), 'utf8')).contentSet, 'pilot-original'); assert.equal(report.fileCount, Object.keys(report.files).length); assert.ok(existsSync(join(out, 'VERSION'))); assert.ok(!existsSync(join(out, 'data/mock-or-day'))); assert.ok(!existsSync(join(out, 'data/rubrics'))); assert.ok(!existsSync(join(out, 'mock-or-day')));
   assert.equal(report.pendingOwnerDecision.length, 3); writeExport(out);      // an earlier export may be replaced

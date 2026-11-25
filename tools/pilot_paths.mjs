@@ -19,7 +19,7 @@ export const LEGACY_PATTERNS = [
 export const PENDING = {
   'world/data/plexus.js': 'static import of the world; the one flagged line was reworded on pilot/original-content; awaiting a re-run of the overlap checker and the owner\'s clearance',
   'world/data/regional.js': 'static import of the world; the audit left it to the owner\'s decision (measured overlap below thresholds)',
-  'assets/audio/narration/': 'narration clips and manifest; the audit left them to the owner\'s decision. Left out of the export unless --with-narration is given; lessons then run silent',
+  'assets/audio/narration/': 'narration: the words are the project\'s own lesson lines; exported by default, limited to recordings whose words match a caption shown today. Whether the ElevenLabs plan covers distribution is the owner\'s check (assets/LICENSES.md). --no-narration leaves it out',
 };
 export const isPending = (p) => Object.keys(PENDING).some((k) => (k.endsWith('/') ? p.startsWith(k) : p === k));
 export const isLegacyPath = (p) => LEGACY_PATTERNS.some((re) => re.test(String(p).replace(/^\/+/, '')));

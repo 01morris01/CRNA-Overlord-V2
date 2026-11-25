@@ -66,6 +66,11 @@ project owner's ElevenLabs account, by `tools/render_narration.py`. No person wa
 owner's own voice clones were not used. ElevenLabs' terms give the account holder the rights to audio generated on a paid
 plan; the owner should confirm the plan in force covers the use they intend before distributing the app.
 
+The pilot export (`tools/pilot_export.mjs`) includes these recordings by default, and only those whose words are exactly a
+caption the lessons show today; a recording whose line has since been reworded is left out until it is recorded again.
+**Checking that the ElevenLabs plan in force covers distributing this audio to pilot students is the owner's check. It has
+not been done by anyone else, and the export does not do it.** `--no-narration` builds an export without the audio.
+
 ## The X-Ray Mirror page (`world/mirror/`)
 
 | Files | From | Licence |
