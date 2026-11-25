@@ -34,3 +34,15 @@ What goes in is set by `data/world/pilot-export.json` (default-deny). What can n
 - A checklist criterion: edit the table in `tools/pilot_checklists_build.mjs` and run it; it rewrites the checklist, its
   per-item source file (and the digest that ties them), the room map and the scenarios.
 - Then `node tools/faculty_packet.mjs`: the changed item gets a new version and any approval of the old one is listed as STALE.
+
+## What a student can and cannot fetch in the pilot build
+
+- **Answer keys** are not files in the export. The server releases one patient's key to one signed-in student after that
+  student's plan or bedside decision for the patient is on its record (`core/pilotKey.js`, `server/pilot.mjs`).
+- **Practice-exam answers** are not in the export either: the served item files hold stems and options only. A finished
+  sitting is handed to the server, which scores it with the exam's own rules and returns the score and the review
+  (`world/js/exam_remote.js`, `server/exam.mjs`). The server keeps its own record of every sitting.
+- Both full sets live beside the export in `<export>.protected/`, which the server reads and never serves.
+- Known limits: a student who has handed in a plan can pass the key on; a blank exam hand-in shows those 24 answers at the
+  cost of a recorded failed sitting and the wait; eligibility for the exam is judged from the save, which the server does
+  not check.
