@@ -254,11 +254,11 @@ describe('the second drill, perioperative anaphylaxis, through the same framewor
     expect(at['ppeak-4']).toBeGreaterThan(30); expect(at['ppeak-4']).toBeLessThan(90); expect(at['hr-12']).toBeLessThan(90); expect(at['map-20']).toBeGreaterThan(at['ppeak-4']); expect(at['map-20']).toBeLessThan(150); expect(at['sbp-50']).toBeLessThan(240);
     expect(d.clinicalOutcome.result).toBe('arrest'); const min = (d.times.arrestAt - d.times.onsetAt) / 60; expect(min).toBeGreaterThan(8); expect(min).toBeLessThan(12); expect(d.adherence.criticalMet).toBe(0);
   });
-  it('correct treatment controls it: consensus dose, trigger stopped, fluid, a second bolus', async () => {
+  it('correct treatment controls it: consensus dose, trigger stopped, fluid; the pressure answers, so one bolus is all that is given', async () => {
     const { d } = await play('treated', A);
     expect(d.clinicalOutcome.result).toBe('controlled'); expect(d.adherence.regimen).toMatchObject({ id: 'garvey', taught: true }); expect(d.adherence.criticalMet).toBe(1); expect(d.checklist.every((c) => c.status !== 'not met')).toBe(true);
-    expect(st(d, 'an-3').detail).toMatch(/100 mcg IV .*matches the 2019 international consensus/); expect(d.fluidMl).toBe(1000); expect(d.atEndMore.map).toBeGreaterThan(65); expect(d.low.map).toBeGreaterThan(40); expect(d.peak.sbp).toBeLessThan(180);
-    expect(d.dose).toMatchObject({ drug: 'Epinephrine', firstMg: 0.1, totalMg: 0.2 }); expect(d.times.firstDoseFromFirstCueSec).toBeLessThan(60);
+    expect(st(d, 'an-3').detail).toMatch(/100 mcg IV .*matches the 2019 international consensus/); expect(d.fluidMl).toBe(1000); expect(d.atEndMore.map).toBeGreaterThan(65); expect(d.low.map).toBeGreaterThan(40); expect(d.peak.sbp).toBeLessThan(145);
+    expect(d.dose).toMatchObject({ drug: 'Epinephrine', firstMg: 0.1, totalMg: 0.1 }); expect(d.times.firstDoseFromFirstCueSec).toBeLessThan(60);
   });
   it('the United Kingdom dose of 50 mcg, repeated, then an infusion after the fourth bolus, also controls it and is named as matching three sources', async () => {
     const { d } = await play('rcuk-50', A); expect(d.clinicalOutcome.result).toBe('controlled'); expect(st(d, 'an-3').detail).toMatch(/Resuscitation Council UK algorithm/); expect(st(d, 'an-7').status).toBe('met'); expect(d.dose.doses).toHaveLength(4);

@@ -46,8 +46,8 @@ export const SCRIPTS = {
 const EPI = (mcg) => `drug:Epinephrine:${mcg}:mcg`;
 SCRIPTS.anaphylaxis = {
   untreated: [[1500, 'until:1500']],
-  // recognized about a minute after the first cue: help, trigger stopped, 100 mcg IV, oxygen, a liter of fluid, a second bolus at two minutes
-  treated: [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(100)], [172, 'act:o2high'], [178, 'act:fluid'], [190, 'act:surgeon'], [290, EPI(100)], [320, 'act:legs'], [500, 'act:tryptase'], [520, 'act:secondline'], [1200, 'act:handoff']],
+  // recognized within a minute of the first cue: help, trigger stopped, 100 mcg IV, oxygen, a liter of fluid. The pressure answers within two minutes, so no second bolus is given.
+  treated: [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(100)], [172, 'act:o2high'], [178, 'act:fluid'], [190, 'act:surgeon'], [320, 'act:legs'], [500, 'act:tryptase'], [520, 'act:secondline'], [1200, 'act:handoff']],
   // the United Kingdom algorithm dose, 50 mcg, repeated every two minutes, then an infusion after the fourth bolus
   'rcuk-50': [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(50)], [172, 'act:o2high'], [178, 'act:fluid'], [285, EPI(50)], [405, EPI(50)], [525, EPI(50)], [530, 'act:infusion'], [1500, 'act:handoff']],
   // the grade 2 dose in a grade 3 reaction, never escalated

@@ -772,9 +772,9 @@
    "source": "'the mean maximum plasma concentration was 2136 +/- 351 pg/ml, achieved at a mean time of 8 +/- 2 minutes' (Simons 1998, abstract, PMID 9449498)"
   },
   {
-   "what": "Epinephrine also raises heart rate and pressure through the engine's ordinary pressor rule (heart rate +25 and systolic pressure +30 mmHg per unit at the effect site), so repeated or large doses overshoot: 1 mg IV with a pulse reaches a systolic pressure of 250 and a heart rate of 200.",
+   "what": "Epinephrine also raises heart rate and pressure through the engine's ordinary pressor rule (heart rate +25 and systolic pressure +30 mmHg per unit at the effect site), so repeated or large doses overshoot: 1 mg IV with a pulse reaches a systolic pressure of 250 and a heart rate of 200. After a single 100 mcg bolus in this patient the systolic pressure peaks about 40 mmHg above where it started and settles over ten to fifteen minutes.",
    "label": "engineering assumption (already in the engine)",
-   "source": "Direction only: 'Overdosage of epinephrine may produce extremely elevated arterial pressure' (Adrenalin label, 10)."
+   "source": "Direction only: 'Overdosage of epinephrine may produce extremely elevated arterial pressure' (Adrenalin label, 10). Time course: 'The onset of blood pressure increase following an intravenous dose of epinephrine is < 5 minutes and the time to offset blood pressure response occurs within 15 minutes.' (Adrenalin label, 12.2)"
   },
   {
    "what": "Up to 35% of the blood volume leaves the circulation over about 10 minutes at full severity, and stays lost until replaced. A liter of crystalloid returns a quarter to a half of its volume to the circulation.",
@@ -858,6 +858,7 @@
   "Is arrest about ten minutes after onset the untreated course to show? NAP6 reports arrests within five minutes in some cases and after prolonged hypotension in others.",
   "Over-treatment shows only as pressure and heart rate. Is that enough, when the label warns of arrhythmia and the monitor cannot draw one?",
   "The engine's capnogram does not fall with the cardiac output or change shape with bronchospasm, so two real cues are missing. Should the drill wait for that?",
-  "Should a grade 2 variant (20 mcg first dose) be offered as a separate drill? The engine supports it; it is not listed."
+  "Should a grade 2 variant (20 mcg first dose) be offered as a separate drill? The engine supports it; it is not listed.",
+  "After the consensus dose the simulated pressure overshoots its starting value by about 40 mmHg for some minutes, and a second bolus given when the first has already worked takes the systolic pressure to about 170. Is that the cost of an unneeded repeat that should be shown, or too much?"
  ]
 }
