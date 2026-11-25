@@ -28,9 +28,9 @@ export const SCRIPTS = {
     // nothing is done: the crisis runs its course
     untreated: [[3000, 'until:3000']],
     // recognized about 2 min after the first monitor cue; everything on the checklist, in order
-    treated: [[360, 'act:declare'], [365, 'act:help'], [370, 'act:agentoff'], [376, 'act:o2high'], [385, HYPER], [395, 'act:surgeon'], [410, 'act:charcoal'], [480, 'drug:Dantrolene:2.5:mg/kg'], [510, 'act:abg'], [540, 'act:hyperk'], [570, 'act:urine'], ['etco2<34', NORMAL], [1500, 'act:handoff']],
+    treated: [[360, 'act:declare'], [365, 'act:help'], [370, 'act:agentoff'], [376, 'act:o2high'], [385, HYPER], [390, 'drug:Propofol:1:mg/kg'], [395, 'act:surgeon'], [410, 'act:charcoal'], [480, 'drug:Dantrolene:2.5:mg/kg'], [510, 'act:abg'], [540, 'act:hyperk'], [570, 'act:urine'], ['etco2<34', NORMAL], [1500, 'act:handoff']],
     // the same, recognized late: temperature passes 39 C, so cooling is needed and is started and stopped on the lines
-    'treated-late': [[840, 'act:declare'], [845, 'act:help'], [850, 'act:agentoff'], [856, 'act:o2high'], [865, HYPER], [900, 'act:surgeon'], [960, 'drug:Dantrolene:2.5:mg/kg'], [990, 'act:abg'], [1000, 'act:cool'], [1020, 'act:hyperk'], [1040, 'act:urine'], ['etco2<34', NORMAL], ['temp<38', 'act:coolstop'], [2900, 'act:handoff']],
+    'treated-late': [[840, 'act:declare'], [845, 'act:help'], [850, 'act:agentoff'], [856, 'act:o2high'], [865, HYPER], [870, 'drug:Propofol:1:mg/kg'], [900, 'act:surgeon'], [960, 'drug:Dantrolene:2.5:mg/kg'], [990, 'act:abg'], [1000, 'act:cool'], [1020, 'act:hyperk'], [1040, 'act:urine'], ['etco2<34', NORMAL], ['temp<38', 'act:coolstop'], [2900, 'act:handoff']],
     // supportive care only: agent off, oxygen, hyperventilation, cooling. No dantrolene.
     'no-dantrolene': [[420, 'act:declare'], [425, 'act:help'], [430, 'act:agentoff'], [436, 'act:o2high'], [445, HYPER], [600, 'act:cool'], [3000, 'until:3000']],
     // one dose at the label minimum (1 mg/kg), never repeated

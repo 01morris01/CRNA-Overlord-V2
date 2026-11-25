@@ -333,8 +333,7 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
     E.querySelector('[data-m=back]').onclick = () => { sfx('tap'); roomPanel('or'); }; }
   function finishDrill() { run.sheet = true; if (!C.ended) C.stop(); C.pause(); const d = C.drillDebrief(), out = { ...C.drillResult(), steps: run.listAt != null ? 'list shown part-way' : run.mode === 'list' ? 'list' : 'memory' }, id = d.id;
     const rec = ((G.drills ||= {})[id] ||= { attempts: [] }); rec.attempts.push(out); if (rec.attempts.length > 20) rec.attempts.shift();
-    recordAttempt(state, { objective: 'drill.' + id, item: 'drill:' + id, evidence: 'applied', correct: !!d.pass, picked: `${d.criticalMet}/${d.criticalTotal} critical`, assist: out.steps === 'memory' ? null : 'labels', ms: Date.now() - run.startedAt, where: 'or' });
-    state.learning.due = state.learning.due.filter((q) => !String(q.objective).startsWith('drill.'));      /* a drill is not a review card */
+    /* a drill is kept in the save above and nowhere else: it is not written to the learning record, the stage record or the exam until faculty decide how it is scored */
     persist(); H.hidden = true; api.last = out; api.lastDrill = d;
     const how = out.steps === 'memory' ? 'Run from memory.' : out.steps === 'list' ? 'Run with the action list: recorded as assisted.' : 'The action list was opened part-way: recorded as assisted.';
     let again = false; const E = ui.panel('debrief', drillDebriefHTML(d, { how, attemptNo: rec.attempts.length }), () => { ui.wide(false); clear(false); if (again) loadDrill(id).then((def) => begin(null, { drill: def })); });

@@ -41,6 +41,7 @@ export const MH_PILOT_PROFILE = Object.freeze({
   recoveryRatePerSec: 0.001,    // engineering assumption: the last 0.1 of severity clears in under 2 min
   passiveCoolPerSec: 0.0003,    // engineering assumption: about 1 C per 55 min without active cooling
   coolingRatePerSec: 0.0014,    // 2.5 C per 30 min: cold intravenous saline in volunteers (Rajek 2000, as quoted by MHAUS 2018)
+  dantroleneHalfLifeMin: 360,   // sourced range, midpoint chosen: "between 4 to 8 hours" (Dantrium and Revonto labels). 0 keeps the engine's own constant (about 87 min)
   failSeverity: 0.5, failAfterSec: 1800,      // engineering assumption (kept): arrest after 30 min above half severity
 });
 const MH_RECOVERY_DEFAULTS = Object.freeze({ recoveryRatePerSec: 0.001, passiveCoolPerSec: 0.0003, coolingRatePerSec: 0.05 });
@@ -290,6 +291,7 @@ export class ScenarioManager {
     this._restingVco2 = this.patient != null ? Max(120, mul(2.8, this.patient.weightKg)) : 200;
     this._mhProfile = null; this._mhRecovering = false; this._coolingOn = false; this._arrested = false;
     if (this.patient != null) { this.patient.circulatoryArrest = false; this.patient.heatAddsToAnesthesia = false; }
+    if (this.drugSystem != null) this.drugSystem.dantroleneK10PerMin = null;
     this.eventLog = [];
     this.activePrompts = [];
     this.feedbackMessage = '';
@@ -677,7 +679,8 @@ export class ScenarioManager {
         this._mhActive = true; this._mhPeak = 0; this._mhSeverity = gradual ? f(0.05) : 1; this._mhHeatRate = gradual ? f(0.004) : f(0.02);
         this._mhRecovering = false; this._mhFailTimer = 0;
         this._mhProfile = evt.profile ? normalizeMhProfile(evt.profile) : null;
-        if (this._mhProfile) { this._mhSeverity = f(this._mhProfile.startSeverity); this._mhHeatRate = f(this._mhProfile.heatRatePerSec); this.patient.heatAddsToAnesthesia = true; }
+        if (this._mhProfile) { this._mhSeverity = f(this._mhProfile.startSeverity); this._mhHeatRate = f(this._mhProfile.heatRatePerSec); this.patient.heatAddsToAnesthesia = true;
+          if (this.drugSystem != null) this.drugSystem.dantroleneK10PerMin = this._mhProfile.dantroleneHalfLifeMin > 0 ? Math.LN2 / this._mhProfile.dantroleneHalfLifeMin : null; }
         this.showPrompt('COMPLICATION: EtCO2 rising despite ventilation, tachycardia, rigidity.');
         break;
       case 'OpioidRespDepression':

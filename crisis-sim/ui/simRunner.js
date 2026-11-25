@@ -1323,7 +1323,7 @@ export class SimRunner {
       // physiologic drivers (truth-boundary inputs) + drug context for the advisor
       svr: p.svrFactor, vol: p.bloodVolumeFraction, airwayRes: p.airwayResistanceFactor,
       shunt: p.shuntFraction, hrOffset: p.hrComplicationOffset, respDrive: p.respiratoryDriveFactor,
-      heat: p.heatLoadC, vco2: p.vco2MlMin, paco2: p.paCO2, pao2: p.paO2,
+      heat: p.heatLoadC, vco2: p.vco2MlMin, paco2: p.paCO2, pao2: p.paO2, dantroleneCe: p.dantroleneCe, epinephrineCe: p.epinephrineCe,
       arrest: p.circulatoryArrest === true, pulseSignal: p.pulseSignal !== false,
       propofolCe: p.propofolCe, fentanylCe: p.fentanylCe, midazolamCe: p.midazolamCe,
       etomidateCe: p.etomidateCe, ketamineCe: p.ketamineCe, pancuroniumCe: p.pancuroniumCe, vecuroniumCe: p.vecuroniumCe,
@@ -1831,7 +1831,8 @@ export class SimRunner {
     const instant = onset === 'instant' || !GRADUAL_COMPLICATIONS.includes(type);
     this.s.applyComplication({ complicationType: type, description: type, onset: instant ? 'instant' : 'gradual', ...(profile ? { profile } : {}) });
     const effectiveOnset = GRADUAL_COMPLICATIONS.includes(type) ? (instant ? 'instant' : 'realistic') : 'instant';
-    this.logEvent('Complication', `${type}${effectiveOnset === 'instant' && GRADUAL_COMPLICATIONS.includes(type) ? ' (instant)' : ''}`, { action: 'complication', type, onset: effectiveOnset });
+    this.logEvent('Complication', `${type}${effectiveOnset === 'instant' && GRADUAL_COMPLICATIONS.includes(type) ? ' (instant)' : ''}`, { action: 'complication', type, onset: effectiveOnset, rule: profile ? 'timed, dose-dependent (pilot profile)' : 'original',
+      ...(type === 'MalignantHyperthermia' && !profile ? { ruleNote: 'Original MH rule: any dose of dantrolene reverses the crisis, at full speed with the vaporizer off. It does not teach a dose. The 3D room\'s drill uses the timed rule (crisis-sim/docs/crisis-recovery.md).' } : {}) });
     return { ok: true, type, onset: effectiveOnset };
   }
 
