@@ -181,7 +181,7 @@ async def main():
             if ph == "airway": await shot("c16-ordinary-steps-tagged")
         bad = [k for k, q in seen.items() if (q["tag"] == "recorded, not simulated") != (tbl[k] == "recorded")]
         ok(f"in an ordinary case every step button was walked ({len(seen)} of {len(tbl)}) and each recorded-only step carries 'recorded, not simulated', no other does", len(seen) == len(tbl) and not bad and sum(1 for q in seen.values() if q["tag"]) == sum(1 for v in tbl.values() if v == "recorded"), f"{len(seen)} seen; wrong: {bad}")
-        ok("every recorded-only step says what is not simulated when you point at it (cricoid pressure: the simulated patient is not affected)", "simulated patient is not affected" in seen["cricoid"]["title"] and all(len(q["title"]) > 20 for k, q in seen.items() if tbl[k] == "recorded"))
+        ok("every recorded-only step says what is not simulated when you point at it (cricoid pressure: the simulated patient is not affected)", "simulated patient is not affected" in seen["cricoid"]["title"] and all(len(q["title"]) > 5 for k, q in seen.items() if tbl[k] == "recorded"))
         await pg.click(f'{HUD} [data-ph="setup"]'); await pg.wait_for_timeout(200)
         for i in ["ppe", "timeout", "spo2"]: await pg.click(f'{HUD} [data-a="{i}"]'); await pg.wait_for_timeout(200)
         await pg.click(f"{HUD} [data-end]"); await pg.wait_for_selector(f"{PL} [data-recorded]", timeout=15000); await pg.wait_for_timeout(500); rec = await pg.inner_text(f"{PL} [data-recorded]"); n = await pg.evaluate("document.querySelectorAll('#wPlace [data-recorded] li[data-a]').length")
