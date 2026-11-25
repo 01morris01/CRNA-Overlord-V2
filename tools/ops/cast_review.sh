@@ -18,7 +18,7 @@ ip() { ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null 
 urls() { local b="http://$(ip):$PORT"
   echo "Student selection (MetaHuman student, hair and scrub choices):  $b/world/index.html?cast=mh&character=1"
   echo "Patients on the table with the view switcher (choose 'airway' or 'oral' for the airway):"
-  echo "  $b/world/index.html?lookdev=patient:_lookdev/owner_natasha_patient,patient:_lookdev/owner_nr_patient,patient:_lookdev/walter_patient&lookdevUI=1"
+  echo "  $b/world/index.html?lookdev=patient:_lookdev/owner_natasha_patient/,patient:_lookdev/owner_nr_patient/,patient:_lookdev/walter_patient/&lookdevUI=1"
   echo "Sign in as the account in $ACC"; }
 case "${1:-}" in
   start)
