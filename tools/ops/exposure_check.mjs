@@ -95,14 +95,24 @@ if (token) {      // the key route: closed until this student's plan for that pa
     const list = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : []); items += list.length;
     if (list.some((it) => it && (('key' in it) || ('rationale' in it) || ('answer' in it) || ('correct' in it))) || /"(key|rationale)"\s*:/.test(t)) carrying.push(f); }
   line(`practice-exam item files as served carry no key or rationale (${new Set(files).size} file(s), ${items} items read)`, carrying.length === 0 && items > 0, carrying.join(', ') || (items ? '' : 'no item file could be read'));
-  const anon = [], H = token ? { authorization: `Bearer ${token}` } : {};
-  for (const [m, p2] of [['GET', 'api/exam/review?sitting=x'], ['GET', 'api/exam/attempts'], ['POST', 'api/exam/submit']]) { const r = await fetch(`${BASE}/${p2}`, { method: m, headers: m === 'POST' ? { 'content-type': 'application/json' } : {}, body: m === 'POST' ? '{}' : undefined }); if (r.status !== 401) anon.push(`${m} ${p2}: ${r.status}`); }
-  line('the exam routes answer 401 without a session', anon.length === 0, anon.join('; '));
-  if (token) { const bad = [];
-    for (const q of ['x', '../x', 'sitting', '0', 'a'.repeat(40)]) { const r = await fetch(`${BASE}/api/exam/review?sitting=${encodeURIComponent(q)}`, { headers: H }); const t = await r.text(); if (r.status === 200 || /"rationale"|"key"\s*:/.test(t)) bad.push(`${q}: ${r.status}`); }
-    const sub = await fetch(`${BASE}/api/exam/submit`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ sitting: { id: 'made-up', form: 'no-such-form', items: [], answers: {} } }) }), st = await sub.text();
-    if (sub.status === 200 || /"rationale"/.test(st)) bad.push(`made-up sitting accepted: ${sub.status}`);
-    line('a student gets no key or rationale for a sitting that is not on record, and a made-up sitting is refused', bad.length === 0, bad.join('; ') || `made-up sitting answered ${sub.status}`); }
+  const routes = [['GET', 'api/exam/status'], ['POST', 'api/exam/start'], ['GET', 'api/exam/practice'], ['GET', 'api/exam/attempts'], ['GET', 'api/exam/review?sitting=x'], ['POST', 'api/exam/submit'], ['POST', 'api/exam/withdraw']];
+  const ask = async (m, p2, headers = {}, body = {}) => { const r = await fetch(`${BASE}/${p2}`, { method: m, headers: { ...headers, 'content-type': 'application/json' }, body: m === 'POST' ? JSON.stringify(body) : undefined }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ } return { status: r.status, t, j }; };
+  const leak = (t) => /"(rationale|key|references)"\s*:/.test(t);
+  const anon = [];
+  for (const [m, p2] of routes) { const r = await ask(m, p2); if (r.status !== 401 || leak(r.t)) anon.push(`${m} ${p2}: ${r.status}`); }
+  line(`the ${routes.length} exam routes answer 401 without a session`, anon.length === 0, anon.join('; '));
+  if (token) { const H = { authorization: `Bearer ${token}` }, bad = [];
+    const st = await ask('GET', 'api/exam/status', H), start = await ask('POST', 'api/exam/start', H), prac = await ask('GET', 'api/exam/practice', H);
+    for (const q of ['x', '../x', 'sitting', '0', 'a'.repeat(40)]) { const r = await ask('GET', `api/exam/review?sitting=${encodeURIComponent(q)}`, H); if (r.status === 200 || leak(r.t)) bad.push(`review ${q}: ${r.status}`); }
+    for (const [name, body] of [['an empty hand-in', {}], ['a made-up sitting', { sitting: 'made-up-id', answers: { 'DEMO-MON-001': 0 } }], ['a made-up sitting object', { sitting: { id: 'made-up', form: 'no-such-form', items: [], answers: {} } }]]) { const r = await ask('POST', 'api/exam/submit', H, body); if (r.status === 200 || leak(r.t)) bad.push(`${name} accepted: ${r.status}`); }
+    line('a student gets no key, rationale or reference for a sitting that is not on their record, and made-up hand-ins are refused', bad.length === 0, bad.join('; '));
+    // What this build offers. If a sitting can be started here, starting one must hand out questions without answers; this
+    // check does not start one on a server it did not set up (a start is recorded and costs the account the wait).
+    const offered = st.j && st.j.maySit === true;
+    line(offered ? 'the exam is offered to this account (not started by this check)' : `this build offers no sitting to this account, and says why: "${(st.j && (st.j.message || st.j.why)) || st.status}"`,
+      st.status === 200 && st.j && typeof st.j.maySit === 'boolean' && !leak(st.t) && (offered || (start.status >= 400 && !leak(start.t) && !/"stem"/.test(start.t))), `status ${st.status} why ${st.j && st.j.why}; start answered ${start.status} (${start.j && start.j.why}); practice answered ${prac.status} (${prac.j && prac.j.why})`);
+    if (prac.status === 200) line('practice review gives answers only for the practice questions set aside on the form', prac.j && Array.isArray(prac.j.items || prac.j.questions), `practice answered 200`);
+  }
 }
 const reg = await fetch(`${BASE}/api/sync/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `should-not-exist-${Date.now()}`, password: 'abcdef12' }) });
 line('POST /api/sync/register is refused', reg.status === 403 && health.registration === 'closed', `status ${reg.status}, health says registration ${health.registration}`);

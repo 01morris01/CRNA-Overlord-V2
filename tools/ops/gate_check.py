@@ -37,6 +37,14 @@ with sync_playwright() as p:
         pg.click('[data-m="program"]'); pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=10000); pg.wait_for_timeout(600); sheet = pg.inner_text("#wPlace")
         check("the program (progression) sheet opens from the menu and shows a stage", len(sheet) > 80, sheet.replace("\n", " ")[:160]); pg.screenshot(path=f"{OUT}/program-sheet.png")
     else: check("the program (progression) sheet opens from the menu and shows a stage", False, "no 'Your program' row in the menu")
+    ex = pg.evaluate("""async () => { const t = JSON.parse(localStorage.getItem('hemodynamic_overlord_session')).token, H = { authorization: 'Bearer ' + t, 'content-type': 'application/json' };
+      const st = await fetch('/api/exam/status', { headers: H }).then(r => r.json()).catch(() => null); if (!st) return null;
+      const start = await fetch('/api/exam/start', { method: 'POST', headers: H, body: '{}' }); return { maySit: st.maySit, why: st.why, message: st.message, start: start.status }; }""")
+    if ex is None: check("practice exam: what this build offers this account", False, "no /api/exam/status on this server")
+    elif ex["maySit"]: check("practice exam: offered to this account (a sitting was requested by this check)", ex["start"] == 200, ex)
+    else:
+        sheet_now = pg.inner_text("#wPlace") if not pg.evaluate("document.getElementById('wPlace').hidden") else ""
+        check("practice exam: not offered on this build, the server refuses a start and says why", ex["start"] >= 400 and bool(ex["message"] or ex["why"]), f"server: {ex['message'] or ex['why']} (start answered {ex['start']}); the program sheet says: {' '.join(l.strip() for l in sheet_now.splitlines() if 'exam' in l.lower())[:260] or '(no line about the exam)'}")
     k = pg.evaluate("""async () => { const m = await import('/core/pilotKey.js'); const base = 'data/pilot-original/answer-keys';
       const rel = await fetch('/api/pilot/released', { headers: { authorization: 'Bearer ' + JSON.parse(localStorage.getItem('hemodynamic_overlord_session')).token } }).then(r => r.json());
       const id = ['p70','p71','p72','p73','p74'].find((x) => !(rel.patients || []).includes(x)); const before = await m.status(base, id); const after = await m.keyAfterPlan(base, id, { note: 'gate check: test plan' });
