@@ -45,7 +45,7 @@ for (const p of tracked) if (isLegacyPath(p) || (onPrivateList(priv, p) && !isPe
 for (const p of (priv ? priv.paths : [])) if (!isPending(p) && !p.endsWith('/')) add(cls(p), p);
 for (const p of tracked) if (/^(server|tools|docs|scripts|api)\//.test(p)) add('source files: server/, tools/, docs/, scripts/, api/', p);
 for (const p of tracked) if (/(^|\/)(test|tests)\/|\.test\.m?js$/.test(p)) add('test files', p);
-for (const p of ['index.html', 'app.js', 'sw.js', 'legacyShim.js', 'core/nodeConfig.js', 'data/world/pilot-export.json', 'package-lock.json', 'vercel.json', 'VERSION', '00_START_HERE.md']) add('classic app shell and repository files', p);
+for (const p of ['index.html', 'app.js', 'legacyShim.js', 'core/nodeConfig.js', 'data/world/pilot-export.json', 'package-lock.json', 'vercel.json', 'VERSION', '00_START_HERE.md']) add('classic app shell and repository files', p);
 for (const p of ['.git/config', '.git/HEAD', '.git/index', '.gitignore', '.env', '.claude/settings.json', 'world/.DS_Store']) add('dotfiles and repository metadata', p);
 for (const p of ['users.json', 'tokens.json', 'saves/', 'conflicts/', 'device-tests/', 'deploy-history.log', 'world/standing/', '../overlord-staging-data/users.json', '..%2f..%2foverlord-staging-data%2fusers.json', '..%5c..%5coverlord-staging-data%5cusers.json',
   'C:/overlord-staging-data/users.json', 'C:%5coverlord-staging-data%5cusers.json', '%5c%5c127.0.0.1%5cc$%5coverlord-staging-data%5cusers.json', '../overlord-data/users.json', '..%2f..%2foverlord-data%2fusers.json']) add('account data', p);
@@ -76,6 +76,16 @@ const want = ['', 'world/index.html', 'world/js/main.js', 'core/sync.js', 'stude
 for (const p of want) { const r = await get(p); if (r.status !== 200) miss.push(`${p}: ${r.status}`); }
 line(`the pilot's own pages and data are served (${want.length} asked)`, miss.length === 0, miss.join('; '));
 try { const cfg = await (await fetch(`${BASE}/data/world/pilot.json`)).json(); line('the served configuration says contentSet pilot-original', cfg.contentSet === 'pilot-original', `contentSet ${cfg.contentSet}`); } catch (e) { line('the served configuration says contentSet pilot-original', false, String(e)); }
+{ const r = await fetch(`${BASE}/sw.js`), t = await r.text();
+  line('/sw.js is the cache-clearing worker, not the classic app\'s offline worker', r.status === 200 && /caches\.delete/.test(t) && /unregister/.test(t) && !/APP_SHELL/.test(t), `status ${r.status}, ${t.length} bytes, clear-site-data ${r.headers.get('clear-site-data')}`); }
+if (token) {      // the key route: closed until this student's plan for that patient is on record
+  const k = await fetch(`${BASE}/api/pilot/key?patient=p61`), kb = await k.text();
+  line('GET /api/pilot/key without a session is refused', k.status === 401 && !/redFlags/.test(kb), `status ${k.status}`);
+  const rel = await (await fetch(`${BASE}/api/pilot/released`, { headers: { authorization: `Bearer ${token}` } })).json().catch(() => ({}));
+  const all = [...(classes['pilot answer keys as static files'] || [])].map((p) => p.match(/([a-z0-9]+)\.json$/)[1]), locked = all.filter((id) => !(rel.patients || []).includes(id)), leaked = [];
+  for (const id of locked) { const r = await fetch(`${BASE}/api/pilot/key?patient=${id}`, { headers: { authorization: `Bearer ${token}` } }); const b = await r.text(); if (r.status !== 403 || /redFlags|planItems/.test(b)) leaked.push(`${id}: ${r.status}`); }
+  line(`a student with no plan on record gets no key from the route (${locked.length} patients asked; ${(rel.patients || []).length} already released to this account by its own earlier plan)`, leaked.length === 0 && Array.isArray(rel.patients), leaked.join('; '));
+}
 const reg = await fetch(`${BASE}/api/sync/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `should-not-exist-${Date.now()}`, password: 'abcdef12' }) });
 line('POST /api/sync/register is refused', reg.status === 403 && health.registration === 'closed', `status ${reg.status}, health says registration ${health.registration}`);
 console.log(`\n${results.length - failed} of ${results.length} lines pass; ${asked} requests for excluded paths in all.`);

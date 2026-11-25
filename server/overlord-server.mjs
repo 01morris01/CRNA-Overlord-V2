@@ -354,7 +354,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     // A pilot export has no offline worker. A browser that met an older build may still run that build's worker and hold
     // its cache, so /sw.js answers with one that removes them (see TOMBSTONE_SW). Clear-Site-Data "cache" also empties
     // the HTTP cache where the browser honors it (secure contexts); it does not touch localStorage.
-    if (p === '/sw.js' && info.content.set === 'pilot-export' && !existsSync(join(root, 'sw.js'))) {
+    if (p === '/sw.js' && info.content.set === 'pilot-export' && env.OVERLORD_EXPORT_SW !== 'off' && !existsSync(join(root, 'sw.js'))) {      // 'off' exists only so tools/ops/cache_check.py can show the problem this solves
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'clear-site-data': '"cache"', 'service-worker-allowed': '/' });
       return res.end(req.method === 'HEAD' ? undefined : TOMBSTONE_SW);
     }
