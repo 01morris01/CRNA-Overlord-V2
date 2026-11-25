@@ -1,4 +1,4 @@
-"""bays_check.py: every one of the 56 scheduled patients, brought to a bay, with every button the bay and the workstation offer.
+"""bays_check.py: every scheduled patient (56 in the classic content set, 16 in the pilot set), brought to a bay, with every button the bay and the workstation offer.
 
      OVERLORD_PORT=8201 OVERLORD_DATA=/some/empty/dir node server/overlord-server.mjs
      uv run --with playwright python3 tools/bays_check.py OUT_DIR tools/test-account.example.json 8201
@@ -50,7 +50,9 @@ def main():
         if not ok("an account is made and the building opens", secs is not None, err): sys.exit(1)
         pg.wait_for_function("__ov.periop", timeout=120000); pg.evaluate("__ov.periop.ready"); pg.wait_for_timeout(1500)
         sched = pg.evaluate("Object.values(__ov.periop.byId).map((p) => ({ id: p.id, an: p.anesthesia, room: p.room, supported: !!p.engineSupported, offer: __ov.periop.offer(p.id) }))")
-        ok("the schedule holds 56 patients", len(sched) == 56, len(sched)); counts = {}
+        SET = pg.evaluate("import('/core/contentSet.js').then((m) => m.contentSet()).then((s) => s.id)")
+        WANT = {"legacy": (56, {"case": 38, "decision": 1, "plan-only": 17}), "pilot-original": (16, {"case": 15, "plan-only": 1})}[SET]
+        ok(f"the schedule of the '{SET}' content set holds {WANT[0]} patients", len(sched) == WANT[0], len(sched)); counts = {}
         for i, q in enumerate(sched):
             pid, o = q["id"], q["offer"]; kind = o["kind"]; counts[kind] = counts.get(kind, 0) + 1
             if ONLY and pid not in ONLY: continue
@@ -72,7 +74,8 @@ def main():
                 ok(f"{L}: the three bedside decisions are offered and no case is offered before deciding", sorted(endo) == ["convert", "postpone", "sedation"] and "go" not in ms, f"{ms} {endo}")
             # ---- the workstation, with the plan already in and the session at its last step
             made = pg.evaluate("""async (id) => { const m = await import('/ui/carePlanSheet.js'), c = await import('/ui/studentChannel.js'); const now = new Date().toISOString();
-                const get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null), [pt, key] = await Promise.all([get('/data/mock-or-day/patients/' + id + '.json'), get('/data/mock-or-day/answer-keys/' + id + '.json')]);
+                const cs = await (await import('/core/contentSet.js')).contentSet();      // the patients of whichever content set this server serves
+                const get = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => null), [pt, key] = await Promise.all([get('/' + cs.patients + '/' + id + '.json'), get('/' + cs.keys + '/' + id + '.json')]);
                 const values = { asa: '2', decision: 'proceed', technique: 'GA with ETT', airwayPlanA: 'check entry', prob1_problem: 'check entry', prob1_implication: 'check entry', prob1_plan: 'check entry', prob2_problem: 'check entry', prob2_implication: 'check entry', prob2_plan: 'check entry', prob3_problem: 'check entry', prob3_implication: 'check entry', prob3_plan: 'check entry' };
                 const grade = m.gradeCarePlan(values, key, pt);      // the workstation's own grader, so the stored record is one the workstation itself could have written
                 m.saveStoredPlan(localStorage, id, { values, savedAt: now, submittedAt: now, grade, verdict: m.offlinePlanVerdict(grade, { meanness: 1 }), verdictSource: 'ai' });
@@ -119,9 +122,9 @@ def main():
             pg.evaluate("(id) => Promise.all(__ov.periop.bays.map((q, n) => (q === id && n > 0 ? __ov.periop.setBay(n + 1, null) : null)))", pid)
             fails = [r["check"] for r in R if not r["pass"] and r["check"].startswith(pid + " ")]
             rows.append((pid, q["room"], q["an"], kind, o["tag"], "; ".join(o["notRun"]), "FAIL: " + " / ".join(f.split(": ", 1)[1] for f in fails) if fails else "ok")); print(f"{'ok  ' if not fails else 'FAIL'} {pid} {kind:9} {o['tag']:26} {round(time.time() - t0, 1)} s", flush=True)
-        ok("the three answers add up: 38 whole cases, 1 bedside decision, 17 chart-and-plan only", counts == {"case": 38, "decision": 1, "plan-only": 17}, counts)
+        ok(f"the answers add up for the '{SET}' set: {WANT[1]}", counts == WANT[1], counts)
         errs = [l for l in pg.log if l[0] in ("error", "pageerror")]; bad = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in pg.net if isinstance(s, int) and s >= 400})
-        ok("no console errors and no failed requests across all 56", not errs and not bad, f"{errs[:4]} {bad[:6]}")
+        ok("no console errors and no failed requests across the whole schedule", not errs and not bad, f"{errs[:4]} {bad[:6]}")
         ctx.close(); b.close()
     with open(f"{OUT}/bays.md", "w") as f:
         f.write("| Patient | Room | Booked | Offered | Tag | Not run in the room | Check |\n|---|---|---|---|---|---|---|\n"); [f.write("| " + " | ".join(str(c).replace("|", "/") for c in r) + " |\n") for r in rows]

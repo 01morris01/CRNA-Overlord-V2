@@ -46,6 +46,16 @@ test('a chart-and-plan patient is never told a case is somewhere they cannot rea
   for (const p of P) { const o = offerFor(p); if (o.kind !== 'plan-only') continue; assert.ok(/No case runs for this patient/.test(o.line), p.id); assert.ok(!/case is in the Student Workstation/.test(o.line), p.id); }
 });
 
+test('the pilot content set (data/pilot-original): 16 patients, 15 whole cases, 1 chart-and-plan only; a block that is asked for is named, a spinal that is ruled out is not', () => {
+  const Q = applyPopulationRuleToIndex(JSON.parse(readFileSync(new URL('../data/pilot-original/index.json', import.meta.url), 'utf8'))).patients, s = sortSchedule(Q);
+  assert.equal(Q.length, 16); assert.deepEqual({ case: s.case.length, decision: s.decision.length, plan: s['plan-only'].length }, { case: 15, decision: 0, plan: 1 });
+  for (const p of Q) { const o = offerFor(p); assert.ok(o.line.length > 30 && o.short, p.id); assert.equal(o.kind === 'case', runsInRoom(p), p.id); if (o.kind === 'plan-only') assert.match(o.line, /^Chart and care plan only\..*No case runs for this patient/, p.id); }
+  const asked = Q.filter((p) => /asks for an? \w+ block/i.test(p.anesthesia)), ruledOut = Q.filter((p) => /\bno spinal\b/i.test(p.anesthesia));
+  assert.ok(asked.length >= 1 && ruledOut.length >= 1, 'the set still has both kinds of line');
+  for (const p of asked) assert.ok(offerFor(p).notRun.includes('a nerve or regional block'), p.id);
+  for (const p of ruledOut) assert.deepEqual(offerFor(p).notRun, [], p.id);
+});
+
 test('without an endoscopy suite the endoscopy patient is chart and plan only', () => {
   const endo = P.find((p) => /^endo/i.test(p.room) && p.engineSupported); assert.ok(endo);
   assert.equal(offerFor(endo, { hasEndo: true }).kind, 'decision'); assert.equal(offerFor(endo, { hasEndo: false }).kind, 'plan-only');

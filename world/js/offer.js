@@ -24,8 +24,8 @@ const NOT_RUN = [
   [/\bTIVA\b/i, 'total intravenous anesthesia (the room maintains with an inhaled agent)'],
   [/nasotracheal/i, 'nasotracheal intubation (the tube is oral)'],
   [/\bDLT\b|lung isolation|double.lumen/i, 'lung isolation with a double-lumen tube'],
-  [/\b(spinal|CSE|epidural|neuraxial)\b/i, 'a spinal or epidural'],
-  [/\b(block|paravertebral|ESP|IVRA)\b/i, 'a nerve or regional block'],
+  [/(?<!\b(?:no|not|without) (?:a |an )?)\b(spinal|CSE|epidural|neuraxial)\b/i, 'a spinal or epidural'],      // "no spinal because ..." books no spinal
+  [/(?<!\b(?:no|not|without) (?:a |an )?)\b(block|paravertebral|ESP|IVRA)\b/i, 'a nerve or regional block'],
   [/arterial line/i, 'an arterial line'],
   [/\bTEE\b/i, 'transesophageal echocardiography'],
   [/\bMAC\b|sedation/i, 'sedation instead of general anesthesia'],
