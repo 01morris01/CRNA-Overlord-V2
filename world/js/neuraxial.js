@@ -97,7 +97,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
         <div class="nx-grid">${TREATMENTS.map(([id, name, , , why]) => `<button class="chip" data-a="treat" data-arg="${id}" title="${esc(why)}">${esc(name)}</button>`).join('')}</div>
         <div class="nx-grid">${[['supine', 'Flat'], ['head_down', 'Head-down'], ['head_up', 'Head-up'], ['sitting', 'Sitting']].map(([p, n]) => `<button class="chip ${pos === p ? 'on' : ''}" data-a="lie" data-arg="${p}">${n}</button>`).join('')}</div>
         ${btn('oxygen', 'Oxygen by face mask', '')}${btn('help', 'Call for help: the block is high', '')}${btn('assist', 'Assist breathing with bag and mask', '30 seconds.')}${K.kind === 'spinal' ? btn('surgeon', 'Tell the surgeon the block is ready', S.readyAt !== null ? 'Told.' : 'After you have checked it.', { off: S.readyAt !== null }) : ''}
-        ${btn('wait', 'Let 5 minutes pass', '', { arg: '5' })}${K.kind === 'spinal' ? btn('wait', 'Let 60 minutes pass', 'To see the block regress.', { arg: '60' }) : ''}</details>
+        ${btn('wait', 'Let 1 minute pass', '', { arg: '1' })}${btn('wait', 'Let 5 minutes pass', '', { arg: '5' })}${K.kind === 'spinal' ? btn('wait', 'Let 60 minutes pass', 'To see the block regress.', { arg: '60' }) : ''}</details>
       ${btn('finish', 'End the case and see the debrief', 'Your timeline, the model\'s level, and the checklist.', { go: true })}<p class="fine">${labor ? NOT_MODELED.labor : NOT_MODELED.spinal}</p>${src('qrh', 'ferre')}`; }
 
   function paint() { if (!K) return; if (K.stage === 'done') return debrief(); const [title] = TITLES[K.kind], foldOpen = {}; document.querySelectorAll('#wPlace .nx-fold').forEach((d, i) => { foldOpen[i] = d.open; });
@@ -145,7 +145,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
 
   // ---- the regional bay: the sequence opens at the stretcher, and the unit shows one recorded, licensed picture
   // data/world/pilot-content.json says which ultrasound content may be shown in the pilot and why (provenance, roadmap row S7).
-  let CONTENT = null, US = null, bayInset = false; const ROOT = new URL('../../', import.meta.url);
+  let CONTENT = null, US = null, bayInset = false, clockAcc = 0; const ROOT = new URL('../../', import.meta.url);
   try { CONTENT = await fetch(new URL('data/world/pilot-content.json', ROOT)).then((r) => (r.ok ? r.json() : null)); } catch (e) { CONTENT = null; }
   const IS = CONTENT && CONTENT.interscalene && CONTENT.interscalene.inPilot ? CONTENT.interscalene : null, trainer = !!(CONTENT && CONTENT.ultrasoundTrainer && CONTENT.ultrasoundTrainer.inPilot);
   if (IS) { try { US = await fetch(new URL(IS.source, ROOT)).then((r) => (r.ok ? r.json() : null)); } catch (e) { US = null; }
@@ -165,7 +165,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
   // ---- every frame: the patient's clock runs only while this room's panel is open on a case
   api.update = (dt) => { if (bayInset && !document.body.dataset.bay) { bayInset = false; world.inset(0, 0, 0, 0); }
     if (!K || K.stage === 'done') return; const E = document.getElementById('wPlace'); if (E.hidden || !E.querySelector('#nxClock')) return;
-    const n0 = K.log.length; K.step(Math.min(dt, 0.25) * api.speed); paintT += dt; const v = K.now();
+    const n0 = K.log.length; clockAcc += Math.min(dt, 0.25) * api.speed; if (clockAcc >= 0.1) { const d = Math.floor(clockAcc * 10) / 10; clockAcc -= d; K.step(d); } paintT += dt; const v = K.now();
     if (spot) spot.set(K.S.monitors ? { hr: v.hr, sbp: v.sbp, dbp: v.dbp, spo2: v.spo2, temp: v.temp, rr: v.rr, live: true, when: `${K.patient.name} · ${v.clock}` } : null);
     if (paintT > 0.4) { paintT = 0; const set = (id, t) => { const e = document.getElementById(id); if (e && e.textContent !== String(t)) e.textContent = t; }; set('nxClock', v.clock); if (K.S.monitors) { set('nxHr', v.hr); set('nxBp', `${v.sbp}/${v.dbp}`); set('nxSp', v.spo2); set('nxRr', v.rr); const box = document.getElementById('nxVitals'); if (box && K.S.baseline) box.classList.toggle('low', v.sbp < 0.8 * K.S.baseline.sbp || v.hr < 50 || v.spo2 < 90); } }
     if (K.log.length !== n0) { const box = document.getElementById('nxSaid'); if (box) box.innerHTML = K.log.filter((e) => !e.hidden && e.kind !== 'stage').slice(-3).map((e) => `<p class="${e.kind}">${esc(e.text)}</p>`).join(''); } };
