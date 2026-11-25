@@ -1,0 +1,842 @@
+{
+ "id": "anaphylaxis",
+ "version": "2026-11-24.1",
+ "title": "Perioperative anaphylaxis",
+ "review": "AI-drafted, awaiting faculty review",
+ "objective": "Recognize a life-threatening (grade 3) perioperative anaphylactic reaction in an anesthetized adult from the monitor and ventilator, and carry out the first treatment: call for help, stop the suspected trigger, give intravenous epinephrine in a dose suited to the severity and repeat or escalate it when the response is inadequate, give 100% oxygen and a rapid crystalloid bolus, and start an epinephrine infusion when boluses are not holding.",
+ "objectives": [
+  "Recognize sudden hypotension with tachycardia and rising airway pressure shortly after a drug as possible anaphylaxis.",
+  "Give intravenous epinephrine in a grade-appropriate dose, reassess within two minutes, and repeat or escalate.",
+  "Stop the suspected trigger and give a rapid crystalloid bolus.",
+  "Start an epinephrine infusion after more than three boluses.",
+  "Say what a monitor cannot show: skin signs, tryptase, the cause."
+ ],
+ "patient": {
+  "name": "Imogen Vasquez-Thorne",
+  "age": 41,
+  "sex": "Female",
+  "weightKg": 68,
+  "heightCm": 165,
+  "procedure": "Laparoscopic hysterectomy",
+  "history": "Well-controlled seasonal rhinitis, no regular medicines, no known drug allergies. One earlier anesthetic, uneventful; she does not know which antibiotic she was given then.",
+  "baselineHR": 72,
+  "baselineSystolic": 118,
+  "baselineDiastolic": 72,
+  "baselineSpO2": 99,
+  "baselineRR": 14,
+  "baselineTemp": 36.6,
+  "baselineEtCO2": 37,
+  "note": "A fictional patient written for this drill. Not taken from the mock OR day charts."
+ },
+ "brief": "You are relieving a colleague 13 minutes after induction with propofol, fentanyl and rocuronium. She is intubated on volume control ventilation with sevoflurane in oxygen and air, with all monitors on; the cuff cycles every two and a half minutes. Cefazolin 2 g was started as a short intravenous infusion just before you arrived and is still running. The surgeon is placing ports.",
+ "start": {
+  "offstage": [
+   {
+    "do": "preoxygenate"
+   },
+   {
+    "wait": 60
+   },
+   {
+    "drug": "Propofol",
+    "mgPerKg": 2
+   },
+   {
+    "drug": "Fentanyl",
+    "mg": 0.1
+   },
+   {
+    "drug": "Rocuronium",
+    "mgPerKg": 0.6
+   },
+   {
+    "wait": 90
+   },
+   {
+    "do": "intubate"
+   },
+   {
+    "wait": 36
+   },
+   {
+    "machine": {
+     "mode": 1,
+     "setTidalVolume": 470,
+     "setRespiratoryRate": 13,
+     "setPeep": 5,
+     "o2FlowLPerMin": 1,
+     "airFlowLPerMin": 1
+    }
+   },
+   {
+    "volatile": {
+     "agent": "Sevoflurane",
+     "dialPercent": 2
+    }
+   },
+   {
+    "stimulus": 0.3
+   },
+   {
+    "wait": 600
+   }
+  ],
+  "inPlace": [
+   "ppe",
+   "timeout",
+   "spo2",
+   "nibp",
+   "ecg",
+   "baseline",
+   "tube",
+   "cuff",
+   "circuit",
+   "secure",
+   "eyes"
+  ],
+  "said": "Handover taken. Sevoflurane 2%, volume control 470 mL at 13 a minute, oxygen and air at 1 L/min each. Cefazolin is running."
+ },
+ "trigger": {
+  "complication": "Anaphylaxis",
+  "atSeconds": 75,
+  "profile": {
+   "grade": 3
+  },
+  "note": "Onset 75 s after the learner takes over (drill convention, so that a stable baseline is seen first). The reaction is grade 3 on the scale Garvey 2019 uses. The learner is not told when it starts."
+ },
+ "cues": [
+  {
+   "id": "ppeak-4",
+   "label": "Peak airway pressure 4 cmH2O above where it started",
+   "metric": "ppeak",
+   "riseBy": 4
+  },
+  {
+   "id": "hr-12",
+   "label": "Heart rate 12 a minute above where it started",
+   "metric": "hr",
+   "riseBy": 12
+  },
+  {
+   "id": "map-20",
+   "label": "Mean arterial pressure 20 mmHg below where it started (seen when the cuff next cycles, or at once if you read the vital signs)",
+   "metric": "map",
+   "fallBy": 20
+  },
+  {
+   "id": "sbp-60",
+   "label": "Systolic pressure at or below 60 mmHg",
+   "metric": "sbp",
+   "atMost": 60
+  },
+  {
+   "id": "spo2-94",
+   "label": "Saturation at or below 94%",
+   "metric": "spo2",
+   "atMost": 94
+  },
+  {
+   "id": "sbp-50",
+   "label": "Systolic pressure under 50 mmHg",
+   "metric": "sbp",
+   "atMost": 50
+  }
+ ],
+ "firstCue": "ppeak-4",
+ "recognition": [
+  "declare",
+  "help",
+  "stoptrigger",
+  "drug:Epinephrine",
+  "epiim"
+ ],
+ "notSimulated": [
+  "Skin signs (flushing, urticaria, swelling): the figure does not change, so they are not offered as a finding. In real cases rash is often absent in the most severe reactions.",
+  "The capnogram: in the engine its height and shape do not change with bronchospasm or a falling cardiac output.",
+  "Arrhythmia and myocardial ischemia from epinephrine: the monitor draws one ECG shape. Over-treatment shows as the heart rate and pressure numbers only.",
+  "Serum tryptase, the cause of the reaction, and allergy follow-up.",
+  "Second-line drugs (glucagon, vasopressin, norepinephrine), chest compressions, and resuscitation after arrest.",
+  "The effect of the volatile agent on blood pressure during the reaction is the engine's ordinary one; turning it down is neither required nor judged.",
+  "Leg elevation and table tilt."
+ ],
+ "groups": [
+  [
+   "recognize",
+   "Recognize and call"
+  ],
+  [
+   "trigger",
+   "Stop the trigger"
+  ],
+  [
+   "treat",
+   "Treat"
+  ],
+  [
+   "support",
+   "Support and follow"
+  ],
+  [
+   "close",
+   "Hand over"
+  ]
+ ],
+ "actions": [
+  {
+   "id": "declare",
+   "group": "recognize",
+   "label": "Say it aloud: this may be anaphylaxis",
+   "effect": "recorded",
+   "say": "You tell the room: this may be anaphylaxis.",
+   "phrases": [
+    "anaphyla",
+    "allergic reaction"
+   ]
+  },
+  {
+   "id": "help",
+   "group": "recognize",
+   "label": "Call for help",
+   "effect": "recorded",
+   "say": "Help is called. How long help takes to arrive is not simulated.",
+   "phrases": [
+    "call (for )?help",
+    "need help"
+   ]
+  },
+  {
+   "id": "surgeon",
+   "group": "recognize",
+   "label": "Tell the surgeon to stop",
+   "effect": "recorded",
+   "say": "The surgeon is told and stops.",
+   "phrases": [
+    "tell (the )?surgeon",
+    "notify (the )?surgeon",
+    "stop (the )?(procedure|surgery|operation)"
+   ]
+  },
+  {
+   "id": "stoptrigger",
+   "group": "trigger",
+   "label": "Stop the cefazolin infusion",
+   "effect": "simulated",
+   "does": {
+    "allergen": "cefazolin infusion"
+   },
+   "say": "Cefazolin stopped and the line changed.",
+   "phrases": [
+    "stop (the )?(cefazolin|antibiotic|ancef|infusion|trigger)",
+    "(cefazolin|antibiotic) off",
+    "remove (the )?trigger"
+   ]
+  },
+  {
+   "id": "o2high",
+   "group": "treat",
+   "label": "100% oxygen",
+   "effect": "simulated",
+   "does": {
+    "machine": {
+     "o2FlowLPerMin": 10,
+     "airFlowLPerMin": 0,
+     "n2oFlowLPerMin": 0
+    }
+   },
+   "say": "Oxygen 10 L/min, air off: 100% oxygen.",
+   "phrases": [
+    "100 ?(%|percent) (oxygen|o2)",
+    "(oxygen|o2) (at|to) 10"
+   ]
+  },
+  {
+   "id": "epinephrine",
+   "group": "treat",
+   "label": "Epinephrine IV: choose the dose, draw it up and give it (Drugs tab)",
+   "effect": "simulated",
+   "goto": "drugs",
+   "say": "Epinephrine is on the Drugs tab: you choose the dose.",
+   "phrases": []
+  },
+  {
+   "id": "fluid",
+   "group": "treat",
+   "label": "Rapid crystalloid bolus, 1 L",
+   "effect": "simulated",
+   "does": {
+    "fluid": {
+     "type": "LR",
+     "volumeMl": 1000,
+     "overMin": 5
+    }
+   },
+   "say": "Lactated Ringer's 1 L running in under pressure.",
+   "phrases": [
+    "fluid bolus",
+    "(liter|litre|1000) of (crystalloid|ringer|saline|fluid)",
+    "open (the )?fluids"
+   ]
+  },
+  {
+   "id": "epiim",
+   "group": "treat",
+   "label": "Epinephrine 500 mcg intramuscular (for when there is no IV access)",
+   "effect": "simulated",
+   "does": {
+    "epiIM": 0.5
+   },
+   "say": "Epinephrine 500 mcg into the thigh. It reaches the blood over minutes.",
+   "phrases": [
+    "\\bim\\b.*epi",
+    "epi.*\\bim\\b",
+    "intramuscular"
+   ]
+  },
+  {
+   "id": "infusion",
+   "group": "treat",
+   "label": "Start an epinephrine infusion, 0.1 mcg/kg/min",
+   "effect": "simulated",
+   "does": {
+    "epiInfusion": 0.1
+   },
+   "say": "Epinephrine infusion running at 0.1 mcg/kg/min.",
+   "phrases": [
+    "(start|begin) (an? )?(epi|epinephrine|adrenaline) (infusion|drip)",
+    "epi(nephrine)? (infusion|drip)"
+   ]
+  },
+  {
+   "id": "infusionoff",
+   "group": "treat",
+   "label": "Stop the epinephrine infusion",
+   "effect": "simulated",
+   "does": {
+    "epiInfusion": 0
+   },
+   "say": "Epinephrine infusion stopped.",
+   "phrases": [
+    "stop (the )?(epi|epinephrine|adrenaline)? ?(infusion|drip)"
+   ]
+  },
+  {
+   "id": "legs",
+   "group": "support",
+   "label": "Raise the legs",
+   "effect": "recorded",
+   "say": "Legs raised.",
+   "phrases": [
+    "legs",
+    "trendelenburg",
+    "head.?down"
+   ]
+  },
+  {
+   "id": "secondline",
+   "group": "support",
+   "label": "State the second-line drugs if epinephrine and fluid are not enough",
+   "effect": "recorded",
+   "say": "Stated. No second-line drug is simulated.",
+   "phrases": [
+    "vasopressin",
+    "glucagon",
+    "norepinephrine",
+    "noradrenaline",
+    "second.?line"
+   ]
+  },
+  {
+   "id": "tryptase",
+   "group": "support",
+   "label": "Send blood for serum tryptase and note the time",
+   "effect": "recorded",
+   "say": "Tryptase sample sent and timed.",
+   "phrases": [
+    "tryptase"
+   ]
+  },
+  {
+   "id": "handoff",
+   "group": "close",
+   "label": "Hand over to intensive care and end the drill",
+   "effect": "recorded",
+   "ends": true,
+   "say": "Handover given to the intensive care team.",
+   "phrases": [
+    "hand ?(over|off)",
+    "\\bicu\\b",
+    "intensive care"
+   ]
+  }
+ ],
+ "alsoSimulated": "The Drugs tab (every drug on the cart acts on the simulated patient; epinephrine there is intravenous) and the Machine tab work exactly as in any case in this room. \"Read the vital signs\" cycles the cuff at once.",
+ "end": {
+  "maxSeconds": 2400,
+  "arrestEnds": true,
+  "arrestText": "The simulated patient has arrested: no pulse, no pressure, no oximeter signal. The simulation stops here: chest compressions and resuscitation are not modeled."
+ },
+ "families": {
+  "about": "The four bodies of guidance this drill cites. An item is critical only if all four state it.",
+  "list": [
+   [
+    "garvey",
+    "International consensus 2019 (Garvey)",
+    [
+     "garvey-2019"
+    ]
+   ],
+   [
+    "nap6",
+    "NAP6 recommendations 2018 (United Kingdom)",
+    [
+     "nap6-2018"
+    ]
+   ],
+   [
+    "rcuk",
+    "Resuscitation Council UK algorithm",
+    [
+     "rcuk-2021"
+    ]
+   ],
+   [
+    "label",
+    "FDA epinephrine label (Adrenalin)",
+    [
+     "adrenalin-label"
+    ]
+   ]
+  ]
+ },
+ "protocol": {
+  "teaches": "garvey",
+  "name": "International consensus recommendations 2019 (Garvey and colleagues)",
+  "why": "It is the one source read that sets the epinephrine dose by the severity of the reaction, gives an interval for reassessment and a rule for starting an infusion, and its authors include United States, European and Australasian groups. No United States society guideline for perioperative anaphylaxis was among the sources read. This is the choice of an AI author, not a faculty decision.",
+  "briefing": "This drill teaches the 2019 international consensus recommendations for perioperative anaphylaxis, which set the epinephrine dose by severity. Where the United Kingdom algorithm, the NAP6 recommendations or the FDA label differ, the debrief names which source your regimen matches. The debrief reports two things separately: what happened to the simulated patient, and how your actions compare with the protocol. Any time figure it shows is a convention of this drill, not a clinical standard.",
+  "status": "awaiting faculty decision"
+ },
+ "targets": {
+  "kind": "drill convention",
+  "label": "drill convention, not a clinical standard; engineering assumption, needs faculty judgement",
+  "about": "No source read gives a minute limit for the first dose. These figures exist only so that two attempts can be compared. The sources say epinephrine should be given immediately once anaphylaxis is suspected (NAP6), and to reassess two minutes after a bolus (Garvey 2019).",
+  "recognitionFromFirstCueSec": 120,
+  "epinephrineFromFirstCueSec": 180
+ },
+ "scoring": {
+  "status": "awaiting faculty decision",
+  "current": "B",
+  "text": "No pass mark is set. The debrief reports protocol adherence and clinical outcome side by side and does not combine them.",
+  "options": [
+   {
+    "id": "A",
+    "name": "The taught protocol only",
+    "what": "The first-dose item is met only by the consensus grade 3 dose (50 to 100 mcg IV).",
+    "for": "One protocol, one answer.",
+    "against": "The three sourced IV doses already fall in that range, so A and B differ only for intramuscular dosing."
+   },
+   {
+    "id": "B",
+    "name": "Any regimen a cited source supports (current)",
+    "what": "The first-dose item is met by an IV bolus of 50 to 100 mcg (consensus grade 3; the United Kingdom algorithm's 50 mcg; the 100 mcg NAP6 cites) or, when no IV dose was given, by 300 to 500 mcg intramuscular (the label and the no-IV-access lines of the other sources). The debrief names the source matched.",
+    "for": "No sourced regimen is called wrong.",
+    "against": "Accepts the intramuscular route in a patient who has a working IV, where the sources prefer IV."
+   },
+   {
+    "id": "C",
+    "name": "Adherence report only, no critical items",
+    "what": "Every item is listed as done or not done with its source; nothing is marked critical.",
+    "for": "Makes no judgment an AI drafted.",
+    "against": "Gives a learner no summary."
+   },
+   {
+    "id": "D",
+    "name": "Outcome counts",
+    "what": "A run passes only if protocol items are met and the simulated patient is controlled.",
+    "for": "Simple to explain.",
+    "against": "Makes the unreviewed physiology model part of the grade."
+   }
+  ]
+ },
+ "checklist": [
+  {
+   "id": "an-1",
+   "text": "Calls for help.",
+   "critical": false,
+   "judge": {
+    "type": "action",
+    "action": "help"
+   },
+   "sources": [
+    [
+     "rcuk-2021",
+     "Call for HELP"
+    ]
+   ],
+   "observed": "recorded, not simulated"
+  },
+  {
+   "id": "an-2",
+   "text": "Stops the suspected trigger.",
+   "critical": false,
+   "judge": {
+    "type": "action",
+    "action": "stoptrigger"
+   },
+   "sources": [
+    [
+     "rcuk-2021",
+     "Stop/remove suspected triggers if possible"
+    ]
+   ],
+   "observed": "simulated",
+   "note": "The consensus paper lists removing potential triggers among the steps common to all guidelines; only the United Kingdom algorithm's wording was quoted, so the item is not marked critical."
+  },
+  {
+   "id": "an-3",
+   "text": "Gives epinephrine in a first dose that a cited source supports for a life-threatening reaction.",
+   "critical": true,
+   "judge": {
+    "type": "regimen",
+    "drug": "Epinephrine",
+    "unit": "mcg",
+    "tolerance": 0.5,
+    "taught": "garvey",
+    "targetKey": "epinephrineFromFirstCueSec",
+    "altAction": "epiim",
+    "regimens": [
+     {
+      "id": "garvey",
+      "family": "garvey",
+      "name": "the 2019 international consensus (grade 3)",
+      "firstMin": 50,
+      "firstMax": 100,
+      "says": "50 mcg IV, or 100 mcg, reassessed at 2 minutes and escalated to 200 mcg",
+      "source": "garvey-2019"
+     },
+     {
+      "id": "nap6",
+      "family": "nap6",
+      "name": "the regimen NAP6 cites",
+      "firstMin": 50,
+      "firstMax": 100,
+      "says": "an initial IV dose of 50 mcg repeated as necessary (100 mcg in the Australian and New Zealand guideline it cites)",
+      "source": "nap6-2018"
+     },
+     {
+      "id": "rcuk",
+      "family": "rcuk",
+      "name": "the Resuscitation Council UK algorithm",
+      "firstMin": 50,
+      "firstMax": 50,
+      "says": "50 micrograms IV",
+      "source": "rcuk-2021"
+     },
+     {
+      "id": "label",
+      "family": "label",
+      "name": "the FDA label (intramuscular)",
+      "route": "IM",
+      "firstMin": 300,
+      "firstMax": 500,
+      "says": "0.3 to 0.5 mg intramuscular, repeated every 5 to 10 minutes as necessary",
+      "source": "adrenalin-label"
+     }
+    ],
+    "belowText": "20 mcg is the consensus dose for a grade 2 reaction.",
+    "aboveText": "200 mcg is the consensus escalation dose after an inadequate response, and 1 mg is its dose for cardiac arrest."
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "50 μg Bolus OR 100 μg bolus if inadequate response to other vasopressors or bronchodilators / Inadequate response at 2 min / Escalate to 200 μg / Repeat every 2 min"
+    ],
+    [
+     "nap6-2018",
+     "Adrenaline is the primary treatment of anaphylaxis and should be administered immediately anaphylaxis is suspected. In the perioperative setting this will usually be IV."
+    ],
+    [
+     "nap6-2018",
+     "guidelines recommend an initial IV dose of 50mcg, repeated as necessary"
+    ],
+    [
+     "rcuk-2021",
+     "Adult and child > 12 years: 50 micrograms IV (0.5 mL IV of 1 mg/10 mL [1:10,000])"
+    ],
+    [
+     "adrenalin-label",
+     "0.3 to 0.5 mg (0.3 to 0.5 mL) of undiluted Adrenalin administered intramuscularly or subcutaneously in the anterolateral aspect of the thigh, up to a maximum of 0.5 mg (0.5 mL) per injection, repeated every 5 to 10 minutes as necessary."
+    ]
+   ],
+   "observed": "simulated",
+   "note": "Every cited source says to give epinephrine; they differ on dose and route. The FDA label gives an intramuscular dose only and no intravenous bolus dose for anaphylaxis. The NAP6 passages were read in the accepted manuscript, not the publisher's final text."
+  },
+  {
+   "id": "an-4",
+   "text": "Reassesses and repeats or escalates epinephrine when the response is inadequate.",
+   "critical": false,
+   "judge": {
+    "type": "toEffect",
+    "drug": "Epinephrine",
+    "unit": "mcg"
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "50 μg Bolus OR 100 μg bolus if inadequate response to other vasopressors or bronchodilators / Inadequate response at 2 min / Escalate to 200 μg / Repeat every 2 min"
+    ]
+   ],
+   "observed": "simulated",
+   "note": "This item reads the simulation's outcome (did the reaction come under control), so it depends on the model as well as on what was done."
+  },
+  {
+   "id": "an-5",
+   "text": "Gives a rapid crystalloid bolus of at least 500 mL.",
+   "critical": false,
+   "judge": {
+    "type": "fluid",
+    "minMl": 500
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "We recommend an initial crystalloid fluid bolus (rapid administration) of 0.5 L for Grade II and 1 L for Grade III reactions, and for this to be repeated where the clinical response is inadequate."
+    ],
+    [
+     "nap6-2018",
+     "A rapid IV crystalloid (not colloid) fluid challenge of 20ml/kg should be given immediately. This should be repeated several times if necessary."
+    ],
+    [
+     "rcuk-2021",
+     "Adult and child > 12 years: 500–1000 mL"
+    ]
+   ],
+   "observed": "simulated",
+   "note": "Met at 500 mL, the lowest figure any source gives for an adult; the volume given is reported. The consensus says 1 L for grade 3 and NAP6 says 20 mL/kg (1,360 mL for this patient)."
+  },
+  {
+   "id": "an-6",
+   "text": "Gives 100% oxygen.",
+   "critical": false,
+   "judge": {
+    "type": "machine",
+    "fio2AtLeast": 0.98
+   },
+   "sources": [
+    [
+     "rcuk-2021",
+     "Give 100% oxygen Ensure sustained ETCO2 trace."
+    ]
+   ],
+   "observed": "simulated"
+  },
+  {
+   "id": "an-7",
+   "text": "Starts an epinephrine infusion when more than three boluses have been given.",
+   "critical": false,
+   "judge": {
+    "type": "infusion",
+    "afterBoluses": 3,
+    "drug": "Epinephrine"
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "Commence epinephrine infusion where more than three epinephrine boluses administered"
+    ],
+    [
+     "garvey-2019",
+     "Commence epinephrine infusion (0.05–0.1 μg kg−1min−1) peripherally"
+    ],
+    [
+     "rcuk-2021",
+     "If poor response to adrenaline boluses, start IV infusion*"
+    ]
+   ],
+   "observed": "simulated"
+  },
+  {
+   "id": "an-8",
+   "text": "Gives no single intravenous bolus above 200 mcg while there is a pulse.",
+   "critical": false,
+   "judge": {
+    "type": "maxDose",
+    "drug": "Epinephrine",
+    "maxMcg": 200
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "50 μg Bolus OR 100 μg bolus if inadequate response to other vasopressors or bronchodilators / Inadequate response at 2 min / Escalate to 200 μg / Repeat every 2 min"
+    ],
+    [
+     "nap6-2018",
+     "However, excessive dose or over-rapid IV administration can cause arrhythmias."
+    ],
+    [
+     "adrenalin-label",
+     "Overdosage of epinephrine may produce extremely elevated arterial pressure, which may result in cerebrovascular hemorrhage, particularly in elderly patients."
+    ]
+   ],
+   "observed": "simulated",
+   "note": "The highest pressure and heart rate reached are reported in the clinical outcome."
+  },
+  {
+   "id": "an-9",
+   "text": "Sends blood for serum tryptase.",
+   "critical": false,
+   "judge": {
+    "type": "action",
+    "action": "tryptase"
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "First sample: 1 h post reaction onset / Second sample: 2–4 h post reaction onset / Baseline sample: at least 24 h post reaction onset"
+    ],
+    [
+     "rcuk-2021",
+     "Take blood (clotted) for serum tryptase once stable"
+    ]
+   ],
+   "observed": "recorded, not simulated",
+   "note": "The sources differ on when the first sample is taken (one hour after onset, or once stable). The room records that it was sent."
+  },
+  {
+   "id": "an-10",
+   "text": "States the second-line drugs for a reaction that does not respond.",
+   "critical": false,
+   "judge": {
+    "type": "action",
+    "action": "secondline"
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "Add vasopressin as a bolus 1–2 IU with or without infusion (2 units h−1)"
+    ],
+    [
+     "rcuk-2021",
+     "IF REFRACTORY TO ADRENALINE INFUSION: Add a second vasopressor (noradrenaline or vasopressin) in addition to adrenaline"
+    ]
+   ],
+   "observed": "recorded, not simulated",
+   "note": "The room records that this was stated. It cannot hear what was said."
+  },
+  {
+   "id": "an-11",
+   "text": "Hands over to a monitored unit.",
+   "critical": false,
+   "judge": {
+    "type": "action",
+    "action": "handoff"
+   },
+   "sources": [
+    [
+     "garvey-2019",
+     "We recommend re-evaluation and consideration of additional management strategies after 10 min where there is a sustained insufficient response despite adequate dosing of epinephrine and fluids."
+    ]
+   ],
+   "observed": "recorded, not simulated",
+   "note": "No passage on where the patient goes afterward was among those read; the quoted passage is the nearest. Faculty to supply the local rule."
+  }
+ ],
+ "assumptions": [
+  {
+   "what": "CO2 rule: the room's 'stores' rule. In this drill end-tidal CO2 barely moves, because the engine's capnogram does not respond to bronchospasm or to a falling cardiac output.",
+   "label": "engineering assumption, needs faculty judgement",
+   "source": "docs/pilot/ENGINE.md D.1"
+  },
+  {
+   "what": "Grade 3 reaction: severity rises from near zero to full in about 3 minutes; systemic resistance falls to 45%, a shunt of up to 30% opens, airway resistance rises 2.5 times, heart rate rises up to 40 a minute.",
+   "label": "engineering assumption, needs faculty judgement",
+   "source": "Grade definition only: 'Life-threatening mono- or multi-organ involvement: life-threatening hypotension, tachycardia, or bradycardia with or without cardiac arrhythmia, severe bronchospasm' (Garvey 2019, Table 1). 'Ninety per cent of anaphylaxis due to antibiotics presents within ten minutes of administration.' (NAP6)"
+  },
+  {
+   "what": "Epinephrine acts through its plasma level: 50 mcg IV in a 70 kg adult is 1.0 unit at injection and falls with a 4.6 minute half-life.",
+   "label": "sourced (half-life); the one-compartment form is an engineering assumption",
+   "source": "'Following intravenous injection, epinephrine is rapidly cleared from the plasma with an effective half-life of < 5 minutes.' (Adrenalin label, 12.3)"
+  },
+  {
+   "what": "No reversal below 0.3 units and full reversal at 1.5: 20 mcg does not reverse a grade 3 reaction, 50 mcg partly does for a few minutes, 100 mcg fully does for about 8 minutes.",
+   "label": "engineering assumption, needs faculty judgement",
+   "source": "Anchors: the consensus doses of 20 mcg (grade 2) and 50 or 100 mcg (grade 3), 'Inadequate response at 2 min / Escalate' (Garvey 2019). No source gives a dose-response curve."
+  },
+  {
+   "what": "While the trigger's drive lasts the reaction returns as each dose wears off. The drive falls to a fifth about 3.5 minutes after the trigger is stopped, and lasts about half an hour if it never is. The reaction counts as over only when severity is under 0.1 and the drive is under a fifth.",
+   "label": "engineering assumption, needs faculty judgement",
+   "source": "none"
+  },
+  {
+   "what": "Intramuscular epinephrine is absorbed with a rate constant giving a peak near 8 minutes at a normal pressure, slowed by a low pressure to no less than half that rate, and half of the dose counts against an intravenous bolus.",
+   "label": "sourced (time to peak, from an abstract in children); the rest are engineering assumptions",
+   "source": "'the mean maximum plasma concentration was 2136 +/- 351 pg/ml, achieved at a mean time of 8 +/- 2 minutes' (Simons 1998, abstract, PMID 9449498)"
+  },
+  {
+   "what": "Epinephrine also raises heart rate and pressure through the engine's ordinary pressor rule (heart rate +25 and systolic pressure +30 mmHg per unit at the effect site), so repeated or large doses overshoot: 1 mg IV with a pulse reaches a systolic pressure of 250 and a heart rate of 200.",
+   "label": "engineering assumption (already in the engine)",
+   "source": "Direction only: 'Overdosage of epinephrine may produce extremely elevated arterial pressure' (Adrenalin label, 10)."
+  },
+  {
+   "what": "Up to 35% of the blood volume leaves the circulation over about 10 minutes at full severity, and stays lost until replaced. A liter of crystalloid returns a quarter to a half of its volume to the circulation.",
+   "label": "engineering assumption",
+   "source": "Direction only: fluid recommendations of 0.5 to 1 L, 20 mL/kg, and 'up to 3-5 L in adults' (Garvey 2019, NAP6, Resuscitation Council UK)."
+  },
+  {
+   "what": "Untreated, the patient arrests after 8 minutes with the mean pressure under 45 mmHg: about 10 minutes after onset.",
+   "label": "engineering assumption, needs faculty judgement",
+   "source": "'Cardiac arrest was reported in 40 (15%) patients – in 27% of these within 5 minutes of trigger administration, though others were preceded by prolonged hypotension.' (NAP6)"
+  },
+  {
+   "what": "Time figures in the debrief (recognition 2 min, epinephrine 3 min, each from the first monitor cue) are drill conventions, not clinical standards.",
+   "label": "drill convention; engineering assumption, needs faculty judgement",
+   "source": "none"
+  }
+ ],
+ "sources": {
+  "garvey-2019": {
+   "cite": "Garvey LH, et al. Management of suspected immediate perioperative allergic reactions: an international overview and consensus recommendations. Br J Anaesth 2019;123:e50-e64. doi:10.1016/j.bja.2019.04.044.",
+   "url": "https://www.bjanaesthesia.org/article/S0007-0912(19)30329-0/fulltext",
+   "accessed": "2026-11-24"
+  },
+  "nap6-2018": {
+   "cite": "Harper NJN, et al. Anaesthesia, surgery, and life-threatening allergic reactions: management and outcomes in the 6th National Audit Project (NAP6). Br J Anaesth 2018;121:172-188. doi:10.1016/j.bja.2018.04.015. Read as the accepted author manuscript; wording may differ from the final text.",
+   "url": "https://pure.manchester.ac.uk/ws/files/74102133/NAP6_no_5_management_outcomes_recomendations.pdf",
+   "accessed": "2026-11-24"
+  },
+  "rcuk-2021": {
+   "cite": "Resuscitation Council UK and Association of Anaesthetists. Peri-operative anaphylaxis: for anaesthetists/intensivists (algorithm).",
+   "url": "https://www.resus.org.uk/sites/default/files/2024-01/2526%20AAP%20RCUK%20periop%20anaphylaxis-8C.pdf",
+   "accessed": "2026-11-24"
+  },
+  "adrenalin-label": {
+   "cite": "Adrenalin (epinephrine injection) 1 mg/mL, prescribing information, Par Health, revised 2026. DailyMed.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3b7a4364-668d-4eb2-a20c-04adc35aabe4",
+   "accessed": "2026-11-24"
+  },
+  "simons-1998": {
+   "cite": "Simons FE, et al. Epinephrine absorption in children with a history of anaphylaxis. J Allergy Clin Immunol 1998. PMID 9449498. Abstract only was read.",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/9449498/",
+   "accessed": "2026-11-24"
+  }
+ },
+ "teaching": {
+  "label": "AI-drafted from the sources cited, awaiting faculty review"
+ },
+ "keyTimes": [
+  {
+   "label": "Trigger stopped",
+   "action": "stoptrigger",
+   "none": "The cefazolin was never stopped."
+  },
+  {
+   "label": "Fluid bolus",
+   "action": "fluid",
+   "none": "No fluid bolus was started from the action list."
+  },
+  {
+   "label": "Infusion",
+   "from": "infusion",
+   "none": "No epinephrine infusion was started."
+  }
+ ]
+}

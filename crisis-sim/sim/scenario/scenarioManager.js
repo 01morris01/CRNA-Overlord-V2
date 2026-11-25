@@ -52,8 +52,8 @@ export const MH_PILOT_PROFILE = Object.freeze({
 export const ANAPHYLAXIS_PILOT_PROFILE = Object.freeze({
   id: 'anaphylaxis-pilot-2026-11',
   grade: 3,                     // Garvey 2019 Table 1: 2 = moderate multi-organ involvement, 3 = life-threatening
-  startSeverity: 0.25,          // engineering assumption
-  riseRatePerSec: 0.004,        // grade 3. engineering assumption, needs faculty judgement: full severity about 3 min after onset
+  startSeverity: 0.03,          // engineering assumption: it begins small, so the first signs build over a minute rather than jumping
+  riseRatePerSec: 0.005,        // grade 3. engineering assumption, needs faculty judgement: full severity about 3 min after onset
   ceiling: 1,                   // grade 3. Grade 2 uses 0.45 and half the rise rate (GRADE_2 below)
   exposureDecayStoppedPerSec: 0.004,   // engineering assumption: once the trigger is stopped its drive falls to a fifth in about 3.5 min
   exposureDecayPerSec: 0.0005,  // engineering assumption: never stopped, the drive lasts about half an hour
@@ -69,7 +69,7 @@ export const ANAPHYLAXIS_PILOT_PROFILE = Object.freeze({
   imEffectFraction: 0.5,        // engineering assumption, needs faculty judgement: the share of an intramuscular dose that counts, in this one-compartment model, against an intravenous bolus
   imPerfusionFloor: 0.5,        // engineering assumption: absorption from muscle slows with the mean pressure, to no less than half
 });
-const ANAPHYLAXIS_GRADE_2 = Object.freeze({ grade: 2, ceiling: 0.45, riseRatePerSec: 0.002 });
+const ANAPHYLAXIS_GRADE_2 = Object.freeze({ grade: 2, ceiling: 0.45, riseRatePerSec: 0.0025 });
 function normalizeAnaphylaxisProfile(profile) {
   const given = profile === true ? {} : profile, out = { ...ANAPHYLAXIS_PILOT_PROFILE, ...(given.grade === 2 ? ANAPHYLAXIS_GRADE_2 : {}), ...given };
   if (out.grade !== 2 && out.grade !== 3) throw new RangeError('Anaphylaxis profile: grade must be 2 or 3');

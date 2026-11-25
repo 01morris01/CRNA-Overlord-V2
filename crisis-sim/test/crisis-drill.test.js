@@ -9,9 +9,9 @@ import { loadDrill, loadDrillIndex, createDrill, validateDrill, buildStartingRun
 import { RECORDED_LABEL, ACTION_EFFECT } from '../../world/js/effects.js';
 
 const ID = 'malignant-hyperthermia';
-let def; const cache = {};
-const play = async (name) => { if (!cache[name]) { const C = await createDrill(def, { fetchImpl: nodeFetch }); runScript(C, SCRIPTS[ID][name]); cache[name] = { C, d: C.drillDebrief() }; } return cache[name]; };
-beforeAll(async () => { def = await loadDrill(ID, nodeFetch); });
+let def, ana; const cache = {};
+const play = async (name, id = ID) => { const k = id + '/' + name; if (!cache[k]) { const C = await createDrill(id === ID ? def : ana, { fetchImpl: nodeFetch }); runScript(C, SCRIPTS[id][name]); cache[k] = { C, d: C.drillDebrief() }; } return cache[k]; };
+beforeAll(async () => { def = await loadDrill(ID, nodeFetch); ana = await loadDrill('anaphylaxis', nodeFetch); });
 const status = (d, id) => d.checklist.find((c) => c.id === id).status;
 
 describe('the case file', () => {
@@ -235,4 +235,66 @@ describe('protocol adherence and clinical outcome are two reports, and critical 
     const { SimRunner } = await import('../ui/simRunner.js'); const r = new SimRunner(); r.pause(); r.giveBolus('Dantrolene', 175, 'x'); r.pause(); r.stepFor(1800); const c = r.snapshot().dantroleneCe; r.stepFor(5220); expect(r.snapshot().dantroleneCe / c).toBeGreaterThan(0.45); expect(r.snapshot().dantroleneCe / c).toBeLessThan(0.55);      // 87 minutes
     r.injectComplication('MalignantHyperthermia'); expect(JSON.stringify(r.log.at(-1))).toMatch(/any dose of dantrolene reverses/);
   }, 30000);
+});
+
+describe('the second drill, perioperative anaphylaxis, through the same framework', () => {
+  const A = 'anaphylaxis', st = (d, id) => d.checklist.find((c) => c.id === id);
+  it('the case file is complete, teaches a stated protocol, and has one critical item: the only thing all four sources state', async () => {
+    const { familiesOf } = await import('../../world/js/crisis.js');
+    expect(validateDrill(ana)).toEqual([]); expect(ana.review).toBe(REVIEW_LABEL); expect(ana.protocol).toMatchObject({ teaches: 'garvey', status: 'awaiting faculty decision' }); expect(ana.scoring.status).toBe('awaiting faculty decision');
+    expect(ana.checklist.filter((c) => c.critical).map((c) => c.id)).toEqual(['an-3']); expect(familiesOf(ana, ana.checklist.find((c) => c.id === 'an-3'))).toEqual(['garvey', 'nap6', 'rcuk', 'label']);
+    expect(ana.patient.age).toBeGreaterThanOrEqual(18); expect(ana.targets.kind).toBe('drill convention');
+  });
+  it('starts stable, and nothing is said when the reaction begins', async () => {
+    const C = await createDrill(ana, { fetchImpl: nodeFetch }), s0 = C.runner.snapshot(); advance(C, 70); const s1 = C.runner.snapshot();
+    expect(C.drill.onsetAt).toBeNull(); expect(Math.abs(s1.map - s0.map)).toBeLessThan(4); expect(Math.abs(s1.etco2 - s0.etco2)).toBeLessThan(1.5); const n = C.said.length; advance(C, 60); expect(C.drill.onsetAt).not.toBeNull(); expect(C.said.length).toBe(n);
+  });
+  it('untreated: airway pressure and heart rate within a minute, pressure 20 down within two, arrest about ten minutes after onset', async () => {
+    const { d } = await play('untreated', A), at = Object.fromEntries(d.cues.map((c) => [c.id, c.sinceOnset]));
+    expect(at['ppeak-4']).toBeGreaterThan(30); expect(at['ppeak-4']).toBeLessThan(90); expect(at['hr-12']).toBeLessThan(90); expect(at['map-20']).toBeGreaterThan(at['ppeak-4']); expect(at['map-20']).toBeLessThan(150); expect(at['sbp-50']).toBeLessThan(240);
+    expect(d.clinicalOutcome.result).toBe('arrest'); const min = (d.times.arrestAt - d.times.onsetAt) / 60; expect(min).toBeGreaterThan(8); expect(min).toBeLessThan(12); expect(d.adherence.criticalMet).toBe(0);
+  });
+  it('correct treatment controls it: consensus dose, trigger stopped, fluid, a second bolus', async () => {
+    const { d } = await play('treated', A);
+    expect(d.clinicalOutcome.result).toBe('controlled'); expect(d.adherence.regimen).toMatchObject({ id: 'garvey', taught: true }); expect(d.adherence.criticalMet).toBe(1); expect(d.checklist.every((c) => c.status !== 'not met')).toBe(true);
+    expect(st(d, 'an-3').detail).toMatch(/100 mcg IV .*matches the 2019 international consensus/); expect(d.fluidMl).toBe(1000); expect(d.atEndMore.map).toBeGreaterThan(65); expect(d.low.map).toBeGreaterThan(40); expect(d.peak.sbp).toBeLessThan(180);
+    expect(d.dose).toMatchObject({ drug: 'Epinephrine', firstMg: 0.1, totalMg: 0.2 }); expect(d.times.firstDoseFromFirstCueSec).toBeLessThan(60);
+  });
+  it('the United Kingdom dose of 50 mcg, repeated, then an infusion after the fourth bolus, also controls it and is named as matching three sources', async () => {
+    const { d } = await play('rcuk-50', A); expect(d.clinicalOutcome.result).toBe('controlled'); expect(st(d, 'an-3').detail).toMatch(/Resuscitation Council UK algorithm/); expect(st(d, 'an-7').status).toBe('met'); expect(d.dose.doses).toHaveLength(4);
+  });
+  it.each([['underdose'], ['no-epinephrine'], ['one-bolus']])('partial or wrong treatment does not: %s ends in arrest', async (name) => {
+    const { d } = await play(name, A); expect(d.clinicalOutcome.result).toBe('arrest');
+  });
+  it('20 mcg is named as below every cited source for this grade; 1 mg with a pulse as above every cited first dose, with its cost', async () => {
+    const u = (await play('underdose', A)).d, o = (await play('overdose', A)).d;
+    expect(st(u, 'an-3')).toMatchObject({ status: 'not met', below: true }); expect(st(u, 'an-3').detail).toMatch(/below every cited source.*grade 2/);
+    expect(st(o, 'an-3')).toMatchObject({ status: 'not met', above: true }); expect(st(o, 'an-8').status).toBe('not met'); expect(o.peak.sbp).toBeGreaterThanOrEqual(200); expect(o.peak.hr).toBeGreaterThanOrEqual(150);
+    expect(o.clinicalOutcome.result).toBe('controlled');      // outcome and adherence disagree, and both are reported
+  });
+  it('intramuscular only: slower, lower pressures on the way, matched to the label and named as not the taught protocol', async () => {
+    const im = (await play('im-only', A)).d, iv = (await play('treated', A)).d;
+    expect(st(im, 'an-3')).toMatchObject({ status: 'met', regimen: 'label', taught: false }); expect(st(im, 'an-3').detail).toMatch(/500 mcg IM/); expect(im.low.map).toBeLessThan(iv.low.map - 4); expect(im.im).toHaveLength(1);
+  });
+  it('with the trigger left running, four boluses do not end it; an infusion holds the pressure, and the infusion item says which happened', async () => {
+    const off = (await play('trigger-left-on', A)), on = (await play('trigger-left-on-infusion', A));
+    expect(off.d.clinicalOutcome.result).toBe('still active'); expect(st(off.d, 'an-7').status).toBe('not met'); expect(st(on.d, 'an-7').status).toBe('met'); expect(st(on.d, 'an-2').status).toBe('not met');
+    expect(on.C.runner.crisisState().anaphylaxis.severity).toBeLessThan(0.1); expect(off.C.runner.crisisState().anaphylaxis.severity).toBeGreaterThan(on.C.runner.crisisState().anaphylaxis.severity);
+  });
+  it('treated late still recovers, with lower pressures on the way and the first dose reported as later than the drill convention', async () => {
+    const d = (await play('treated-late', A)).d, e = (await play('treated', A)).d; expect(d.clinicalOutcome.result).toBe('controlled'); expect(d.low.map).toBeLessThan(e.low.map - 8); expect(st(d, 'an-3').timing.within).toBe(false); expect(st(e, 'an-3').timing.within).toBe(true);
+  });
+  it('every action is labelled as the engine behaves', async () => {
+    const NUM = ['hr', 'sbp', 'spo2', 'ppeak', 'fio2', 'svr', 'vol', 'o2Flow', 'shunt', 'epinephrineCe'];
+    const print = (C) => JSON.stringify([NUM.map((k) => C.runner.snapshot()[k]), C.runner.crisisState().anaphylaxis, C.runner.epinephrineStatus()]);
+    for (const a of ana.actions.filter((q) => !q.ends)) { const P = await createDrill(ana, { fetchImpl: nodeFetch }), Q = await createDrill(ana, { fetchImpl: nodeFetch }); for (const C of [P, Q]) { advance(C, 200); if (a.id === 'infusionoff') C.act('infusion'); }
+      const r = Q.act(a.id); advance(P, 90); advance(Q, 90); const same = print(P) === print(Q);
+      expect(r.ok, a.id).toBe(true); expect(r.say.includes(RECORDED_LABEL), a.id).toBe(a.effect === 'recorded'); expect(same, a.id).toBe(a.effect !== 'simulated' || !!a.goto); }
+  }, 60000);
+  it('typed words reach the actions, and an epinephrine order in micrograms is given intravenously', async () => {
+    const C = await createDrill(ana, { fetchImpl: nodeFetch }); advance(C, 150);
+    C.tell('this is anaphylaxis'); C.tell('stop the cefazolin'); expect(C.runner.crisisState().anaphylaxis.allergenStopped).toBe(true);
+    const r = C.tell('epinephrine 100 mcg'); expect(r.ok).toBe(true); expect(C.given.at(-1).totalMg).toBeCloseTo(0.1, 5);
+    C.tell('start an epinephrine infusion'); expect(C.runner.epinephrineStatus().infusionMcgKgMin).toBe(0.1); C.tell('send a tryptase'); expect(C.drill.acted.tryptase).toBeTruthy();
+  });
 });

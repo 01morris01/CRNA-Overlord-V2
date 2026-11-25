@@ -31,7 +31,7 @@ describe('the original rule, as the classic console still runs it (pinned, not e
 
 describe('the timed rule: dose', () => {
   it('an underdose does not reverse it: 20 mcg in a grade 3 reaction, and the patient still arrests', () => {
-    let low = 1, arrest = null; const r = run([[120, (q) => epi(q, 20)]], { total: 900, watch: (q, t) => { if (t > 125 && t < 400) low = Math.min(low, ana(q).severity); if (q.snapshot().arrest && arrest == null) arrest = t; } });
+    let low = 1, arrest = null; const r = run([[120, (q) => epi(q, 20)]], { total: 900, watch: (q, t) => { if (t > 200 && t < 400) low = Math.min(low, ana(q).severity); if (q.snapshot().arrest && arrest == null) arrest = t; } });
     expect(low).toBeGreaterThan(0.7); expect(arrest).not.toBeNull(); expect(r.snapshot().arrest).toBe(true);
   });
   it('the response grows with the dose: one minute after 20, 50, 100 and 200 mcg the mean pressure is higher each time', () => {

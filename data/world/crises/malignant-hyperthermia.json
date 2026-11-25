@@ -1017,5 +1017,18 @@
     "against": "Makes the unreviewed physiology model part of the grade."
    }
   ]
- }
+ },
+ "keyTimes": [
+  {
+   "label": "Agent off",
+   "from": "agentOff",
+   "targetKey": "agentOffFromFirstCueSec",
+   "none": "The vaporizer was never turned off."
+  },
+  {
+   "label": "Cooling",
+   "from": "cooling",
+   "none": "Not started."
+  }
+ ]
 }
