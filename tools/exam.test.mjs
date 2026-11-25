@@ -16,10 +16,11 @@ const pass = (kind, more = {}) => ({ t: T0, kind, inductionPass: kind === 'emerg
 function eligible() { const s = { v: 3, createdAt: T0, character: null, game: { collection: ['plexus-specimen', 'airway-sections', 'regional-patch'].map((id) => ({ id, at: T0, from: 't' })), or: { cases: { p51: { attempts: [pass('standard')] }, p52: { attempts: [pass('rsi')] }, p54: { attempts: [pass('emergence')] } } } }, learning: { objectives: {}, attempts: [], due: [] } };
   for (let i = 1; i <= N; i++) s.game.or.cases['p' + String(i).padStart(2, '0')] = { attempts: [pass('standard', { steps: 'list' })] }; P.settleProgram(s, T0); return s; }
 const answerAll = (s, bank, right) => { const sit = s.game.program.sitting; sit.order.forEach((id, i) => { const it = bank.items[id]; X.answer(s, id, i < right ? it.key : it.options.find((o) => o.id !== it.key).id, sit.startedAt + i + 1); }); };
+const SIT = 24, FORM_V = read('forms.json').forms[0].version;      // one sitting's length; the form's version today
 let seed = 1; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 describe('the demonstration bank', () => {
-  test('is sound: schemas, rules, trace anchors and the rights check all pass', async () => { const { errors, bank } = await checkDir(DIR); assert.deepEqual(errors, []); assert.ok(bank.raw.items.length >= 20 && bank.raw.items.length <= 24); });
+  test('is sound: schemas, rules, trace anchors and the rights check all pass', async () => { const { errors, bank } = await checkDir(DIR); assert.deepEqual(errors, []); assert.ok(bank.raw.items.length >= 60, 'the bank holds the demonstration items and pilot set 2'); });
   test('every item is AI-drafted, unreviewed, original to this bank, on a mapped objective, with a checked open source', async () => {
     const bank = await bankNow(), kinds = ['guideline', 'guideline-summary', 'fda-label', 'open-access-article', 'open-reference'];
     for (const it of bank.raw.items) { assert.equal(it.author, 'AI-drafted', it.id); assert.equal(it.reviewStatus, 'draft-unreviewed', it.id); assert.equal(it.reviewer, null); assert.equal(it.reviewedAt, null);
@@ -33,9 +34,19 @@ describe('the demonstration bank', () => {
     for (const f of ['../world/js/exam.js', '../world/js/exam_ui.js', '../world/js/program.js', '../world/js/program_ui.js']) { let src = ''; try { src = readFileSync(new URL(f, import.meta.url), 'utf8'); } catch (e) { continue; }
       assert.ok(!/data\/questions|recall-questions|questionEngine/.test(src), f); }
   });
-  test('the one form is a labeled demonstration form whose length is its own', async () => {
+  test('the one form is a labeled demonstration form: a pool of the whole bank from which a sitting draws its own length', async () => {
     const bank = await bankNow(); assert.equal(bank.forms.length, 1); const f = bank.forms[0];
-    assert.equal(f.status, 'demo'); assert.equal(f.label, 'Demonstration form: questions not yet faculty-reviewed'); assert.equal(f.label, X.DEMO_LABEL); assert.equal(f.items.length, bank.raw.items.length); assert.notEqual(f.items.length, W.NCE.questions);
+    assert.equal(f.status, 'demo'); assert.equal(f.label, 'Demonstration form: questions not yet faculty-reviewed'); assert.equal(f.label, X.DEMO_LABEL); assert.deepEqual([...f.items].sort(), bank.raw.items.map((i) => i.id).sort());
+    assert.deepEqual(f.draw, { count: SIT, balance: 'objective' }); assert.equal(X.sittingLength(f), SIT); assert.ok(SIT < f.items.length); assert.notEqual(X.sittingLength(f), W.NCE.questions); assert.equal(X.sittingLength({ items: ['a', 'b'] }), 2);
+  });
+  test('every key is one of its item\'s options, and the rationale argues for the keyed option', async () => {
+    const bank = await bankNow(), stop = new Set('the a an of to in is and or for with at on by be as that this it are was from than not no its their which when what how'.split(' ')), tok = (t) => new Set((t.toLowerCase().match(/[a-z0-9.]+/g) || []).filter((w) => w.length > 1 && !stop.has(w)));
+    // Read by hand on 2026-11-24: in these two the rationale restates the key in other figures ("1 to 1.5 mg/kg ... 60 to 90 mg", "2 hours 15 minutes"), and a distractor repeats more of its words.
+    const READ = ['P2-INDUCT-002', 'P2-NPO-001'], odd = [];
+    for (const it of bank.raw.items) { const ids = it.options.map((o) => o.id); assert.ok(ids.indexOf(it.key) >= 0 && ids.indexOf(it.key) < it.options.length, it.id); assert.deepEqual(ids, ['a', 'b', 'c', 'd', 'e'].slice(0, ids.length), it.id + ': option ids are a, b, c ... in order');
+      const r = tok(it.rationale), share = (o) => { const t = tok(o.text); return [...t].filter((w) => r.has(w)).length / Math.max(1, t.size); }, key = share(it.options.find((o) => o.id === it.key));
+      if (it.options.some((o) => o.id !== it.key && share(o) > key)) odd.push(it.id); }
+    assert.deepEqual(odd.sort(), READ.sort(), 'an item whose rationale shares more words with a distractor than with its key must be read by a person and listed here');
   });
 });
 
@@ -56,7 +67,7 @@ describe('which forms a build may offer', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'exam-bank-')); cpSync(DIR, tmp, { recursive: true });
     const forms = JSON.parse(readFileSync(join(tmp, 'forms.json'), 'utf8')); forms.forms[0].status = 'reviewed'; forms.forms[0].label = 'Form A'; writeFileSync(join(tmp, 'forms.json'), JSON.stringify(forms));
     let code = 0, out = ''; try { out = execFileSync('node', [new URL('./exam_check.mjs', import.meta.url).pathname, tmp], { encoding: 'utf8' }); } catch (e) { code = e.status; out = e.stdout; }
-    assert.equal(code, 1); assert.match(out, /FAIL form demo-a: reviewed form holds item DEMO-MON-001, which is draft-unreviewed/); assert.match(out, /24 problems/);
+    assert.equal(code, 1); assert.match(out, /FAIL form demo-a: reviewed form holds item DEMO-MON-001, which is draft-unreviewed/); assert.match(out, new RegExp(`${forms.forms[0].items.length} problems`));
     assert.equal(execFileSync('node', [new URL('./exam_check.mjs', import.meta.url).pathname], { encoding: 'utf8' }).trim().split('\n').at(-1), 'The bank is sound.'); rmSync(tmp, { recursive: true, force: true });
   });
   test('the validator also catches a wrong key, a retired item in a form, a bad status, a missing field, a mislabeled demo form and a broken trace', async () => {
@@ -77,11 +88,11 @@ describe('which forms a build may offer', () => {
 describe('trace: what a correction touches', () => {
   test('from an objective to the cases and exhibits that teach it, the questions on it and the forms they are in', async () => {
     const r = await trace('OBJ-PLEX'); assert.equal(r.found, true);
-    for (const want of ['world/data/plexus.js', 'world/js/learn.js', 'DEMO-PLEX-001', 'DEMO-PLEX-002', 'DEMO-PLEX-003', 'Forms affected: demo-a v1 (demo)']) assert.ok(r.text.includes(want), want);
+    for (const want of ['world/data/plexus.js', 'world/js/learn.js', 'DEMO-PLEX-001', 'DEMO-PLEX-002', 'DEMO-PLEX-003', `Forms affected: demo-a v${FORM_V} (demo)`]) assert.ok(r.text.includes(want), want);
   });
   test('from a question to its objective, where that is taught, its sibling questions and its sources; from a source to its questions', async () => {
-    const r = await trace('DEMO-NMB-003'); assert.equal(r.found, true); for (const want of ['OBJ-NMB', 'world/js/cases.js', 'carson-newman-anesthesia-emergence.json', 'DEMO-NMB-001', 'FDA-BRIDION-2026', 'demo-a v1']) assert.ok(r.text.includes(want), want);
-    const s = await trace('ASA-MON-2025'); assert.ok(s.text.includes('Cited by 3 questions')); assert.equal((await trace('NOPE-1')).found, false);
+    const r = await trace('DEMO-NMB-003'); assert.equal(r.found, true); for (const want of ['OBJ-NMB', 'world/js/cases.js', 'carson-newman-anesthesia-emergence.json', 'DEMO-NMB-001', 'FDA-BRIDION-2026', `demo-a v${FORM_V}`]) assert.ok(r.text.includes(want), want);
+    const s = await trace('ASA-MON-2025'); assert.ok(s.text.includes(`Cited by ${read('index.json').items.flatMap((f) => read(f).items).filter((i) => i.references.some((x) => x.source === 'ASA-MON-2025')).length} questions`)); assert.equal((await trace('NOPE-1')).found, false);
   });
 });
 
@@ -89,8 +100,8 @@ describe('a sitting', () => {
   test('the gate: not before eligibility; then one sitting at a time, pinned to the form and item versions, in a fixed order', async () => {
     const bank = await bankNow(), early = { v: 3, game: {} }; P.settleProgram(early, T0); assert.equal(X.startSitting(early, bank, 'demo-a', ON, T0, rand).why, 'not-eligible');
     const s = eligible(), r = X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); assert.equal(r.ok, true);
-    const sit = s.game.program.sitting; assert.equal(sit.form, 'demo-a'); assert.equal(sit.formVersion, 1); assert.equal(sit.formStatus, 'demo'); assert.equal(sit.order.length, 24); assert.deepEqual([...sit.order].sort(), [...bank.forms[0].items].sort());
-    assert.notDeepEqual(sit.order, bank.forms[0].items, 'the order is shuffled'); assert.deepEqual(Object.values(sit.itemVersions), Array(24).fill(1));
+    const sit = s.game.program.sitting; assert.equal(sit.form, 'demo-a'); assert.equal(sit.formVersion, FORM_V); assert.equal(sit.formStatus, 'demo'); assert.equal(sit.order.length, SIT); assert.equal(new Set(sit.order).size, SIT); assert.ok(sit.order.every((id) => bank.forms[0].items.includes(id)));
+    assert.deepEqual(Object.keys(sit.itemVersions).sort(), [...sit.order].sort(), 'only the questions of this sitting are pinned'); assert.deepEqual(Object.values(sit.itemVersions), Array(SIT).fill(1));
     assert.equal(X.startSitting(s, bank, 'demo-a', ON, T0 + 2, rand).why, 'in-progress'); assert.equal(s.game.program.sitting.id, sit.id); assert.equal(s.game.nce.attempts.length, 0, 'starting records no attempt');
     assert.deepEqual(P.maySit(s, T0 + 3), { ok: true, why: null, until: null, resume: true });
   });
@@ -106,12 +117,12 @@ describe('a sitting', () => {
     const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); const sit = s.game.program.sitting;
     sit.order.slice(0, 17).forEach((id) => X.answer(s, id, bank.items[id].key, T0 + 2)); X.answer(s, sit.order[17], bank.items[sit.order[17]].options.find((o) => o.id !== bank.items[sit.order[17]].key).id, T0 + 3);
     const sc = X.scoreSitting(sit, bank); assert.equal(sc.total, 24); assert.equal(sc.correct, 17); assert.equal(sc.percent, 70); assert.equal(sc.answers.filter((a) => a.picked === null).length, 6);
-    assert.equal(sc.byObjective.length, 8); assert.equal(sc.byObjective.reduce((n, o) => n + o.total, 0), 24); assert.equal(sc.byObjective.reduce((n, o) => n + o.correct, 0), 17); assert.ok(sc.byObjective.every((o) => o.title && o.total === 3));
+    assert.equal(sc.byObjective.length, Object.keys(bank.objectives).length); assert.equal(sc.byObjective.reduce((n, o) => n + o.total, 0), 24); assert.equal(sc.byObjective.reduce((n, o) => n + o.correct, 0), 17); assert.ok(sc.byObjective.every((o) => o.title && o.total >= 1 && o.total <= 2));
   });
   test('submit below the mark: recorded once with its breakdown, sitting closed, wait enforced, no reward', async () => {
     const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); answerAll(s, bank, 17); const id = s.game.program.sitting.id;
     const r = X.submitSitting(s, bank, T0 + HOUR); assert.equal(r.ok, true); assert.equal(r.pass, false); assert.equal(r.percent, 70); assert.equal(r.first, false); assert.deepEqual(r.unlocks, []);
-    assert.equal(s.game.program.sitting, null); const a = s.game.nce.attempts[0]; assert.equal(a.id, id); assert.equal(a.form, 'demo-a'); assert.equal(a.formVersion, 1); assert.equal(a.formStatus, 'demo'); assert.equal(a.answers.length, 24); assert.equal(a.byObjective.length, 8);
+    assert.equal(s.game.program.sitting, null); const a = s.game.nce.attempts[0]; assert.equal(a.id, id); assert.equal(a.form, 'demo-a'); assert.equal(a.formVersion, FORM_V); assert.equal(a.formStatus, 'demo'); assert.equal(a.answers.length, 24); assert.equal(a.of, 24); assert.equal(a.byObjective.length, Object.keys(bank.objectives).length);
     assert.deepEqual(X.submitSitting(s, bank, T0 + HOUR + 1), { ok: false, why: 'no-sitting' }); assert.equal(s.game.nce.attempts.length, 1);
     assert.equal(X.startSitting(s, bank, 'demo-a', ON, T0 + 2 * HOUR, rand).why, 'wait'); assert.equal(P.maySit(s, T0 + 2 * HOUR).until, T0 + HOUR + W.NCE.retakeHours * HOUR);
     assert.equal(X.startSitting(s, bank, 'demo-a', ON, T0 + HOUR + W.NCE.retakeHours * HOUR, rand).ok, true, 'after the wait a new sitting may start');
@@ -129,22 +140,56 @@ describe('a sitting', () => {
   });
 });
 
+describe('selection: which questions a sitting asks', () => {
+  const objOf = (bank, id) => bank.items[id].objectives[0], count = (bank, order) => { const c = {}; for (const id of order) c[objOf(bank, id)] = (c[objOf(bank, id)] || 0) + 1; return c; };
+  test('every sitting asks 24 different questions with every objective present and none asked more than one time more than another', async () => {
+    const bank = await bankNow(), form = bank.forms[0], objectives = Object.keys(bank.objectives), ever = new Set();
+    for (let i = 0; i < 300; i++) { const order = X.drawItems(bank, form, rand); assert.equal(order.length, SIT); assert.equal(new Set(order).size, SIT); const c = count(bank, order); assert.deepEqual(Object.keys(c).sort(), [...objectives].sort());
+      assert.ok(Math.max(...Object.values(c)) - Math.min(...Object.values(c)) <= 1, JSON.stringify(c)); for (const id of order) ever.add(id); }
+    assert.equal(ever.size, form.items.length, 'over many sittings every question in the pool is asked');
+  });
+  test('the same random numbers give the same sitting; a form without draw asks every item', async () => {
+    const bank = await bankNow(), form = bank.forms[0], mk = (n) => { let x = n; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
+    assert.deepEqual(X.drawItems(bank, form, mk(7)), X.drawItems(bank, form, mk(7))); assert.notDeepEqual(X.drawItems(bank, form, mk(7)), X.drawItems(bank, form, mk(8)));
+    const all = X.drawItems(bank, { ...form, draw: undefined }, mk(3)); assert.equal(all.length, form.items.length);
+  });
+  test('a retired question is never drawn, and a draw larger than the pool is a form problem', async () => {
+    const raw = clone((await bankNow()).raw); raw.forms[0].items = raw.forms[0].items.slice(0, 30); const gone = raw.forms[0].items[0]; raw.items.find((i) => i.id === gone).reviewStatus = 'retired'; const bank = X.makeBank(raw);
+    for (let i = 0; i < 50; i++) assert.ok(!X.drawItems(bank, bank.forms[0], rand).includes(gone));
+    const big = clone((await bankNow()).raw); big.forms[0].draw.count = 65; assert.match(X.formProblems(X.makeBank(big), big.forms[0]).join('\n'), /draw\.count 65 is more than the 64 questions/); big.forms[0].draw = { count: 0, balance: 'x' }; assert.match(X.formProblems(X.makeBank(big), big.forms[0]).join('\n'), /draw\.count must be[^]*draw\.balance must be/);
+  });
+  test('after a failed sitting and the wait, the retry asks questions not asked before wherever the objective still has any', async () => {
+    const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); const first = [...s.game.program.sitting.order]; answerAll(s, bank, 10); assert.equal(X.submitSitting(s, bank, T0 + HOUR).pass, false);
+    const again = T0 + HOUR + W.NCE.retakeHours * HOUR; assert.equal(X.startSitting(s, bank, 'demo-a', ON, again - 1, rand).why, 'wait'); assert.equal(X.startSitting(s, bank, 'demo-a', ON, again, rand).ok, true);
+    const second = s.game.program.sitting.order, seen = new Set(first), repeats = second.filter((id) => seen.has(id)); assert.deepEqual([...X.seenItems(s)].sort(), [...first].sort());
+    for (const id of repeats) { const o = objOf(bank, id), unseenLeft = bank.forms[0].items.filter((q) => objOf(bank, q) === o && !seen.has(q) && !second.includes(q)); assert.deepEqual(unseenLeft, [], `${id} was repeated while ${o} still had unasked questions`); }
+    assert.ok(repeats.length <= 4, `${repeats.length} repeats`); assert.equal(second.length, SIT);
+  });
+});
+
 describe('versioning', () => {
   const started = async () => { const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); answerAll(s, bank, 24); return { bank, s }; };
   test('a question revised during a sitting voids the sitting: no score, no attempt, no wait, and a new one may start', async () => {
-    const { bank, s } = await started(), raw = clone(bank.raw), it = raw.items.find((i) => i.id === 'DEMO-CAP-002'); it.version = 2; it.key = 'b'; it.changelog.push({ version: 2, date: '2026-12-02', by: 'A. Faculty', note: 'Key corrected.' });
-    const next = X.makeBank(raw); assert.match(X.sittingProblem(s.game.program.sitting, next), /question DEMO-CAP-002 was revised \(version 1 to 2\)/);
+    const { bank, s } = await started(), raw = clone(bank.raw), CAP = s.game.program.sitting.order[5], it = raw.items.find((i) => i.id === CAP); it.version = 2; it.key = it.key === 'b' ? 'c' : 'b'; it.changelog.push({ version: 2, date: '2026-12-02', by: 'A. Faculty', note: 'Key corrected.' });
+    const next = X.makeBank(raw); assert.match(X.sittingProblem(s.game.program.sitting, next), new RegExp(`question ${CAP} was revised \\(version 1 to 2\\)`));
     const r = X.submitSitting(s, next, T0 + HOUR); assert.equal(r.ok, false); assert.equal(r.why, 'void'); assert.equal(s.game.nce.attempts.length, 0); assert.equal(s.game.program.sitting, null); assert.equal(s.game.program.voided.length, 1); assert.equal(P.stage(s), 'nce-eligible');
-    assert.equal(P.maySit(s, T0 + HOUR + 1).ok, true); assert.equal(X.startSitting(s, next, 'demo-a', ON, T0 + HOUR + 2, rand).ok, true); assert.equal(s.game.program.sitting.itemVersions['DEMO-CAP-002'], 2);
+    assert.equal(P.maySit(s, T0 + HOUR + 1).ok, true); assert.equal(X.startSitting(s, next, 'demo-a', ON, T0 + HOUR + 2, rand).ok, true); assert.ok(Object.values(s.game.program.sitting.itemVersions).every((v) => v === 1) || s.game.program.sitting.itemVersions[CAP] === 2);
+  });
+  test('a question revised that this sitting does not ask voids nothing; one it does ask voids only the sittings that hold it', async () => {
+    const { bank, s } = await started(), sit = s.game.program.sitting, raw = clone(bank.raw), out = raw.items.find((i) => !sit.order.includes(i.id)); assert.ok(out, 'the pool is larger than one sitting');
+    out.version = 2; out.changelog.push({ version: 2, date: '2026-12-02', by: 'A. Faculty', note: 'Stem reworded.' }); const next = X.makeBank(raw); assert.equal(X.sittingProblem(sit, next), null);
+    const other = eligible(); let r2 = X.startSitting(other, bank, 'demo-a', ON, T0 + 1, rand); for (let i = 0; i < 200 && !r2.sitting.order.includes(out.id); i++) { other.game.program.sitting = null; r2 = X.startSitting(other, bank, 'demo-a', ON, T0 + 1, rand); }
+    assert.ok(r2.sitting.order.includes(out.id)); assert.match(X.sittingProblem(r2.sitting, next), /was revised/);
+    const r = X.submitSitting(s, next, T0 + HOUR); assert.equal(r.ok, true); assert.equal(r.percent, 100);
   });
   test('a form whose list changed, or that left the bank, or a demo form switched off, voids a sitting begun on it', async () => {
-    const { bank, s } = await started(), raw = clone(bank.raw); raw.forms[0].version = 2; raw.forms[0].items.pop(); raw.forms[0].changelog.push({ version: 2, date: '2026-12-02', by: 'x', note: 'One item removed.' });
-    assert.match(X.sittingProblem(s.game.program.sitting, X.makeBank(raw)), /the form changed \(version 1 to 2\)/);
+    const { bank, s } = await started(), raw = clone(bank.raw); raw.forms[0].version = FORM_V + 1; raw.forms[0].items.pop(); raw.forms[0].changelog.push({ version: FORM_V + 1, date: '2026-12-02', by: 'x', note: 'One item removed.' });
+    assert.match(X.sittingProblem(s.game.program.sitting, X.makeBank(raw)), new RegExp(`the form changed \\(version ${FORM_V} to ${FORM_V + 1}\\)`));
     const none = clone(bank.raw); none.forms = []; assert.match(X.sittingProblem(s.game.program.sitting, X.makeBank(none)), /no longer in the bank/);
     assert.match(X.sittingProblem(s.game.program.sitting, bank, { allowDemoExam: false }), /switched off/); assert.equal(X.sittingProblem(s.game.program.sitting, bank, ON), null);
   });
   test('a recorded attempt keeps the versions it was sat on, and review marks a question revised since', async () => {
-    const { bank, s } = await started(), r = X.submitSitting(s, bank, T0 + HOUR); assert.ok(r.attempt.answers.every((a) => a.v === 1)); assert.equal(r.attempt.formVersion, 1);
+    const { bank, s } = await started(), r = X.submitSitting(s, bank, T0 + HOUR); assert.ok(r.attempt.answers.every((a) => a.v === 1)); assert.equal(r.attempt.formVersion, FORM_V);
     const raw = clone(bank.raw), it = raw.items.find((i) => i.id === r.attempt.answers[0].id); it.version = 2; it.changelog.push({ version: 2, date: '2026-12-02', by: 'A. Faculty', note: 'Stem reworded.' });
     const rev = X.reviewOf(r.attempt, X.makeBank(raw)); assert.equal(rev[0].revised, true); assert.equal(rev[0].satVersion, 1); assert.equal(rev[0].version, 2); assert.equal(rev.filter((q) => q.revised).length, 1);
     assert.equal(s.game.nce.attempts[0].percent, 100, 'a later revision does not rescore a recorded attempt');

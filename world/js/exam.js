@@ -12,6 +12,10 @@
 //     count as wrong when it is submitted.
 //   - If the form or any of its items has changed version since the sitting began, the sitting is void: it is closed
 //     without a score, without an attempt on record and without a wait, and a new one may be started.
+//   - A form may hold more questions than one sitting asks (form.draw). Each sitting then takes draw.count of them, spread
+//     evenly over the learning objectives, preferring questions this learner has not been asked in an earlier sitting. The
+//     chosen questions and their order are fixed when the sitting starts and are part of the save, so a resumed sitting
+//     never changes. A revision voids only the sittings that contain the revised question.
 //   - A sitting is recorded once. Submitting the same sitting again, from this or another device, changes nothing.
 //
 // Imports only the rules modules, so it runs in Node (tools/exam.test.mjs, tools/exam_check.mjs).
@@ -63,6 +67,10 @@ export function formProblems(bank, form) {
   if (form.status === 'demo' && form.label !== DEMO_LABEL) e.push(`a demo form's label must be exactly "${DEMO_LABEL}"`);
   if (form.status === 'reviewed' && /demonstration/i.test(form.label || '')) e.push('a reviewed form must not be labeled as a demonstration');
   if (form.status !== 'demo' && form.status !== 'reviewed') e.push(`unknown status ${form.status}`);
+  if (form.draw !== undefined) { const d = obj(form.draw);
+    if (!Number.isInteger(d.count) || d.count < 1) e.push('draw.count must be a whole number of at least 1');
+    else if (d.count > new Set(ids).size) e.push(`draw.count ${d.count} is more than the ${new Set(ids).size} questions the form holds`);
+    if (d.balance !== 'objective') e.push('draw.balance must be "objective"'); }
   return e;
 }
 /** Every problem in the bank, as lines of text. Shape (the JSON schemas) is checked separately by tools/exam_check.mjs. */
@@ -90,6 +98,25 @@ export function pickForm(bank, flags = {}) {
 // ---------------------------------------------------------------------------------------------------------------- a sitting
 const shuffle = (list, rand) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+/** How many questions one sitting of this form asks: draw.count when the form draws, otherwise every question it holds. */
+export const sittingLength = (form) => (form && form.draw && Number.isInteger(form.draw.count) ? Math.min(form.draw.count, arr(form.items).length) : arr(form && form.items).length);
+/** The questions for one sitting. A form without `draw` gives all of its items. A form with `draw` gives draw.count of them:
+ *  the items are grouped by their first objective, the objectives are taken in turn (one question each, round after round)
+ *  so no objective is asked twice before every objective with questions left has been asked once more, and within an
+ *  objective a question this learner has not seen in an earlier sitting (`seen`, a Set of item ids) comes before one they
+ *  have. Retired items are never drawn. The order of the result is shuffled. */
+export function drawItems(bank, form, rand = Math.random, seen = new Set()) {
+  const pool = arr(form.items).filter((id) => bank.items[id] && bank.items[id].reviewStatus !== 'retired');
+  if (!form.draw) return shuffle(pool, rand);
+  const groups = new Map(); for (const id of shuffle(pool, rand)) { const o = arr(bank.items[id].objectives)[0] || ''; if (!groups.has(o)) groups.set(o, []); groups.get(o).push(id); }
+  for (const list of groups.values()) list.sort((a, b) => (seen.has(a) ? 1 : 0) - (seen.has(b) ? 1 : 0));      // stable: unseen first, the shuffle's order otherwise
+  const turn = shuffle([...groups.keys()].sort(), rand), out = [], n = Math.min(form.draw.count, pool.length);
+  while (out.length < n) for (const o of turn) { const list = groups.get(o); if (list.length && out.length < n) out.push(list.shift()); }
+  return shuffle(out, rand);
+}
+/** The item ids this learner has been asked in sittings already on record. */
+export const seenItems = (state) => new Set(arr(obj(obj(state && state.game).nce).attempts).flatMap((a) => arr(a && a.answers).map((q) => q && q.id)).filter(Boolean));
+
 /** Start a sitting of a form. Refused when the gate is closed, when one is already in progress, or when the form may
  *  not be offered. { ok, why, sitting } */
 export function startSitting(state, bank, formId, flags = {}, now = Date.now(), rand = Math.random) {
@@ -99,7 +126,8 @@ export function startSitting(state, bank, formId, flags = {}, now = Date.now(), 
   if (!gate.ok) return { ok: false, why: gate.why, sitting: null };
   const form = offeredForms(bank, flags).find((f) => f.id === formId); if (!form) return { ok: false, why: 'form-not-offered', sitting: null };
   p.sitting = { id: 's' + now.toString(36) + Math.floor(rand() * 1e6).toString(36), form: form.id, formVersion: form.version, formStatus: form.status, startedAt: now,
-    order: shuffle(form.items, rand), itemVersions: Object.fromEntries(form.items.map((id) => [id, bank.items[id].version])), answers: {}, at: {}, cursor: 0 };
+    order: [], itemVersions: {}, answers: {}, at: {}, cursor: 0 };
+  p.sitting.order = drawItems(bank, form, rand, seenItems(state)); p.sitting.itemVersions = Object.fromEntries(p.sitting.order.map((id) => [id, bank.items[id].version]));
   return { ok: true, why: null, sitting: p.sitting };
 }
 /** Is the sitting still the form it was started on? null when it is; otherwise why it is void. */
@@ -141,7 +169,7 @@ export function submitSitting(state, bank, now = Date.now(), flags = { allowDemo
   ensureProgram(state); const s = state.game.program.sitting; if (!s) return { ok: false, why: 'no-sitting' };
   const bad = sittingProblem(s, bank, flags); if (bad) { voidSitting(state, bad, now); return { ok: false, why: 'void', detail: bad }; }
   const score = scoreSitting(s, bank), form = bank.forms.find((f) => f.id === s.form);
-  const r = recordSitting(state, { id: s.id, form: s.form, formVersion: s.formVersion, formStatus: s.formStatus, of: form.items.length, correct: score.correct, total: score.total, startedAt: s.startedAt, byObjective: score.byObjective, answers: score.answers }, now);
+  const r = recordSitting(state, { id: s.id, form: s.form, formVersion: s.formVersion, formStatus: s.formStatus, of: s.order.length, correct: score.correct, total: score.total, startedAt: s.startedAt, byObjective: score.byObjective, answers: score.answers }, now);
   return { ok: !!r.attempt, why: r.attempt ? null : 'not-recorded', ...r, score };
 }
 

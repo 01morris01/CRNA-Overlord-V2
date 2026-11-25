@@ -1,0 +1,1891 @@
+{
+ "bank": "pilot-set-2",
+ "about": "Forty items for the in-game practice exam, written from open primary sources opened on 2026-11-23. Every one is AI-drafted and draft-unreviewed: no faculty member has checked any stem, key, rationale or reference.",
+ "items": [
+  {
+   "id": "P2-MON-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "A patient is under general anesthesia for a 90-minute procedure. Under the ASA Standards for Basic Anesthetic Monitoring, over what period must the electrocardiogram be continuously displayed?",
+   "options": [
+    {
+     "id": "a",
+     "text": "From surgical incision until skin closure"
+    },
+    {
+     "id": "b",
+     "text": "From induction until the airway device is removed"
+    },
+    {
+     "id": "c",
+     "text": "From the beginning of anesthesia until preparing to leave the anesthetizing location"
+    },
+    {
+     "id": "d",
+     "text": "Only while a volatile agent is being delivered"
+    }
+   ],
+   "key": "c",
+   "rationale": "The standard requires the electrocardiogram to be continuously displayed from the beginning of anesthesia until the patient is being prepared to leave the anesthetizing location.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.3 Circulation, 2.3.2 Methods",
+     "supports": "The period over which the electrocardiogram is continuously displayed."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MON-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "You are about to induce general anesthesia using an anesthesia machine. Under the ASA Standards for Basic Anesthetic Monitoring, how must the oxygen concentration in the patient breathing system be measured?",
+   "options": [
+    {
+     "id": "a",
+     "text": "By an oxygen analyzer with a low oxygen concentration limit alarm in use"
+    },
+    {
+     "id": "b",
+     "text": "By the pulse oximeter alone, with its low threshold alarm in use"
+    },
+    {
+     "id": "c",
+     "text": "By reading the oxygen flowmeter on the machine"
+    },
+    {
+     "id": "d",
+     "text": "By an arterial blood gas sample drawn after induction"
+    }
+   ],
+   "key": "a",
+   "rationale": "For every general anesthetic given with an anesthesia machine, the standard requires an oxygen analyzer in the breathing system with a low oxygen concentration limit alarm in use. Pulse oximetry is a separate requirement for blood oxygenation.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.1 Oxygenation, 2.1.2 Methods, Inspired gas",
+     "supports": "Oxygen analyzer with a low oxygen concentration limit alarm."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MON-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "After intubation you change from manual ventilation to the mechanical ventilator. Which device do the ASA Standards for Basic Anesthetic Monitoring require to be in continuous use while ventilation is controlled by a mechanical ventilator?",
+   "options": [
+    {
+     "id": "a",
+     "text": "An esophageal stethoscope for continuous auscultation of breath sounds"
+    },
+    {
+     "id": "b",
+     "text": "A second pulse oximeter probe placed on a different limb"
+    },
+    {
+     "id": "c",
+     "text": "A peripheral nerve stimulator set to deliver a train of four"
+    },
+    {
+     "id": "d",
+     "text": "A device that can detect disconnection of breathing system components and gives an audible signal"
+    }
+   ],
+   "key": "d",
+   "rationale": "When a mechanical ventilator controls ventilation, the standard requires continuous use of a device capable of detecting disconnection of components of the breathing system, and the device must give an audible signal when its alarm threshold is exceeded.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.2 Ventilation, 2.2.2 Methods",
+     "supports": "Disconnection detection with an audible signal during mechanical ventilation."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MON-004",
+   "version": 1,
+   "objectives": [
+    "OBJ-MON"
+   ],
+   "stem": "Standard II of the ASA Standards for Basic Anesthetic Monitoring says oxygenation, ventilation, circulation and temperature shall be \"continually\" evaluated. How does the document define \"continual\"?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Prolonged without any interruption at any time"
+    },
+    {
+     "id": "b",
+     "text": "Repeated regularly and frequently in steady rapid succession"
+    },
+    {
+     "id": "c",
+     "text": "Carried out at least once every fifteen minutes"
+    },
+    {
+     "id": "d",
+     "text": "Carried out whenever a monitor alarm sounds"
+    }
+   ],
+   "key": "b",
+   "rationale": "The document defines continual as repeated regularly and frequently in steady rapid succession, and it defines continuous as prolonged without any interruption at any time.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Footnote marked with a dagger, after 2.4.2",
+     "supports": "The definitions of continual and continuous."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-PREOX-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-PREOX"
+   ],
+   "stem": "According to the Difficult Airway Society 2015 guidelines, a healthy adult who becomes apneic after breathing room air reaches an oxygen saturation of 90% or less within 1 to 2 minutes. To about how long do the guidelines say pre-oxygenation can extend this interval?",
+   "options": [
+    {
+     "id": "a",
+     "text": "3 minutes"
+    },
+    {
+     "id": "b",
+     "text": "5 minutes"
+    },
+    {
+     "id": "c",
+     "text": "8 minutes"
+    },
+    {
+     "id": "d",
+     "text": "15 minutes"
+    }
+   ],
+   "key": "c",
+   "rationale": "The guidelines state that in healthy adults the duration of apnea without desaturation is limited to 1 to 2 minutes when breathing room air and can be extended to 8 minutes with pre-oxygenation.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Plan A, Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Duration of apnea without desaturation: 1 to 2 min on room air, 8 min with pre-oxygenation."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-PREOX-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-PREOX"
+   ],
+   "stem": "An obese patient is being pre-oxygenated before induction of general anesthesia. Which position do the Difficult Airway Society 2015 guidelines describe, used with continuous positive airway pressure, as delaying the onset of hypoxia in obese patients?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Flat supine with no pillow"
+    },
+    {
+     "id": "b",
+     "text": "A 20 to 25 degree head-up position"
+    },
+    {
+     "id": "c",
+     "text": "A 10 degree head-down tilt"
+    },
+    {
+     "id": "d",
+     "text": "The left lateral position"
+    }
+   ],
+   "key": "b",
+   "rationale": "The guidelines report that pre-oxygenation in a 20 to 25 degree head-up position with continuous positive airway pressure delays the onset of hypoxia in obese patients.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Plan A, Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Head-up 20 to 25 degrees with continuous positive airway pressure in obese patients."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-NMB-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-NMB"
+   ],
+   "stem": "Both of a patient's arms are tucked at the sides for a laparoscopic procedure, and a colleague suggests monitoring neuromuscular blockade at the eye muscles instead of the hand. What do the 2023 ASA practice guidelines on neuromuscular blockade say about the eye muscles as a monitoring site?",
+   "options": [
+    {
+     "id": "a",
+     "text": "They are the preferred site whenever the arms are tucked"
+    },
+    {
+     "id": "b",
+     "text": "They are acceptable if four twitches are seen there before extubation"
+    },
+    {
+     "id": "c",
+     "text": "They are recommended for qualitative assessment but not for quantitative monitoring"
+    },
+    {
+     "id": "d",
+     "text": "They recommend against using eye muscles for neuromuscular monitoring"
+    }
+   ],
+   "key": "d",
+   "rationale": "The guidelines recommend against using eye muscles for neuromuscular monitoring. They note that the adductor pollicis recovers more slowly than the eye muscles, so a response at the eye can overstate recovery.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "locator": "Recommendations under the key question \"What factors affect the performance of quantitative monitoring?\" and the discussion that follows",
+     "supports": "Recommendation against eye muscles; slower recovery of the adductor pollicis."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-NMB-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-NMB"
+   ],
+   "stem": "Cisatracurium was used for a case and only a qualitative peripheral nerve stimulator is available. Neostigmine is given at a minimal depth of block at 10:02. According to the 2023 ASA practice guidelines on neuromuscular blockade, what is the earliest time extubation should take place in the absence of quantitative monitoring?",
+   "options": [
+    {
+     "id": "a",
+     "text": "10:07"
+    },
+    {
+     "id": "b",
+     "text": "10:12"
+    },
+    {
+     "id": "c",
+     "text": "10:17"
+    },
+    {
+     "id": "d",
+     "text": "10:32"
+    }
+   ],
+   "key": "b",
+   "rationale": "For atracurium or cisatracurium antagonized with neostigmine, the guidelines say that in the absence of quantitative monitoring at least 10 minutes should elapse from antagonism to extubation. Ten minutes after 10:02 is 10:12.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "locator": "Recommendations under the key question \"What are the antagonism strategies for benzylisoquinolinium (e.g., cisatracurium) neuromuscular blockade?\"",
+     "supports": "At least 10 min from antagonism to extubation without quantitative monitoring."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-NMB-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-NMB"
+   ],
+   "stem": "At the end of surgery, neuromuscular blockade induced by vecuronium is at a moderate depth. Which choice do the 2023 ASA practice guidelines on neuromuscular blockade recommend to avoid residual neuromuscular blockade?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sugammadex rather than neostigmine"
+    },
+    {
+     "id": "b",
+     "text": "Neostigmine rather than sugammadex"
+    },
+    {
+     "id": "c",
+     "text": "Either drug, because the guidelines state no preference at this depth"
+    },
+    {
+     "id": "d",
+     "text": "No antagonist, because the guidelines advise spontaneous recovery only"
+    }
+   ],
+   "key": "a",
+   "rationale": "The guidelines recommend sugammadex over neostigmine at deep, moderate and shallow depths of blockade induced by rocuronium or vecuronium. Neostigmine is suggested as a reasonable alternative only at minimal depth.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "locator": "Antagonism of Neuromuscular Blockade, Recommendations",
+     "supports": "Sugammadex over neostigmine at deep, moderate and shallow depths; neostigmine at minimal depth."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-CAP-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-CAP"
+   ],
+   "stem": "After a tracheal tube is passed, the capnograph shows a waveform that rises during exhalation and falls during inspiration, with the same amplitude over eight breaths. The peak is 5 mmHg above baseline. Under the 2022 consensus guideline on preventing unrecognised oesophageal intubation, are the criteria for \"sustained exhaled carbon dioxide\" met?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, because any waveform that rises and falls with breathing meets the criteria"
+    },
+    {
+     "id": "b",
+     "text": "Yes, because eight consistent breaths are enough whatever the amplitude"
+    },
+    {
+     "id": "c",
+     "text": "No, because the waveform must be seen for at least twenty breaths"
+    },
+    {
+     "id": "d",
+     "text": "No, because the peak amplitude must be more than 7.5 mmHg (1 kPa) above baseline"
+    }
+   ],
+   "key": "d",
+   "rationale": "All of the guideline's criteria must be met, and one of them is a peak amplitude more than 1 kPa (7.5 mmHg) above baseline. A peak of 5 mmHg does not meet it, so esophageal intubation has to be actively excluded.",
+   "references": [
+    {
+     "source": "PUMA-2022",
+     "locator": "Recognising oesophageal intubation, 'Sustained exhaled carbon dioxide' (the list of criteria)",
+     "supports": "The four criteria, including peak amplitude above 1 kPa (7.5 mmHg)."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-CAP-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-CAP"
+   ],
+   "stem": "A tracheal tube has been removed because the criteria for sustained exhaled carbon dioxide were not met. According to the 2022 consensus guideline on preventing unrecognised oesophageal intubation, when should re-intubation be attempted?",
+   "options": [
+    {
+     "id": "a",
+     "text": "At once, before any attempt to ventilate the lungs"
+    },
+    {
+     "id": "b",
+     "text": "Only after a chest radiograph has been obtained"
+    },
+    {
+     "id": "c",
+     "text": "Only once sustained exhaled carbon dioxide has been assessed using a facemask or supraglottic airway"
+    },
+    {
+     "id": "d",
+     "text": "Only after a further dose of neuromuscular blocking drug has taken effect"
+    }
+   ],
+   "key": "c",
+   "rationale": "The guideline says re-intubation should be attempted only once the presence of sustained exhaled carbon dioxide has been assessed using a facemask or supraglottic airway, because ventilating first gives information about where the problem lies.",
+   "references": [
+    {
+     "source": "PUMA-2022",
+     "locator": "Default removal of tube and the paragraphs that follow it (the paragraph beginning 'Re-intubation should only be attempted once')",
+     "supports": "Assess exhaled carbon dioxide by facemask or supraglottic airway before re-intubation."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-CAP-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-CAP"
+   ],
+   "stem": "Tracheal tube placement has been verified and the case is under way. Under the ASA Standards for Basic Anesthetic Monitoring, until when must continual end-tidal carbon dioxide analysis by a quantitative method stay in use?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Until extubation or removal, or until transfer to a postoperative care location is started"
+    },
+    {
+     "id": "b",
+     "text": "Until tube position has been verified by auscultation"
+    },
+    {
+     "id": "c",
+     "text": "Until the surgical incision is made"
+    },
+    {
+     "id": "d",
+     "text": "Until the inhaled agent is turned off at the end of surgery"
+    }
+   ],
+   "key": "a",
+   "rationale": "The standard requires continual end-tidal carbon dioxide analysis from the time the tube or supraglottic airway is placed until extubation or removal, or until transfer to a postoperative care location is initiated.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "locator": "Standard II, 2.2 Ventilation, 2.2.2 Methods",
+     "supports": "The period over which end-tidal carbon dioxide analysis stays in use."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-POS-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-POS"
+   ],
+   "stem": "A patient having robotic pelvic surgery will be in a steep head-down position for three hours. What does the 2018 ASA practice advisory on perioperative peripheral neuropathies say about shoulder braces in this position?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Use them in every head-down case to stop the patient sliding"
+    },
+    {
+     "id": "b",
+     "text": "Use them only when both arms are abducted to 90 degrees"
+    },
+    {
+     "id": "c",
+     "text": "When possible, avoid using them in a steep head-down position"
+    },
+    {
+     "id": "d",
+     "text": "Use them in place of padding at the elbows"
+    }
+   ],
+   "key": "c",
+   "rationale": "The advisory says that, when possible, shoulder braces should be avoided in a steep head-down position to decrease the risk of perioperative neuropathies.",
+   "references": [
+    {
+     "source": "ASA-NEUROPATHY-2018",
+     "locator": "Advisory Recommendations for Equipment",
+     "supports": "Avoid shoulder braces in a steep head-down position when possible."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-POS-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-POS"
+   ],
+   "stem": "During a long procedure the back of a supine patient's upper arm rests against a hard table attachment. The 2018 ASA practice advisory says to avoid prolonged pressure in the spiral groove of the humerus. Which nerve does this protect?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The ulnar nerve"
+    },
+    {
+     "id": "b",
+     "text": "The radial nerve"
+    },
+    {
+     "id": "c",
+     "text": "The median nerve"
+    },
+    {
+     "id": "d",
+     "text": "The musculocutaneous nerve"
+    }
+   ],
+   "key": "b",
+   "rationale": "The advisory's strategy for reducing radial neuropathy is to avoid prolonged pressure on the radial nerve in the spiral groove of the humerus.",
+   "references": [
+    {
+     "source": "ASA-NEUROPATHY-2018",
+     "locator": "Advisory Recommendations for Positioning of the Upper Extremities, Positioning Strategies to Reduce Perioperative Radial Neuropathy",
+     "supports": "Radial nerve and the spiral groove of the humerus."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-PLEX-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-PLEX"
+   ],
+   "stem": "The trunks of the brachial plexus lie in the posterior triangle of the neck, between the anterior and middle scalene muscles. Which roots form the superior trunk?",
+   "options": [
+    {
+     "id": "a",
+     "text": "C5 and C6"
+    },
+    {
+     "id": "b",
+     "text": "C6 and C7"
+    },
+    {
+     "id": "c",
+     "text": "C7 alone"
+    },
+    {
+     "id": "d",
+     "text": "C8 and T1"
+    }
+   ],
+   "key": "a",
+   "rationale": "The C5 and C6 roots form the superior trunk, the C7 root continues as the middle trunk, and the C8 and T1 roots form the inferior trunk.",
+   "references": [
+    {
+     "source": "STATPEARLS-BP-HN",
+     "locator": "Introduction; Structure and Function (trunks)",
+     "supports": "Location of the trunks and the roots that form each trunk."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-PLEX-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-PLEX"
+   ],
+   "stem": "After a nerve injury a patient has weak elbow flexion from loss of the biceps brachii and brachialis muscles. The nerve that supplies these muscles is formed completely by which cord of the brachial plexus?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The posterior cord"
+    },
+    {
+     "id": "b",
+     "text": "The medial cord"
+    },
+    {
+     "id": "c",
+     "text": "The medial and lateral cords together"
+    },
+    {
+     "id": "d",
+     "text": "The lateral cord"
+    }
+   ],
+   "key": "d",
+   "rationale": "The biceps brachii, coracobrachialis and brachialis are supplied by the musculocutaneous nerve (C5 to C7), which is formed completely by the lateral cord.",
+   "references": [
+    {
+     "source": "STATPEARLS-BP-HN",
+     "locator": "Nerves (terminal branches: musculocutaneous nerve)",
+     "supports": "Origin of the musculocutaneous nerve and the muscles it supplies."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-RSI-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-RSI"
+   ],
+   "stem": "During a rapid sequence induction an assistant applies cricoid pressure before the induction drug is given. According to the Difficult Airway Society 2015 guidelines, what force should be applied while the patient is awake, and what force as consciousness is lost?",
+   "options": [
+    {
+     "id": "a",
+     "text": "5 N, increasing to 10 N"
+    },
+    {
+     "id": "b",
+     "text": "10 N, increasing to 30 N"
+    },
+    {
+     "id": "c",
+     "text": "30 N, decreasing to 10 N"
+    },
+    {
+     "id": "d",
+     "text": "30 N, increasing to 60 N"
+    }
+   ],
+   "key": "b",
+   "rationale": "The guidelines state that cricoid pressure should be applied with a force of 10 N when the patient is awake, increasing to 30 N as consciousness is lost.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Rapid sequence induction",
+     "supports": "Cricoid pressure forces: 10 N awake, 30 N as consciousness is lost."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-RSI-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-RSI"
+   ],
+   "stem": "A rapid sequence induction is under way with cricoid pressure applied. The first attempt at laryngoscopy is difficult. According to the Difficult Airway Society 2015 guidelines, what should be done with the cricoid pressure?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Increase the force until the view improves"
+    },
+    {
+     "id": "b",
+     "text": "Keep it unchanged until the cuff is inflated, whatever the view"
+    },
+    {
+     "id": "c",
+     "text": "Move the pressure from the cricoid to the thyroid cartilage"
+    },
+    {
+     "id": "d",
+     "text": "Release it under vision, with the laryngoscope in place and suction available"
+    }
+   ],
+   "key": "d",
+   "rationale": "The guidelines say that if initial attempts at laryngoscopy are difficult during rapid sequence induction, cricoid pressure should be released, under vision with the laryngoscope in place and suction available.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Rapid sequence induction; Table 1 (Key features of Plan A)",
+     "supports": "Release of cricoid pressure when laryngoscopy is difficult."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-RSI-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-RSI"
+   ],
+   "stem": "After induction, one anesthetist has made two unsuccessful attempts at laryngoscopy. Oxygenation by face mask between attempts is adequate. Under the limits in the Difficult Airway Society 2015 guidelines, how many further attempts at laryngoscopy remain?",
+   "options": [
+    {
+     "id": "a",
+     "text": "None, because two attempts is the maximum"
+    },
+    {
+     "id": "b",
+     "text": "One more, after which no further attempt is allowed by anyone"
+    },
+    {
+     "id": "c",
+     "text": "One more by this anesthetist, then a fourth only by a more experienced colleague"
+    },
+    {
+     "id": "d",
+     "text": "Up to three more by this anesthetist"
+    }
+   ],
+   "key": "c",
+   "rationale": "The guidelines limit laryngoscopy to three attempts, with a fourth attempt only by a more experienced colleague (3+1). After two attempts, one remains for this anesthetist.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Plan A, Laryngoscopy; Table 1 (Key features of Plan A)",
+     "supports": "Maximum of three attempts at laryngoscopy, plus one by a more experienced colleague."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-RSI-004",
+   "version": 1,
+   "objectives": [
+    "OBJ-RSI"
+   ],
+   "stem": "Failed intubation has been declared and Plan B of the Difficult Airway Society 2015 guidelines has begun. Two attempts to insert a supraglottic airway device have not achieved oxygenation. What do the guidelines allow next?",
+   "options": [
+    {
+     "id": "a",
+     "text": "One more insertion attempt, and if oxygenation is still not achieved, Plan C (a final attempt at face-mask ventilation)"
+    },
+    {
+     "id": "b",
+     "text": "No further insertion attempt, because two is the maximum"
+    },
+    {
+     "id": "c",
+     "text": "Up to three more insertion attempts before Plan C"
+    },
+    {
+     "id": "d",
+     "text": "Further insertion attempts until the oxygen saturation falls below 90%"
+    }
+   ],
+   "key": "a",
+   "rationale": "The guidelines recommend a maximum of three attempts at supraglottic airway device insertion. If oxygenation cannot be achieved after three attempts, Plan C, a final attempt at face-mask ventilation, follows.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "locator": "Plan B, Table 2 (Key features of Plan B); Plan C. Final attempt at face-mask ventilation",
+     "supports": "Maximum of three supraglottic airway insertion attempts, then Plan C."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-RSI-005",
+   "version": 1,
+   "objectives": [
+    "OBJ-RSI"
+   ],
+   "stem": "An 80 kg adult, appropriately premedicated and adequately anesthetized, is to have a rapid sequence intubation with rocuronium. Using the dose range for rapid sequence intubation in the FDA labeling for rocuronium bromide injection, what is the dose range for this patient?",
+   "options": [
+    {
+     "id": "a",
+     "text": "8 to 16 mg"
+    },
+    {
+     "id": "b",
+     "text": "24 to 48 mg"
+    },
+    {
+     "id": "c",
+     "text": "48 to 96 mg"
+    },
+    {
+     "id": "d",
+     "text": "96 to 160 mg"
+    }
+   ],
+   "key": "c",
+   "rationale": "The label gives 0.6 mg/kg to 1.2 mg/kg for rapid sequence intubation. For 80 kg that is 48 mg to 96 mg.",
+   "references": [
+    {
+     "source": "FDA-ROCURONIUM-FK-2026",
+     "locator": "2 Dosage and Administration, 2.3 Rapid Sequence Intubation",
+     "supports": "Rocuronium 0.6 mg/kg to 1.2 mg/kg for rapid sequence intubation."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-EMERGE-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-EMERGE"
+   ],
+   "stem": "A patient whose trachea was difficult to intubate is nearing the end of surgery. Which of these is a recommendation of the 2022 ASA practice guidelines for management of the difficult airway for extubation?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Extubate before the return of consciousness in every case"
+    },
+    {
+     "id": "b",
+     "text": "Have a preformulated strategy for extubation and subsequent airway management"
+    },
+    {
+     "id": "c",
+     "text": "Stop supplemental oxygen before extubation to test readiness"
+    },
+    {
+     "id": "d",
+     "text": "Use an airway exchange catheter routinely in pediatric patients"
+    }
+   ],
+   "key": "b",
+   "rationale": "The guidelines recommend a preformulated strategy for extubation and subsequent airway management. They also say to weigh awake extubation against extubation before the return of consciousness, to use supplemental oxygen throughout extubation when feasible, and to minimize airway exchange catheter use in children.",
+   "references": [
+    {
+     "source": "ASA-DA-2022",
+     "locator": "Recommendations for Extubation of the Difficult Airway",
+     "supports": "The extubation recommendations."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-EMERGE-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-EMERGE"
+   ],
+   "stem": "Sugammadex has been given at the end of surgery. According to the FDA labeling for sugammadex (BRIDION), how should satisfactory recovery be determined?",
+   "options": [
+    {
+     "id": "a",
+     "text": "By the response to peripheral nerve stimulation alone"
+    },
+    {
+     "id": "b",
+     "text": "By waiting three minutes after the injection"
+    },
+    {
+     "id": "c",
+     "text": "By spontaneous eye opening alone"
+    },
+    {
+     "id": "d",
+     "text": "By skeletal muscle tone and respiratory measurements, in addition to the response to peripheral nerve stimulation"
+    }
+   ],
+   "key": "d",
+   "rationale": "The label says satisfactory recovery should be determined through assessment of skeletal muscle tone and respiratory measurements in addition to the response to peripheral nerve stimulation, and that ventilation and airway patency are monitored until neuromuscular function has completely recovered.",
+   "references": [
+    {
+     "source": "FDA-BRIDION-2026",
+     "locator": "2 Dosage and Administration, 2.1 Important Dosing and Administration Information",
+     "supports": "How satisfactory recovery is determined after sugammadex."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-EMERGE-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-EMERGE"
+   ],
+   "stem": "At emergence after rocuronium, no nerve stimulator has been used. The patient opens the eyes, squeezes your hand and holds a head lift. According to the 2023 ASA practice guidelines on neuromuscular blockade, how should these signs be regarded?",
+   "options": [
+    {
+     "id": "a",
+     "text": "As not enough on their own, because the guidelines recommend against clinical assessment alone"
+    },
+    {
+     "id": "b",
+     "text": "As enough to rule out residual neuromuscular blockade"
+    },
+    {
+     "id": "c",
+     "text": "As more reliable than a measured train-of-four ratio"
+    },
+    {
+     "id": "d",
+     "text": "As enough provided neostigmine has been given"
+    }
+   ],
+   "key": "a",
+   "rationale": "The guidelines recommend against clinical assessment alone to avoid residual neuromuscular blockade, because the assessment is insensitive, and they recommend quantitative monitoring over qualitative assessment.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "locator": "Neuromuscular Monitoring: Patient Outcomes, Recommendations",
+     "supports": "Recommendation against clinical assessment alone."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-INDUCT-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-INDUCT"
+   ],
+   "stem": "A 40-year-old, 70 kg patient classified ASA-PS I is to have general anesthesia induced with propofol. According to the FDA labeling for propofol (DIPRIVAN), what induction dose do most such adults require, titrated against the patient's response?",
+   "options": [
+    {
+     "id": "a",
+     "text": "70 to 105 mg"
+    },
+    {
+     "id": "b",
+     "text": "140 to 175 mg"
+    },
+    {
+     "id": "c",
+     "text": "210 to 245 mg"
+    },
+    {
+     "id": "d",
+     "text": "280 to 350 mg"
+    }
+   ],
+   "key": "b",
+   "rationale": "The label states that most adults under 65 years of age classified ASA-PS I or II require 2 mg/kg to 2.5 mg/kg for induction. For 70 kg that is 140 mg to 175 mg.",
+   "references": [
+    {
+     "source": "FDA-DIPRIVAN-2025",
+     "locator": "2 Dosage and Administration, 2.2 Induction of General Anesthesia for Patients Greater than or Equal to 3 Years of Age; 2.7 Summary of Dosage Guidelines",
+     "supports": "Propofol 2 mg/kg to 2.5 mg/kg for adults under 65, ASA-PS I or II."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-INDUCT-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-INDUCT"
+   ],
+   "stem": "A 78-year-old, 60 kg patient classified ASA-PS III is to have general anesthesia induced with propofol. According to the FDA labeling for propofol (DIPRIVAN), about what induction dose do most such patients require, and how is it given?",
+   "options": [
+    {
+     "id": "a",
+     "text": "60 to 90 mg, titrated to response, avoiding a rapid bolus"
+    },
+    {
+     "id": "b",
+     "text": "60 to 90 mg, given as a rapid bolus"
+    },
+    {
+     "id": "c",
+     "text": "120 to 150 mg, titrated to response"
+    },
+    {
+     "id": "d",
+     "text": "150 to 210 mg, given as a rapid bolus"
+    }
+   ],
+   "key": "a",
+   "rationale": "The label states that most elderly, debilitated or ASA-PS III or IV patients require about 1 mg/kg to 1.5 mg/kg for induction, which is 60 mg to 90 mg at 60 kg. It adds that rapid bolus doses should not be used in these patients because they increase the likelihood of cardiorespiratory depression.",
+   "references": [
+    {
+     "source": "FDA-DIPRIVAN-2025",
+     "locator": "2 Dosage and Administration, 2.2 Induction of General Anesthesia, Elderly, Debilitated, or ASA-PS III or IV Patients; 5.12 Use in the Elderly, Debilitated, or ASA-PS III or IV Patients",
+     "supports": "Propofol 1 mg/kg to 1.5 mg/kg and no rapid bolus in these patients."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-INDUCT-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-INDUCT"
+   ],
+   "stem": "An 80 kg adult is to have anesthesia induced with etomidate (AMIDATE), supplied as 2 mg/mL. Using the usual induction dose in the FDA labeling, what volume is drawn up?",
+   "options": [
+    {
+     "id": "a",
+     "text": "4 mL"
+    },
+    {
+     "id": "b",
+     "text": "6 mL"
+    },
+    {
+     "id": "c",
+     "text": "12 mL"
+    },
+    {
+     "id": "d",
+     "text": "24 mL"
+    }
+   ],
+   "key": "c",
+   "rationale": "The label gives the usual induction dose as 0.3 mg/kg, within a range of 0.2 mg/kg to 0.6 mg/kg. For 80 kg that is 24 mg, which is 12 mL of the 2 mg/mL solution.",
+   "references": [
+    {
+     "source": "FDA-AMIDATE-2022",
+     "locator": "Dosage and Administration; How Supplied (2 mg/mL)",
+     "supports": "Usual etomidate induction dose 0.3 mg/kg and the 2 mg/mL concentration."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-INDUCT-004",
+   "version": 1,
+   "objectives": [
+    "OBJ-INDUCT"
+   ],
+   "stem": "A patient receives an induction dose of etomidate 0.3 mg/kg. According to the FDA labeling for etomidate (AMIDATE), for about how long do the reduced plasma cortisol levels reported after such a dose persist?",
+   "options": [
+    {
+     "id": "a",
+     "text": "5 to 15 minutes"
+    },
+    {
+     "id": "b",
+     "text": "30 to 60 minutes"
+    },
+    {
+     "id": "c",
+     "text": "1 to 2 hours"
+    },
+    {
+     "id": "d",
+     "text": "6 to 8 hours"
+    }
+   ],
+   "key": "d",
+   "rationale": "The label reports reduced plasma cortisol levels after induction doses of 0.3 mg/kg that persist for approximately 6 to 8 hours and appear unresponsive to ACTH.",
+   "references": [
+    {
+     "source": "FDA-AMIDATE-2022",
+     "locator": "Clinical Pharmacology",
+     "supports": "Reduced cortisol for approximately 6 to 8 hours after an induction dose."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-INDUCT-005",
+   "version": 1,
+   "objectives": [
+    "OBJ-INDUCT"
+   ],
+   "stem": "A 70 kg adult is to receive intravenous succinylcholine (ANECTINE, 20 mg/mL) to facilitate tracheal intubation. Using the average dose stated in the FDA labeling for adults, what volume is drawn up?",
+   "options": [
+    {
+     "id": "a",
+     "text": "0.7 mL"
+    },
+    {
+     "id": "b",
+     "text": "2.1 mL"
+    },
+    {
+     "id": "c",
+     "text": "4.9 mL"
+    },
+    {
+     "id": "d",
+     "text": "7 mL"
+    }
+   ],
+   "key": "b",
+   "rationale": "The label gives 0.6 mg/kg as the average intravenous dose to produce neuromuscular blockade and facilitate tracheal intubation in adults, with an optimum range of 0.3 mg/kg to 1.1 mg/kg. For 70 kg that is 42 mg, which is 2.1 mL at 20 mg/mL.",
+   "references": [
+    {
+     "source": "FDA-ANECTINE-2023",
+     "locator": "2 Dosage and Administration, 2.2 Dosage Recommendations for Intravenous Use in Adults; 3 Dosage Forms and Strengths",
+     "supports": "Succinylcholine average adult dose 0.6 mg/kg and the 20 mg/mL concentration."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-REVERSAL-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-REVERSAL"
+   ],
+   "stem": "After rocuronium there are no twitch responses to train-of-four stimulation and the post-tetanic count is 2. The patient's actual body weight is 90 kg and ideal body weight is 70 kg. According to the FDA labeling for sugammadex (BRIDION), what dose is recommended?",
+   "options": [
+    {
+     "id": "a",
+     "text": "180 mg"
+    },
+    {
+     "id": "b",
+     "text": "280 mg"
+    },
+    {
+     "id": "c",
+     "text": "360 mg"
+    },
+    {
+     "id": "d",
+     "text": "1,440 mg"
+    }
+   ],
+   "key": "c",
+   "rationale": "The label recommends 4 mg/kg when recovery has reached 1 to 2 post-tetanic counts with no twitch responses to train-of-four stimulation, and it bases dosing on actual body weight. For 90 kg that is 360 mg.",
+   "references": [
+    {
+     "source": "FDA-BRIDION-2026",
+     "locator": "2 Dosage and Administration, 2.1 Important Dosing and Administration Information; 2.2 Recommended Dosing",
+     "supports": "Sugammadex 4 mg/kg at 1 to 2 post-tetanic counts; dosing on actual body weight."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-REVERSAL-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-REVERSAL"
+   ],
+   "stem": "A 75 kg adult received a single dose of rocuronium 1.2 mg/kg. About three minutes later there is a clinical need to reverse the blockade. According to the FDA labeling for sugammadex (BRIDION), what dose is recommended?",
+   "options": [
+    {
+     "id": "a",
+     "text": "150 mg"
+    },
+    {
+     "id": "b",
+     "text": "300 mg"
+    },
+    {
+     "id": "c",
+     "text": "600 mg"
+    },
+    {
+     "id": "d",
+     "text": "1,200 mg"
+    }
+   ],
+   "key": "d",
+   "rationale": "The label recommends 16 mg/kg when there is a clinical need to reverse blockade soon (approximately 3 minutes) after a single dose of rocuronium 1.2 mg/kg. For 75 kg that is 1,200 mg.",
+   "references": [
+    {
+     "source": "FDA-BRIDION-2026",
+     "locator": "2 Dosage and Administration, 2.2 Recommended Dosing (For rocuronium only)",
+     "supports": "Sugammadex 16 mg/kg about 3 minutes after rocuronium 1.2 mg/kg."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-REVERSAL-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-REVERSAL"
+   ],
+   "stem": "A 90 kg adult received vecuronium. The first twitch of the train of four is weak, close to 10% of baseline, and the FDA labeling for neostigmine (BLOXIVERZ) recommends 0.07 mg/kg in this situation. Applying the label's maximum total dose, what dose is given?",
+   "options": [
+    {
+     "id": "a",
+     "text": "2.7 mg"
+    },
+    {
+     "id": "b",
+     "text": "5 mg"
+    },
+    {
+     "id": "c",
+     "text": "6.3 mg"
+    },
+    {
+     "id": "d",
+     "text": "9 mg"
+    }
+   ],
+   "key": "b",
+   "rationale": "0.07 mg/kg for 90 kg is 6.3 mg, but the label's recommended maximum total dose is 0.07 mg/kg or up to a total of 5 mg, whichever is less. The dose is therefore 5 mg.",
+   "references": [
+    {
+     "source": "FDA-BLOXIVERZ-2023",
+     "locator": "2 Dosage and Administration, 2.2 Dosage in Adults",
+     "supports": "Neostigmine 0.07 mg/kg and the maximum total dose of 5 mg."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-REVERSAL-004",
+   "version": 1,
+   "objectives": [
+    "OBJ-REVERSAL"
+   ],
+   "stem": "You plan to give neostigmine at the end of a case. The heart rate is 46 beats per minute. According to the FDA labeling for neostigmine (BLOXIVERZ), how should the anticholinergic agent be given?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Intravenously from a separate syringe, before the neostigmine"
+    },
+    {
+     "id": "b",
+     "text": "Mixed with the neostigmine in one syringe, after the heart rate is rechecked"
+    },
+    {
+     "id": "c",
+     "text": "Not at all, because the patient already has bradycardia"
+    },
+    {
+     "id": "d",
+     "text": "Only if the heart rate falls further after the neostigmine"
+    }
+   ],
+   "key": "a",
+   "rationale": "The label says an anticholinergic agent such as atropine or glycopyrrolate should be given prior to or with neostigmine, intravenously using a separate syringe, and that in the presence of bradycardia it is recommended to give the anticholinergic before the neostigmine.",
+   "references": [
+    {
+     "source": "FDA-BLOXIVERZ-2023",
+     "locator": "2 Dosage and Administration, 2.4 Anticholinergic (Atropine or Glycopyrrolate) Administration",
+     "supports": "Timing and syringe for the anticholinergic agent; bradycardia."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-NPO-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-NPO"
+   ],
+   "stem": "A healthy adult scheduled for elective knee arthroscopy under general anesthesia drank a cup of black coffee at 06:15. Induction is planned for 08:30. Under the 2017 ASA practice guidelines for preoperative fasting, is the minimum fasting period met?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No, because 4 hours are needed after black coffee"
+    },
+    {
+     "id": "b",
+     "text": "No, because 6 hours are needed after black coffee"
+    },
+    {
+     "id": "c",
+     "text": "No, because 8 hours are needed after black coffee"
+    },
+    {
+     "id": "d",
+     "text": "Yes, because black coffee is a clear liquid and 2 hours have passed"
+    }
+   ],
+   "key": "d",
+   "rationale": "The guidelines allow clear liquids up to 2 hours before procedures requiring general anesthesia, and they list black coffee among the examples of clear liquids. From 06:15 to 08:30 is 2 hours 15 minutes.",
+   "references": [
+    {
+     "source": "ASA-FASTING-2017",
+     "locator": "Recommendations for Clear Liquids, and its footnote listing examples of clear liquids",
+     "supports": "Clear liquids up to 2 h before; black coffee is a clear liquid."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-NPO-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-NPO"
+   ],
+   "stem": "A healthy adult ate a light meal of toast with clear tea at 07:00. Under the 2017 ASA practice guidelines for preoperative fasting, what is the earliest start time for an elective procedure under general anesthesia that meets the minimum fasting period?",
+   "options": [
+    {
+     "id": "a",
+     "text": "09:00"
+    },
+    {
+     "id": "b",
+     "text": "11:00"
+    },
+    {
+     "id": "c",
+     "text": "13:00"
+    },
+    {
+     "id": "d",
+     "text": "15:00"
+    }
+   ],
+   "key": "c",
+   "rationale": "The guidelines allow a light meal up to 6 hours before elective procedures requiring general anesthesia, and they give toast and a clear liquid as an example of a light meal. Six hours after 07:00 is 13:00.",
+   "references": [
+    {
+     "source": "ASA-FASTING-2017",
+     "locator": "Recommendations for Solids and Nonhuman Milk",
+     "supports": "A light meal up to 6 h before; toast and a clear liquid as the example."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-NPO-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-NPO"
+   ],
+   "stem": "A healthy adult who has otherwise fasted arrives in pre-operative holding chewing gum before an elective procedure under general anesthesia. What does the 2023 ASA update of the preoperative fasting guidelines say to do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Do not delay the procedure, and have the gum removed before any sedative or anesthetic is given"
+    },
+    {
+     "id": "b",
+     "text": "Delay the procedure for 2 hours from the time the gum is removed"
+    },
+    {
+     "id": "c",
+     "text": "Delay the procedure for 6 hours from the time the gum is removed"
+    },
+    {
+     "id": "d",
+     "text": "Cancel the procedure and rebook it for another day"
+    }
+   ],
+   "key": "a",
+   "rationale": "The update suggests not delaying elective procedures in healthy adults who are chewing gum, and states that the gum should be removed before any sedative or anesthetic is administered.",
+   "references": [
+    {
+     "source": "ASA-FASTING-2023",
+     "locator": "Chewing Gum, Recommendation",
+     "supports": "No delay for chewing gum; remove the gum before sedation or anesthesia."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MH-001",
+   "version": 1,
+   "objectives": [
+    "OBJ-MH"
+   ],
+   "stem": "A 22-year-old is maintained on sevoflurane after an induction that included succinylcholine. The end-tidal carbon dioxide keeps climbing despite a higher minute ventilation, the heart rate is rising and the jaw feels tight. Malignant hyperthermia is suspected. According to the MHAUS emergency treatment for an acute event, which action belongs among the first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Increase the sevoflurane concentration to deepen anesthesia"
+    },
+    {
+     "id": "b",
+     "text": "Notify the surgeon and discontinue volatile agents and succinylcholine"
+    },
+    {
+     "id": "c",
+     "text": "Give a calcium channel blocker to slow the heart rate"
+    },
+    {
+     "id": "d",
+     "text": "Lower the inspired oxygen and reduce the minute ventilation"
+    }
+   ],
+   "key": "b",
+   "rationale": "MHAUS lists notifying the surgeon and discontinuing volatile agents and succinylcholine among the things to do as soon as possible, with getting dantrolene, hyperventilating with 100% oxygen and giving dantrolene. It also says to avoid calcium channel blockers.",
+   "references": [
+    {
+     "source": "MHAUS-CRISIS",
+     "locator": "Emergency Treatment for An Acute MH Event (the four things to be done as soon as possible; treatment of dysrhythmias)",
+     "supports": "Discontinue triggers first; hyperventilate with 100% oxygen; avoid calcium channel blockers."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MH-002",
+   "version": 1,
+   "objectives": [
+    "OBJ-MH"
+   ],
+   "stem": "An 80 kg patient is in a malignant hyperthermia crisis. MHAUS gives a dantrolene dose of 2.5 mg/kg, given rapidly. The cart holds 20 mg vials (DANTRIUM or REVONTO). How many vials are needed for this first dose?",
+   "options": [
+    {
+     "id": "a",
+     "text": "4 vials"
+    },
+    {
+     "id": "b",
+     "text": "8 vials"
+    },
+    {
+     "id": "c",
+     "text": "10 vials"
+    },
+    {
+     "id": "d",
+     "text": "25 vials"
+    }
+   ],
+   "key": "c",
+   "rationale": "2.5 mg/kg for 80 kg is 200 mg. At 20 mg per vial that is 10 vials.",
+   "references": [
+    {
+     "source": "MHAUS-CRISIS",
+     "locator": "Emergency Treatment for An Acute MH Event (Give IV dantrolene 2.5 mg/kg)",
+     "supports": "Dantrolene 2.5 mg/kg and the 20 mg vial."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MH-003",
+   "version": 1,
+   "objectives": [
+    "OBJ-MH"
+   ],
+   "stem": "You are reconstituting 20 mg vials of intravenous dantrolene (DANTRIUM Intravenous) during a malignant hyperthermia crisis. According to the FDA labeling, what is added to each vial?",
+   "options": [
+    {
+     "id": "a",
+     "text": "60 mL of 0.9% sodium chloride injection"
+    },
+    {
+     "id": "b",
+     "text": "60 mL of 5% dextrose injection"
+    },
+    {
+     "id": "c",
+     "text": "5 mL of bacteriostatic water for injection"
+    },
+    {
+     "id": "d",
+     "text": "60 mL of sterile water for injection without a bacteriostatic agent"
+    }
+   ],
+   "key": "d",
+   "rationale": "The label says each vial is reconstituted by adding 60 mL of sterile water for injection without a bacteriostatic agent and shaking until the solution is clear. It states that 5% dextrose, 0.9% sodium chloride and other acidic solutions are not compatible.",
+   "references": [
+    {
+     "source": "FDA-DANTRIUM-IV-2025",
+     "locator": "Dosage and Administration, Preparation",
+     "supports": "Reconstitution with 60 mL sterile water for injection; incompatible solutions."
+    },
+    {
+     "source": "MHAUS-CRISIS",
+     "locator": "Emergency Treatment for An Acute MH Event (DANTRIUM/REVONTO reconstitution)",
+     "supports": "The same reconstitution volume and diluent."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "P2-MH-004",
+   "version": 1,
+   "objectives": [
+    "OBJ-MH"
+   ],
+   "stem": "During a malignant hyperthermia crisis, active cooling was started when the core temperature was 39.6 degrees C. It is now 37.8 degrees C. According to the MHAUS emergency treatment for an acute event, what should be done about cooling?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Stop cooling, because it stops once the temperature has fallen below 38 degrees C"
+    },
+    {
+     "id": "b",
+     "text": "Continue cooling until the temperature reaches 36 degrees C"
+    },
+    {
+     "id": "c",
+     "text": "Continue cooling until the temperature reaches 35 degrees C"
+    },
+    {
+     "id": "d",
+     "text": "Continue cooling for as long as dantrolene is being given"
+    }
+   ],
+   "key": "a",
+   "rationale": "MHAUS says to cool the patient if the core temperature is above 39 degrees C, or lower if it is rising rapidly, and to stop cooling when the temperature has decreased to below 38 degrees C.",
+   "references": [
+    {
+     "source": "MHAUS-CRISIS",
+     "locator": "Emergency Treatment for An Acute MH Event (Cool the patient)",
+     "supports": "When cooling starts and stops."
+    }
+   ],
+   "author": "AI-drafted",
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft. Not faculty-reviewed."
+    }
+   ]
+  }
+ ]
+}

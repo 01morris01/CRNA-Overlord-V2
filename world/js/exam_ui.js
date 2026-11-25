@@ -4,7 +4,7 @@
 // The flow: the gate (who may sit, and which form this build offers) -> the rules -> one question at a time, with no
 // feedback -> a check before submitting -> the score against the pass mark -> the breakdown by objective -> review with
 // rationales and references. The sitting is saved with the account after every answer, so leaving is always safe.
-import { loadBank, pickForm, startSitting, sittingProblem, voidSitting, answer, setCursor, submitSitting, reviewOf, DEMO_LABEL } from './exam.js';
+import { loadBank, pickForm, startSitting, sittingProblem, voidSitting, answer, setCursor, submitSitting, reviewOf, sittingLength, DEMO_LABEL } from './exam.js';
 import { maySit, markSeen, EXAM_NAME, EXAM_DISCLAIMER, UNLOCKS, OWNER_TO_CONFIRM } from './program.js';
 import { NCE } from './wardrobe.js';
 import { sfx } from './audio.js';
@@ -49,7 +49,7 @@ export function mountExam({ state, persist, world, onClose }) {
     const form = offer.form;
     show('intro', form, `${head}<h1>${EXAM_NAME}.</h1>${form.status === 'demo' ? `<p class="warn">${esc(DEMO_LABEL)}. Every question on it was drafted by an AI and is marked draft-unreviewed. Treat the answers as unverified until faculty have reviewed them.</p>` : ''}${rules(form)}<div class="rowbtns"><button class="btn" data-x="begin">Begin the sitting</button><button class="btn alt" data-x="close">Not now</button></div>`);
   }
-  const rules = (form) => `<ul class="plain rules"><li><b>${form.items.length} questions</b>, one at a time. You can go back and change an answer until you submit.</li><li><b>No feedback</b> during the sitting. Answers, rationales and references are shown after you submit.</li>
+  const rules = (form) => `<ul class="plain rules"><li><b>${sittingLength(form)} questions</b>${form.draw ? `, chosen for this sitting from the ${form.items.length} on the form and spread evenly over its topics` : ''}, one at a time. You can go back and change an answer until you submit.</li><li><b>No feedback</b> during the sitting. Answers, rationales and references are shown after you submit.</li>
     <li><b>Pass mark ${NCE.passPercent}%.</b> A question left unanswered counts as wrong.</li><li><b>${NCE.retakeHours} hours</b> between sittings. A pass closes the exam.</li>
     <li><b>Leaving is safe.</b> The sitting is saved with your account after every answer and resumes where you left it, on this or another device. It is not timed. Once begun it cannot be thrown away: it is resumed or submitted.</li>
     <li>If a question or the form is revised while your sitting is open, the sitting is closed without a score, nothing is recorded, and there is no wait.</li></ul><p class="fine">These are rules of this game (${OWNER_TO_CONFIRM}).</p>`;
