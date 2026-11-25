@@ -17,6 +17,11 @@ SYRINGES = {
                  stopper_len=7.0, minor=0.2, major=1.0, numbers=[1, 2, 3, 4, 5], label=(38.0, 13.0)),
     '10ml': dict(ml=10, id=14.50, od=16.6, wall_floor=2.0, extra=12.0, flange=(35.0, 20.0, 2.0), thumb=21.0, rod_rib=1.4,
                  stopper_len=8.0, minor=0.2, major=1.0, numbers=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], label=(38.0, 13.0)),
+    # 20 mL (added 24 Nov 2026): inside diameter 19.13 mm, the lowest of four makes in an open syringe-pump table (19.13 to
+    # 20.4 mm); marked every 1 mL and numbered every 5 mL, finer than ISO 7886-1:1993 Table 1 requires for 20 <= V < 30 mL
+    # (at most 2 mL, numbered at least every 10 mL, scale at least 52 mm; this scale is 69.6 mm). Outside sizes approx.
+    '20ml': dict(ml=20, id=19.13, od=21.6, wall_floor=2.2, extra=13.0, flange=(42.0, 25.0, 2.2), thumb=25.0, rod_rib=1.6,
+                 stopper_len=9.0, minor=1.0, major=5.0, numbers=[5, 10, 15, 20], label=(46.0, 14.0)),
 }
 for k, s in SYRINGES.items():
     s['area'] = math.pi * (s['id'] / 2) ** 2                 # mm^2

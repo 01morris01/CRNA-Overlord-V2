@@ -11,8 +11,13 @@ white; heavy parts are thinned; everything is wrapped onto a 45 mm radius forear
 
 Frame (meters, glTF): origin = the skin puncture; +Z runs along the forearm toward the shoulder (the catheter points that
 way, into the vein); +Y is out of the skin at the puncture; the arm surface is a cylinder of radius ARM_R about the line
-x=0, y=-ARM_R. Nodes: iv_port (root) > catheter (hub, wings, cannula), dressing, extension (tubing, clamp, Luer, valve),
-port (empty at the valve's septum, +Z = the direction a syringe tip moves as it enters)."""
+x=0, y=-ARM_R. Nodes: iv_port (root) > catheter (hub, wings, cannula), dressing, extension (the tubing as it lies at rest),
+clamp (pivot on the tubing's centerline, +Z along the tubing toward the valve, +Y out of the skin), valve (the Luer end and
+the needleless connector as ONE rigid piece; its own frame is the port frame), port (empty at the valve's septum, +Z = the
+direction a syringe tip moves as it enters; the same frame as `valve` at rest).
+The extras carry `tube_path`: the tubing's centerline from the hub to the valve's tail as points in the root frame, the
+tubing's radius, where along it the clamp sits, and the valve's tail (where the tubing joins it) in the valve's own frame, so
+the runtime can redraw the tubing when a hand lifts the valve (js/kit_drugs.js)."""
 import bpy, bmesh, sys, os, math, json
 import numpy as np
 from mathutils import Matrix, Vector
@@ -49,6 +54,29 @@ def bring(path):
     for o in new:
         if o.type != 'MESH': bpy.data.objects.remove(o)
     return out
+
+
+def centerline(o, start, step=3.0):
+    """The centerline of a swept tube mesh, ordered from the end nearest `start` (source mm): vertices are binned by their
+    distance along the mesh's own edges from that end, and each bin's middle is one point."""
+    import heapq
+    co = np.array([v.co[:] for v in o.data.vertices]); nb = [[] for _ in co]
+    for e in o.data.edges: a, b = e.vertices; d = float(np.linalg.norm(co[a] - co[b])); nb[a].append((b, d)); nb[b].append((a, d))
+    s0 = int(np.linalg.norm(co - np.array(start), axis=1).argmin()); dist = np.full(len(co), 1e18); dist[s0] = 0; pq = [(0.0, s0)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]: continue
+        for v, w in nb[u]:
+            if d + w < dist[v]: dist[v] = d + w; heapq.heappush(pq, (d + w, v))
+    ok = dist < 1e17; pts = []
+    for k in range(int(dist[ok].max() / step) + 1):
+        m = ok & (dist >= k * step) & (dist < (k + 1) * step)
+        if m.sum() >= 3: pts.append(co[m].mean(0))
+    return np.array(pts)
+
+
+def wrap_pt(p, R=ARM_R):
+    x, y, z = p; th = x / R; r = R + y; return (r * math.sin(th), r * math.cos(th) - R, z)
 
 
 def thin(o, ratio):
@@ -116,6 +144,7 @@ def build(src, outdir):
         bpy.data.objects.remove(P.pop(k))
     hub, wings, tubing, clamp, luer = P['Cylinder001'], P['Line001'], P['Line004'], P['Line005'], P['Cylinder003']
     wings.data.transform(Matrix.Translation((0, 0, SKIN_Z + 0.35)))                    # wings down onto the skin
+    hub_c = np.array([v.co[:] for v in hub.data.vertices]).mean(0); line = centerline(tubing, hub_c); clamp_c = np.array([v.co[:] for v in clamp.data.vertices]).mean(0); luer_co = np.array([v.co[:] for v in luer.data.vertices])
     thin(clamp, 0.25); thin(tubing, 0.42); thin(luer, 0.6)
     pink = kit.material('gauge_pink_20G', rgb=(0.86, 0.38, 0.55), rough=0.38)
     white = kit.material('clamp_white', rgb=(0.86, 0.87, 0.86), rough=0.42)
@@ -145,13 +174,23 @@ def build(src, outdir):
     item = kit.Item('iv_port')
     item.part('catheter', [hub, wings, can])
     item.part('dressing', [drs])
-    item.part('extension', [tubing, clamp, luer] + vparts)
+    # the tubing's centerline, the clamp's place on it and the valve's tail, in the root frame (after the wrap round the arm)
+    path = [Vector(wrap_pt(M @ Vector(p))) for p in line]; ci = int(np.linalg.norm(line - clamp_c, axis=1).argmin()); ci = max(1, min(len(path) - 2, ci))
+    seg = [(path[i + 1] - path[i]).length for i in range(len(path) - 1)]; total = sum(seg); clamp_at = sum(seg[:ci]) / total
+    tail_src = Vector((float(luer_co[:, 0].min()), float(luer_co[:, 1].mean()), float(luer_co[:, 2].mean()))); tail_w = Vector(wrap_pt(M @ tail_src))
+    Pm = kit.look_matrix(tuple(port_wr), tuple(-ax_w), (0, 1, 0)); n_c = Vector((path[ci].x, path[ci].y + ARM_R, 0)).normalized()
+    Cm = kit.look_matrix(tuple(path[ci]), tuple((path[ci + 1] - path[ci - 1]).normalized()), tuple(n_c))
+    item.part('extension', [tubing])
+    item.part('clamp', [clamp], pivot_matrix=Cm)
+    item.part('valve', [luer] + vparts, pivot_matrix=Pm)
     item.empty('port', at=tuple(port_wr), z=tuple(-ax_w), y=(0, 1, 0))
+    tube = {'points_m': [[round(v, 5) for v in p] for p in path], 'length_m': round(total, 4), 'radius_m': 0.00175, 'clamp_at': round(clamp_at, 4), 'tail_in_valve_m': [round(v, 5) for v in (Pm.inverted() @ tail_w)],
+            'valve_len_m': round((Pm.inverted() @ tail_w).z, 5), 'note': 'points run from the hub to just before the valve tail'}
     info = {'catheter': '20 G (pink), 1.1 mm x 30 mm cannula entering the skin at 12 degrees', 'arm_radius_m': ARM_R, 'dressing_mm': [70, 85],
             'port_m': [round(v, 4) for v in port_wr], 'port_axis_into_valve': [round(v, 4) for v in -ax_w],
-            'tris': {k: kit.tris(o) for k, o in item.parts.items() if o.type == 'MESH'}}
+            'tube_path': tube, 'tris': {k: kit.tris(o) for k, o in item.parts.items() if o.type == 'MESH'}}
     item.export(os.path.join(outdir, 'iv_port.raw.glb'), extras={'iv_port': json.dumps(info)})
-    print('IV', info)
+    json.dump(info, open(os.path.join(outdir, 'iv_port.raw.json'), 'w'), indent=1); print('IV', info)
 
 
 if __name__ == '__main__':

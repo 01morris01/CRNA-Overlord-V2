@@ -41,14 +41,14 @@ def syringe_scale(key, out, ppmm=24.0):
     s = specs.SYRINGES[key]; mmml = s['mm_per_ml']
     top, bottom = 3.0, 7.5                                         # margins: above zero, and below the last mark (room for the "mL" capacity mark)
     H = top + s['scale_len'] + bottom
-    W = {'3ml': 12.0, '5ml': 14.0, '10ml': 16.0}[key]               # arc width of the printed band (mm), about 130, 115, 110 degrees of the barrel
+    W = {'3ml': 12.0, '5ml': 14.0, '10ml': 16.0, '20ml': 19.0}[key]               # arc width of the printed band (mm), about 130, 115, 110 degrees of the barrel
     w, h = int(round(W * ppmm)), int(round(H * ppmm)); S = 4                       # draw 4x and reduce, for clean edges
     img = Image.new('L', (w * S, h * S), 0); d = ImageDraw.Draw(img)
     def Y(mm): return (top + mm) * ppmm * S
     x0 = 1.0 * ppmm * S                                             # ticks start 1 mm in from the left edge
     lw_minor, lw_major = 0.19 * ppmm * S, 0.25 * ppmm * S
-    minor_len = {'3ml': 2.4, '5ml': 2.8, '10ml': 3.2}[key] * ppmm * S
-    major_len = {'3ml': 4.2, '5ml': 5.0, '10ml': 5.6}[key] * ppmm * S
+    minor_len = {'3ml': 2.4, '5ml': 2.8, '10ml': 3.2, '20ml': 4.0}[key] * ppmm * S
+    major_len = {'3ml': 4.2, '5ml': 5.0, '10ml': 5.6, '20ml': 7.0}[key] * ppmm * S
     mid_len = (minor_len + major_len) / 2
     n = int(round(s['ml'] / s['minor']))
     for i in range(n + 1):
@@ -57,7 +57,7 @@ def syringe_scale(key, out, ppmm=24.0):
         is_half = (key != '3ml') and abs(v * 2 - round(v * 2)) < 1e-6 and not is_major
         L = major_len if is_major else (mid_len if is_half else minor_len); lw = lw_major if is_major else lw_minor
         d.rectangle([x0, y - lw / 2, x0 + L, y + lw / 2], fill=255)
-    fs = {'3ml': 2.3, '5ml': 2.6, '10ml': 2.8}[key] * ppmm * S; f = font(fs)
+    fs = {'3ml': 2.3, '5ml': 2.6, '10ml': 2.8, '20ml': 3.4}[key] * ppmm * S; f = font(fs)
     for v in s['numbers']:
         t = frac(v) if key == '3ml' else str(int(v)); y = Y(v * mmml)
         bb = d.textbbox((0, 0), t, font=f); th = bb[3] - bb[1]
