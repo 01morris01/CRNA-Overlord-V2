@@ -43,6 +43,7 @@ param(
   [switch]$Enable,
   [switch]$IUnderstandThisIsPublic,
   [switch]$AllowWholeCheckout,
+  [switch]$AllowDemoExam,
   [switch]$Disable
 )
 $ErrorActionPreference = 'Continue'
@@ -71,6 +72,7 @@ $lf = Get-Content 'C:\hub\overlord-staging-launch.mjs' -Raw -ErrorAction Silentl
   $(if ($health -and $health.content.set -eq 'pilot-export') { 'content set pilot-export: yes' } else { 'content set pilot-export: NO' }),
   $(if ($health -and $health.registration -eq 'closed') { 'registration closed: yes' } else { 'registration closed: NO' }),
   $(if ($lf -match '"OVERLORD_TRUST_PROXY":"1"') { 'deployed with -TrustProxy: yes' } else { 'deployed with -TrustProxy: NO (redeploy with it before enabling)' }),
+  $(if ($health -and $health.demoExam) { 'demonstration exam off: NO (redeploy with -DemoExam off)' } else { 'demonstration exam off: yes' }),
   $(if ($hasFunnel) { 'funnel attribute: granted' } else { 'funnel attribute: NOT granted (owner approves it in the Tailscale admin console)' })
 ) -join '; ')
 "PUBLIC_URL_WHEN_ON=https://$name/   (device test: https://$name/world/device-test.html)"
@@ -85,6 +87,7 @@ if ($health.instance -ne 'staging') { "REFUSED=the server on 8810 does not say i
 if ($health.registration -ne 'closed') { "REFUSED=registration is open: anyone on the internet could create accounts. Redeploy staging with -Registration closed -TrustProxy first."; exit 1 }
 $launch = Get-Content 'C:\hub\overlord-staging-launch.mjs' -Raw -ErrorAction SilentlyContinue
 if ($launch -notmatch '"OVERLORD_TRUST_PROXY":"1"') { "REFUSED=staging was deployed without -TrustProxy. Behind Funnel every request arrives from this machine itself, so the per-address sign-in limits would treat the whole internet as one client. Redeploy with -ContentSet export -Registration closed -TrustProxy first."; exit 1 }
+if ($health.demoExam -and -not $AllowDemoExam) { "REFUSED=staging is offering the demonstration exam form (questions not yet faculty-reviewed). External access needs it off: redeploy with -DemoExam off, or pass -AllowDemoExam if the owner has decided otherwise."; exit 1 }
 if ($health.content.set -ne 'pilot-export' -and -not $AllowWholeCheckout) { "REFUSED=staging is serving the whole checkout, not the pilot export. Redeploy with -ContentSet export, or pass -AllowWholeCheckout for a short supervised test."; exit 1 }
 tailscale funnel --bg --https=443 $target 2>&1 | Out-String | Write-Output
 $now = (tailscale funnel status 2>&1 | Out-String).Trim()

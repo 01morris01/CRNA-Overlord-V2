@@ -21,6 +21,20 @@ import { randomBytes } from 'node:crypto';
  * It is read from OVERLORD_CONTENT_SET when the deploy states it, otherwise detected: an export folder has no .git and
  * carries a manifest (PILOT_EXPORT.json or pilot-export.json) at its top.
  */
+/** Demonstration exam forms (questions not yet faculty-reviewed) switched on for THIS INSTANCE by its operator, without
+ *  touching the build: OVERLORD_ALLOW_DEMO_EXAM=1 (the staging deploy's -DemoExam on). server/exam.mjs reads the same
+ *  variable; pilotFlagsFor() is what the page is told, so the page and the server agree. */
+export const demoExamOn = (env = process.env) => env.OVERLORD_ALLOW_DEMO_EXAM === '1';
+
+/** data/world/pilot.json as this instance serves it: the file's own flags, with allowDemoExam switched on when the
+ *  operator switched it on for the instance. contentSet is never changed. Returns null when there is nothing to change. */
+export function pilotFlagsFor(fileText, env = process.env) {
+  if (!demoExamOn(env)) return null;
+  let j; try { j = JSON.parse(fileText); } catch { return null; }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  return JSON.stringify({ ...j, allowDemoExam: true, allowDemoExamSetBy: 'this server instance (operator switch), not the build' }, null, 1) + '\n';
+}
+
 export function instanceInfo(root, env = process.env) {
   let manifest = null;
   for (const name of ['PILOT_EXPORT.json', 'pilot-export.json']) {
@@ -42,6 +56,7 @@ export function instanceInfo(root, env = process.env) {
     content,
     registration: registrationMode(env),
     deviceTests: env.OVERLORD_DEVICE_TESTS === '1',
+    demoExam: demoExamOn(env),
   };
 }
 
