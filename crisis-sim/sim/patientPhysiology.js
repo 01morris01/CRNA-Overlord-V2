@@ -59,7 +59,7 @@ export class PatientPhysiology {
     this.airwayPatency = 1; this.airwayResistanceFactor = 1; this.shuntFraction = 0;
     /** EXPERIMENTAL sedation layer (sim/sedationExperimental.js); null = the engine exactly as before. */
     this.sedation = null;
-    this.svrFactor = 1; this.heatLoadC = 0; this.hrComplicationOffset = 0;
+    this.svrFactor = 1; this.heatLoadC = 0; this.hrComplicationOffset = 0; this.circulatoryArrest = false; this.pulseSignal = true;
     this.regionalSensoryBlock = 0; this.regionalMotorBlock = 0;
     this.epiduralSympathectomyContribution = 0;
     this.surgicalStimulusRaw = 0; this.surgicalStimulusEffective = 0;
@@ -115,7 +115,7 @@ export class PatientPhysiology {
     this.effectiveNmbBlockade = 0;
 
     this.airwayPatency = 1; this.airwayResistanceFactor = 1; this.shuntFraction = 0;
-    this.svrFactor = 1; this.heatLoadC = 0; this.hrComplicationOffset = 0;
+    this.svrFactor = 1; this.heatLoadC = 0; this.hrComplicationOffset = 0; this.circulatoryArrest = false; this.pulseSignal = true;
     this.regionalSensoryBlock = 0; this.regionalMotorBlock = 0;
     this.epiduralSympathectomyContribution = 0;
     this.surgicalStimulusRaw = 0; this.surgicalStimulusEffective = 0;
@@ -418,6 +418,12 @@ export class PatientPhysiology {
     this.diastolicBP = Lerp(this.diastolicBP, targetDia, dt * 0.3);
 
     if (this.systolicBP <= this.diastolicBP + 5) this.diastolicBP = f(this.systolicBP - 5);
+    // Circulatory arrest (set by ScenarioManager.arrest under crisisRecovery): no pulse and no pressure, whatever the clamps above say.
+    if (this.circulatoryArrest) {
+      this._arrestFade = Max(0, (this._arrestFade ?? 1) - dt * 0.2);      // pulse and pressure are gone within five seconds
+      this.heartRate = f(this.heartRate * this._arrestFade); this.systolicBP = f(this.systolicBP * this._arrestFade); this.diastolicBP = f(this.diastolicBP * this._arrestFade);
+      this.meanArterialPressure = f(this.diastolicBP + (this.systolicBP - this.diastolicBP) / 3);
+    } else if (this._arrestFade != null) this._arrestFade = null;
   }
 
   updateRespiration(dt) {
@@ -500,6 +506,9 @@ export class PatientPhysiology {
     const endCapillarySat = PatientPhysiology.severinghausSpO2(this.paO2);
     const arterial = Lerp(endCapillarySat, 70, Clamp01(this.shuntFraction));
     this.spO2 = Clamp(arterial + this._rnd.jitter(0.15), 1, 100);
+    // A pulse oximeter needs a pulse. In circulatory arrest there is no reading: the value is held at 0 and pulseSignal is false,
+    // so a display can show dashes rather than a number.
+    if (this.circulatoryArrest) { this.spO2 = 0; this.pulseSignal = false; } else this.pulseSignal = true;
   }
 
   static eleveldBIS(ce, ageYears) {
@@ -563,7 +572,9 @@ export class PatientPhysiology {
 
   updateTemperature(dt) {
     let targetTemp = f(this.baselineTemp + this.heatLoadC);
-    if (this.heatLoadC < f(0.05)) {
+    // heatAddsToAnesthesia (set with the timed MH profile): the heat load is added to the anesthetized temperature. Without
+    // it the anesthetic offset vanishes the moment any heat load appears, which shows as a half-degree jump in two minutes.
+    if (this.heatLoadC < f(0.05) || this.heatAddsToAnesthesia) {
       if (this.status >= Status.LightAnesthesia) targetTemp = f(targetTemp - 0.5);
       if (this.status >= Status.DeepAnesthesia) targetTemp = f(targetTemp - f(0.8));
     }

@@ -175,12 +175,27 @@ export function onNotice(fn) { noticeFns.add(fn); return () => noticeFns.delete(
 function notice(n) { for (const fn of noticeFns) { try { fn(n); } catch { /* a listener must not break a save */ } } }
 
 const parse = (raw) => { try { return raw == null ? null : JSON.parse(raw); } catch { return null; } };
+
+// A slot may also register a pass of its own, fn(kept, other) -> true when it changed `kept`. It runs on this page after a
+// merge and applies rules only that slot's code knows (the school program: the earliest date a stage was reached stands, one
+// sitting in progress at most). core/merge.js has already kept every record; this settles what they add up to.
+const mergers = new Map();
+export function setMerger(slot, fn) { if (typeof fn === 'function') mergers.set(slot, fn); else mergers.delete(slot); }
+function fold(slot, kept, other) {
+  const fn = mergers.get(slot);
+  if (!fn || kept == null || other == null) return kept;
+  try { const copy = JSON.parse(JSON.stringify(kept)); return fn(copy, other) ? copy : kept; } catch { return kept; }
+}
+/** For a page that holds no live copy (setLive): tell it the copy in localStorage is no longer the one it loaded. */
+function announce(slot, storageKey) {
+  try { if (!live.has(slot) && typeof globalThis.dispatchEvent === 'function' && typeof CustomEvent === 'function') globalThis.dispatchEvent(new CustomEvent('overlord:save-replaced', { detail: { slot, storageKey } })); } catch { /* nobody listening */ }
+}
 const liveCopy = (slot, storageKey) => { const h = live.get(slot); let v = null; try { v = h && h.current ? h.current() : null; } catch { v = null; } return v ?? parse(localStorage.getItem(storageKey)); };
 /** Leave `data` as this browser's copy of the slot, in storage and in the running page. */
 function land(userId, slot, storageKey, data, rev, dirty, info) {
   try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch { return false; }
   writeMeta(userId, slot, { rev, syncedAt: Date.now(), dirtyAt: dirty ? Date.now() : null });
-  const h = live.get(slot); if (h && h.adopt) { try { h.adopt(data, info || {}); } catch (e) { console.warn('[sync] the page could not take the merged save', e); } }
+  const h = live.get(slot); if (h && h.adopt) { try { h.adopt(data, info || {}); } catch (e) { console.warn('[sync] the page could not take the merged save', e); } } else announce(slot, storageKey);
   return true;
 }
 
@@ -292,7 +307,7 @@ export async function pushSlot(userId, slot, storageKey, token) {
 
   if (r.ok && r.json?.ok && r.json.merged) {
     const stored = r.json.data, now = liveCopy(slot, storageKey);
-    const final = now == null || same(now, sent) ? stored : mergeSave(slot, sent, now, stored);
+    const final = fold(slot, fold(slot, now == null || same(now, sent) ? stored : mergeSave(slot, sent, now, stored), sent), stored);
     const dirty = !sameSubstance(slot, final, stored);
     land(userId, slot, storageKey, final, r.json.rev, dirty, { source: 'merged' });
     const got = arrivals(slot, sent, final);
@@ -304,7 +319,7 @@ export async function pushSlot(userId, slot, storageKey, token) {
   // A server from before merging existed answers a stale write with 409 and its own copy. Merge here, without a
   // known base, and write the result on top of its revision.
   if (r.status === 409 && r.json?.server) {
-    const srv = r.json.server, final = mergeSave(slot, null, liveCopy(slot, storageKey) ?? sent, srv.data);
+    const srv = r.json.server, mineNow = liveCopy(slot, storageKey) ?? sent, final = srv.data == null ? mineNow : fold(slot, mergeSave(slot, null, mineNow, srv.data), mineNow);
     try {
       const again = await req(`/save?slot=${encodeURIComponent(slot)}`, { method: 'PUT', token, body: { baseRev: srv.rev, data: final } });
       if (again.ok && again.json?.ok) {

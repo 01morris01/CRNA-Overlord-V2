@@ -60,7 +60,7 @@ async def main():
         # ---- test setup: the throwaway account, a fresh save, a character, sound off (so that no speech is bought by this check)
         await pg.goto(B + "blank.html"); await pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
           const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; s.save(st); localStorage.setItem('overlord_world_mute', '1');
-          for (const k of Object.keys(localStorage)) if (k.startsWith('overlord.careplan.v1.') || k === 'overlord.student.session.v1') localStorage.removeItem(k); }""", [ACC["username"], ACC["password"]])
+          for (const k of Object.keys(localStorage)) if (k.startsWith('overlord.careplan.v1.') || k.startsWith('overlord.interview.v1.') || k.startsWith('overlord.student.session.v1')) localStorage.removeItem(k); }""", [ACC["username"], ACC["password"]])
         await pg.goto(B); await pg.wait_for_function(WORLD, timeout=120000); await pg.wait_for_function("__ov.exhibits && __ov.exhibits.hasClinical", timeout=120000); await pg.evaluate("__ov.periop.ready"); await pg.wait_for_timeout(2000); await pg.mouse.move(640, 380)
         # ================================================================ pre-op holding
         sched = await pg.evaluate("import('/world/js/cases.js').then(m => m.loadSchedule()).then(l => l.map(p => ({ id: p.id, ok: p.engineSupported, an: p.anesthesia, name: p.label })))"); bays = await pg.evaluate("__ov.periop.bays.slice()")
@@ -111,7 +111,7 @@ async def main():
         ok("a patient outside the simulator's range is chart and care plan only, and says why", "chart and care plan only" in low and "20 kg" in low and not await pg.query_selector('#wPlace [data-m="go"]'), low.replace("\n", " ")[:140])
         await pg.keyboard.press("Escape"); await pg.wait_for_timeout(500)
         # ---- with a care plan in, the way to the operating room opens
-        await pg.evaluate("(id) => localStorage.setItem('overlord.careplan.v1.' + id, JSON.stringify({ values: { plan: 'check' }, submittedAt: Date.now(), grade: { percent: 88 } }))", bays[0])      # test setup: a submitted, graded plan for the first patient (writing one by hand is the Student Workstation's own check)
+        await pg.evaluate("(id) => import('/core/userScope.js').then((m) => localStorage.setItem(m.planKey(localStorage, id), JSON.stringify({ values: { plan: 'check' }, submittedAt: Date.now(), grade: { percent: 88 } })))", bays[0])      # test setup: a submitted, graded plan for the first patient (writing one by hand is the Student Workstation's own check)
         await pg.evaluate("__ov.world.standAt(-9.1, -6.5, -9.3, -8.28)"); await pg.wait_for_timeout(700); await pg.keyboard.press("KeyE"); await pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=8000); await pg.wait_for_timeout(1200); low = (await pg.inner_text("#wPlace")).lower(); go = await pg.get_attribute('#wPlace [data-m="go"]', "disabled")
         ok("once the care plan is submitted the bay says so and 'Take to the operating room' is live", "care plan submitted (88%)" in low and go is None and not await pg.query_selector('#wPlace [data-m="skip"]'))
         # ================================================================ the operating room: a whole case

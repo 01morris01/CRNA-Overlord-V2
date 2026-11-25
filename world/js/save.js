@@ -8,6 +8,13 @@
 // and pushed back as you work, so it follows you to another device; without one it stays in this browser.
 import { getSession, getUserSaveKey, noteSaved } from '../../core/auth.js';
 import { substance, adoptInto } from '../../core/merge.js';
+import { setMerger } from '../../core/sync.js';
+import { ensureWardrobe } from './wardrobe.js';
+import { ensureProgram, settleProgram, mergeProgress } from './program.js';
+
+// Two copies of a save are merged by core/merge.js (on the server and here). This pass runs on this page after such a merge and
+// applies the program's own rules to what only moves forward: a stage reached, an exam sat, a sitting in progress (program.js mergeProgress).
+setMerger('world', mergeProgress);
 
 const VERSION = 3;   // 3: the institute. The island's plot and blocks are retired; what was earned there is kept.
 const fresh = () => ({
@@ -22,13 +29,13 @@ export const key = () => getUserSaveKey() + '::world';
 let sentSubstance = null;
 /** A stored save brought to the shape this version works on, or null when it is not one this version can read. */
 function shape(raw) { if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
-  if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); return state; }
+  if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); ensureWardrobe(state); settleProgram(state); return state; }
   return null; }
 export function load() {
   if (!getSession()) return null;
   try { const raw = JSON.parse(localStorage.getItem(key())); sentSubstance = raw ? substance('world', raw) : null; const state = shape(raw); if (state) return state;
     if (raw && raw.v > VERSION) return { ...raw, _readonly: true, _needsUpdate: true }; } catch (e) { /* fall through to a fresh save */ }
-  return fresh();
+  const state = fresh(); ensureProgram(state); return state;
 }
 /** Another device's work has been merged into the save (core/sync.js). Make the copy the building is working on hold exactly
  *  that, in place: the rooms keep references into it (the bay list, the collection), and a new object would leave them
@@ -50,6 +57,7 @@ export function migrate2to3(raw) {
  *  by everyone who has ever used this browser. A save that lands there is one person's work under a name
  *  the next person also gets. load() has always refused without a session; so does this now. */
 export function save(state) { if (!getSession()) return false;
+  settleProgram(state);      // every save writes down any stage the record now supports, so no screen has to remember to
   // Written here every time. Sent to the server only when something other than where you are standing changed: a tab left
   // open used to mark its old copy as the newest each time it saved its position, and then replace another device's work.
   state.lastSeen = Date.now(); try { localStorage.setItem(key(), JSON.stringify(state)); const now = substance('world', state); if (now !== sentSubstance) { sentSubstance = now; noteSaved('world'); } return true; } catch (e) { return false; } }
@@ -155,4 +163,12 @@ export function ensureLook(state) {
       wear: { ...FREE_WEAR, acc: [...FREE_WEAR.acc] },
     };
   }
+}
+
+/** Another device's copy of this account's save arrived while this page was open (core/sync.js). Take in the parts that
+ *  only move forward (a stage reached, an exam sat, something earned) so this page's next save does not undo them.
+ *  Returns true when the state in memory changed. */
+export function absorb(state) {
+  if (!getSession() || !state || state._readonly) return false;
+  try { const stored = JSON.parse(localStorage.getItem(key())); return !!stored && mergeProgress(state, stored); } catch (e) { return false; }
 }

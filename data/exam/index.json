@@ -1,0 +1,10 @@
+{
+ "about": "The in-game practice exam's question bank. Original items written for this app; none is taken or adapted from the question files under data/questions/ or the recall files, which are excluded while their rights are audited. Schemas are in schema/. Check with: node tools/exam_check.mjs. Trace with: node tools/exam_trace.mjs <objective-or-item-id>.",
+ "version": 1,
+ "objectives": "objectives.json",
+ "sources": "sources.json",
+ "forms": "forms.json",
+ "items": [
+  "items/demo-core.json"
+ ]
+}

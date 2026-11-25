@@ -50,7 +50,7 @@ export function offerFor(e, { hasEndo = true } = {}) {
   if (!e) return { kind: 'plan-only', booked, notRun: [], asBooked: false, tag: 'none', short: 'no patient', line: '' };
   if (!e.engineSupported) {
     return { kind: 'plan-only', booked, notRun: [], asBooked: false, tag: 'outside-range', short: 'chart and care plan only',
-      line: `Chart, interview and care plan only. No case runs for this patient: ${e.engineNote || 'outside the simulator\'s range'}.` };
+      line: `Chart and care plan only. You can read the chart, interview the patient and write the plan. No case runs for this patient: ${e.engineNote || 'outside the simulator\'s range'}.` };
   }
   if (runsInRoom(e)) {
     const notRun = NOT_RUN.filter(([re]) => re.test(booked)).map(([, what]) => what), program = !!e.cnRubric;
@@ -65,7 +65,7 @@ export function offerFor(e, { hasEndo = true } = {}) {
       line: `Booked: ${booked}. You decide at the bedside how the case is done. Only a conversion to general anesthesia runs on the simulator; sedation is recorded as your decision and is not run.` };
   }
   return { kind: 'plan-only', booked, notRun: [], asBooked: false, tag: 'technique-not-run', short: 'chart and care plan only',
-    line: `Chart, interview and care plan only. Booked: ${booked}. No case runs for this patient: the operating room in this building runs general anesthetics with a tube, and nothing else yet. The classic Student Workstation has an operating-room step of its own, but it waits for an instructor at a second screen, so it is not offered from this bay.` };
+    line: `Chart and care plan only. You can read the chart, interview the patient and write the plan. Booked: ${booked}. No case runs for this patient: the operating room in this building runs general anesthetics with a tube, and nothing else yet. The classic Student Workstation has an operating-room step of its own, but it waits for an instructor at a second screen, so it is not offered from this bay.` };
 }
 
 /** The whole schedule sorted into the three answers, for the pilot's list and for the checks. */

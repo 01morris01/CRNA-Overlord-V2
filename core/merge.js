@@ -106,6 +106,9 @@ const WORLD_RULES = [
   ['game.or.cases', 'keep'], ['game.or.cases.*', 'keep'], ['game.or.cases.*.attempts', 'records'],
   ['game.or.decisions', 'keep'], ['game.or.decisions.*', 'records*'],
   ['game.or.bays', 'value'], ['game.pos', 'value'], ['game.or.inOR', 'value'],
+  // the school program (world/js/program.js): what only moves forward. The earliest date something was reached stands.
+  ['game.nce.attempts', 'records'], ['game.nce.passedAt', 'earliest'], ['game.wardrobe.clinicalAt', 'earliest'], ['game.wardrobe.graduateAt', 'earliest'],
+  ['game.program.milestones', 'keep'], ['game.program.milestones.*', 'earliest-at'], ['game.program.unlocks', 'unlocks'], ['game.program.sitting', 'value'],
   ['look', 'value'], ['character', 'value'],
 ];
 const APP_RULES = [
@@ -142,6 +145,9 @@ function m3(rules, path, base, mine, theirs, known) {
   if (rule === 'due') return unionRecords(mine, theirs, { key: (d) => 'item:' + (isObj(d) ? d.item : d), pick: (a, b) => ((Number(a.set) || 0) > (Number(b.set) || 0) ? a : b) });
   if (rule === 'turns') return turns(asList(mine), asList(theirs));
   if (rule === 'set!') return mergeSet(base, mine, theirs, true);
+  if (rule === 'earliest') { const a = Number(mine) > 0 ? Number(mine) : null, b = Number(theirs) > 0 ? Number(theirs) : null; return a && b ? Math.min(a, b) : a || b || clone(mine ?? theirs ?? null); }
+  if (rule === 'earliest-at') { const a = isObj(mine) && Number(mine.at) > 0 ? mine : null, b = isObj(theirs) && Number(theirs.at) > 0 ? theirs : null; return clone(a && b ? (a.at <= b.at ? a : b) : a || b || mine || theirs); }
+  if (rule === 'unlocks') return unionRecords(asList(mine), asList(theirs), { key: (u) => 'id:' + (isObj(u) ? u.id : u), pick: (a, b) => { const first = (Number(a.at) || Infinity) <= (Number(b.at) || Infinity) ? a : b, seen = [a.seenAt, b.seenAt].map(Number).filter((v) => v > 0); return { ...first, ...(seen.length ? { seenAt: Math.min(...seen) } : {}) }; } });
   if (rule === 'plan') {      // one patient's care plan: a submitted plan is never replaced by an unsubmitted one; otherwise the later write
     if (!isObj(mine)) return clone(theirs); if (!isObj(theirs)) return clone(mine);
     if (!!mine.submittedAt !== !!theirs.submittedAt) return clone(mine.submittedAt ? mine : theirs);

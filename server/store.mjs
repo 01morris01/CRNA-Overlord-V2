@@ -223,6 +223,8 @@ export function openStore(dir) {
         return { ok: true, rev: next.rev, updatedAt: next.updatedAt };
       }
 
+      // A base revision the server has never had is not something to merge on: the caller is told where the server is.
+      if (!(Number(baseRev) >= 0) || Number(baseRev) > cur.rev) return { ok: false, code: 409, error: 'This save is based on a revision the server does not have.', server: cur };
       const stamp = `${sha256(userId).slice(0, 12)}__${slot}__${Date.now()}.json`;
       try {
         writeAtomic(join(conflictDir, stamp), JSON.stringify({

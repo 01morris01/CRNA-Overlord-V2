@@ -26,6 +26,11 @@ with sync_playwright() as p:
         z0 = pg.evaluate("__ov.world.P.z"); r = pg.locator("#stick").bounding_box(); cx, cy = r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
         pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx, cy - 46, steps=6); pg.wait_for_timeout(2200); pg.mouse.up(); pg.wait_for_timeout(300); z1 = pg.evaluate("__ov.world.P.z")
         ok(f"{tag}: pushing the pad forward walks toward the entrance", z1 < z0 - 2, f"moved {z0 - z1:.1f} m")
+        # a first visit: the card with the thumb controls is over the upper part of the picture until it is closed
+        card = pg.evaluate("(() => { const c = document.getElementById('wWelcome'); if (!c) return null; const r = c.getBoundingClientRect(), s = document.getElementById('stick').getBoundingClientRect(); return { fits: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, clear: r.bottom <= s.top || r.right <= s.left, thumbs: c.innerText.includes('Left thumb') }; })()")
+        ok(f"{tag}: the first-visit card shows the thumb controls, fits the screen and leaves the walking pad free", bool(card) and card["fits"] and card["clear"] and card["thumbs"], json.dumps(card))
+        if card: pg.tap('#wWelcome .row[data-w="close"]'); pg.wait_for_timeout(300)
+        ok(f"{tag}: one tap on 'Look around first' closes the card", pg.evaluate("!document.getElementById('wWelcome')"))
         y0 = pg.evaluate("__ov.world.camera.rotation.y"); pg.mouse.move(w * 0.6, h * 0.35); pg.mouse.down(); pg.mouse.move(w * 0.3, h * 0.36, steps=8); pg.mouse.up(); pg.wait_for_timeout(300)
         ok(f"{tag}: dragging the picture turns the view", abs(pg.evaluate("__ov.world.camera.rotation.y") - y0) > 0.2)
         pg.tap("#wGoal [data-go]"); pg.wait_for_function("window.__ov && __ov.hall && __ov.hall.atlas.running", timeout=120000); pg.wait_for_timeout(3500); pg.screenshot(path=f"{OUT}/{tag}-3-film.jpg", type="jpeg", quality=85)
