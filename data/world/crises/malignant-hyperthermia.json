@@ -1,6 +1,6 @@
 {
  "id": "malignant-hyperthermia",
- "version": "2026-11-24.2",
+ "version": "2026-11-25.1",
  "title": "Malignant hyperthermia",
  "review": "AI-drafted, awaiting faculty review",
  "objective": "Recognize a malignant hyperthermia crisis from the monitor and ventilator of an anesthetized adult, and carry out the first treatment in order and on time: stop the trigger, call for help and the MH cart, hyperventilate with 100% oxygen at high flow, give dantrolene by weight until the patient responds, cool when indicated, and send a blood gas.",
@@ -442,7 +442,7 @@
   },
   {
    "id": "mh-3",
-   "text": "Stops the volatile agent.",
+   "text": "Stops the current exposure: turns the volatile agent off.",
    "critical": true,
    "judge": {
     "type": "volatileOff",
@@ -544,7 +544,9 @@
       "name": "MHAUS",
       "firstMinMgPerKg": 2.5,
       "says": "2.5 mg/kg, repeated until the patient responds",
-      "source": "mhaus-crisis"
+      "source": "mhaus-crisis",
+      "passageFor": "first-dose",
+      "reconciled": "different numbers for the same situation: each is a first dose for an intra-operative MH crisis, so each is accepted and named"
      },
      {
       "id": "aoa",
@@ -552,7 +554,9 @@
       "name": "the Association of Anaesthetists 2021",
       "firstMinMgPerKg": 2,
       "says": "2 to 3 mg/kg, then 1 mg/kg every 5 minutes until goals are reached",
-      "source": "aoa-2021"
+      "source": "aoa-2021",
+      "passageFor": "first-dose",
+      "reconciled": "different numbers for the same situation: each is a first dose for an intra-operative MH crisis, so each is accepted and named"
      },
      {
       "id": "emhg",
@@ -560,7 +564,9 @@
       "name": "the European Malignant Hyperthermia Group 2010",
       "firstMinMgPerKg": 2,
       "says": "2 mg/kg, repeated until the cardiac and respiratory systems stabilize",
-      "source": "emhg-2010"
+      "source": "emhg-2010",
+      "passageFor": "first-dose",
+      "reconciled": "different numbers for the same situation: each is a first dose for an intra-operative MH crisis, so each is accepted and named"
      },
      {
       "id": "label",
@@ -569,7 +575,9 @@
       "firstMinMgPerKg": 1,
       "continued": true,
       "says": "at least 1 mg/kg, continued until signs subside or 10 mg/kg has been given",
-      "source": "dantrium-label"
+      "source": "dantrium-label",
+      "passageFor": "first-dose",
+      "reconciled": "different numbers for the same situation: each is a first dose for an intra-operative MH crisis, so each is accepted and named"
      }
     ]
    },
@@ -600,7 +608,7 @@
   },
   {
    "id": "mh-7",
-   "text": "Repeats dantrolene until end-tidal CO2 and heart rate fall.",
+   "text": "Dantrolene was continued until the simulated signs came down (reported, not scored).",
    "critical": false,
    "judge": {
     "type": "toEffect",
@@ -625,7 +633,8 @@
     ]
    ],
    "observed": "simulated",
-   "note": "This item reads the simulation's outcome (did the crisis come under control), so it depends on the model as well as on what was done. It is not critical for that reason. No source read gives a repeat interval in minutes except the Association of Anaesthetists (every 5 minutes)."
+   "note": "Reported for information and not counted in adherence: whether the crisis came under control is the model's answer, not a behaviour. The sources' own end points differ (end-tidal CO2, rigidity and heart rate; cardiac and respiratory stability; 'symptoms subside').",
+   "reportOnly": true
   },
   {
    "id": "mh-8",
@@ -708,7 +717,7 @@
   },
   {
    "id": "mh-12",
-   "text": "Gives no triggering drug during the crisis: no succinylcholine, and the volatile agent stays off once stopped.",
+   "text": "After stopping it, does not re-expose: the volatile agent is not turned back on and no succinylcholine is given.",
    "critical": true,
    "judge": {
     "type": "noTrigger",
@@ -734,7 +743,8 @@
      "The vaporiser should be turned off and removed from the anaesthetic machine"
     ]
    ],
-   "observed": "simulated"
+   "observed": "simulated",
+   "note": "A different behaviour from the item above: that one is ending the exposure under way, this one is not starting a new one. It is assessed only once the agent has been stopped; if succinylcholine is given it is not met whenever that happens."
   },
   {
    "id": "mh-14",
@@ -856,57 +866,844 @@
   "mhaus-crisis": {
    "cite": "Malignant Hyperthermia Association of the United States. Managing a Crisis: Emergency Treatment for an Acute MH Event.",
    "url": "https://www.mhaus.org/healthcare-professionals/managing-a-crisis/",
-   "accessed": "2026-11-24"
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Managing A Crisis: Emergency Treatment for An Acute MH Event",
+    "issuingBody": "Malignant Hyperthermia Association of the United States (MHAUS)",
+    "versionOrDate": "No revision or 'last updated' date is printed on the page (site footer reads '© 2026')",
+    "formulation": null,
+    "population": "Not restricted by age; hyperkalemia section gives separate pediatric and adult insulin/dextrose doses; dantrolene dose is per kg with no age or weight limits stated",
+    "route": "IV",
+    "scenario": "Acute (intra-operative) malignant hyperthermia crisis, including surgicenters",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "Give IV dantrolene 2.5 mg/kg rapidly through large-bore IV, if possible.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "Repeat as frequently as needed until the patient responds",
+      "section": "Emergency Treatment for An Acute MH Event",
+      "note": "No interval in minutes is given."
+     },
+     {
+      "for": "end-point",
+      "quote": "until the patient responds with a decrease in ETCO2, decreased muscle rigidity, and/or lowered heart rate",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "maximum",
+      "quote": "Large doses (>10mg/kg) may be required for patients with persistent contractures or rigidity.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "maximum",
+      "quote": "If giving large doses (> 10 mg/kg) without symptom resolution, consider alternative diagnoses.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "Discontinue volatile agents and succinylcholine.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "oxygen",
+      "quote": "Hyperventilate with 100% oxygen at flows of 10L/min to flush volatile anesthetics and lower ETCO2.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "hyperventilate",
+      "quote": "Hyperventilate with 100% oxygen at flows of 10L/min to flush volatile anesthetics and lower ETCO2.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "call-help",
+      "quote": "Call for help within your institution; also, call the MHAUS Hotline (1-800-644-9737) for additional advice.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "call-help",
+      "quote": "Get dantrolene/MH cart. (Call 911 if surgicenter)",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "Cool the patient if core temperature is >39°C or less if rapidly rising.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "cooling-stop",
+      "quote": "Stop cooling when the temperature has decreased to <38°C.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": "If surgery must be continued, maintain general anesthesia with IV non-triggering anesthetics",
+      "section": "Emergency Treatment for An Acute MH Event"
+     },
+     {
+      "for": "post-acute",
+      "quote": "When stable, transfer to post anesthesia care unit or intensive care unit for at least 24 hours.",
+      "section": "Emergency Treatment for An Acute MH Event"
+     }
+    ]
+   }
   },
   "mhaus-postacute": {
    "cite": "Malignant Hyperthermia Association of the United States. Post Acute Phase Management in PACU or ICU.",
    "url": "https://www.mhaus.org/healthcare-professionals/after-a-crisis/post-acute-phase/",
-   "accessed": "2026-11-23"
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Post Acute Phase Management in PACU or ICU",
+    "issuingBody": "Malignant Hyperthermia Association of the United States (MHAUS)",
+    "versionOrDate": "No revision or 'last updated' date is printed on the page (site footer reads '© 2026')",
+    "formulation": null,
+    "population": "Not restricted by age or weight; doses per kg",
+    "route": "IV",
+    "scenario": "Post-acute phase after an MH crisis, in PACU or ICU",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": null,
+      "section": null,
+      "note": "not addressed (page covers the post-acute phase; see post-acute)"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "Give dantrolene, 1mg/kg IV q 4-6 hours.",
+      "section": "Post Acute Phase Management in PACU or ICU",
+      "note": "Post-acute maintenance interval, not the crisis re-dose interval."
+     },
+     {
+      "for": "end-point",
+      "quote": "Dantrolene can be stopped, or the interval between doses increased to q8 or q12h if all of the following criteria are met:",
+      "section": "Post Acute Phase Management in PACU or ICU",
+      "note": "Criteria listed: metabolic stability for 24 hours; core temp less than 38°C; CK decreasing; no myoglobinuria; muscle no longer rigid."
+     },
+     {
+      "for": "maximum",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "oxygen",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "hyperventilate",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "call-help",
+      "quote": "If assistance is needed, call the MHAUS Hotline (1-800-644-9737).",
+      "section": "Post Acute Phase Management in PACU or ICU"
+     },
+     {
+      "for": "cooling-start",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "cooling-stop",
+      "quote": null,
+      "section": null,
+      "note": "not addressed as a cooling instruction ('Core temp is less than 38°C' appears only as a criterion for stopping dantrolene)"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "post-acute",
+      "quote": "Give dantrolene, 1mg/kg IV q 4-6 hours.",
+      "section": "Post Acute Phase Management in PACU or ICU"
+     },
+     {
+      "for": "post-acute",
+      "quote": "Continue for at least 24 hours and sometimes longer as clinically indicated.",
+      "section": "Post Acute Phase Management in PACU or ICU"
+     },
+     {
+      "for": "post-acute",
+      "quote": "Watch for MH relapse by continuously evaluating the patient for at least 24 hours following cessation of signs of MH.",
+      "section": "Post Acute Phase Management in PACU or ICU"
+     },
+     {
+      "for": "post-acute",
+      "quote": "25% of MH events relapse and relapses can be fatal.",
+      "section": "Post Acute Phase Management in PACU or ICU"
+     }
+    ]
+   }
   },
   "mhaus-cooling": {
    "cite": "Malignant Hyperthermia Association of the United States. Recommendation on interventions to alleviate hyperthermia (2018).",
    "url": "https://www.mhaus.org/healthcare-professionals/mhaus-recommendations/what-evidence-based-interventions-are-recommended-to-alleviate-hyperthermia-associated-with-malignant-hyperthermia/",
-   "accessed": "2026-11-23"
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "What evidence-based interventions are recommended to alleviate hyperthermia associated with Malignant Hyperthermia?",
+    "issuingBody": "Malignant Hyperthermia Association of the United States (MHAUS)",
+    "versionOrDate": "Posted in 2018",
+    "formulation": null,
+    "population": "Not restricted by age; cold IV fluid limit stated for adults ('typically about three liters in adults')",
+    "route": "IV (dantrolene; refrigerated IV fluid) plus external and invasive cooling methods",
+    "scenario": "Thermal management during an MH crisis",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "The recommended initial dose of dantrolene is 2.5 mg/kg bolus with repeated boluses as needed until hypermetabolism is controlled.",
+      "section": "Discussion"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "with repeated boluses as needed until hypermetabolism is controlled",
+      "section": "Discussion",
+      "note": "No interval in minutes is given."
+     },
+     {
+      "for": "end-point",
+      "quote": "until hypermetabolism is controlled",
+      "section": "Discussion"
+     },
+     {
+      "for": "maximum",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "The most important treatment of Malignant Hyperthermia (MH) is discontinuing MH triggering agents, hyperventilation, and timely administration of dantrolene.",
+      "section": "Background"
+     },
+     {
+      "for": "oxygen",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "hyperventilate",
+      "quote": "Cooling should never distract from dantrolene administration and hyperventilation.",
+      "section": "Conclusions"
+     },
+     {
+      "for": "call-help",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "External cooling methods such as circulating-water mattresses or ice packs should be considered first.",
+      "section": "Conclusions"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "an easy, effective, and safe next cooling strategy is to infuse 20 mL/kg of refrigerated intravenous fluid",
+      "section": "Conclusions"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "Most patients treated promptly with dantrolene and hyperventilation do not become seriously hyperthermic or necessitate active cooling.",
+      "section": "Conclusions",
+      "note": "No start temperature threshold is given on this page."
+     },
+     {
+      "for": "cooling-stop",
+      "quote": "cooling should thus be discontinued when core temperature decreases to 38°C",
+      "section": "Conclusions"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "post-acute",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     }
+    ]
+   }
   },
   "dantrium-label": {
    "cite": "Dantrium Intravenous (dantrolene sodium for injection), prescribing information, Par Health, revised 12/2025. DailyMed.",
-   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4df35098-8702-46be-ac67-30cfdf1aa570",
-   "accessed": "2026-11-24"
+   "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/4df35098-8702-46be-ac67-30cfdf1aa570.xml",
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Dantrium Intravenous prescribing information (DailyMed SPL, setid 4df35098-8702-46be-ac67-30cfdf1aa570)",
+    "issuingBody": "Par Health USA (label 'Manufactured for: Par Health USA'); published by NLM DailyMed",
+    "versionOrDate": "Revised: 12/2025 (SPL version 15, effective time 20260310)",
+    "formulation": "Dantrium Intravenous: lyophilized dantrolene sodium 20 mg per 70 mL vial; reconstitute each vial with 60 mL sterile water for injection USP (without a bacteriostatic agent); resulting concentration is not stated in this label (20 mg in 60 mL is about 0.33 mg/mL by arithmetic); 3000 mg mannitol per vial, plus sodium hydroxide to pH about 9.5",
+    "population": "Patients of all ages; pediatric dose stated to be the same as for adults; weight-based (mg/kg) with no weight limits",
+    "route": "IV (continuous rapid intravenous push for crisis treatment); oral capsules mentioned for pre-operative and post-crisis use",
+    "scenario": "Drug labelling for all indicated uses: treatment of malignant hyperthermia crisis, pre-operative prophylaxis, post-crisis follow-up",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "Dantrium Intravenous should be administered by continuous rapid intravenous push beginning at a minimum dose of 1 mg/kg",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "It is important to note that administration of Dantrium Intravenous should be continuous until symptoms subside.",
+      "section": "DOSAGE AND ADMINISTRATION",
+      "note": "No interval in minutes is given."
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "If the physiologic and metabolic abnormalities reappear, the regimen may be repeated.",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "end-point",
+      "quote": "continuing until symptoms subside or the maximum cumulative dose of 10 mg/kg has been reached",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "maximum",
+      "quote": "continuing until symptoms subside or the maximum cumulative dose of 10 mg/kg has been reached",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "As soon as the malignant hyperthermia reaction is recognized, all anesthetic agents should be discontinued",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "oxygen",
+      "quote": "the administration of 100% oxygen is recommended",
+      "section": "DOSAGE AND ADMINISTRATION",
+      "note": "No flow rate is given."
+     },
+     {
+      "for": "hyperventilate",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "call-help",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "institute cooling when necessary",
+      "section": "WARNINGS",
+      "note": "No temperature threshold is given."
+     },
+     {
+      "for": "cooling-stop",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "post-acute",
+      "quote": "in four divided doses should be administered for 1 to 3 days following a malignant hyperthermia crisis",
+      "section": "DOSAGE AND ADMINISTRATION (Post Crisis Follow-Up)",
+      "note": "Refers to oral dantrolene capsules, 4 to 8 mg/kg/day."
+     },
+     {
+      "for": "post-acute",
+      "quote": "must be individualized, starting with 1 mg/kg or more as the clinical situation dictates",
+      "section": "DOSAGE AND ADMINISTRATION (Post Crisis Follow-Up)",
+      "note": "Refers to the intravenous dose in the postoperative period."
+     }
+    ]
+   }
   },
   "revonto-label": {
    "cite": "Revonto (dantrolene sodium for injection), prescribing information. DailyMed.",
-   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f1650487-32bd-4017-b9c2-b38829a531af",
-   "accessed": "2026-11-24"
+   "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/f1650487-32bd-4017-b9c2-b38829a531af.xml",
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Revonto prescribing information (DailyMed SPL, setid f1650487-32bd-4017-b9c2-b38829a531af)",
+    "issuingBody": "USWM, LLC (US WorldMeds); published by NLM DailyMed",
+    "versionOrDate": "SPL version 2, effective time 20240514 (no 'Revised' line found in the SPL XML)",
+    "formulation": "Revonto: lyophilized dantrolene sodium 20 mg per 65 mL vial; reconstitute each vial with 60 mL sterile water for injection USP (without a bacteriostatic agent); resulting concentration is not stated in this label (20 mg in 60 mL is about 0.33 mg/mL by arithmetic); 3000 mg mannitol per vial, plus sodium hydroxide to pH about 9.5",
+    "population": "Patients of all ages; pediatric dose stated to be the same as for adults; weight-based (mg/kg) with no weight limits",
+    "route": "IV (continuous rapid intravenous push for crisis treatment); oral capsules mentioned for pre-operative and post-crisis use",
+    "scenario": "Drug labelling for all indicated uses: treatment of malignant hyperthermia crisis, pre-operative prophylaxis, post-crisis follow-up",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "Revonto should be administered by continuous rapid intravenous push beginning at a minimum dose of 1 mg/kg",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "It is important to note that administration of Revonto should be continuous until symptoms subside.",
+      "section": "DOSAGE AND ADMINISTRATION",
+      "note": "No interval in minutes is given."
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "If the physiologic and metabolic abnormalities reappear, the regimen may be repeated.",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "end-point",
+      "quote": "continuing until symptoms subside or the maximum cumulative dose of 10 mg/kg has been reached",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "maximum",
+      "quote": "continuing until symptoms subside or the maximum cumulative dose of 10 mg/kg has been reached",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "As soon as the malignant hyperthermia reaction is recognized, all anesthetic agents should be discontinued",
+      "section": "DOSAGE AND ADMINISTRATION"
+     },
+     {
+      "for": "oxygen",
+      "quote": "the administration of 100% oxygen is recommended",
+      "section": "DOSAGE AND ADMINISTRATION",
+      "note": "No flow rate is given."
+     },
+     {
+      "for": "hyperventilate",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "call-help",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "institute cooling when necessary",
+      "section": "WARNINGS",
+      "note": "No temperature threshold is given."
+     },
+     {
+      "for": "cooling-stop",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "post-acute",
+      "quote": "in four divided doses should be administered for 1 to 3 days following a malignant hyperthermia crisis",
+      "section": "DOSAGE AND ADMINISTRATION (Post Crisis Follow-Up)",
+      "note": "Refers to oral dantrolene capsules, 4 to 8 mg/kg/day."
+     },
+     {
+      "for": "post-acute",
+      "quote": "must be individualized, starting with 1 mg/kg or more as the clinical situation dictates",
+      "section": "DOSAGE AND ADMINISTRATION (Post Crisis Follow-Up)",
+      "note": "Refers to the intravenous dose in the postoperative period."
+     }
+    ]
+   }
   },
   "ryanodex-label": {
    "cite": "Ryanodex (dantrolene sodium) for injectable suspension, prescribing information, Eagle Pharmaceuticals, revised 4/2024. DailyMed.",
-   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f7b3ac0-604d-4c78-b545-5e0f8ea3d698",
-   "accessed": "2026-11-24"
+   "url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/8f7b3ac0-604d-4c78-b545-5e0f8ea3d698.xml",
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "RYANODEX (dantrolene sodium) for injectable suspension prescribing information (DailyMed SPL, setid 8f7b3ac0-604d-4c78-b545-5e0f8ea3d698)",
+    "issuingBody": "Eagle Pharmaceuticals, Inc. (label 'Marketed by'); published by NLM DailyMed",
+    "versionOrDate": "SPL version 10, effective time 20241030 (no 'Revised' line found in the SPL XML)",
+    "formulation": "RYANODEX: lyophilized dantrolene sodium 250 mg per 20 mL vial; reconstitute with 5 mL sterile water for injection (without a bacteriostatic agent); carton states 'Reconstitution yields 50 mg/mL' (an orange suspension, not a solution); 125 mg mannitol, 25 mg polysorbate 80, 4 mg povidone K12 per vial; pH about 10.3",
+    "population": "Adults and pediatric patients; pediatric weight-based dose stated to be the same as for adults; no weight limits",
+    "route": "IV (intravenous push)",
+    "scenario": "Drug labelling for all indicated uses: treatment of malignant hyperthermia and prevention in patients at high risk",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "Administer RYANODEX by intravenous push at a minimum dose of 1 mg/kg.",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "If the physiologic and metabolic abnormalities of MH continue, administer additional intravenous boluses up to the maximum cumulative dosage of 10 mg/kg.",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia",
+      "note": "No interval in minutes is given."
+     },
+     {
+      "for": "end-point",
+      "quote": "If the physiologic and metabolic abnormalities of MH continue, administer additional intravenous boluses",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia"
+     },
+     {
+      "for": "maximum",
+      "quote": "up to the maximum cumulative dosage of 10 mg/kg",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "Discontinue use of malignant hyperthermia (MH)-triggering anesthetic agents (i.e., volatile anesthetic gases and succinylcholine).",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia"
+     },
+     {
+      "for": "oxygen",
+      "quote": null,
+      "section": null,
+      "note": "not addressed (the word 'oxygen' does not appear in the label text)"
+     },
+     {
+      "for": "hyperventilate",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "call-help",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "Institute cooling when necessary",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia",
+      "note": "No temperature threshold is given."
+     },
+     {
+      "for": "cooling-stop",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": null,
+      "section": null,
+      "note": "not addressed"
+     },
+     {
+      "for": "post-acute",
+      "quote": "If the physiologic and metabolic abnormalities reappear, repeat RYANODEX dosing by intravenous push starting with 1 mg/kg.",
+      "section": "2.1 Dosage for Treatment of Malignant Hyperthermia"
+     }
+    ]
+   }
   },
   "aoa-2021": {
-   "cite": "Hopkins PM, et al. Malignant hyperthermia 2020: guideline from the Association of Anaesthetists. Anaesthesia 2021;76:655-664. doi:10.1111/anae.15317 (open access). Read on 2026-11-23; the publisher refused the page on 2026-11-24, so it was not re-read.",
-   "url": "https://associationofanaesthetists-publications.onlinelibrary.wiley.com/doi/full/10.1111/anae.15317",
-   "accessed": "2026-11-23"
+   "cite": "Hopkins PM, et al. Malignant hyperthermia 2020: guideline from the Association of Anaesthetists. Anaesthesia 2021;76:655-664. doi:10.1111/anae.15317 (open access).",
+   "url": "https://anaesthetists.org/Portals/0/PDFs/Guidelines%20PDFs/Guideline%20Malignant%20hyperthermia%202020.pdf?ver=2021-01-13-144236-793",
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Malignant hyperthermia 2020: Guideline from the Association of Anaesthetists",
+    "issuingBody": "Association of Anaesthetists (Hopkins PM, Girard T, Dalay S, Jenkins B, Thacker A, Patteril M, McGrady E)",
+    "versionOrDate": "Anaesthesia 2021, doi:10.1111/anae.15317; 'Accepted: 20 October 2020'; cover dated October 2020",
+    "formulation": null,
+    "population": "Adult and paediatric patients; dose based on actual bodyweight; 5-minute re-dose interval is spelled out in the body text for children, while for adults each syringe is given as soon as it is made up",
+    "route": "IV",
+    "scenario": "Intra-operative MH reaction, post-reaction care, referral, and management of patients at increased risk",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "the initial dose of dantrolene is 2–3 mg.kg−1",
+      "section": "Management of a malignant hyperthermia reaction: Dantrolene (p. 5)"
+     },
+     {
+      "for": "first-dose",
+      "quote": "in adults we would recommend that each syringe of dantrolene is administered as soon as it is made up",
+      "section": "Management of a malignant hyperthermia reaction: Dantrolene (p. 5)"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "Keep giving additional doses of 1 mg.kg−1 till treatment goals achieved",
+      "section": "Box 3 Administration of dantrolene"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "further boluses of 1 mg.kg−1 administered every 5 min until the treatment goals are achieved",
+      "section": "Management of a malignant hyperthermia reaction: Dantrolene (p. 5)",
+      "note": "This sentence is the recommendation for children; the Recommendations list (p. 2) gives the same 1 mg.kg−1 every 5 min without restricting it to children."
+     },
+     {
+      "for": "end-point",
+      "quote": "Dantrolene should be given until the ETCO2 is < 6 kPa with normal minute ventilation and the core temperature is < 38.5°C.",
+      "section": "Recommendations (p. 2)"
+     },
+     {
+      "for": "maximum",
+      "quote": "When a cumulative dose of 10 mg.kg−1 dantrolene has been administered, we would recommend a formal reappraisal of the diagnosis.",
+      "section": "Management of a malignant hyperthermia reaction: Dantrolene (p. 6)"
+     },
+     {
+      "for": "maximum",
+      "quote": "administration of dantrolene should continue despite the product data sheet stipulating a maximum dose of 10 mg.kg−1",
+      "section": "Management of a malignant hyperthermia reaction: Dantrolene (p. 6)"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "Turn off and remove vaporiser",
+      "section": "Box 2 Reversing the malignant hyperthermia process"
+     },
+     {
+      "for": "oxygen",
+      "quote": "Give 100% oxygen at maximum flow",
+      "section": "Box 2 Reversing the malignant hyperthermia process"
+     },
+     {
+      "for": "hyperventilate",
+      "quote": "Increase minute ventilation 2–3 x normal",
+      "section": "Box 2 Reversing the malignant hyperthermia process"
+     },
+     {
+      "for": "call-help",
+      "quote": null,
+      "section": null,
+      "note": "not addressed in the guideline text (Appendix S1a, the crisis poster, is an image-only PDF and was not machine-readable, so it is not quoted)"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "eliminate the trigger agent; give i.v. dantrolene; and start active body cooling",
+      "section": "Management of a malignant hyperthermia reaction (p. 5)",
+      "note": "No start temperature threshold is given."
+     },
+     {
+      "for": "cooling-stop",
+      "quote": null,
+      "section": null,
+      "note": "not addressed as a cooling stop (core temperature < 38.5°C is given as a dantrolene treatment goal)"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": "there is no contra-indication to the continuation and completion of the surgical procedure under i.v. anaesthesia",
+      "section": "Post-malignant hyperthermia management (p. 7)"
+     },
+     {
+      "for": "post-acute",
+      "quote": "monitored and nursed in a high dependency unit or ICU for at least 24 h after the event",
+      "section": "Post-malignant hyperthermia management (p. 7)"
+     },
+     {
+      "for": "post-acute",
+      "quote": "we do not recommend administration of prophylactic dantrolene after control of the initial reaction",
+      "section": "Management of a malignant hyperthermia reaction: Dantrolene (p. 6)"
+     }
+    ]
+   }
   },
   "emhg-2010": {
    "cite": "Glahn KPE, et al. Recognizing and managing a malignant hyperthermia crisis: guidelines from the European Malignant Hyperthermia Group. Br J Anaesth 2010;105:417-420. doi:10.1093/bja/aeq243.",
    "url": "https://www.bjanaesthesia.org/article/S0007-0912(17)33466-9/fulltext",
-   "accessed": "2026-11-24"
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Recognizing and managing a malignant hyperthermia crisis: guidelines from the European Malignant Hyperthermia Group",
+    "issuingBody": "European Malignant Hyperthermia Group (Glahn KPE et al.), British Journal of Anaesthesia",
+    "versionOrDate": "Br J Anaesth, Volume 105, Issue 4, P417-420, October 2010",
+    "formulation": null,
+    "population": "Not restricted by age; dantrolene per kg; adult examples given (ampoule count, amiodarone, insulin)",
+    "route": "IV",
+    "scenario": "Recognition and treatment of an MH crisis during or shortly after anaesthesia",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "first-dose",
+      "quote": "Give dantrolene 2 mg kg−1 i.v. (ampoules of 20 mg are mixed with 60 ml sterile water).",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Dantrolene"
+     },
+     {
+      "for": "repeat-interval",
+      "quote": "Dantrolene infusions should be repeated until the cardiac and respiratory systems stabilize.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Dantrolene",
+      "note": "No interval in minutes is given."
+     },
+     {
+      "for": "end-point",
+      "quote": "repeated until the cardiac and respiratory systems stabilize",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Dantrolene"
+     },
+     {
+      "for": "maximum",
+      "quote": "The maximum dose (10 mg kg−1) may need to be exceeded.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Dantrolene"
+     },
+     {
+      "for": "stop-trigger",
+      "quote": "Stop all trigger agents.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Immediately"
+     },
+     {
+      "for": "oxygen",
+      "quote": "Hyperventilate (use a minute volume 2–3 times normal) with 100% O2 at high flow.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Immediately"
+     },
+     {
+      "for": "hyperventilate",
+      "quote": "Hyperventilate (use a minute volume 2–3 times normal) with 100% O2 at high flow.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Immediately"
+     },
+     {
+      "for": "call-help",
+      "quote": "Declare an emergency and call for help.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Immediately"
+     },
+     {
+      "for": "cooling-start",
+      "quote": "2000–3000 ml of chilled (4°C) 0.9% saline at i.v.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Treat hyperthermia",
+      "note": "No start temperature threshold is given."
+     },
+     {
+      "for": "cooling-start",
+      "quote": "Surface cooling: wet, cold sheets, fans, and ice packs placed in the axillae and groin.",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Treat hyperthermia"
+     },
+     {
+      "for": "cooling-stop",
+      "quote": "Stop cooling once temperature <38.5°C",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Treat hyperthermia"
+     },
+     {
+      "for": "iv-anesthesia",
+      "quote": "Change to non-trigger anaesthesia (TIVA).",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Immediately"
+     },
+     {
+      "for": "post-acute",
+      "quote": "Monitor the patient for a minimum of 24 h (ICU, HDU, or in a recovery unit).",
+      "section": "Box 2 EMHG Guidelines: Managing an MH Crisis: Monitoring"
+     }
+    ]
+   }
   },
   "rosenberg-2015": {
    "cite": "Rosenberg H, et al. Malignant hyperthermia: a review. Orphanet J Rare Dis 2015;10:93. doi:10.1186/s13023-015-0310-1 (open access review).",
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4524368/",
-   "accessed": "2026-11-23"
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Malignant hyperthermia: a review",
+    "issuingBody": "Rosenberg H, Pollock N, Schiemann A, Bulger T, Stowell K; Orphanet Journal of Rare Diseases",
+    "versionOrDate": "Orphanet J Rare Dis. 2015 Aug 4;10:93 (Accepted 2015 Jul 22)",
+    "formulation": null,
+    "population": "General review; all ages",
+    "route": null,
+    "scenario": "Narrative review of MH: clinical description, diagnosis, genetics, management",
+    "readAs": "full text",
+    "passages": [
+     {
+      "for": "temperature-rate",
+      "quote": "Hyperthermia can be marked, with an increase in core temperature at a rate of 1–2 °C every five minutes.",
+      "section": "Clinical description"
+     },
+     {
+      "for": "early-signs",
+      "quote": "The earliest signs are tachycardia, rise in end-expired carbon dioxide concentration despite increased minute ventilation, accompanied by muscle rigidity",
+      "section": "Clinical description"
+     },
+     {
+      "for": "early-signs",
+      "quote": "Larach et al. found that increased temperature was the first to third earliest sign in 63.5 % of MH reactions",
+      "section": "Clinical description"
+     }
+    ]
+   }
   },
   "larach-2010": {
    "cite": "Larach MG, et al. Clinical presentation, treatment, and complications of malignant hyperthermia in North America from 1987 to 2006. Anesth Analg 2010;110:498-507. doi:10.1213/ANE.0b013e3181c6b9b2. Abstract only was read.",
-   "url": "https://doi.org/10.1213/ANE.0b013e3181c6b9b2",
-   "accessed": "2026-11-23"
+   "url": "https://www.ovid.com/jnls/anesthesia-analgesia/abstract/10.1213/ane.0b013e3181c6b9b2~clinical-presentation-treatment-and-complications-of?redirectionsource=fulltextview",
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Clinical Presentation, Treatment, and Complications of Malignant Hyperthermia in North America from 1987 to 2006",
+    "issuingBody": "Larach MG, Gronert GA, Allen GC, Brandom BW, Lehman EB; Anesthesia & Analgesia (North American MH Registry data)",
+    "versionOrDate": "Anesthesia & Analgesia 110(2):p 498-507, February 2010",
+    "formulation": null,
+    "population": "286 MH episodes reported to the North American MH Registry, 1987 to 2006 (United States and Canada); young males 74.8%",
+    "route": null,
+    "scenario": "Registry analysis of anaesthetic MH episodes: presentation, treatment, complications",
+    "readAs": "abstract only",
+    "passages": [
+     {
+      "for": "delay-complications",
+      "quote": "The likelihood of any complication increased 2.9 times per 2°C increase in maximum temperature and 1.6 times per 30-minute delay in dantrolene use.",
+      "section": "Abstract: Results"
+     },
+     {
+      "for": "first-signs",
+      "quote": "Frequent initial MH signs were hypercarbia, sinus tachycardia, or masseter spasm.",
+      "section": "Abstract: Results"
+     },
+     {
+      "for": "first-signs",
+      "quote": "In 63.5%, temperature abnormality (median maximum, 39.1°C) was the first to third sign.",
+      "section": "Abstract: Results"
+     }
+    ]
+   }
   },
   "rajek-2000": {
    "cite": "Rajek A, et al. Core cooling by central venous infusion of ice-cold (4 degrees C and 20 degrees C) fluid. Anesthesiology 2000;93:629-637. doi:10.1097/00000542-200009000-00010. Abstract only was read; healthy anesthetized volunteers.",
-   "url": "https://doi.org/10.1097/00000542-200009000-00010",
-   "accessed": "2026-11-23"
+   "url": "https://www.ovid.com/jnls/anesthesiology/abstract/10.1097/00000542-200009000-00010~core-cooling-by-central-venous-infusion-of-ice-cold-4c-and?redirectionsource=fulltextview",
+   "accessed": "2026-11-25",
+   "audit": {
+    "title": "Core cooling by central venous infusion of ice-cold (4 degrees C and 20 degrees C) fluid: isolation of core and peripheral thermal compartments",
+    "issuingBody": "Rajek A, Greif R, Sessler DI, Baumgardner J, Laciny S, Bastanmehr H; Anesthesiology",
+    "versionOrDate": "Anesthesiology 2000; 93: 629-37 (September 2000)",
+    "formulation": null,
+    "population": "Nine volunteers, each studied on two days, anaesthetised with isoflurane (not MH patients)",
+    "route": "IV (central venous infusion of cold saline)",
+    "scenario": "Volunteer study of induced hypothermia by cold central venous fluid; not an MH study",
+    "readAs": "abstract only",
+    "passages": [
+     {
+      "for": "cooling-rate",
+      "quote": "on each day 40 ml/kg saline was infused centrally over 30 min",
+      "section": "Abstract: Methods"
+     },
+     {
+      "for": "cooling-rate",
+      "quote": "core temperature decreased 2.5 +/- 0.4 degrees C and 1.4 +/- 0.2 degrees C, respectively",
+      "section": "Abstract: Results",
+      "note": "For 4 degrees C and 20 degrees C fluid respectively, after the 30-min infusion."
+     },
+     {
+      "for": "cooling-rate",
+      "quote": "The postinfusion period was associated with a rapid and spontaneous recovery of core temperature.",
+      "section": "Abstract: Results"
+     }
+    ]
+   }
   }
  },
  "teaching": {
@@ -974,7 +1771,13 @@
      "aoa-2021"
     ]
    ]
-  ]
+  ],
+  "scope": {
+   "mhaus": "An ordered emergency list for the whole team in an intra-operative crisis.",
+   "label": "Drug labelling: how to give the drug, and the supportive measures the label names. It does not set out team management, so its silence on calling for help, hyperventilation targets or handover is an omission of scope, not disagreement.",
+   "emhg": "A two-page guideline for recognizing and managing a crisis (European group).",
+   "aoa": "A full guideline with recommendations and boxes (United Kingdom and Ireland). Its crisis poster is an image and was not read, so 'call for help' is recorded as not found in the text read, not as absent."
+  }
  },
  "protocol": {
   "teaches": "mhaus",
@@ -1032,11 +1835,11 @@
   }
  ],
  "disagreements": [
-  "First dantrolene dose: MHAUS 2.5 mg/kg; the European group 2 mg/kg; the Association of Anaesthetists 2 to 3 mg/kg then 1 mg/kg every 5 minutes; the three FDA labels a minimum of 1 mg/kg continued until signs subside. None of the labels states a typical effective dose.",
-  "Repeat interval: only the Association of Anaesthetists gives one in minutes (5). End points differ: end-tidal CO2, rigidity and heart rate (MHAUS); cardiac and respiratory stability (European group); 'symptoms subside' (labels).",
-  "Ceiling: the labels call 10 mg/kg the maximum cumulative dose; MHAUS and the European group allow more while reconsidering the diagnosis.",
-  "Oxygen flow: MHAUS '10L/min'; the European group 'high flow'; the Association of Anaesthetists 'maximum flow' with ventilation 2 to 3 times normal; the labels give no flow.",
-  "Cooling: MHAUS starts above 39 C and stops below 38 C; the European group stops below 38.5 C.",
+  "MH first dose: different numbers for the same situation. Guidelines give a starting bolus of 2 to 2.5 (AoA 2–3) mg/kg, while all three labels state a minimum of 1 mg/kg titrated upward; the label figure is a floor, not a recommended bolus.",
+  "MH repeat interval: same instruction. Every source says keep dosing until the patient responds; only the Association of Anaesthetists puts a number on it (1 mg/kg every 5 min), and the MHAUS q 4-6 h figure is a different phase.",
+  "MH maximum cumulative dose: different numbers for the same situation. The labels cap the cumulative dose at 10 mg/kg, whereas MHAUS, AoA and EMHG treat 10 mg/kg as a point to re-check the diagnosis and explicitly allow exceeding it.",
+  "MH cooling stop temperature: different numbers for the same situation. MHAUS stops cooling at 38°C and EMHG at 38.5°C; AoA and the labels give no cooling stop temperature.",
+  "MH oxygen flow: same instruction. All guidelines call for 100% oxygen at high fresh gas flow; MHAUS alone gives a figure (10 L/min), AoA says 'maximum' and EMHG 'high', and the labels give no flow.",
   "After the crisis: MHAUS advises dantrolene 1 mg/kg every 4 to 6 hours for at least 24 hours; the Association of Anaesthetists advises against routine dantrolene once controlled.",
   "Calcium for hyperkalemia: listed by MHAUS for life-threatening hyperkalemia; the Association of Anaesthetists says only in extremis. The European guideline prints '50 IU insulin', which looks like an error and is not used."
  ],
@@ -1050,6 +1853,151 @@
   "What should the untreated end be, and when? Today: arrest 30 minutes after severity passes one half, at any weight or age (see the sensitivity section).",
   "Should the debrief show time conventions at all? They are labelled as conventions and never change whether an item is met.",
   "Should recorded-only items (help, surgeon, charcoal filters, hyperkalemia plan, urine output, handover) be listed in adherence, given that the room only knows a button was pressed?",
-  "Should the room have a high end-tidal CO2 or temperature alarm in a drill?"
- ]
+  "Should the room have a high end-tidal CO2 or temperature alarm in a drill?",
+  "Criticality: two options are laid out (every cited source states it; or the taught protocol's immediate steps). Which should be in force?",
+  "Per-attempt variability is on, within the bounds listed. Keep, change the bounds, or switch off?"
+ ],
+ "reconciliation": [
+  {
+   "topic": "MH first dose",
+   "sources": {
+    "mhaus-crisis": "2.5 mg/kg IV rapidly",
+    "mhaus-cooling": "2.5 mg/kg bolus",
+    "dantrium-label": "minimum 1 mg/kg, continuous rapid push",
+    "revonto-label": "minimum 1 mg/kg, continuous rapid push",
+    "ryanodex-label": "minimum 1 mg/kg IV push",
+    "aoa-2021": "2–3 mg/kg; adults give each syringe as it is made up",
+    "emhg-2010": "2 mg/kg IV"
+   },
+   "kind": "different numbers for the same situation",
+   "note": "Guidelines give a starting bolus of 2 to 2.5 (AoA 2–3) mg/kg, while all three labels state a minimum of 1 mg/kg titrated upward; the label figure is a floor, not a recommended bolus."
+  },
+  {
+   "topic": "MH repeat interval",
+   "sources": {
+    "mhaus-crisis": "repeat as frequently as needed until response; no minutes",
+    "dantrium-label": "continuous push until symptoms subside; no minutes",
+    "revonto-label": "continuous push until symptoms subside; no minutes",
+    "ryanodex-label": "additional boluses if abnormalities continue; no minutes",
+    "aoa-2021": "further 1 mg/kg every 5 min until goals reached",
+    "emhg-2010": "repeat until cardiac and respiratory systems stabilize; no minutes",
+    "mhaus-postacute": "1 mg/kg q 4-6 hours (post-acute maintenance only)"
+   },
+   "kind": "same instruction",
+   "note": "Every source says keep dosing until the patient responds; only the Association of Anaesthetists puts a number on it (1 mg/kg every 5 min), and the MHAUS q 4-6 h figure is a different phase."
+  },
+  {
+   "topic": "MH maximum cumulative dose",
+   "sources": {
+    "dantrium-label": "maximum cumulative dose 10 mg/kg",
+    "revonto-label": "maximum cumulative dose 10 mg/kg",
+    "ryanodex-label": "maximum cumulative dosage 10 mg/kg",
+    "mhaus-crisis": ">10 mg/kg may be required; consider alternative diagnoses",
+    "aoa-2021": "reappraise diagnosis at 10 mg/kg, then continue despite the data sheet",
+    "emhg-2010": "10 mg/kg maximum may need to be exceeded"
+   },
+   "kind": "different numbers for the same situation",
+   "note": "The labels cap the cumulative dose at 10 mg/kg, whereas MHAUS, AoA and EMHG treat 10 mg/kg as a point to re-check the diagnosis and explicitly allow exceeding it."
+  },
+  {
+   "topic": "MH cooling stop temperature",
+   "sources": {
+    "mhaus-crisis": "stop when <38°C",
+    "mhaus-cooling": "discontinue when core temperature decreases to 38°C",
+    "emhg-2010": "stop once <38.5°C",
+    "aoa-2021": "no cooling stop stated (<38.5°C is a dantrolene goal)",
+    "dantrium-label": "silent",
+    "revonto-label": "silent",
+    "ryanodex-label": "silent"
+   },
+   "kind": "different numbers for the same situation",
+   "note": "MHAUS stops cooling at 38°C and EMHG at 38.5°C; AoA and the labels give no cooling stop temperature."
+  },
+  {
+   "topic": "MH oxygen flow",
+   "sources": {
+    "mhaus-crisis": "100% oxygen at 10 L/min",
+    "aoa-2021": "100% oxygen at maximum flow",
+    "emhg-2010": "100% O2 at high flow",
+    "dantrium-label": "100% oxygen, no flow stated",
+    "revonto-label": "100% oxygen, no flow stated",
+    "ryanodex-label": "silent on oxygen"
+   },
+   "kind": "same instruction",
+   "note": "All guidelines call for 100% oxygen at high fresh gas flow; MHAUS alone gives a figure (10 L/min), AoA says 'maximum' and EMHG 'high', and the labels give no flow."
+  }
+ ],
+ "auditNote": "Every source was re-opened for this audit. Read stamp 2026-11-25 is UTC; the machine clock was 2026-11-24 22:06 EST at the first fetch. No revision date is printed on the MHAUS pages or the Resuscitation Council UK sheet. A regimen is accepted only if its source was read in full and the passage it rests on is recorded; the validator refuses the file otherwise.",
+ "criticality": {
+  "status": "awaiting faculty decision",
+  "inForce": "all-sources",
+  "options": [
+   {
+    "id": "all-sources",
+    "name": "Every cited source states it",
+    "items": [
+     "mh-3",
+     "mh-4",
+     "mh-6",
+     "mh-12"
+    ],
+    "note": "A source that is silent because the step is outside its scope (a drug label says nothing about calling for help) keeps an item from being critical, although it does not disagree."
+   },
+   {
+    "id": "taught-protocol",
+    "name": "The taught protocol's immediate steps (proposed for faculty approval)",
+    "items": [
+     "mh-1",
+     "mh-3",
+     "mh-4",
+     "mh-5",
+     "mh-6",
+     "mh-12"
+    ],
+    "note": "The steps MHAUS lists first for an acute event: call for help and get dantrolene, discontinue triggers, hyperventilate with 100% oxygen, give dantrolene. Silence in a narrower source does not count against an item."
+   }
+  ]
+ },
+ "unresolved": [
+  {
+   "id": "mh-arrest",
+   "what": "When an untreated or late-treated patient arrests is a clock in the model (30 minutes above half severity, varied by up to a third per attempt), not a finding from any source.",
+   "bears": "The clinical outcome of late runs, and nothing in adherence."
+  },
+  {
+   "id": "co2-weight",
+   "what": "How fast end-tidal CO2 rises depends on body weight in a way faculty have not reviewed (CO2 production scales with weight; the body's CO2 store in the model does not).",
+   "bears": "When the first cue appears, and so every time measured from it."
+  }
+ ],
+ "variability": {
+  "label": "engineering assumption, awaiting faculty review",
+  "explain": "Each attempt's simulated patient differs a little, within stated bounds, so that times and outcomes are not constants to memorize. The numbers that vary are drawn from a seed kept with the attempt, so any attempt can be replayed exactly. Tests, the packet's timelines and the sensitivity grid use the nominal patient (every factor 1).",
+  "factors": [
+   {
+    "key": "riseRatePerSec",
+    "name": "how fast the crisis builds",
+    "min": 0.8,
+    "max": 1.25
+   },
+   {
+    "key": "dantroleneFull",
+    "name": "how much dantrolene is needed for the full effect",
+    "min": 0.85,
+    "max": 1.2
+   },
+   {
+    "key": "resolveRatePerSec",
+    "name": "how fast it comes down under treatment",
+    "min": 0.8,
+    "max": 1.25
+   },
+   {
+    "key": "failAfterSec",
+    "name": "how long a severe crisis is tolerated before arrest",
+    "min": 0.75,
+    "max": 1.33
+   }
+  ]
+ }
 }

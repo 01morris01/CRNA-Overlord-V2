@@ -4,6 +4,7 @@
 //   'act:<id>'   a step-list button          'tell:<sentence>'  the say/type box
 //   'drug:<name>:<amount>:<unit>'            draw up and give
 //   'vent:<json patch>'                      the Machine tab       'volatile:<agent>:<dial>'
+//   'if:<metric><op><value>:<step>'          take the step only if the engine's value meets the condition at that moment
 //   'until:<seconds>'                        run on to this time (the run also stops when the drill ends)
 // The time may instead be a condition on the engine's snapshot ('temp<38'): the step is taken when it first holds.
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ export function advance(C, seconds) { for (let i = 0; i < seconds && !C.ended; i
 export function runScript(C, steps) { const t0 = C.drill.t0, out = [];
   for (const [at, what] of steps) {
     if (typeof at === 'string') { const m = /^(\w+)([<>])([\d.]+)$/.exec(at); for (let i = 0; i < 3600 && !C.ended; i++) { const v = C.runner.snapshot()[m[1]]; if (m[2] === '<' ? v < +m[3] : v > +m[3]) break; advance(C, 1); } }
-    else { const wait = Math.round(at - (C.runner.simTime - t0)); if (wait > 0) advance(C, wait); } if (C.ended) break; const [k, ...rest] = what.split(':'), arg = rest.join(':');
+    else { const wait = Math.round(at - (C.runner.simTime - t0)); if (wait > 0) advance(C, wait); } if (C.ended) break; let w = what; if (w.startsWith('if:')) { const m = /^if:(\w+)([<>])([\d.]+):(.*)$/.exec(w), v = C.runner.snapshot()[m[1]]; if (!(m[2] === '<' ? v < +m[3] : v > +m[3])) continue; w = m[4]; } const [k, ...rest] = w.split(':'), arg = rest.join(':');
     if (k === 'act') out.push(C.act(arg)); else if (k === 'tell') out.push(C.tell(arg));
     else if (k === 'drug') { const [name, amount, unit] = rest, d = C.draw(name, +amount, unit); out.push(d.ok ? C.give(d.syringe.id) : d); }
     else if (k === 'vent') out.push(C.vent(JSON.parse(arg))); else if (k === 'volatile') out.push(C.volatile(rest[0], +rest[1])); else if (k === 'until') { /* the wait above did it */ } else throw new Error('unknown step ' + what);
@@ -46,8 +47,8 @@ export const SCRIPTS = {
 const EPI = (mcg) => `drug:Epinephrine:${mcg}:mcg`;
 SCRIPTS.anaphylaxis = {
   untreated: [[1500, 'until:1500']],
-  // recognized within a minute of the first cue: help, trigger stopped, 100 mcg IV, oxygen, a liter of fluid. The pressure answers within two minutes, so no second bolus is given.
-  treated: [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(100)], [172, 'act:o2high'], [178, 'act:fluid'], [190, 'act:surgeon'], [320, 'act:legs'], [500, 'act:tryptase'], [520, 'act:secondline'], [1200, 'act:handoff']],
+  // recognized within a minute of the first cue: help, trigger stopped, 50 mcg IV, oxygen, a liter of fluid; then, as the consensus says, 200 mcg every two minutes only while the mean pressure is still under 65, and an infusion after the fourth bolus. In the nominal patient the first dose is enough.
+  treated: [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(50)], [172, 'act:o2high'], [178, 'act:fluid'], [190, 'act:surgeon'], [285, 'if:map<65:' + EPI(200)], [320, 'act:legs'], [405, 'if:map<65:' + EPI(200)], [525, 'if:map<65:' + EPI(200)], [530, 'if:map<65:act:infusion'], [500, 'act:tryptase'], [520, 'act:secondline'], [1200, 'act:handoff']],
   // the United Kingdom algorithm dose, 50 mcg, repeated every two minutes, then an infusion after the fourth bolus
   'rcuk-50': [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(50)], [172, 'act:o2high'], [178, 'act:fluid'], [285, EPI(50)], [405, EPI(50)], [525, EPI(50)], [530, 'act:infusion'], [1500, 'act:handoff']],
   // the grade 2 dose in a grade 3 reaction, never escalated
