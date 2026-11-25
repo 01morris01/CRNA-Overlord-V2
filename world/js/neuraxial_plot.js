@@ -1,0 +1,20 @@
+// neuraxial_plot.js: one picture of a case over time: block height, mean pressure, heart rate, and what the learner did.
+// Plain SVG text, no page needed, so the debrief in the room and the faculty pages (tools/neuraxial_faculty.mjs) draw the same thing.
+import { SEGMENTS } from '../../crisis-sim/sim/neuraxialSystem.js';
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+/** samples: [{t, level, map, hr}], log: [{t, kind, text}]. Colors chosen to hold on a dark or a light page. */
+export function timelineSVG(samples, log, { width = 720, height = 380, baseline = null, title = '' } = {}) {
+  if (!samples.length) return ''; const L = 46, R = 46, Tp = 22, mid = 150, B = 96, W = width - L - R, t1 = Math.max(60, samples.at(-1).t), X = (t) => L + (t / t1) * W;
+  const yL = (v) => Tp + (1 - Math.max(0, v) / 29) * (mid - Tp), lo = 30, hi = 150, yV = (v) => mid + 16 + (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * (height - B - mid - 16);
+  const path = (f) => samples.map((s, i) => `${i ? 'L' : 'M'}${X(s.t).toFixed(1)},${f(s).toFixed(1)}`).join(''), step = t1 > 7200 ? 1800 : t1 > 2400 ? 600 : t1 > 900 ? 300 : 60;
+  const acts = log.filter((e) => (e.kind === 'action' || e.kind === 'problem' || e.kind === 'event' || e.kind === 'patient') && !/^You wait|^Needle advanced/.test(e.text)); let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title || 'Timeline of block height, mean pressure and heart rate with the actions taken')}" style="width:100%;height:auto;font:11px system-ui,sans-serif">`;
+  out += `<rect x="${L}" y="${Tp}" width="${W}" height="${mid - Tp}" fill="none" stroke="#7f8c95" stroke-width=".6"/><rect x="${L}" y="${mid + 16}" width="${W}" height="${height - B - mid - 16}" fill="none" stroke="#7f8c95" stroke-width=".6"/>`;
+  for (const seg of ['S1', 'L1', 'T10', 'T6', 'T1', 'C5']) { const y = yL(SEGMENTS.indexOf(seg)); out += `<line x1="${L}" x2="${L + W}" y1="${y}" y2="${y}" stroke="#7f8c95" stroke-width=".4" stroke-dasharray="${seg === 'T1' ? '4 2' : '1 3'}"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" fill="#7f8c95">${seg}</text>`; }
+  for (const v of [50, 75, 100, 125]) { const y = yV(v); out += `<line x1="${L}" x2="${L + W}" y1="${y}" y2="${y}" stroke="#7f8c95" stroke-width=".4" stroke-dasharray="1 3"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" fill="#7f8c95">${v}</text>`; }
+  for (let t = 0; t <= t1; t += step) out += `<text x="${X(t)}" y="${height - B + 14}" text-anchor="middle" fill="#7f8c95">${Math.round(t / 60)}</text>`; out += `<text x="${L + W}" y="${height - B + 28}" text-anchor="end" fill="#7f8c95">minutes</text>`;
+  if (baseline) { const y = yV(0.8 * (baseline.dbp + (baseline.sbp - baseline.dbp) / 3)); out += `<line x1="${L}" x2="${L + W}" y1="${y}" y2="${y}" stroke="#c0392b" stroke-width=".7" stroke-dasharray="5 3"/><text x="${L + W + 4}" y="${y + 4}" fill="#c0392b">80%</text>`; }
+  out += `<path d="${path((s) => yL(s.level))}" fill="none" stroke="#d99a1c" stroke-width="2"/><path d="${path((s) => yV(s.map))}" fill="none" stroke="#c0392b" stroke-width="1.8"/><path d="${path((s) => yV(s.hr))}" fill="none" stroke="#2e9e5b" stroke-width="1.8"/>`;
+  out += `<text x="${L + 6}" y="${Tp + 13}" fill="#d99a1c" font-weight="600">Sensory level (model)</text><text x="${L + 6}" y="${mid + 30}" fill="#c0392b" font-weight="600">Mean pressure, mmHg</text><text x="${L + 150}" y="${mid + 30}" fill="#2e9e5b" font-weight="600">Heart rate, per minute</text>`;
+  acts.forEach((e, i) => { const x = X(Math.max(0, e.t)), c = e.kind === 'action' ? '#3f8fd6' : e.kind === 'patient' ? '#8a5fbf' : '#c0392b'; out += `<line x1="${x}" x2="${x}" y1="${Tp}" y2="${height - B}" stroke="${c}" stroke-width=".5" opacity=".55"/><circle cx="${x}" cy="${height - B + 36 + (i % 4) * 13}" r="6.5" fill="${c}"/><text x="${x}" y="${height - B + 40 + (i % 4) * 13}" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="600">${i + 1}</text>`; });
+  return { svg: out + '</svg>', acts };
+}

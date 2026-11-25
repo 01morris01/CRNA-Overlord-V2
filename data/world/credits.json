@@ -177,6 +177,15 @@
      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
      "changes": "Scaled to 58 mm long, turned and re-centred on the finger channel; the display picture replaced by dark glass; materials renamed; meshes merged.",
      "usedIn": "Pulse oximeter probe"
+    },
+    {
+     "title": "Fig. 2 of \"Interscalene brachial plexus nerve block in the emergency department: an effective and practice-changing workshop\", The Ultrasound Journal 2019;11:15",
+     "creator": "Tyler Beals, Kay Odashima, Lawrence E. Haines, Antonios Likourezos, Jefferson Drapkin, Eitan Dickman",
+     "source": "https://doi.org/10.1186/s13089-019-0131-x",
+     "licence": "CC BY 4.0",
+     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+     "changes": "Cropped into its two panels (unlabeled and labeled) and saved as PNG. Not resized, retouched or relabeled.",
+     "usedIn": "Recorded ultrasound image of the interscalene view. A published still picture of a healthy volunteer, not a live scan."
     }
    ]
   },
@@ -198,6 +207,14 @@
      "source": "http://www.makehumancommunity.org",
      "licence": "CC0",
      "usedIn": "Patient figures. Each is built from a charted age, sex, height and weight. None is a portrait of a real person."
+    },
+    {
+     "title": "MakeHuman base mesh, default skeleton and skin weights (via MPFB 2): hands and forearms",
+     "creator": "The MakeHuman community",
+     "source": "http://www.makehumancommunity.org",
+     "licence": "CC0",
+     "licenceUrl": "https://static.makehumancommunity.org/about/license.html",
+     "usedIn": "Your own gloved hands when you draw up, label and push a syringe. The glove, the poses and the grip points were made in this project."
     },
     {
      "title": "Human Base Meshes 1.4.1",

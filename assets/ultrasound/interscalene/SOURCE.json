@@ -1,0 +1,65 @@
+{
+  "_note": "Provenance record for the recorded interscalene ultrasound picture. Labels shown on screen must come from 'structures_labeled_by_source' below, not from anyone's reading of the picture.",
+  "view": "Interscalene brachial plexus, transverse (short-axis) view of the lateral neck",
+  "view_as_named_by_source": "The source calls it the image-acquisition picture for the interscalene brachial plexus nerve block: sternocleidomastoid, anterior scalene, middle scalene, interscalene groove (C5-7) and carotid artery. The source does not name a vertebral or cricoid level.",
+  "files": {
+    "original": { "file": "beals-2019-fig2-original.jpg", "pixels": "590x889", "bytes": 72653, "md5": "4079407b6638103ed16a019629707dc4", "content": "The whole Figure 2 as published: unlabeled picture above, the same picture with the authors' labels below" },
+    "unlabeled": { "file": "beals-2019-fig2-unlabeled.png", "pixels": "588x440", "bytes": 170907, "content": "Upper panel only" },
+    "labeled": { "file": "beals-2019-fig2-labeled.png", "pixels": "588x440", "bytes": 184502, "content": "Lower panel only, with the authors' labels burned in" }
+  },
+  "title": "Interscalene brachial plexus nerve block in the emergency department: an effective and practice-changing workshop",
+  "authors": ["Tyler Beals", "Kay Odashima", "Lawrence E. Haines", "Antonios Likourezos", "Jefferson Drapkin", "Eitan Dickman"],
+  "journal": "The Ultrasound Journal",
+  "year": 2019,
+  "volume_article": "11:15",
+  "doi": "10.1186/s13089-019-0131-x",
+  "pmcid": "PMC6638603",
+  "pmid": 31359309,
+  "figure": "Fig. 2",
+  "urls_opened": [
+    "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6638603/fullTextXML (article text, caption, licence statement, declarations)",
+    "https://pmc-oa-opendata.s3.amazonaws.com/PMC6638603.1/PMC6638603.1.json (PubMed Central open-access record: license_code \"CC BY\", md5 of the figure file)",
+    "https://pmc-oa-opendata.s3.amazonaws.com/PMC6638603.1/13089_2019_131_Fig2_HTML.jpg (the figure file downloaded)"
+  ],
+  "url_article": "https://doi.org/10.1186/s13089-019-0131-x",
+  "url_not_readable": "The publisher's own article page (link.springer.com / theultrasoundjournal.springeropen.com) answered automated requests with a browser challenge and was not read. The licence statement was read from the publisher-supplied article XML held by Europe PMC and from the PubMed Central open-access record.",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "licence_statement_in_article": "Copyright The Author(s) 2019. The article states it is distributed under the Creative Commons Attribution 4.0 International License, which permits unrestricted use, distribution and reproduction in any medium with credit to the authors and source, a link to the licence, and an indication of changes. No separate credit line or third-party notice is attached to Fig. 2.",
+  "redistribution_and_adaptation": "Permitted by CC BY 4.0 with attribution, a licence link and a statement of changes",
+  "caption_paraphrase": "Image acquisition. To pass this station a resident had to obtain an ultrasound picture on a healthy volunteer and point out the sternocleidomastoid, the anterior scalene, the middle scalene, the interscalene groove with C5 to C7, and the carotid artery, and also say where the needle would travel and where the injection would go.",
+  "caption_note": "The caption mentions a needle path and injection site as things the resident had to indicate. Neither is drawn in the picture.",
+  "orientation": {
+    "stated_by_source": "None. Neither the caption nor the text says which side is medial or lateral, which side of the neck was scanned, or the level.",
+    "seen_in_picture": "The authors' CA (carotid artery) label is at the lower left and their MS (middle scalene) label at the right. Skin surface is at the top. Tick marks on the right edge read 0, 1 and 2 from top to bottom with no unit shown.",
+    "do_not_claim": "Do not print 'medial', 'lateral', 'left', 'right', 'C6 level' or 'cm' as facts from the source. If faculty confirm medial is on the picture's left (the side of the CA label), that is faculty's reading."
+  },
+  "structures_labeled_by_source": [
+    { "label": "SCM", "meaning": "sternocleidomastoid", "x": 0.24, "y": 0.22, "where": "upper left, the superficial band" },
+    { "label": "AS", "meaning": "anterior scalene", "x": 0.42, "y": 0.63, "where": "center left, below the SCM" },
+    { "label": "C5", "meaning": "interscalene groove, C5", "x": 0.75, "y": 0.39, "where": "right of center; text sits just right of the uppermost dark round structure" },
+    { "label": "C6", "meaning": "interscalene groove, C6", "x": 0.73, "y": 0.46, "where": "directly below C5" },
+    { "label": "C7", "meaning": "interscalene groove, C7", "x": 0.72, "y": 0.53, "where": "directly below C6" },
+    { "label": "MS", "meaning": "middle scalene", "x": 0.90, "y": 0.39, "where": "far right, upper half" },
+    { "label": "CA", "meaning": "carotid artery", "x": 0.06, "y": 0.86, "where": "lower left corner" }
+  ],
+  "structures_position_note": "x and y are the centers of the authors' text labels as fractions of the 588x440 labeled panel (x from the left, y from the top), read by eye to about 0.02. The authors' text sits beside each structure, not on it, and there are no arrows or outlines. The internal jugular vein, vertebral artery, phrenic nerve, transverse processes and individual trunks are NOT labeled by the source.",
+  "burned_in": {
+    "labeled_panel": "White text labels SCM, AS, C5, C6, C7, MS, CA. No arrows, no outlines.",
+    "both_panels": "Machine overlay only: a small light-blue 'm' mark at the upper left, a gray scale bar down the left edge, depth ticks 0 / 1 / 2 on the right edge, a small arrowhead on the right edge near the 1 tick. No name, date, time, record number, institution or operator text."
+  },
+  "de_identification": "No statement about the picture; no identifiers visible in the picture (both panels and the whole original were viewed). The source says the picture was acquired on a healthy volunteer. The article reports approval by the Maimonides Medical Center Institutional Review Board, written informed consent from workshop participants, and 'Consent for publication: Not applicable'. The file's embedded metadata holds image-editor settings only (no names or dates).",
+  "changes_made": [
+    "beals-2019-fig2-original.jpg: none. Byte-for-byte the file in the PubMed Central open-access record (md5 matches that record).",
+    "beals-2019-fig2-unlabeled.png: cropped to the upper panel, pixels x 0-587, y 0-439 of the original (the white gap between panels and a 2-pixel white strip on the right edge removed). Saved as PNG. No resize, no change of brightness or contrast, no retouching. Embedded metadata not carried over.",
+    "beals-2019-fig2-labeled.png: cropped to the lower panel, pixels x 0-587, y 449-888 of the original. Same treatment."
+  ],
+  "date_retrieved": "2026-11-23",
+  "attribution_line": "Ultrasound image from Beals T, Odashima K, Haines LE, Likourezos A, Drapkin J, Dickman E. Interscalene brachial plexus nerve block in the emergency department: an effective and practice-changing workshop. Ultrasound J. 2019;11:15. doi:10.1186/s13089-019-0131-x. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Cropped to one panel.",
+  "open_questions_for_faculty": [
+    "Confirm the view is acceptable as the interscalene view for teaching and which edge of the picture is medial.",
+    "The source gives no level (C6/cricoid) and no depth unit.",
+    "The internal jugular vein is not labeled by the source; do not add a label for it without faculty confirmation.",
+    "The picture is a volunteer scan from an emergency-medicine training workshop, not a study of sonoanatomy; the labels are the authors' and were not independently verified here."
+  ]
+}

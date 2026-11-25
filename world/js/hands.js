@@ -53,7 +53,7 @@ export function mountHands({ world, sound = null, layer }) {
       // 1. the pointer is over the thing itself
       let hitD = null; if (th.obj && !th.at && th.obj.visible !== false) { const targets = th.hit ? [].concat(th.hit) : [th.obj]; const h = ray.intersectObjects(targets, true)[0]; if (h) hitD = h.distance; }
       // 2. or close enough to it on the screen (a finger-width for small things)
-      if (hitD == null) { const s = eyeToScreen(c); if (!s.front) continue; const rpx = Math.max(th.kind === 'place' ? 26 : 16, (th.pad || 0) / Math.max(d, 0.2) * innerHeight * 0.9); if (Math.hypot(s.x - px, s.y - py) > rpx) continue; hitD = d + 0.02; }
+      if (hitD == null) { const s = eyeToScreen(c); if (!s.front) continue; const rpx = Math.max(th.kind === 'place' ? 26 : 16, (th.pad || 0) / Math.max(d, 0.2) * innerHeight * 0.9); if (Math.hypot(s.x - px, s.y - py) > rpx) continue; hitD = th.kind === 'hold' ? d - (th.pad || 0) : d + 0.02; }      /* a thing to press (a plunger) wins over the thing it is part of when the pointer is on it */
       if (hitD < bestD) { bestD = hitD; best = th; best._d = d; } }
     if (best) best._far = best._d > best.reach; return best;
   }

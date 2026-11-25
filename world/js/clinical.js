@@ -61,7 +61,11 @@ function drawSpot(S, d) { const { g, w, h } = S; g.fillStyle = '#06090c'; g.fill
   label(g, 'NIBP  mmHg', 14, 30, 15, '#8fa3ad', { spacing: 1 }); label(g, `${num(d.sbp)}/${num(d.dbp)}`, 14, 86, 54, '#e8edf0', { font: MONO, weight: 600 });
   label(g, 'PULSE', 14, 128, 14, '#3ee06a'); label(g, num(d.hr), 14, 170, 42, '#3ee06a', { font: MONO, weight: 600 }); label(g, 'SpO₂ %', w / 2 + 8, 128, 14, '#4cc9ff'); label(g, num(d.spo2), w / 2 + 8, 170, 42, '#4cc9ff', { font: MONO, weight: 600 });
   label(g, 'TEMP °C', 14, 208, 14, '#e8edf0'); label(g, num(d.temp, 1), 14, 244, 30, '#e8edf0', { font: MONO, weight: 600 }); label(g, 'RESP', w / 2 + 8, 208, 14, '#f2d24b'); label(g, num(d.rr), w / 2 + 8, 244, 30, '#f2d24b', { font: MONO, weight: 600 });
-  g.fillStyle = '#0c1318'; g.fillRect(0, h - 46, w, 46); label(g, 'LAST RECORDED · NOT LIVE', 14, h - 28, 11, '#8fa3ad', { spacing: 1.2 }); label(g, String(d.when || 'in the chart').slice(0, 30), 14, h - 11, 12.5, '#c9d5da'); }
+  g.fillStyle = '#0c1318'; g.fillRect(0, h - 46, w, 46); label(g, d.live ? 'SIMULATED PATIENT · LIVE' : 'LAST RECORDED · NOT LIVE', 14, h - 28, 11, d.live ? '#f0b429' : '#8fa3ad', { spacing: 1.2 }); label(g, String(d.when || 'in the chart').slice(0, 30), 14, h - 11, 12.5, '#c9d5da'); }
+/** A recorded still picture on the unit's screen (the regional bay): the published image, its source and the words RECORDED and NOT LIVE. */
+function drawRecorded(S, R) { const { g, w, h } = S; g.fillStyle = '#020304'; g.fillRect(0, 0, w, h); label(g, 'RECORDED IMAGE', 16, 30, 16, '#cfd8dc', { weight: 600, spacing: 1.5 }); label(g, R.view, w - 16, 30, 15, '#cfd8dc', { align: 'right' });
+  const ih = h - 108, iw = Math.min(w - 32, ih * R.img.width / R.img.height), x0 = (w - iw) / 2; g.drawImage(R.img, x0, 46, iw, ih);
+  g.fillStyle = '#1a1407'; g.fillRect(0, h - 54, w, 54); label(g, 'RECORDED  ·  NOT LIVE  ·  THE PROBE DOES NOT CHANGE IT', w / 2, h - 32, 14, '#f0b429', { weight: 600, align: 'center', spacing: 1.2 }); label(g, R.credit, w / 2, h - 12, 12, '#d9c9a0', { align: 'center' }); }
 function drawUltrasound(S, t, speckle) {
   const { g, w, h } = S; g.fillStyle = '#020304'; g.fillRect(0, 0, w, h); label(g, 'LINEAR  ·  NERVE', 16, 30, 16, '#cfd8dc', { weight: 600, spacing: 1.5 }); label(g, clock(), w - 16, 30, 15, '#90a0a8', { font: MONO, align: 'right' }); demoTag(g, w - 170, 12);
   const x0 = 120, y0 = 58, iw = w - 240, ih = h - 150; g.fillStyle = '#000'; g.fillRect(x0, y0, iw, ih);
@@ -125,6 +129,7 @@ export async function mountClinical({ world }) {
   const still = () => { drawTouch(S.us_touch); S.us_touch.t.needsUpdate = true; drawPanel(S.panel); S.panel.t.needsUpdate = true; if (!api.live) { drawBoard(board, mark, null); board.t.needsUpdate = true; }
     for (const [n, text] of [['device', 'STANDBY'], ['pump', 'OFF']]) { const s = S[n]; s.g.fillStyle = '#06090c'; s.g.fillRect(0, 0, s.w, s.h); label(s.g, text, s.w / 2, s.h / 2 + 6, s.h * 0.2, '#6f828c', { align: 'center', spacing: 2 }); s.t.needsUpdate = true; } };
   let t = 0, fast = 0, slow = 0, minute = 99, wasLive = false, phase = 0, alarmT = 0, boardT = 0; noise(); standby(S.monitor, 'PATIENT MONITOR'); S.monitor.t.needsUpdate = true; standby(S.vent, 'VENTILATOR'); S.vent.t.needsUpdate = true; drawUltrasound(S.us, 0, speckle); S.us.t.needsUpdate = true; still();
+  let usShown = 'air'; api.recorded = null;      /* { img, view, credit }: set by js/neuraxial.js when the licensed interscalene picture has loaded */
   api.has = true; api.screens = Object.fromEntries(Object.entries(found).map(([k, list]) => [k, (list.find((q) => q.room === 'or') || list[0]).mesh])); api.turn = turn; api.turns = turns; api.live = null;      // set each frame by the case that is running: { m (what the case's tick returned), label, sub, board, room }
   /** The screen of a kind (monitor, vent ...) in a room. */
   api.screenIn = (kind, room) => { const q = (found[kind] || []).find((x) => x.room === room); return q ? q.mesh : null; };
@@ -136,7 +141,8 @@ export async function mountClinical({ world }) {
     if (L && (room === (L.room || 'or') || room === 'court') && fast > (motion ? 1 / 20 : 0.5)) { fast = 0; drawMonitor(S.monitor, L, Math.floor(t * 2) % 2 === 0); S.monitor.t.needsUpdate = true; drawVent(S.vent, L); S.vent.t.needsUpdate = true; dials(L.m.s, L.room || 'or'); }
     if (L && boardT > 1) { boardT = 0; drawBoard(board, mark, L); board.t.needsUpdate = true; }
     if (!L && wasLive) { dials(null); standby(S.monitor, 'PATIENT MONITOR'); S.monitor.t.needsUpdate = true; standby(S.vent, 'VENTILATOR'); S.vent.t.needsUpdate = true; drawBoard(board, mark, null); board.t.needsUpdate = true; } wasLive = !!L;
-    if ((room === 'regional' || room === 'procedure') && slow > (motion ? 0.16 : 2)) { slow = 0; if (motion) noise(); drawUltrasound(S.us, t, speckle); S.us.t.needsUpdate = true; }
+    if ((room === 'regional' || room === 'procedure') && slow > (motion ? 0.16 : 2)) { slow = 0; const rec = room === 'regional' && api.recorded;      /* one screen texture serves both units, so it is drawn for the room you are in */
+      if (rec) { if (usShown !== 'rec') { drawRecorded(S.us, rec); S.us.t.needsUpdate = true; usShown = 'rec'; } } else { if (motion) noise(); drawUltrasound(S.us, t, speckle); S.us.t.needsUpdate = true; usShown = 'air'; } }
     if (minute > 20) { minute = 0; still(); if (!L) { standby(S.monitor, 'PATIENT MONITOR'); S.monitor.t.needsUpdate = true; standby(S.vent, 'VENTILATOR'); S.vent.t.needsUpdate = true; } } };
   return api;
 }
