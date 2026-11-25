@@ -148,7 +148,10 @@ export function createPatientInterview({
   speechHost = (typeof window !== 'undefined' ? window : null),
   onActionPerformed = () => {},
   onTurn = () => {},
+  // A promise of what the server has (ui/serverFeatures.js), or null when nobody asked: then the routes are tried as before.
+  features = null,
 } = {}) {
+  const have = async () => { try { return features ? await features : null; } catch { return null; } };
   const query = (id) => root?.getElementById?.(id) ?? null;
   const panel = query('live-patient-interview');
   const transcript = query('patient-interview-transcript');
@@ -187,8 +190,8 @@ export function createPatientInterview({
   async function speak(rawText) {
     const text = spokenText(rawText);
     if (!text) return;
-    // Prefer the ElevenLabs proxy; fall back to browser speech synthesis.
-    if (fetchImpl) {
+    // Prefer the ElevenLabs proxy; fall back to browser speech synthesis. A server known to have no voices is not asked.
+    if (fetchImpl && (await have())?.tts !== false) {
       try {
         const res = await fetchImpl('/api/tts', {
           method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, voice: speaker().voice ?? grounding?.voice ?? 'patient-female' }),
@@ -217,7 +220,7 @@ export function createPatientInterview({
   }
 
   async function requestPatientReply(question) {
-    if (fetchImpl) {
+    if (fetchImpl && (await have())?.patientChat !== false) {
       try {
         const res = await fetchImpl('/api/patient-chat', {
           method: 'POST',
@@ -246,7 +249,7 @@ export function createPatientInterview({
         if (res.ok) {
           const data = await res.json();
           if (typeof data?.reply === 'string' && data.reply.trim()) {
-            return { reply: data.reply.trim(), coversQuestionIds: Array.isArray(data.coversQuestionIds) ? data.coversQuestionIds : [], source: 'ai' };
+            return { reply: data.reply.trim(), coversQuestionIds: Array.isArray(data.coversQuestionIds) ? data.coversQuestionIds : [], source: data.source === 'local-model' ? 'local-model' : 'ai', grounded: data.grounded };
           }
         }
       } catch { /* fall through to deterministic */ }
@@ -281,7 +284,8 @@ export function createPatientInterview({
       const result = runner?.performAssessmentAction?.({ actionId });
       if (result?.ok) onActionPerformed({ actionId, result });
     }
-    setStatus(source === 'ai' ? 'Ready.' : 'Ready (scripted answers; the natural voice needs the server).');
+    // Say who answered, every time: a student should never have to guess whether a model or the chart matcher spoke.
+    setStatus(source === 'local-model' ? 'Answered by: AI patient (local model), from this chart.' : source === 'ai' ? 'Answered by: AI patient, from this chart.' : 'Answered by: chart-matched patient (picked from this chart by the words in your question).');
     await speak(reply);
   }
 
