@@ -495,11 +495,41 @@ async def scenario_d(browser):
     ok("a second account's session cannot read this account's progress, and a write aimed at it lands only in its own slot", all((c == 200 and rev == 0 and not leak) or c == 400 for c, rev, leak in leaks) and st_ == 200 and len(after["data"]["game"]["program"]["unlocks"]) == 2 and after["data"]["game"]["nce"]["passedAt"], json.dumps(leaks))
     ok("no page errors on either device", not A.errs and not Bd.errs, json.dumps((A.errs + Bd.errs)[:4])[:280]); await A.ctx.close(); await Bd.ctx.close()
 
+# ================================================================ e: a pilot export, where the server holds the answers and scores the sitting
+async def scenario_e(browser):
+    """Run against a server whose root is a pilot EXPORT with allowDemoExam on (not the checkout):
+         node tools/pilot_export.mjs SITE; set "allowDemoExam": true in SITE/data/world/pilot.json; OVERLORD_ROOT=SITE ... node server/overlord-server.mjs
+         uv run --with playwright python3 tools/progression_check.py OUT PORT e
+       FIXTURE: the exam-eligible save of c and d. The script plays a learner who knows the answers: the keys are read from the
+       repository's own files, because this server does not serve them."""
+    global SC_NOW; SC_NOW = "e"; user = "Emery" + RUN; fx = eligible_fixture(); seed_account(user, fx)
+    disk = [i for f in json.loads((ROOT / "data/exam/index.json").read_text())["items"] for i in json.loads((ROOT / "data/exam" / f).read_text())["items"]]; KEYS = {i["id"]: i["key"] for i in disk}
+    s = await Student(browser, "e", user).start(); pg = s.pg; await s.sign_in(); await s.world()
+    served = await pg.evaluate("(async () => { const j = (f) => fetch('/data/exam/' + f, { cache: 'no-store' }).then(r => r.text()); const idx = JSON.parse(await j('index.json')); const texts = await Promise.all(idx.items.map(j)); return { files: idx.items.length, held: texts.every(t => JSON.parse(t).keysHeld === true), leak: texts.some(t => /\"key\"\\s*:|\"rationale\"|\"references\"/.test(t)), items: texts.reduce((n, t) => n + JSON.parse(t).items.length, 0) }; })()")
+    ok("the build serves the questions without their keys, rationales or references", served["held"] and not served["leak"] and served["items"] == len(disk), json.dumps(served))
+    anon = await pg.evaluate("Promise.all(['/api/exam/attempts', '/api/exam/review?sitting=sabc12345'].map(u => fetch(u).then(r => r.status)))"); ok("signed out, the exam routes answer 401", anon == [401, 401], anon)
+    scr = await s.open_exam(); txt = await s.exam_text(); ok("the rules say the sitting is scored by the server", scr == "intro" and await pg.query_selector("#exam [data-held]") is not None and "Scored by the server" in txt)
+    await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=8000); sid = (await pg.evaluate(SAVE))["sitting"]["id"]
+    early = await pg.evaluate("(id) => { const t = JSON.parse(localStorage.getItem('hemodynamic_overlord_session')).token; return fetch('/api/exam/review?sitting=' + id, { headers: { authorization: 'Bearer ' + t } }).then(async r => [r.status, /rationale|\"key\"/.test(await r.text())]); }", sid)
+    ok("mid-sitting, the signed-in student asking for this sitting's review gets nothing", early == [404, False], early)
+    seen, feedback = await s.answer_questions(KEYS, right=18); local = await pg.evaluate("(() => { const b = __ov.program && __ov.state.game.program.sitting; return !!b; })()")
+    await pg.click('#exam [data-x="finish"]'); await pg.click('#exam [data-x="submit"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=15000); await pg.wait_for_timeout(500)
+    res = await pg.evaluate("({ result: document.querySelector('#exam [data-result]').dataset.result, percent: +document.querySelector('#exam [data-result]').dataset.percent, text: document.getElementById('exam').innerText })"); await s.shot("server-scored")
+    ok("handed in, the server scores it: 18 of 24, 75%, passed, with no feedback along the way", res["result"] == "pass" and res["percent"] == 75 and "18 of 24" in res["text"] and not feedback and len(seen) == 24, res["text"][:120].replace("\n", " "))
+    await pg.click('#exam [data-x="review"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'review' && document.querySelectorAll('#exam .rev > li').length > 0", timeout=15000)
+    rev = await pg.evaluate("({ n: document.querySelectorAll('#exam .rev > li').length, ok: document.querySelectorAll('#exam .rev > li[data-ok=\"1\"]').length, why: document.querySelectorAll('#exam .rev .why').length, keys: document.querySelectorAll('#exam .rev li.key').length, refs: document.querySelectorAll('#exam .rev .refs a').length })"); await s.shot("server-review")
+    ok("the review comes from the server: 24 questions, 18 right, each with its key, rationale and a linked reference", rev["n"] == 24 and rev["ok"] == 18 and rev["why"] == 24 and rev["keys"] == 24 and rev["refs"] >= 24, json.dumps(rev))
+    await pg.click('#exam [data-x="close"]'); await pg.wait_for_timeout(1500); st = await pg.evaluate(SAVE); await s.synced()
+    _, lg = api("/api/sync/login", "POST", body={"username": user, "password": PW}); code, rec = api("/api/exam/attempts", token=lg["token"]); code2, again = api("/api/exam/review?sitting=" + sid, token=lg["token"])
+    ok("the save and the server's own record agree: one attempt, 18 of 24, passed, the same sitting", len(st["attempts"]) == 1 and st["attempts"][0]["id"] == sid and st["attempts"][0]["correct"] == 18 and code == 200 and len(rec["attempts"]) == 1 and rec["attempts"][0]["id"] == sid and rec["attempts"][0]["correct"] == 18 and rec["attempts"][0]["pass"] is True, json.dumps(rec)[:200])
+    ok("the review of a recorded sitting can be fetched again by its owner", code2 == 200 and len(again["review"]) == 24)
+    ok("no page error in scenario e", not [e for e in s.errs if "405" not in e and "401" not in e], s.errs[:3]); await s.ctx.close()
+
 async def main():
     st, h = api("/api/sync/health"); assert st == 200 and h.get("sync"), "the sync server is not answering on " + ORIGIN
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
-        for name, fn in [("a", scenario_a), ("b", scenario_b), ("c", scenario_c), ("d", scenario_d)]:
+        for name, fn in [("a", scenario_a), ("b", scenario_b), ("c", scenario_c), ("d", scenario_d), ("e", scenario_e)]:
             if name not in ONLY: continue
             t = time.time()
             try: await fn(browser)
