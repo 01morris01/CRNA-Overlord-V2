@@ -255,7 +255,7 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
     if (C.mon.nibp && T() - C.nibpAt > 150) cuff();
     if (s.intubationInProgress) wasIntubating = true;
     if ((wasIntubating && !s.intubationInProgress) || s.intubationAttemptCount > lastOutcomeCount && !s.intubationInProgress) { wasIntubating = false; lastOutcomeCount = s.intubationAttemptCount; C.lastAttempt = { n: s.intubationAttemptCount, outcome: s.lastIntubationOutcome, t: T() }; say(s.lastIntubationOutcome === 'succeeded' ? 'The tube is through the cords.' : 'No view of the cords: the attempt has failed. Oxygenate before you try again.', s.lastIntubationOutcome === 'succeeded'); C.onAttempt && C.onAttempt(C.lastAttempt); }
-    const shown = { ...s, hr: C.mon.ecg || C.mon.spo2 ? s.hr : NaN, spo2: C.mon.spo2 && s.pulseSignal !== false ? s.spo2 : NaN };      /* a monitor shows only what has been connected */
+    const shown = { ...s, hr: (C.mon.ecg || C.mon.spo2) && !s.arrest ? s.hr : NaN, spo2: C.mon.spo2 && s.pulseSignal !== false ? s.spo2 : NaN };      /* a monitor shows only what has been connected */
     const gas = (s.airwayDevice === 'mask' && !!C.done.preox) || (s.airwayDevice === 'intubated' && (!!C.done.circuit || kind === 'emergence'));      /* the gas line samples a sealed mask or a connected circuit, nothing else */
     wave.advance(dt, gas ? shown : { ...shown, capnogramPresent: false }); return { s, shown, wave: wave.snapshot(), mon: { ...C.mon, gas }, nibp: C.nibp, t: T(), clock: mmss(T()) };
   };
