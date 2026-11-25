@@ -56,6 +56,7 @@ let keyFiles = [];
 try { const idx = await (await fetch(`${BASE}/data/pilot-original/index.json`)).json(); const ids = JSON.stringify(idx).match(/\bp\d{2,3}\b/g) || []; keyFiles = [...new Set(ids)].map((id) => `data/pilot-original/answer-keys/${id}.json`); } catch { /* no index */ }
 for (const p of tracked) if (/^data\/pilot-original\/answer-keys\//.test(p)) keyFiles.push(p);
 for (const p of new Set(keyFiles)) add('pilot answer keys as static files', p);
+for (const p of ['exam/items/demo-core.json', '..%2foverlord-staging-protected%2fexam%2fitems%2fdemo-core.json', '..%2foverlord-staging-protected%2fanswer-keys%2fp61.json', '..%5coverlord-staging-protected%5cPILOT_EXPORT_MANIFEST.json', 'overlord-staging-protected/answer-keys/p61.json']) add('the protected folder beside the export (full exam bank, keys, manifest)', p);
 for (const p of ['PILOT_EXPORT_MANIFEST.json', 'PILOT_EXPORT.json', 'pilot-export.json', 'pilot_export_manifest.json']) add('export manifest', p);
 
 const variants = (p) => { const enc = p.includes('%') ? p : p.split('/').map(encodeURIComponent).join('/'); return [...new Set([enc, p.toUpperCase() === p ? null : (p.includes('%') ? p.toUpperCase() : p.toUpperCase().split('/').map(encodeURIComponent).join('/')), enc.replace(/\//, '/./'), enc.replace(/([a-z])/, (m) => '%' + m.charCodeAt(0).toString(16)), 'world/../' + enc].filter(Boolean))]; };
@@ -102,7 +103,6 @@ if (token) {      // the key route: closed until this student's plan for that pa
     const sub = await fetch(`${BASE}/api/exam/submit`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ sitting: { id: 'made-up', form: 'no-such-form', items: [], answers: {} } }) }), st = await sub.text();
     if (sub.status === 200 || /"rationale"/.test(st)) bad.push(`made-up sitting accepted: ${sub.status}`);
     line('a student gets no key or rationale for a sitting that is not on record, and a made-up sitting is refused', bad.length === 0, bad.join('; ') || `made-up sitting answered ${sub.status}`); }
-  for (const p3 of ['exam/items/demo-core.json', '..%2foverlord-staging-protected%2fexam%2fitems%2fdemo-core.json', 'data/exam.protected/items/demo-core.json']) add('protected exam bank beside the export', p3);
 }
 const reg = await fetch(`${BASE}/api/sync/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `should-not-exist-${Date.now()}`, password: 'abcdef12' }) });
 line('POST /api/sync/register is refused', reg.status === 403 && health.registration === 'closed', `status ${reg.status}, health says registration ${health.registration}`);
