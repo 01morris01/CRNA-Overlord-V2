@@ -1,6 +1,6 @@
 {
  "id": "malignant-hyperthermia",
- "version": "2026-11-24.1",
+ "version": "2026-11-24.2",
  "title": "Malignant hyperthermia",
  "review": "AI-drafted, awaiting faculty review",
  "objective": "Recognize a malignant hyperthermia crisis from the monitor and ventilator of an anesthetized adult, and carry out the first treatment in order and on time: stop the trigger, call for help and the MH cart, hyperventilate with 100% oxygen at high flow, give dantrolene by weight until the patient responds, cool when indicated, and send a blood gas.",
@@ -812,7 +812,7 @@
    "source": "Anchors: MHAUS 2.5 mg/kg; FDA labels 'minimum dose of 1 mg/kg'; European group 'Give dantrolene 2 mg kg−1 i.v.' No source gives a dose-response curve."
   },
   {
-   "what": "At full dantrolene effect with the agent off, severity falls from 1.0 to 0.1 in about 3 minutes, so a full dose controls the crisis roughly 6 to 8 minutes after it is given; with the agent still being delivered, dantrolene has 40% of its effect, which holds the crisis about level instead of reversing it.",
+   "what": "At full dantrolene effect with the agent off, severity falls from 1.0 to 0.1 in about 3 minutes, so a full dose controls the crisis roughly 6 to 8 minutes after it is given; with the agent still being delivered, dantrolene has half its effect, so a full dose still controls the crisis but takes about three times as long, and a late one may not be in time.",
    "label": "engineering assumption, needs faculty judgement",
    "source": "Compare: 'a further 1 mg.kg−1 every 5 min until treatment goals are reached' (Association of Anaesthetists 2021)."
   },
@@ -847,8 +847,8 @@
    "source": "'The likelihood of any complication increased 2.9 times per 2°C increase in maximum temperature and 1.6 times per 30-minute delay in dantrolene use.' (Larach 2010, abstract)"
   },
   {
-   "what": "The engine lowers core temperature by 0.5 C under light and a further 0.8 C under deep anesthesia, and removes that offset as the patient lightens. In a drill this shows as a temperature rise of up to about 1 C over a few minutes after the vaporizer is turned off, on top of the crisis's own heat.",
-   "label": "engineering assumption (already in the engine); needs faculty judgement",
+   "what": "During the crisis the temperature offset the engine applies under anesthesia (0.5 C light, 1.3 C deep) is held at its value at onset, so temperature moves only with the crisis's heat and with cooling. Before 2026-11-24 the offset changed with depth, and turning the vaporizer off made the simulated patient hotter than leaving it on (seen in the round-1 treated-versus-untreated plot while the sensitivity grid was being prepared; fixed, with a test, and now checked by the grid).",
+   "label": "engineering assumption",
    "source": "none"
   }
  ],
@@ -1030,5 +1030,26 @@
    "from": "cooling",
    "none": "Not started."
   }
+ ],
+ "disagreements": [
+  "First dantrolene dose: MHAUS 2.5 mg/kg; the European group 2 mg/kg; the Association of Anaesthetists 2 to 3 mg/kg then 1 mg/kg every 5 minutes; the three FDA labels a minimum of 1 mg/kg continued until signs subside. None of the labels states a typical effective dose.",
+  "Repeat interval: only the Association of Anaesthetists gives one in minutes (5). End points differ: end-tidal CO2, rigidity and heart rate (MHAUS); cardiac and respiratory stability (European group); 'symptoms subside' (labels).",
+  "Ceiling: the labels call 10 mg/kg the maximum cumulative dose; MHAUS and the European group allow more while reconsidering the diagnosis.",
+  "Oxygen flow: MHAUS '10L/min'; the European group 'high flow'; the Association of Anaesthetists 'maximum flow' with ventilation 2 to 3 times normal; the labels give no flow.",
+  "Cooling: MHAUS starts above 39 C and stops below 38 C; the European group stops below 38.5 C.",
+  "After the crisis: MHAUS advises dantrolene 1 mg/kg every 4 to 6 hours for at least 24 hours; the Association of Anaesthetists advises against routine dantrolene once controlled.",
+  "Calcium for hyperkalemia: listed by MHAUS for life-threatening hyperkalemia; the Association of Anaesthetists says only in extremis. The European guideline prints '50 IU insulin', which looks like an error and is not used."
+ ],
+ "questions": [
+  "Which protocol should the drill teach? It teaches MHAUS today, by an AI author's choice.",
+  "How should the first dose be scored? Options A to D are laid out above; B is in force. Under B a learner who gives 1 mg/kg and repeats it meets the item and is told it matches the FDA labels and is not the taught protocol.",
+  "Is 'critical only if every cited source states it' the right rule? It leaves four critical items: stop the trigger, 100% oxygen, give dantrolene, give no trigger. Calling for help is not critical under it, because the drug labels do not mention it.",
+  "Is onset to full severity in about five minutes, with end-tidal CO2 passing 55 mmHg at about four and a half minutes on unchanged ventilation, the timeline to teach in real time?",
+  "Should a single 2.5 mg/kg dose control the episode in six to eight minutes, and 1 mg/kg alone fail to?",
+  "With full-dose dantrolene and the vaporizer left on, the model lets the dose work at half strength: control takes about three times as long. Is that the consequence to show?",
+  "What should the untreated end be, and when? Today: arrest 30 minutes after severity passes one half, at any weight or age (see the sensitivity section).",
+  "Should the debrief show time conventions at all? They are labelled as conventions and never change whether an item is met.",
+  "Should recorded-only items (help, surgeon, charcoal filters, hyperkalemia plan, urine output, handover) be listed in adherence, given that the room only knows a button was pressed?",
+  "Should the room have a high end-tidal CO2 or temperature alarm in a drill?"
  ]
 }

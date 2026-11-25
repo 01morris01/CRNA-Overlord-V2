@@ -1,6 +1,6 @@
 {
  "id": "anaphylaxis",
- "version": "2026-11-24.1",
+ "version": "2026-11-24.2",
  "title": "Perioperative anaphylaxis",
  "review": "AI-drafted, awaiting faculty review",
  "objective": "Recognize a life-threatening (grade 3) perioperative anaphylactic reaction in an anesthetized adult from the monitor and ventilator, and carry out the first treatment: call for help, stop the suspected trigger, give intravenous epinephrine in a dose suited to the severity and repeat or escalate it when the response is inadequate, give 100% oxygen and a rapid crystalloid bolus, and start an epinephrine infusion when boluses are not holding.",
@@ -838,5 +838,26 @@
    "from": "infusion",
    "none": "No epinephrine infusion was started."
   }
+ ],
+ "disagreements": [
+  "First intravenous bolus for a life-threatening reaction: the consensus 50 mcg (some of its authors 100 mcg), escalating to 200 mcg; the United Kingdom algorithm a single adult dose of 50 mcg; the Australian and New Zealand guideline, as NAP6 cites it, 100 mcg then 100 to 200 mcg every 1 to 2 minutes.",
+  "Interval between boluses: the consensus 2 minutes; the United Kingdom algorithm gives none.",
+  "When to start an infusion, and at what rate: the consensus after more than three boluses, 0.05 to 0.1 mcg/kg/min; the United Kingdom algorithm on a poor response, 0.5 to 1.0 mL/kg/h of 0.5 mg in 50 mL.",
+  "Fluid: the consensus 0.5 L (grade 2) or 1 L (grade 3), up to 20 to 30 mL/kg; NAP6 20 mL/kg repeated; the United Kingdom algorithm 500 to 1000 mL, up to 3 to 5 L.",
+  "Intramuscular dose when there is no IV access: the consensus 300 mcg (500 mcg while an infusion is prepared); the United Kingdom algorithm 10 mcg/kg to at most 500 mcg; the FDA label 0.3 to 0.5 mg every 5 to 10 minutes. The label gives no intravenous bolus dose for anaphylaxis.",
+  "First tryptase sample: the consensus one hour after onset; NAP6 and the United Kingdom algorithm once the patient is stable.",
+  "Severity scales: the consensus uses grades 1 to 4; NAP6 uses its own grades 3 to 5."
+ ],
+ "questions": [
+  "Which protocol should the drill teach? It teaches the 2019 international consensus today, by an AI author's choice; no United States society guideline was among the sources read.",
+  "How should the first dose be scored? Options A to D are laid out above; B is in force.",
+  "Only one item is critical under the rule 'every cited source states it': giving epinephrine. Is that the right rule here, where one of the four sources is a drug label that says nothing about fluids, oxygen or help?",
+  "Should the intramuscular route meet the first-dose item in a patient who has a working IV? Today it does, named as the label regimen and not the taught protocol.",
+  "Is the dose response to teach: 20 mcg does nothing in a grade 3 reaction, 50 mcg helps for a few minutes, 100 mcg controls it for about eight?",
+  "Is it right that the reaction returns as each bolus wears off until the trigger's drive has gone (3 to 4 minutes after it is stopped, about half an hour if it never is)?",
+  "Is arrest about ten minutes after onset the untreated course to show? NAP6 reports arrests within five minutes in some cases and after prolonged hypotension in others.",
+  "Over-treatment shows only as pressure and heart rate. Is that enough, when the label warns of arrhythmia and the monitor cannot draw one?",
+  "The engine's capnogram does not fall with the cardiac output or change shape with bronchospasm, so two real cues are missing. Should the drill wait for that?",
+  "Should a grade 2 variant (20 mcg first dose) be offered as a separate drill? The engine supports it; it is not listed."
  ]
 }

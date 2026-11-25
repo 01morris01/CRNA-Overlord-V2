@@ -36,7 +36,7 @@ export const MH_PILOT_PROFILE = Object.freeze({
   maxHeatLoadC: 6,              // engineering assumption (was 4)
   dantroleneThreshold: 0.3,     // engineering assumption, needs faculty judgement: no effect below about 0.75 mg/kg on board
   dantroleneFull: 0.7,          // engineering assumption, needs faculty judgement: full effect at the level a 2.5 mg/kg bolus reaches in about 4 min (a cumulative 2 mg/kg also reaches it)
-  triggerOnFactor: 0.4,         // engineering assumption, needs faculty judgement: with the volatile still delivered, full-dose dantrolene holds the crisis about level instead of reversing it
+  triggerOnFactor: 0.5,         // engineering assumption, needs faculty judgement: with the volatile still delivered dantrolene has half its effect, so a full dose still controls the crisis but takes about three times as long (0.4, used on 2026-11-23, made every dose end in arrest with the agent on: the sensitivity grid showed that)
   resolveRatePerSec: 0.005,     // engineering assumption, needs faculty judgement: full-effect fall from 1.0 to 0.1 in 3 min
   recoveryRatePerSec: 0.001,    // engineering assumption: the last 0.1 of severity clears in under 2 min
   passiveCoolPerSec: 0.0003,    // engineering assumption: about 1 C per 55 min without active cooling

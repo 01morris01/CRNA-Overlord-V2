@@ -115,7 +115,7 @@ describe('the timed, dose-dependent MH profile', () => {
   it('2.5 mg/kg with the agent off reverses the crisis', () => { expect(run(2.5)).toMatchObject({ active: false }); });
   it('1 mg/kg once slows it and does not reverse it', () => { const m = run(1); expect(m.active).toBe(true); expect(m.severity).toBeGreaterThan(0.9); });
   it('no dantrolene: stopping the agent alone does not reverse it', () => { expect(run(0).severity).toBe(1); });
-  it('2.5 mg/kg with the agent left on holds it about level', () => { const m = run(2.5, { agentOff: false }); expect(m.active).toBe(true); expect(m.severity).toBeGreaterThan(0.6); });
+  it('2.5 mg/kg with the agent left on works at half strength: still active when the same dose with the agent off has long since controlled it, and controlled later', () => { const m = run(2.5, { agentOff: false }); expect(m.active).toBe(true); expect(m.severity).toBeGreaterThan(0.1); expect(m.severity).toBeLessThan(0.9); expect(run(2.5, { agentOff: false, total: 2400 }).active).toBe(false); });
   it('two doses of 1 mg/kg five minutes apart reverse it', () => { const r = ventilated(); r.injectComplication('MalignantHyperthermia', { profile: true }); steps(r, 420); r.setVolatile({ agent: 'Sevoflurane', dialPercent: 0 });
     r.giveBolus('Dantrolene', W, 'Dantrolene'); steps(r, 300); r.giveBolus('Dantrolene', W, 'Dantrolene'); steps(r, 900); expect(r.crisisState().mh.active).toBe(false); });
   it('refuses a profile for another crisis and a profile with impossible numbers', () => {
@@ -128,6 +128,14 @@ describe('the timed, dose-dependent MH profile', () => {
     const r = ventilated(); const t0 = r.snapshot().temp; r.injectComplication('MalignantHyperthermia', { profile: true });
     steps(r, 150); expect(r.snapshot().temp - t0).toBeLessThan(0.2);
     steps(r, 450); expect(r.snapshot().temp - t0).toBeGreaterThan(1); expect(r.snapshot().temp - t0).toBeLessThan(2.5);
+  });
+});
+
+describe('found while preparing the sensitivity grid, and fixed', () => {
+  it('turning the vaporizer off during a timed MH crisis does not make the patient hotter than leaving it on', () => {
+    const on = ventilated(), off = ventilated(); for (const r of [on, off]) r.injectComplication('MalignantHyperthermia', { profile: true });
+    steps(on, 400); steps(off, 400); off.setVolatile({ agent: 'Sevoflurane', dialPercent: 0 });
+    for (let i = 0; i < 6; i++) { steps(on, 100); steps(off, 100); expect(off.snapshot().heat).toBeCloseTo(on.snapshot().heat, 3); expect(off.snapshot().temp - on.snapshot().temp).toBeLessThan(0.05); }
   });
 });
 
