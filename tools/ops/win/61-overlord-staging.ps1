@@ -292,7 +292,7 @@ if ($ContentSet -ne 'checkout') {
         $env:PILOT_EXPORT_OUT = $new
         $ErrorActionPreference = 'Continue'
         Push-Location $dest
-        $exportLog = & $node $exportTool --out $new 2>&1 | Out-String
+        $exportLog = & $node $exportTool $new --with-narration 2>&1 | Out-String
         $exportCode = $LASTEXITCODE
         Pop-Location
         $ErrorActionPreference = 'Stop'
