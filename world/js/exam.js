@@ -8,8 +8,8 @@
 //   - A sitting is part of the account's save from the moment it starts: the form, its version, each item's version, the
 //     order of the questions and every answer given so far. It is resumed where it was left, on any device, with the
 //     same questions in the same order. Nothing is scored and no attempt is recorded until it is submitted.
-//   - It is not timed and cannot be thrown away to get a fresh one: it is resumed or submitted. Unanswered questions
-//     count as wrong when it is submitted.
+//   - It is not timed and cannot be swapped for a fresh one: it is resumed, submitted or withdrawn (EXAM_POLICY below).
+//     Unanswered questions count as wrong when it is submitted.
 //   - If the form or any of its items has changed version since the sitting began, the sitting is void: it is closed
 //     without a score, without an attempt on record and without a wait, and a new one may be started.
 //   - A form may hold more questions than one sitting asks (form.draw). Each sitting then takes draw.count of them, spread
