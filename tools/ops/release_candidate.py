@@ -157,7 +157,7 @@ try:
          ("Phone and tablet sizes (emulated)", uv([], "tools/small_screen_check.py", o("small-screen"), ACCOUNT, PORT), 600),
          ("Twin-stick controls", uv([], "tools/twin_stick_check.py", o("twin-stick"), ACCOUNT, PORT), 600),
          ("New rooms on foot", uv(["numpy", "scipy", "pillow"], "tools/rooms_check.py", o("rooms"), ACCOUNT, PORT), 1500),
-         ("Movement in the OR", uv([], "tools/movement_check.py", o("movement"), ACCOUNT, PORT), 900),
+         ("Movement in the OR", uv(["numpy", "scipy", "pillow"], "tools/movement_check.py", o("movement"), ACCOUNT, PORT), 900),
          ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600),
          ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACCOUNT, PORT), 900)]
     for name, cmd, to in B:

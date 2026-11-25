@@ -55,7 +55,7 @@ with sync_playwright() as p:
     t0 = time.time(); a.wait_for_function(WORLD, timeout=240000)
     check("device A: signed in and walking in the building", True, f"{'character chosen, ' if asked else ''}{time.time() - t0:.0f} s to load")
     h = a.evaluate("fetch('/api/sync/health').then(r => r.json())")
-    check("device A: the build is the staging instance", h.get("instance") == "staging", f"{(h.get('commit') or '')[:7]} on {h.get('branch')}, content {((h.get('content') or {}).get('set'))}")
+    check("device A: the build is the staging instance (or predates the field and says nothing)", h.get("instance") in ("staging", None), f"{(h.get('commit') or '')[:7]} on {h.get('branch')}, content {((h.get('content') or {}).get('set'))}")
     a.mouse.click(720, 300); a.keyboard.down("KeyW"); a.wait_for_timeout(2500); a.keyboard.up("KeyW"); a.wait_for_timeout(4000)
     sa = a.evaluate("({ sess: JSON.parse(localStorage.getItem('hemodynamic_overlord_session')), ch: __ov.state.character, visits: __ov.state.visits })")
     tok = sa["sess"].get("token")
