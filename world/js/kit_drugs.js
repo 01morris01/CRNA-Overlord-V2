@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { DRUG_CLASS, fmtDose } from './cases.js';
 import { bodySites } from './body.js';
+import { mountHandShow } from './handshow.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ID_MM = { 3: 8.66, 5: 12.07, 10: 14.43, 20: 19.13 };      // inside diameter of common US Luer-lock syringes (BD), mm
@@ -26,6 +27,7 @@ export async function mountDrugs({ world, hands }) {
   const load = async (p) => { try { return await world.loadModel(p); } catch (e) { return null; } };
   const [g3, g5, g10, gPort] = await Promise.all(['syringe_3ml', 'syringe_5ml', 'syringe_10ml', 'iv_port'].map((n) => load(`models/airway/${n}.glb`)));
   const MODEL = { 3: g3, 5: g5, 10: g10, 20: g10 };
+  const show = await mountHandShow({ world, hands }).catch((e) => { console.warn('hands: not shown', e); return null; });      // the picture of your own hands on this one task (js/handshow.js); the kit works the same without it
   let ctx = null, C = null, P = null, rows = new Map(), port = null, portThing = null, onPort = null, pushing = null, flushT = 0, siteCache = null;
 
   // ---------------------------------------------------------------- a syringe you can see: barrel, plunger, tip, label
@@ -81,7 +83,7 @@ export async function mountDrugs({ world, hands }) {
   function portFrame() { const e = port.getObjectByName('port') || port; e.updateWorldMatrix(true, false); return { pos: e.getWorldPosition(V()), q: e.getWorldQuaternion(new THREE.Quaternion()) }; }
 
   // ---------------------------------------------------------------- connecting and pushing
-  function connect(row) { onPort = row; const f = portFrame(), back = V(0, 0, -1).applyQuaternion(f.q).multiplyScalar(row.v.len / 2 + 0.012); hands.settle(row.g, world.scene, { pos: f.pos.clone().add(back).toArray(), quat: f.q.clone() }, 0.18); row.connected = true; ctx.say(`${row.s.label}: connected to the IV port.`); return true; }
+  function connect(row) { onPort = row; const f = portFrame(), back = V(0, 0, -1).applyQuaternion(f.q).multiplyScalar(row.v.len / 2 + 0.012); hands.settle(row.g, world.scene, { pos: f.pos.clone().add(back).toArray(), quat: show ? show.portQuat(f.q) : f.q.clone() }, 0.18); row.connected = true; ctx.say(`${row.s.label}: connected to the IV port.`); return true; }
   function disconnect(row) { if (onPort !== row) return; flush(row); try { C.settle(row.s.id); } catch (e) { /* nothing held */ } onPort = null; row.connected = false; }
   function flush(row) { const mg = row.pending || 0; if (mg <= 0) return; row.pending = 0; const r = C.push(row.s.id, mg); if (!r.ok && r.say) ctx.say(r.say, false); ctx.dirty(); }
   function startPush() { if (!onPort) return; const s = onPort.s; if (s.given) { ctx.say('The syringe is empty.', false); return; } pushing = { row: onPort, ml: 0, t0: C.runner.simTime }; flushT = 0; }
@@ -93,26 +95,29 @@ export async function mountDrugs({ world, hands }) {
       if (site) { const n = site.normal.clone().normalize(), ax = (site.axis || V(0, 0, 1)).clone().projectOnPlane(n).normalize(), x = V().crossVectors(n, ax).normalize(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, ax));
         const at = site.pos.clone().addScaledVector(n, 0.003); hands.settle(port, P.root, { pos: P.root.worldToLocal(at).toArray(), quat: P.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q) }, 0); }
       portThing = hands.add({ id: 'ivport', group: 'case', kind: 'place', pad: 0.03, reach: 1.5, at: () => portFrame().pos, label: () => 'IV port, right antecubital (20 g)', verb: 'Connect the syringe', takes: (h) => !!h && /^syr:/.test(h.id), when: () => !onPort, put: (h) => connect(rows.get(h.id.slice(4))) });
+      if (show) show.begin({ ctx: c, get rows() { return rows; }, get onPort() { return onPort; }, get pushing() { return pushing; }, get port() { return port; } });
       kit.update(0); },
-    end() { if (pushing) stopPush(); for (const row of rows.values()) { if (row.thing) hands.remove(row.thing.id); hands.remove('push:' + row.s.id); world.unplace(row.g); } rows.clear(); if (port) { world.unplace(port); port = null; } if (portThing) hands.remove('ivport'); ctx = C = P = null; onPort = null; },
+    end() { if (show) show.end(); if (pushing) stopPush(); for (const row of rows.values()) { if (row.thing) hands.remove(row.thing.id); hands.remove('push:' + row.s.id); world.unplace(row.g); } rows.clear(); if (port) { world.unplace(port); port = null; } if (portThing) hands.remove('ivport'); ctx = C = P = null; onPort = null; },
     update(dt) { if (!ctx || !C || !ctx.machine) return;
       const want = C.syringes.filter((s) => !s.given || (rows.get(s.id) && rows.get(s.id).connected));
       for (const [id, row] of rows) if (!want.includes(row.s)) { if (onPort === row) disconnect(row); hands.remove('syr:' + id); hands.remove('push:' + id); world.unplace(row.g); rows.delete(id); }
       want.forEach((s, i) => { let row = rows.get(s.id);
         if (!row) { const v = make(s); row = { s, v, g: v.g, i, pending: 0, left: 0, connected: false }; rows.set(s.id, row); const tp = trayPose(i); world.place(v.g, { at: tp.pos, room: ctx.room, envI: 0.5, shadow: false }); v.g.position.copy(tp.pos); v.g.quaternion.copy(tp.q);
           const inPlunger = (o) => { for (let q = o; q; q = q.parent) if (q === v.plunger) return true; return false; }, body = []; v.g.traverse((o) => { if (o.isMesh && !inPlunger(o)) body.push(o); });      // the barrel, label and tip: where a hand takes hold; the plunger is for the thumb
-          row.thing = hands.add({ id: 'syr:' + s.id, group: 'case', kind: 'take', obj: v.g, hit: body, pad: 0.012, reach: 1.5, hand: { pos: [0.01, 0.02, -0.02], rot: [0.12, Math.PI + 0.25, 0] },
+          row.thing = hands.add({ id: 'syr:' + s.id, sid: s.id, group: 'case', kind: 'take', obj: v.g, hit: body, pad: 0.012, reach: 1.5, hand: { pos: [-0.02, 0.03, 0.0], rot: [-2.891, -0.469, -2.356] },      /* tip away from you and a little left, the scale toward your left: the turn at which a right hand holding it by the flange has its forearm coming from the lower right */
             label: () => `${s.label}${row.v.standIn ? ' (stand-in model)' : ''}`, verb: () => (row.connected ? 'Take it off the port' : 'Pick up'), get: () => `${row.left.toFixed(1)} mL in the syringe`,
-            holdHint: 'Carry it to the IV port at the right elbow and click the port to connect.', onTake: () => { if (row.connected) disconnect(row); }, onBack: () => { if (s.given) { ctx.say(`Empty ${s.drug} syringe discarded.`); } } });
-          { v.g.updateMatrixWorld(true); const bb = new THREE.Box3(); v.plunger.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().copy(v.g.matrixWorld).invert().multiply(o.matrixWorld))); } }); row.thumb = V(0, 0, bb.isEmpty() ? -v.len : bb.min.z + 0.002); }      // the thumb rest: the rear of the plunger, in the syringe's own frame
-          hands.add({ id: 'push:' + s.id, group: 'case', kind: 'hold', obj: v.plunger, at: () => v.g.localToWorld(row.thumb.clone()), pad: 0.014, reach: 1.5, when: () => row.connected && !hands.held,
+            holdHint: 'Carry it to the IV port at the right elbow and click the port to connect.', onTake: () => { if (row.connected) disconnect(row); const a = world.camera.aspect; row.thing.hand.pos[0] = a < 0.8 ? 0.08 * a - 0.21 : -0.02; },      /* on an upright phone or tablet the place a held thing rides (0.19 m right of the middle) is off the side of the picture: bring the syringe in */ onBack: () => { if (s.given) { ctx.say(`Empty ${s.drug} syringe discarded.`); } } });
+          { v.g.updateMatrixWorld(true); const bb = new THREE.Box3(); v.plunger.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().copy(v.g.matrixWorld).invert().multiply(o.matrixWorld))); } }); row.thumb = V(0, 0, bb.isEmpty() ? -v.len : bb.min.z + 0.002); row.p0 = v.plunger.position.z; }      // the thumb rest: the rear of the plunger, in the syringe's own frame
+          row.push = hands.add({ id: 'push:' + s.id, group: 'case', kind: 'hold', obj: v.plunger, at: () => v.g.localToWorld(row.thumb.clone().setZ(row.thumb.z + v.plunger.position.z - row.p0)), pad: 0.014, reach: 1.5, when: () => row.connected && !hands.held,
             label: () => `${s.label}: plunger`, verb: () => (s.given ? 'Empty: take the syringe off the port' : 'Press and hold to push'), get: () => `${row.left.toFixed(1)} of ${volOf(s).toFixed(1)} mL left`,
-            start: () => startPush(), end: () => stopPush() }); }
+            start: () => startPush(), end: () => stopPush() });
+          if (show) show.drawn(row); }
         row.i = i; });
       if (pushing && dt > 0) { const row = pushing.row, s = row.s; if (row.left <= 1e-4 || s.given) stopPush(); else { const ml = Math.min(row.left, PUSH_ML_PER_S * dt); pushing.ml += ml; row.pending += ml * mgPerMlOf(s); plungerTo(row); flushT += dt; if (flushT >= FLUSH_S) { flushT = 0; flush(row); } } }      // a hand pushes in real time, whatever the case clock's speed
       for (const row of rows.values()) plungerTo(row); },
     /** For checks: the record of one syringe, and where the kit thinks it is. */
     state() { return { onPort: onPort && onPort.s.id, pushing: !!pushing, rows: [...rows.values()].map((r) => ({ id: r.s.id, drug: r.s.drug, left: +r.left.toFixed(3), givenMg: r.s.givenMg, pushes: r.s.pushes.length, connected: r.connected, standIn: r.v.standIn })) }; },
   };
+  kit.show = show;      // for checks
   return kit;
 }

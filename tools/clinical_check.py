@@ -67,11 +67,11 @@ async def main():
         ok("walk from the court into the regional room with the keyboard", q0["room"] == "court" and q1["room"] == "regional", json.dumps([q0, q1])); await shot("c08-regional-entry")
         await look(-210, 10); await pg.wait_for_timeout(600); await shot("c09-regional-bay")
         await pg.keyboard.press("KeyE"); await pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=25000); await pg.wait_for_timeout(700); txt = await pg.inner_text("#wPlace"); low = txt.lower()
-        ok("the bay's panel says the ultrasound unit is a model whose screen shows a probe held in air", all(k in low for k in ["works", "approximated", "not built", "probe held in air", "no needle path or dose"]), txt.replace("\n", " ")[:120]); await shot("c10-regional-panel")
+        ok("the bay's panel says the picture is recorded, not live, and that no needle or probe skill is recorded", all(k in low for k in ["works", "approximated", "not built", "recorded image", "not live", "no needle or probe skill is recorded"]), txt.replace("\n", " ")[:120]); await shot("c10-regional-panel")
         await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
         if await pg.evaluate("!document.getElementById('wPlace').hidden"): await pg.click("#wPlace [data-x]")
         await pg.wait_for_timeout(900); u1 = await pg.evaluate(f"({PIX})('us')"); m1 = await pg.evaluate(f"({PIX})('monitor')"); await pg.wait_for_timeout(700); u2 = await pg.evaluate(f"({PIX})('us')"); m2 = await pg.evaluate(f"({PIX})('monitor')")
-        ok("the ultrasound display is live here and carries the DEMO tag and its 'not a scan' line", u1 and u1["hash"] != u2["hash"] and u1["amber"] > 600, json.dumps([u1, u2])[:150])
+        ok("the ultrasound display in the bay is a still (the recorded picture) with its amber RECORDED / NOT LIVE line", u1 and u1["hash"] == u2["hash"] and u1["amber"] > 600, json.dumps([u1, u2])[:150])
         ok("displays in a room you are not looking into are left alone (the operating room's monitor is not redrawn from here)", m1["hash"] == m2["hash"])
         await pg.evaluate("__ov.world.standAt(-7.6, -14.9, -8.9, -13.4)"); await pg.wait_for_timeout(600)             # test setup: stand at the foot of the bay, facing the stretcher
         q = await forward(lambda q: False, 1.6); await shot("c11-regional-at-stretcher")

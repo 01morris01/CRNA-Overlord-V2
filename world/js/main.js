@@ -13,7 +13,7 @@ import { loadVoice } from './voice.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (state && state.game.prefs && state.game.prefs.motion === false);
-let state = null, world = null, hall = null, scan = null, charScene = null, places = null, exhibits = null, periop = null, hands = null, program = null;
+let state = null, world = null, hall = null, scan = null, charScene = null, places = null, exhibits = null, periop = null, hands = null, program = null, neuraxial = null;
 $('mark').innerHTML = markSVG() + `<span class="wmk">${wordmarkSVG({ weight: 3.4 })}</span>`; $('gateMark').innerHTML = wordmarkSVG(); $('veilMark').innerHTML = wordmarkSVG();
 const veil = (on, text = 'Loading', k = null) => { $('veilText').textContent = text; $('veil').classList.toggle('off', !on); if (k !== null) $('veilBar').firstElementChild.style.width = Math.round(k * 100) + '%'; };
 function screen(name) { for (const s of ['gate', 'character', 'world', 'hall', 'scan']) $(s).hidden = s !== name; document.body.dataset.screen = name; }
@@ -31,6 +31,7 @@ addEventListener('pagehide', () => { if (state) persist(); flushSaves(); });
 syncAvailable().then((on) => { const f = $('gateFine'); if (f) f.textContent = on
   ? 'Your account and your progress are kept on this institute\u2019s server, so they follow you to another device.'
   : 'No server behind this copy: this account and its progress stay in this browser only.'; });
+import('./gate.js').then((m) => m.applyRegistration());      // where accounts are issued by the person running the pilot, there is no create-account button
 async function auth(fn) { const r = await fn($('gUser').value, $('gPass').value); if (!r.success) { $('gErr').textContent = r.error; return; } $('gErr').textContent = ''; afterAuth(); }
 $('gateForm').addEventListener('submit', (e) => { e.preventDefault(); auth(loginUser); }); $('gReg').addEventListener('click', () => auth(registerUser));
 function afterAuth() {
@@ -73,7 +74,7 @@ async function showCharacter(back = null) {
 const failed = (what) => (e) => { console.error(e); $('veilText').textContent = `${what} could not be loaded. Check the connection, then reload the page.`; $('veil').classList.remove('off'); $('veilBar').firstElementChild.style.width = '0%'; throw e; };
 async function enterWorld(o) { return openWorld(o).catch(failed('The building')); }
 async function openWorld({ fresh = false, from = null } = {}) {
-  screen('world');
+  screen('world'); delete document.body.dataset.bay;
   if (!world) {
     veil(true, 'Loading the building', 0.03); const { createWorld } = await import('./institute.js'); await loadVoice();
     if (Q.get('q')) (state.game.prefs ||= {}).quality = Q.get('q');
@@ -86,10 +87,11 @@ async function openWorld({ fresh = false, from = null } = {}) {
     try { const { mountPeriop } = await import('./periop.js'); periop = await mountPeriop({ world, state, persist, clinical: () => exhibits.clinical, ui: places, wipe, hands, els: { hud: $('caseHud'), desk: $('desk'), deskTitle: $('deskTitle'), deskState: $('deskState'), deskGo: $('deskGo'), deskBack: $('deskBack'), frame: $('deskFrame') } });
       places.extend(periop); world.onFrame = (dt) => { exhibits.update(dt); periop.update(dt); hands.enable(!places.isOpen()); hands.update(dt); };
       for (const [file, fn] of [['./bedside.js', 'mountBedside'], ['./kit_drugs.js', 'mountDrugs']]) { try { const mod = await import(file); periop.kit(await mod[fn]({ world, hands, periop })); } catch (e) { console.warn('kit', file, e); } } } catch (e) { console.warn('pre-op holding and the operating room could not be set up', e); }
+    try { const { mountNeuraxial } = await import('./neuraxial.js'); neuraxial = await mountNeuraxial({ world, state, persist, ui: places, clinical: () => exhibits.clinical, periop, enterHall, wipe }); places.register(neuraxial.open); const frame = world.onFrame; world.onFrame = (dt) => { frame(dt); neuraxial.update(dt); }; } catch (e) { console.warn('the procedure room, the labor room and the regional bay could not be set up', e); }      // spinal case, labor epidural, the bay's stretcher
     veil(true, 'Getting the rooms ready', 0.96); await world.warm();      // every shader compiled and texture uploaded now, not in the frame a room is first seen
     if (Q.get('shot')) { world.resume(); world.bookmark(Q.get('shot')); }
   }
-  world.resume(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary, program };
+  world.resume(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, neuraxial, save, summary, program };
   if (!Q.get('shot')) { places.arrive({ fresh, from }); program && program.announce(); if (Q.get('go')) places.direct(Q.get('go'), Q.get('mode')); }
 }
 
@@ -97,17 +99,18 @@ async function openWorld({ fresh = false, from = null } = {}) {
 async function enterHall(mode, where) { return openHall(mode, where).catch(failed('The exhibit')); }
 async function openHall(mode, where = 'gallery') {
   world && world.pause(); screen('hall');
+  if (where === 'regional' && world) { $('world').hidden = false; document.body.dataset.bay = '1'; } else delete document.body.dataset.bay;      // opened at the bay's stretcher: the room stays in view beside the model
   if (!hall) { veil(true, 'Opening the exhibit', 0.5); const [{ createAtlas }, { mountLearn }] = await Promise.all([import('./atlas.js'), import('./learn.js')]); const atlas = await createAtlas($('hallStage'), { touch }); let earned = null;
     const learn = mountLearn({ atlas, state, els: { panel: $('hPanel'), bar: $('hBar'), tip: $('hTip'), labels: $('hLabels'), head: $('hHead') }, onReward: (e) => { earned = e; }, onExit: () => { atlas.stop(); const e = earned; earned = null; wipe(() => enterWorld({ from: { hall: true, earned: e } })); } }); hall = { atlas, learn }; }
   hall.learn.where = where; hall.learn.go(mode && mode !== 'menu' ? mode : 'menu');
-  hall.atlas.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary, program };
+  hall.atlas.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, neuraxial, save, summary, program };
 }
 // ---------- the airway and neck exhibit (scan and structure) ----------
 async function enterScan(mode) { return openScan(mode).catch(failed('The exhibit')); }
 async function openScan(mode) {
   world && world.pause(); screen('scan');
   if (!scan) { veil(true, 'Opening the exhibit', 0.5); const { mountScan } = await import('./scan.js'); scan = await mountScan({ state, touch, persist, els: { stage: $('scanStage'), head: $('sHead'), panel: $('sPanel'), bar: $('sBar'), slices: $('sSlices'), labels: $('sLabels'), tip: $('sTip') }, onExit: (earned) => { scan.stop(); wipe(() => enterWorld({ from: { scan: true, earned } })); } }); }
-  scan.go(mode || 'menu'); scan.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, save, summary, program };
+  scan.go(mode || 'menu'); scan.start(); veil(false); window.__ov = { state, world, hall, scan, places, exhibits, periop, hands, neuraxial, save, summary, program };
 }
 
 // ---------- the mark is the menu: direct study without walking, settings, identity ----------

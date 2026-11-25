@@ -13,6 +13,7 @@ export class SimulationCore {
     this.patient = null;
     this.drugSystem = null;
     this.lidocaineSystem = null;
+    this.neuraxialSystem = null;
     this.ventilator = null;
     this.airwayProcedure = null;
     this.alarmSystem = null;
@@ -50,6 +51,7 @@ export class SimulationCore {
   resetSim(withSeed) {
     if (this.drugSystem && this.drugSystem.resetReversalState) this.drugSystem.resetReversalState();
     if (this.lidocaineSystem?.reset) this.lidocaineSystem.reset();
+    if (this.neuraxialSystem) this.neuraxialSystem.reset();
     if (this.airwayProcedure) this.airwayProcedure.reset();
     if (this.patient) this.patient.resetToBaseline();
     this.initialize(withSeed);
@@ -58,6 +60,7 @@ export class SimulationCore {
   stepOnce(dt) {
     if (this.drugSystem) this.drugSystem.tick(dt);
     if (this.lidocaineSystem) this.lidocaineSystem.tick(dt);
+    if (this.neuraxialSystem) this.neuraxialSystem.tick(dt);
     if (this.airwayProcedure?.prepareTick) this.airwayProcedure.prepareTick(dt);
     if (this.ventilator) this.ventilator.tick(dt);
     if (this.patient) this.patient.tick(dt);
