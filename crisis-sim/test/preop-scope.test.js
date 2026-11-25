@@ -169,6 +169,7 @@ describe('J3: pre-op work follows the student', () => {
       const out = await A.signOut();
       expect(out.sent).toBe(true);
       expect([...A.storage.map.keys()].filter((k) => parseKey(k))).toEqual([]);
+      expect([...A.storage.map.keys()].filter((k) => /ana/.test(k))).toEqual([]);      // no save, no pre-op slot, no sync note of this account is left in the browser
       expect(A.getSession()).toBe(null);
       expect(openStore(dir).read('ana', 'preop').data.plans.p11).toBeTruthy();
 

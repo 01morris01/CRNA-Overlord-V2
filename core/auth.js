@@ -270,8 +270,9 @@ export function logout() {
 }
 
 /**
- * Sign out of a computer other people use. Everything unsent is sent first and the answer waited for; then the pre-op
- * work (care plans, interviews, chart ticks) is cleared from this browser, so the next student does not find it.
+ * Sign out of a computer other people use. Everything unsent is sent first and the answer waited for; then this account's
+ * saves and pre-op work (care plans, interviews, chart ticks) are cleared from this browser, so the next student does not
+ * find them.
  *
  * It is cleared only when the server is known to hold it. With no server behind the page, or when the send failed, it is
  * left in place under this user's own keys: nobody else is shown it (the keys carry the user id), and removing the only
@@ -287,7 +288,14 @@ export async function signOut() {
       try { const r = await sync.pushNow(session.userId, slot, key(session.userId), session.token); if (!r.ok && !r.empty) sent = false; }
       catch { sent = false; }
     }
-    if (sent) { cleared = preop.clear(localStorage, session.userId); try { localStorage.removeItem(PREOP.key(session.userId)); } catch { /* storage blocked */ } sync.forget(session.userId, 'preop'); }
+    if (sent) {
+      // The server holds all of it, so none of it stays here: the pre-op work (which, once a plan is graded, carries the
+      // patient's answer key), the world save (character, exam sittings, decisions), the classic app's save, and the sync
+      // notes and set-aside copies. The next sign-in brings everything back from the server.
+      cleared = preop.clear(localStorage, session.userId);
+      for (const { key } of SLOTS) { try { localStorage.removeItem(key(session.userId)); cleared.push(key(session.userId)); } catch { /* storage blocked */ } }
+      cleared.push(...sync.forgetUser(session.userId));
+    }
     await sync.remoteLogout(session.token);
   } else {
     cleared = preop.clear(localStorage, null);      // nobody's keys from before they carried a user

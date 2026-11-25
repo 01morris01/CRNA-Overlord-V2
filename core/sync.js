@@ -359,6 +359,13 @@ export function queuePush(userId, slot, storageKey, token) {
   requeue(userId, slot, storageKey, token);
 }
 
+/** Remove every stashed copy and every sync note this browser holds for a user (sign-out on a shared computer). */
+export function forgetUser(userId) {
+  const gone = [];
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && (k.startsWith(STASH + userId + '_') || k.startsWith(SYNC_META + userId + '_'))) { localStorage.removeItem(k); gone.push(k); } } } catch { /* storage blocked */ }
+  return gone;
+}
+
 /** Forget what this browser knew about a slot's place on the server, so the next sign-in takes the stored copy afresh. */
 export function forget(userId, slot) { try { localStorage.removeItem(metaKey(userId, slot)); } catch { /* storage blocked */ } }
 

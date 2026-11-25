@@ -141,6 +141,27 @@ test('pre-op slot: a submitted plan is never replaced by a draft; the later of t
   }
 });
 
+test('exam sittings: one sitting is one entry whichever device wrote it, and the stored copy is never replaced or doubled', () => {
+  const base = fresh(); base.game.nce = { attempts: [], passedAt: null };
+  const stored = clone(base); stored.game.nce.attempts.push({ id: 'sabc12345', t: 5000, correct: 18, total: 24, percent: 75, pass: true }); stored.game.nce.passedAt = 5000;
+  const device = clone(base); device.game.nce.attempts.push({ id: 'sabc12345', t: 5400, correct: 24, total: 24, percent: 100, pass: true }, { id: 'sother678', t: 6000, correct: 10, total: 24, percent: 42, pass: false }); device.game.nce.passedAt = 5400;
+  for (const b of [base, null]) {
+    const m = mergeSave('world', b, device, stored);
+    assert.deepEqual(m.game.nce.attempts.map((a) => a.id), ['sabc12345', 'sother678']);
+    assert.deepEqual(m.game.nce.attempts[0], stored.game.nce.attempts[0], 'the copy already stored stands');
+    assert.equal(m.game.nce.passedAt, 5000, 'the earliest pass date stands');
+    assert.ok(same(mergeSave('world', b, device, m), m), 'sending it again changes nothing');
+  }
+});
+
+test('character and look: chosen on one device, kept by the other; changed on both, the copy being written wins; a new device cannot blank them', () => {
+  const base = fresh(); base.look = { v: 1, form: 'a', wear: { colour: 'ceil' } };
+  const a = clone(base), b = clone(base); a.character = { name: 'Pilot', person: 'scrubs', colour: 'ceil' }; a.look = { v: 1, form: 'b', wear: { colour: 'ceil' } }; b.game.progress.sawPreop = true;
+  let m = mergeSave('world', base, b, a); assert.deepEqual(m.character, a.character); assert.deepEqual(m.look, a.look); assert.equal(m.game.progress.sawPreop, true);
+  b.character = { name: 'Pilot', person: 'coat', colour: 'ceil' }; m = mergeSave('world', base, b, a); assert.equal(m.character.person, 'coat');
+  const blank = fresh(); blank.character = null; delete blank.look; m = mergeSave('world', null, blank, a); assert.deepEqual(m.character, a.character); assert.deepEqual(m.look, a.look);
+});
+
 test('arrivals says what came in, in words', () => {
   const { base, a, b } = trio(42), m = mergeSave('world', base, a, b), n = arrivals('world', a, m);
   assert.equal(n.cases, recs(m).cases.length - recs(a).cases.length); assert.equal(n.answers, m.learning.attempts.length - a.learning.attempts.length);
