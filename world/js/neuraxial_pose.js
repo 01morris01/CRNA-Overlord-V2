@@ -18,7 +18,7 @@ export { LAYER_DEPTH_MM } from '../data/neuraxial.js';
 export async function createPosedBody({ world, room, table, top, layer }) {
   const gltf = await world.loadModel('people/hero/p25_lod1.glb'), meta = await fetch(new URL('../../assets/people/hero/p25.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const scene = gltf.scene, poser = makePoser(gltf, meta), root = new THREE.Group(), tilt = new THREE.Group(), skins = [], props = [];
-  scene.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; skins.push(o); } if (/__[a-z_]+$/.test(o.name || '')) props.push(o); if (o.isMesh) { o.material = o.material.clone(); const m = o.material, n = m.name + ' ' + o.name; if (/hair|lash|brow/i.test(n) && m.map) { m.transparent = false; m.alphaTest = Math.max(m.alphaTest, 0.3); m.side = THREE.DoubleSide; m.depthWrite = true; } } });
+  scene.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; skins.push(o); } if (/__[a-z_]+\d*$/.test(o.name || '')) props.push(o); if (o.isMesh) { o.material = o.material.clone(); const m = o.material, n = m.name + ' ' + o.name; if (/hair|lash|brow/i.test(n) && m.map) { m.transparent = false; m.alphaTest = Math.max(m.alphaTest, 0.3); m.side = THREE.DoubleSide; m.depthWrite = true; } } });
   root.add(scene); tilt.add(root); tilt.position.set(table[0], 0.42, table[1]);      // the pivot of a tilt: under the middle of the mattress
   const bone = (n) => poser.bones.get(n) || scene.getObjectByName(n.replace(/\./g, '')), rest = new Map(); for (const b of poser.bones.values()) rest.set(b, b.quaternion.clone());
   const restAll = () => { for (const [b, q] of rest) b.quaternion.copy(q); };
@@ -27,7 +27,7 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     const local = sq.clone().invert().multiply(pq), q = new THREE.Quaternion().setFromAxisAngle(axis, deg * RAD); b.quaternion.copy(local.clone().invert().multiply(q).multiply(local).multiply(b.quaternion.clone())); }      /* on top of whatever pose the bone is in */
   const api = { root, tilt, poser, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false };
   const mid = V(table[0], top, table[1]);
-  function settle() { scene.updateMatrixWorld(true); for (const s of skins) { s.skeleton.update(); s.computeBoundingBox(); s.computeBoundingSphere(); } }
+  function settle() { tilt.updateMatrixWorld(true); for (const s of skins) { s.skeleton.update(); s.computeBoundingBox(); s.computeBoundingSphere(); } }
   /** side: which side of the stretcher the learner stands on (-1 = the low-x side). The patient sits with the back toward it. */
   api.set = (pose, side = api.side) => { api.side = side; restAll(); for (const p of props) p.visible = false; root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1);
     if (pose === 'sitting') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg] of SITTING) turn(n, X, deg);      /* from lying flat with the arms at the sides: hips and knees bent, back curved */
@@ -35,8 +35,8 @@ export async function createPosedBody({ world, room, table, top, layer }) {
       root.quaternion.setFromAxisAngle(Y, (side < 0 ? 90 : -90) * RAD).multiply(new THREE.Quaternion().setFromAxisAngle(X, 90 * RAD));
       tilt.updateMatrixWorld(true); const hip = bone('upperleg01.L').getWorldPosition(V()).add(bone('upperleg01.R').getWorldPosition(V())).multiplyScalar(0.5);
       root.position.add(V(mid.x + side * 0.02 - hip.x, top + 0.17 - hip.y, mid.z - hip.z).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()).invert())); }
-    else if (pose === 'lateral') { poser.set('lateral_left', 0); for (const p of props) p.visible = /__lateral_left$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); root.rotation.y = side < 0 ? 0 : Math.PI; for (const [n, deg] of [['spine04', 8], ['spine03', 8], ['neck01', 10]]) { const b = bone(n); if (b) b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, 0)); void deg; } }
-    else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
+    else if (pose === 'lateral') { poser.set('lateral_left', 0); for (const p of props) p.visible = /__lateral_left\d*$/.test(p.name) && !/blanket/.test(p.name); root.position.set(0, top - tilt.position.y, 0); root.rotation.y = side < 0 ? 0 : Math.PI; for (const [n, deg] of [['spine04', 8], ['spine03', 8], ['neck01', 10]]) { const b = bone(n); if (b) b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, 0)); void deg; } }
+    else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat\d*$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
     api.pose = pose; settle(); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
   /** Tilt the stretcher top and the body together: positive is head-down. The stretcher piece is turned about the same pivot. */
   api.setTilt = (deg, piece = null) => { api.tiltDeg = deg; tilt.rotation.x = -deg * RAD; if (piece) { piece.userData.nxHome ||= { p: piece.position.clone(), q: piece.quaternion.clone() }; const h = piece.userData.nxHome, q = new THREE.Quaternion().setFromAxisAngle(X, -deg * RAD); piece.position.copy(h.p).sub(tilt.position).applyQuaternion(q).add(tilt.position); piece.quaternion.copy(q).multiply(h.q); piece.updateMatrixWorld(true); } settle(); };
@@ -84,12 +84,15 @@ export async function createPosedBody({ world, room, table, top, layer }) {
   /** The line between the crests, drawn across the back once they have been palpated. */
   api.setCrestLine = (on) => { line.visible = !!on; if (!on) return; const B = api.back(), m = B.crestL.clone().add(B.crestR).multiplyScalar(0.5).addScaledVector(B.out, 0.012); line.position.copy(m); line.quaternion.setFromUnitVectors(Y, B.crestL.clone().sub(B.crestR).normalize()); line.scale.set(0.35, B.crestL.distanceTo(B.crestR) / 0.27, 0.35); };
   // ---- camera views, each framed for the step it serves. `side`: the learner's side of the stretcher.
-  api.views = () => { const B = api.pose === 'sitting' || api.pose === 'lateral' ? api.back() : null, s = api.side;
+  api.views = (tall = false) => { const B = api.pose === 'sitting' || api.pose === 'lateral' ? api.back() : null, s = api.side, T = api.pose === 'supine' ? trunk() : null;
+    // looking down on the patient: on a wide picture the body runs across it, on a tall one it runs up it (head at the top)
+    const down = (c, h, fov) => (tall ? { eye: [c.x, c.y + h, c.z + 0.02 * h + 0.18], look: [c.x, c.y, c.z], fov } : { eye: [c.x + s * 0.12 * h, c.y + h, c.z + 0.03], look: [c.x, c.y, c.z], fov });
+    const X_ = T ? { exam: down(T.at(0.1).setY(top + 0.15), tall ? 2.35 : 2.05, tall ? 46 : 50), examTrunk: down(T.at(0.42).setY(top + 0.2), tall ? 1.15 : 1.0, 46), examLegs: down(T.at(-0.75).setY(top + 0.1), tall ? 1.55 : 1.35, 46) } : {};
     return { back: B && { eye: B.center.clone().addScaledVector(B.out, 0.95).addScaledVector(B.up, 0.12).toArray(), look: B.center.clone().addScaledVector(B.up, 0.06).toArray(), fov: 40 },
       needle: B && { eye: B.center.clone().addScaledVector(B.out, 0.42).addScaledVector(B.across, 0.3).addScaledVector(B.up, 0.1).toArray(), look: B.center.toArray(), fov: 36 },
       whole: { eye: [mid.x + s * 1.9, 1.75, mid.z + 0.9], look: [mid.x, top + 0.35, mid.z], fov: 50 },
-      exam: { eye: [mid.x + s * 0.25, top + 2.15, mid.z + 0.28], look: [mid.x, top + 0.1, mid.z + 0.2], fov: 52 },
-      tilt: { eye: [mid.x + s * 2.6, 1.25, mid.z + 0.1], look: [mid.x, top + 0.15, mid.z], fov: 42 } }; };
+      ...X_,
+      tilt: { eye: [mid.x + s * 1.75, 1.2, mid.z + 0.15], look: [mid.x, top + 0.12, mid.z + 0.05], fov: 58 } }; };
   // a folded sheet round the hips for the sitting and side-lying poses: the gown is open at the back
   const wrap = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.06, 1, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xbcd6de, roughness: 0.9, side: THREE.DoubleSide })); wrap.visible = false; world.scene.add(wrap);
   api.setWrap = (on) => { wrap.visible = !!on; if (!on) return; const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; const k = api.pose === 'lateral' ? 2.5 : 3.1; wrap.position.copy(T.at(api.pose === 'lateral' ? -0.05 : 0)).addScaledVector(T.front, -0.04); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * k, T.len * (api.pose === 'lateral' ? 0.2 : 0.26), half * k); };

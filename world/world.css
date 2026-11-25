@@ -234,3 +234,13 @@ ul.credits { list-style: none; margin: 0 0 14px; padding: 0; } li.credit { paddi
 /* the regional sequence opened at the bay: the room stays in view beside the model on a wide screen */
 @media (min-width: 900px) { body[data-bay="1"] #hall { left: 44vw; box-shadow: -18px 0 40px rgba(0,0,0,.45); } }
 body[data-bay="1"] #world .hud, body[data-bay="1"] #world .stick, body[data-bay="1"] #world .pad, body[data-bay="1"] #reticle { display: none; }
+
+/* markers on the posed body (js/neuraxial.js): real buttons laid over the picture, so a finger, a mouse and a screen reader can all use them */
+.nxmarks { position: absolute; inset: 0; pointer-events: none; z-index: 3; } .nx-mark { position: fixed; transform: translate(-50%, -50%); pointer-events: auto; min-width: 22px; height: 22px; padding: 0 2px; border-radius: 11px; border: 1.5px solid #12456f; background: rgba(255,255,255,.55); color: #12303f; font: 600 9px/1 'Inter Tight', system-ui, sans-serif; cursor: pointer; }
+.nx-mark.pt.blocked { background: #1f6fb2; color: #fff; } .nx-mark.pt.normal { background: #f4f6f7; } .nx-mark.gap { width: 30px; height: 30px; border-radius: 50%; background: rgba(31,111,178,.22); } .nx-mark.crest { width: 34px; height: 34px; border-radius: 50%; border-color: #b0661a; background: rgba(240,180,41,.35); } .nx-mark.crest.done { background: rgba(240,180,41,.9); }
+.nx-mark:focus-visible { outline: 3px solid #fff; } @media (pointer: coarse) { .nx-mark { min-width: 32px; height: 32px; border-radius: 16px; } }
+#world:has(#wPlace[hidden]) .nxmarks { display: none; }
+.nx-depth { font: 600 14px ui-monospace, Menlo, monospace; margin: 6px 0; } .place .nx-standin { border-left: 2px solid #f0b429; padding-left: 8px; }
+/* small screens: the panel keeps to the lower part of the screen so the body and its markers stay in view above it; everything in it scrolls */
+@media (max-width: 899px) { .place.nx { max-height: 46vh; } .place.nx.wide { max-height: 82vh; } .place.nx h2 { font-size: 20px; margin-bottom: 6px; } .place.nx .nx-steps { display: none; } .nx-grid.four { grid-template-columns: repeat(2, 1fr); } .nx-acts { max-height: none; } .nx-table { display: block; overflow-x: auto; }
+  body[data-bay="1"] #hall { top: 34vh; box-shadow: 0 -14px 30px rgba(0,0,0,.45); } }
