@@ -30,6 +30,8 @@ ok('no test, tool, document or dotfile is in the export', !onDisk.some((p) => /(
 // Not a failure, but said out loud: exported data files that NAME a legacy content file (and may quote a line of it).
 { const mentions = onDisk.filter((p) => /^data\/.*\.json$/.test(p)).filter((p) => /data\/rubrics\/|data\/mock-or-day\/|data\/questions\//.test(readFileSync(join(out, p), 'utf8')));
   console.log(`NOTE exported data files that name a legacy content file: ${mentions.join(', ') || 'none'}`); }
+{ const items = onDisk.filter((p) => /^data\/exam\/items\/[^/]+\.json$/.test(p)), leak = items.filter((p) => /"key"\s*:|"rationale"|"references"|"changelog"/.test(readFileSync(join(out, p), 'utf8')));
+  ok(`the ${items.length} practice-exam item files in the served folder carry no key, rationale, reference or changelog`, items.length > 0 && leak.length === 0, leak.join(', ')); }
 // ---- over HTTP
 const tracked = execFileSync('git', ['-C', SRC, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
 const denied = new Set(tracked.filter((p) => isLegacyPath(p) || (onPrivateList(priv, p) && !isPending(p)) || (p.startsWith('assets/audio/narration/') && !manifest.files[p])));
