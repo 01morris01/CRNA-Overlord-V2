@@ -46,7 +46,7 @@ export const STERILE = [['hat', 'Cap and mask on; hand hygiene'], ['gloves', 'St
 /** Midline needle path, in order, as the cited open source lists it; feel is original wording. */
 export const LAYERS = [
   ['Skin', 'A brief resistance, then through.'], ['Subcutaneous tissue', 'Soft; the needle moves easily.'], ['Supraspinous ligament', 'Firmer. The needle now holds its direction.'], ['Interspinous ligament', 'Steady, even resistance.'],
-  ['Ligamentum flavum', 'Dense, gritty resistance, then a give.'], ['Epidural space', 'Resistance is gone for a few millimeters.'], ['Dura and arachnoid', 'A second, fainter give.'], ['Subarachnoid space', 'The tip lies in cerebrospinal fluid.'],
+  ['Ligamentum flavum', 'Dense, gritty resistance, then a give.'], ['Epidural space', 'Resistance is gone for a few millimeters.'], ['Dura and arachnoid', 'A second, fainter give.'], ['Subarachnoid space', 'No further change is felt.'],
 ];
 
 export const DOSES = [6, 7.5, 9, 10.5, 12, 15];            // mg of 0.75% bupivacaine in 8.25% dextrose (7.5 mg/mL)
