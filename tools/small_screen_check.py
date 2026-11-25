@@ -9,6 +9,13 @@ OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len
 def ok(name, cond, detail=""):
     R.append({"group": "small-screen emulation", "pass": bool(cond), "check": name, "detail": str(detail)[:200]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:160] if detail else ""), flush=True)
 FITS = "(sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }"
+# where your own hands and what they hold are on the screen, against the window they must stay in and the touch targets
+HANDS_ON_SCREEN = """(() => { const m = %s.measure(), W = m.window.rect, inside = (b) => b && b[0] >= W[0] - 1 && b[1] >= W[1] - 1 && b[2] <= W[2] + 1 && b[3] <= W[3] + 1;
+  const hands = ['L', 'R'].filter(k => m.boxes[k]).map(k => m.boxes[k].hand), things = ['syringe', 'vial'].filter(k => m.boxes[k]).map(k => m.boxes[k]), all = hands.concat(things), under = {}, blocked = [];
+  const area = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  for (const sel of ['.mark', '#stick', '#lookstick', '#padAct', '.hheld:not([hidden])', '#caseHud']) { const e = document.querySelector(sel); if (!e || e.hidden || getComputedStyle(e).display === 'none') continue; const r = e.getBoundingClientRect(); if (r.width <= 0) continue; let a = 0; for (const b of all) a += area(b, [r.left, r.top, r.right, r.bottom]); if (a > 0) under[sel] = Math.round(a);
+    const top = document.elementFromPoint((r.left + r.right) / 2, Math.min(innerHeight - 2, (r.top + r.bottom) / 2)); if (top && !(top === e || e.contains(top) || top.closest('#caseHud, .hheld, .mark'))) blocked.push(sel); }
+  return { inside: all.length >= 4 && all.every(inside), window: W, open: m.window.open, view: m.window.view, hands, things, fov: m.fov, under, blocked, kept: m.window.obstacles.map(o => o.sel) }; })()"""
 WORLD = "window.__ov && __ov.world && __ov.places && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className"
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"])
@@ -43,8 +50,18 @@ with sync_playwright() as p:
         pg.tap('#caseHud [data-start="list"]'); pg.wait_for_timeout(1200); pg.tap('#caseHud [data-a="spo2"]'); pg.wait_for_timeout(500); pg.tap('#caseHud [data-view="monitor"]'); pg.wait_for_timeout(1500); pg.screenshot(path=f"{OUT}/{tag}-7-case-monitor.jpg", type="jpeg", quality=85)
         box = pg.evaluate("(() => { const r = document.getElementById('caseHud').getBoundingClientRect(); return { top: r.top / innerHeight, w: r.width / innerWidth, tabs: [...document.querySelectorAll('#caseHud [data-tab], #caseHud [data-view]')].every(b => { const q = b.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth + 1 && q.height >= 26; }), spo2: __ov.periop.case.mon.spo2 }; })()")
         ok(f"{tag}: the running case's panel fits with every tab and view within reach, a tapped step registers, and part of the room stays in view", pg.evaluate(FITS, "#caseHud") and box["tabs"] and box["spo2"] and (box["top"] > 0.3 or box["w"] < 0.6) and pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), json.dumps(box))
+        # ---- your own arms on the syringe task at this size (added 24 Nov 2026; tools/hands_check.py measures contact and joints)
+        SHOWJS = "__ov.periop.kits.find(q => q.name === 'drugs').show"
+        if pg.evaluate(f"!!({SHOWJS})"):
+            pg.tap('#caseHud [data-view="worktop"]'); pg.wait_for_timeout(1500); pg.tap('#caseHud [data-tab="drugs"]'); pg.wait_for_timeout(300); pg.select_option("#caseHud [name=drug]", "Propofol"); pg.fill("#caseHud [name=amt]", "200"); pg.select_option("#caseHud [name=unit]", "mg"); pg.tap("#caseHud form[data-f=draw] button")
+            pg.wait_for_function(f"{SHOWJS}.state().phase === 'draw' && {SHOWJS}.state().settled.R && {SHOWJS}.state().settled.L", timeout=12000); pg.wait_for_timeout(300); pg.screenshot(path=f"{OUT}/{tag}-7b-case-arms.jpg", type="jpeg", quality=85)
+            hm = pg.evaluate(HANDS_ON_SCREEN % SHOWJS)
+            ok(f"{tag}: drawing a syringe up shows your own arms with both hands, the syringe and the vial wholly inside the open picture (above the panel, inside the safe-area insets)", hm["inside"], json.dumps({k: hm[k] for k in ("window", "open", "view", "hands", "things", "fov")}))
+            ok(f"{tag}: no touch target lies under a hand or the instrument, and each is still what a tap at its middle reaches", not hm["under"] and not hm["blocked"], json.dumps({"under": hm["under"], "blocked": hm["blocked"], "kept clear": hm["kept"]}))
+            pg.wait_for_function(f"{SHOWJS}.state().stage === 'none' && !{SHOWJS}.state().shown.R", timeout=20000); pg.wait_for_timeout(400)
         pg.tap('#caseHud [data-end]'); pg.wait_for_function("!document.getElementById('wPlace').hidden && document.getElementById('wPlace').innerText.toLowerCase().includes('debrief')", timeout=20000); pg.wait_for_timeout(800); pg.screenshot(path=f"{OUT}/{tag}-8-debrief.jpg", type="jpeg", quality=85)
         ok(f"{tag}: the debrief fits and can be closed", pg.evaluate(FITS, "#wPlace") and pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")); pg.evaluate("document.querySelector('#wPlace [data-m=leave]').scrollIntoView()"); pg.tap('#wPlace [data-m="leave"]'); pg.wait_for_timeout(1500)
         ok(f"{tag}: no script errors", not errs, errs[:2]); ctx.close()
     b.close()
 print(f"\n{sum(1 for r in R if r['pass'])} of {len(R)} emulation checks pass"); json.dump(R, open(OUT + "/small-screen-results.json", "w"), indent=1)
+sys.exit(0 if all(r["pass"] for r in R) else 1)

@@ -25,7 +25,8 @@ import specs
 from arm_rig import rot, sd_cyl, sd_box, sd_plate, CHAIN
 
 MM = 0.001
-KEY_MM = 1.75
+KEY_MM = 1.25
+THUMB_GAP = 0.45                 # mm: the thumb on the thumb press stands a little farther off, so blending between keys never puts it inside
 GAP, CLEAR = 0.30, 0.05          # mm: where a touching surface is put; the least any other vertex may be from the thing
 VIAL = dict(d=30.0, h=55.0, body_h=35.0, neck_d=20.0, cap_h=10.0)       # ISO 8362-1 20R (see SOURCES.md)
 VALVE = dict(r=4.6, collar=(10.0, 13.0), length=15.55, tail=47.2)       # the connector and the Luer piece behind it, as build_iv.py makes them (mm): one rigid piece to where the line joins
@@ -92,7 +93,7 @@ class Problem:
 
     def sub(self, vs): return np.array([self.pos[int(v)] for v in vs if int(v) in self.pos])
 
-    def contact(self, label, vs, shape, w=1.0, side=None): self.contacts.append((label, self.sub(vs), self.names.index(shape), w, side))
+    def contact(self, label, vs, shape, w=1.0, gap=None): self.contacts.append((label, self.sub(vs), self.names.index(shape), w, GAP if gap is None else gap))
 
     def place(self, x):
         T = self.T0.copy(); T[:3, 3] = T[:3, 3] + x[0:3]; T[:3, :3] = T[:3, :3] @ rotvec(x[3:6]); return T
@@ -104,7 +105,7 @@ class Problem:
 
     def residuals(self, x, apply, x0, reg):
         W, P, Po, D, T = self.measure(x, apply); r = []
-        for label, vs, si, w, side in self.contacts: r.append(w * (D[si, vs].min() / MM - GAP) / 0.2)
+        for label, vs, si, w, gap in self.contacts: r.append(w * (D[si, vs].min() / MM - gap) / 0.2)
         pen = np.maximum(0, (GAP * 0.6) - D.min(0) / MM)                                          # every vertex clear of every shape
         for n in range(1, 6): r.append(np.sqrt((pen[self.sub(self.rig.vs[n])] ** 2).sum()) / 0.2)
         r.append(np.sqrt((pen ** 2).sum()) / 0.3)
@@ -123,9 +124,9 @@ class Problem:
         """One finger alone, exactly: its contacts at GAP and none of its vertices nearer than that to anything."""
         W, P, Po, D, T = self.measure(x, apply); r = []
         if n == 1 and self.thumb_terms is not None: r.extend(self.thumb_terms(self, x, W, P, Po, D, T))
-        for label, vs, si, w, side in self.contacts:
-            if label in labels: r.append((D[si, vs].min() / MM - GAP) / 0.004)
-        fv = self.sub(self.rig.vs[n]); skip = [si for label, vs, si, w, side in self.contacts if label in labels]
+        for label, vs, si, w, gap in self.contacts:
+            if label in labels: r.append((D[si, vs].min() / MM - gap) / 0.004)
+        fv = self.sub(self.rig.vs[n])
         Dm = D[:, fv].copy(); pen = np.maximum(0, GAP - 0.02 - Dm.min(0) / MM); r.append(np.sqrt((pen ** 2).sum()) / 0.004)
         r.extend((x - x0) * reg); return np.array(r, float)
 
@@ -147,7 +148,7 @@ class Problem:
         """All unknowns together, exactly: every contact at GAP, nothing nearer than that anywhere, moving as little as possible."""
         x0 = x.copy()
         def f(y):
-            W, P, Po, D, T = self.measure(y, apply); r = [(D[si, vs].min() / MM - GAP) / 0.004 for label, vs, si, w, side in self.contacts]
+            W, P, Po, D, T = self.measure(y, apply); r = [(D[si, vs].min() / MM - gap) / 0.004 for label, vs, si, w, gap in self.contacts]
             pen = np.maximum(0, GAP - 0.02 - D.min(0) / MM); r.append(np.sqrt((pen ** 2).sum()) / 0.004)
             for g in self.extra: r.extend(extra_w * np.asarray(g(self, y, W, P, Po, D, T), float))
             r.extend((y - x0) / step * 0.002); return np.array(r, float)
@@ -161,7 +162,7 @@ class Problem:
         return y
 
     def report(self, x, apply):
-        W, P, Po, D, T = self.measure(x, apply, true=True); tn = [t['name'] for t in self.true]; gaps = {label: round(float(D[tn.index(self.names[si]), vs].min() / MM), 3) for label, vs, si, w, side in self.contacts}
+        W, P, Po, D, T = self.measure(x, apply, true=True); tn = [t['name'] for t in self.true]; gaps = {label: round(float(D[tn.index(self.names[si]), vs].min() / MM), 3) for label, vs, si, w, gap in self.contacts}
         gaps['least_anywhere'] = round(float(D.min() / MM), 3)
         groups = {('finger%d' % n): self.sub(self.rig.vs[n]) for n in range(1, 6)}; groups['palm'] = self.sub(np.setdiff1d(self.idx, np.concatenate([self.rig.vs[n] for n in range(1, 6)])))
         self.why = {g: {tn[k]: round(float(D[k, vs].min() / MM), 2) for k in range(len(self.true)) if D[k, vs].min() / MM < 1.0} for g, vs in groups.items()}
@@ -239,7 +240,7 @@ def solve_syringe(rig, size, mode, log):
         prev = seed
         if prev is not None: x = prev.copy()
         pr.contact('index_barrel', rig.vs[2], 'barrel'); pr.contact('index_flange', rig.vs[2], 'flange'); pr.contact('middle_barrel', rig.vs[3], 'barrel'); pr.contact('middle_flange', rig.vs[3], 'flange')
-        pr.contact('thumb_press', pad if mode == 'push' else tip, 'press', 1.5)
+        pr.contact('thumb_press', pad if mode == 'push' else tip, 'press', 1.5, THUMB_GAP)
         def terms(pr_, x_, W, P, Po, Dm, T, D=D, d=d):
             out = []; fi = pr_.names.index('flange')
             for n in (2, 3):                                           # each finger meets the flange on its FRONT face (the tip side)

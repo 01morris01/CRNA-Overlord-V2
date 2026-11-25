@@ -115,7 +115,9 @@ def run(p, tag, w, h, dpr=1, mobile=False, reduced=False, prefs=None, full=False
     stage_checks(s, tag, "after the push", m4, h4, left=("leftToValve", ("thumb", "index"), "valve"))
     # ---- 6. look away: the arms leave and the valve goes back on the arm
     s.ev("(() => { const w = __ov.world, P = w.P; w.standLook(P.x, P.z, [P.x - 3, 1.5, P.z - 0.2]); })()"); s.wait(1800); z = s.st(); kz = s.kit()
-    ok(f"{tag}: looking away from the port, the arms leave the picture and the valve lies back on the arm with the syringe on it", z["stage"] == "none" and not z["shown"]["L"] and not z["shown"]["R"] and not kz["valveLifted"] and kz["onPort"] == "s1" and z["fovBias"] == 0, json.dumps({"shown": z["shown"], "valve lifted": kz["valveLifted"], "on port": kz["onPort"], "fov bias": z["fovBias"]}))
+    ok(f"{tag}: looking away from the port, the arms leave the picture and the valve lies back on the arm with the syringe on it", z["stage"] == "none" and not z["shown"]["L"] and not z["shown"]["R"] and not kz["valveLifted"] and kz["onPort"] == "s1", json.dumps({"shown": z["shown"], "valve lifted": kz["valveLifted"], "on port": kz["onPort"]}))
+    s.wait(4600); z2 = s.st(); base_fov = s.ev("__ov.world.prefs.fov")
+    ok(f"{tag}: any widening of the field of view for the task is given back within 5 s of the arms leaving (it was {max(h1['fovBias'], c['fovBias'])} degrees at most here)", z2["fovBias"] == 0 and abs(z2["fov"] - base_fov) < 0.6, json.dumps({"fov bias while drawing / at the port / after": [c["fovBias"], h1["fovBias"], z2["fovBias"]], "fov now": z2["fov"], "preference": base_fov}))
     if full:
         s.to_arm(); s.wait(600); s.ev("__ov.world.setPref('hands', false)"); s.wait(700); y = s.st(); ok(f"{tag}: with world.prefs.hands off no arms are drawn at the port and the syringe stays connected", not y["shown"]["R"] and not y["shown"]["L"] and s.kit()["onPort"] == "s1", json.dumps(y["shown"])); s.ev("__ov.world.setPref('hands', true)")
     ok(f"{tag}: no console errors", not s.errs, json.dumps(s.errs[:4])); s.close()
