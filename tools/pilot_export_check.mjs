@@ -25,6 +25,9 @@ ok('every file matches its recorded SHA-256', onDisk.every((p) => createHash('sh
   console.log(`     pending items present in the export: ${pend.join(', ') || 'none'}`); }
 ok('the build is set to the pilot content set', JSON.parse(readFileSync(join(out, 'data/world/pilot.json'), 'utf8')).contentSet === 'pilot-original');
 ok('no test, tool, document or dotfile is in the export', !onDisk.some((p) => /(^|\/)(test|tools|docs|analysis|scripts|server|\.[^/]+)\//.test('/' + p) || /\.test\.(m?js)$/.test(p)), onDisk.filter((p) => /\.test\.(m?js)$/.test(p)).slice(0, 5).join(', '));
+// Not a failure, but said out loud: exported data files that NAME a legacy content file (and may quote a line of it).
+{ const mentions = onDisk.filter((p) => /^data\/.*\.json$/.test(p)).filter((p) => /data\/rubrics\/|data\/mock-or-day\/|data\/questions\//.test(readFileSync(join(out, p), 'utf8')));
+  console.log(`NOTE exported data files that name a legacy content file: ${mentions.join(', ') || 'none'}`); }
 // ---- over HTTP
 const tracked = execFileSync('git', ['-C', SRC, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
 const denied = new Set(tracked.filter((p) => isLegacyPath(p) || (onPrivateList(priv, p) && !isPending(p)) || (p.startsWith('assets/audio/narration/') && !manifest.files[p])));
