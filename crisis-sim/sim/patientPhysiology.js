@@ -62,6 +62,7 @@ export class PatientPhysiology {
     this.svrFactor = 1; this.heatLoadC = 0; this.hrComplicationOffset = 0; this.circulatoryArrest = false; this.pulseSignal = true;
     this.regionalSensoryBlock = 0; this.regionalMotorBlock = 0;
     this.epiduralSympathectomyContribution = 0;
+    this.neuraxialSympatheticFraction = 0; this.neuraxialCardiacFraction = 0; this.neuraxialRespiratoryFactor = 1; this.neuraxialSensoryLevel = -1;
     this.surgicalStimulusRaw = 0; this.surgicalStimulusEffective = 0;
     this.lidocaineSystemicAnalgesicContribution = 0;
     this.lidocaineAntiarrhythmicContribution = 0;
@@ -118,6 +119,7 @@ export class PatientPhysiology {
     this.svrFactor = 1; this.heatLoadC = 0; this.hrComplicationOffset = 0; this.circulatoryArrest = false; this.pulseSignal = true;
     this.regionalSensoryBlock = 0; this.regionalMotorBlock = 0;
     this.epiduralSympathectomyContribution = 0;
+    this.neuraxialSympatheticFraction = 0; this.neuraxialCardiacFraction = 0; this.neuraxialRespiratoryFactor = 1; this.neuraxialSensoryLevel = -1;
     this.surgicalStimulusRaw = 0; this.surgicalStimulusEffective = 0;
     this.lidocaineSystemicAnalgesicContribution = 0;
     this.lidocaineAntiarrhythmicContribution = 0;
@@ -376,8 +378,16 @@ export class PatientPhysiology {
     const hrBoost = f(this.ephedrineCe * 12 + this.epinephrineCe * 25 + this.atropineCe * 28 - this.phenylephrineCe * 8);
     const bpBoost = f(this.phenylephrineCe * 25 + this.ephedrineCe * 15 + this.epinephrineCe * 30);
 
-    const preload = Clamp(this.bloodVolumeFraction, 0.4, 1.1);
-    const hypovolemiaReflex = f(Max(0, 1 - this.bloodVolumeFraction) * 60);
+    // Neuraxial block (sim/neuraxialSystem.js). Every branch below is taken only once a spinal or epidural dose has been given,
+    // so a patient without one computes exactly what the engine computed before. The coefficients are engineering assumptions.
+    const nxS = Clamp01(this.neuraxialSympatheticFraction), nxC = Clamp01(this.neuraxialCardiacFraction);
+    const neuraxialActive = nxS > 0 || nxC > 0;
+    const circulating = neuraxialActive ? f(this.bloodVolumeFraction - f(0.10 * nxS)) : this.bloodVolumeFraction;      // blood held in dilated veins
+    const preload = Clamp(circulating, 0.4, 1.1);
+    const hypovolemiaReflex = neuraxialActive
+      ? f(f(Max(0, 1 - circulating) * 60) * f(1 - nxC) - f(20 * nxC * nxC))      // the reflex needs the cardiac accelerator fibers; without them the rate falls
+      : f(Max(0, 1 - this.bloodVolumeFraction) * 60);
+    const neuraxialPressure = neuraxialActive ? f(f(1 - f(0.18 * nxS)) * f(1 - f(0.20 * nxC))) : 1;
 
     const lidocaineHemodynamicsActive = this.surgicalStimulusEffective > 0
       || this.epiduralSympathectomyContribution > 0
@@ -409,11 +419,11 @@ export class PatientPhysiology {
     const sysBase = lidocaineHemodynamicsActive
       ? this.baselineSystolic * this._bpModifier * this.svrFactor * preload * lidocaineSvrMultiplier
       : this.baselineSystolic * this._bpModifier * this.svrFactor * preload;
-    const targetSys = Clamp(sysBase + bpBoost + this._rnd.jitter(1), 25, 250);
+    const targetSys = Clamp((neuraxialActive ? sysBase * neuraxialPressure : sysBase) + bpBoost + this._rnd.jitter(1), 25, 250);
     const diaBase = lidocaineHemodynamicsActive
       ? this.baselineDiastolic * this._bpModifier * this.svrFactor * preload * lidocaineSvrMultiplier
       : this.baselineDiastolic * this._bpModifier * this.svrFactor * preload;
-    const targetDia = Clamp(diaBase + bpBoost * f(0.6) + this._rnd.jitter(0.5), 12, 150);
+    const targetDia = Clamp((neuraxialActive ? diaBase * neuraxialPressure : diaBase) + bpBoost * f(0.6) + this._rnd.jitter(0.5), 12, 150);
     this.systolicBP = Lerp(this.systolicBP, targetSys, dt * 0.3);
     this.diastolicBP = Lerp(this.diastolicBP, targetDia, dt * 0.3);
 
@@ -437,7 +447,9 @@ export class PatientPhysiology {
     const targetRR = procedureOrForcedApnea
       ? 0
       : sed ? Clamp(this.baselineRR * sedDrive, 0, 40)
-        : Clamp(this.baselineRR * this._rrModifier * this.respiratoryDriveFactor, 0, 40);
+        : this.neuraxialRespiratoryFactor < 1
+          ? Clamp(this.baselineRR * this._rrModifier * this.respiratoryDriveFactor * this.neuraxialRespiratoryFactor, 0, 40)      // a block reaching the phrenic segments
+          : Clamp(this.baselineRR * this._rrModifier * this.respiratoryDriveFactor, 0, 40);
     this.respiratoryRate = Lerp(this.respiratoryRate, targetRR, dt * 0.5);
     this.isBreathingSpontaneously = !procedureOrForcedApnea
       && this.respiratoryRate >= 2 && this.respiratoryMuscleCapability > f(0.01);

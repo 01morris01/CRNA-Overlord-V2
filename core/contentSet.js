@@ -16,6 +16,7 @@ export const CONTENT_SETS = Object.freeze({
     scenarioDir: 'crisis-sim/sim/scenarios',
     cases: Object.freeze({ standard: ['crisis-sim/sim/scenarios/standard_iv_healthy_001.json', 'data/rubrics/carson-newman-standard-iv-induction.json'], rsi: ['crisis-sim/sim/scenarios/rsi_full_stomach_001.json', 'data/rubrics/carson-newman-rsi-induction.json'], emergence: ['crisis-sim/sim/scenarios/emergence_residual_block_001.json', 'data/rubrics/carson-newman-anesthesia-emergence.json'] }),
     roomMap: null, planSpecs: 'ui/modelPlanSpecs.js', figures: null,
+    ultrasoundTrainer: 'ultrasound/index.html',      // the recorded-clip trainer: its clips' licence is not established (data/world/pilot-content.json), so only this set offers it
     words: Object.freeze({ rubric: "the program's rubric", rubrics: "the program's rubrics", rsi: "the program's rapid sequence rubric", emergence: 'its emergence rubric', steps: "The steps are the program's own rubric items.", key: "The app's draft answer key", note: '' }),
   }),
   'pilot-original': Object.freeze({
@@ -23,6 +24,7 @@ export const CONTENT_SETS = Object.freeze({
     scenarioDir: 'data/pilot-original/scenarios',
     cases: Object.freeze({ standard: ['data/pilot-original/scenarios/pilot_standard_induction_001.json', 'data/pilot-original/checklists/pilot-standard-iv-induction.json'], rsi: ['data/pilot-original/scenarios/pilot_rapid_sequence_001.json', 'data/pilot-original/checklists/pilot-rapid-sequence-induction.json'], emergence: ['data/pilot-original/scenarios/pilot_emergence_001.json', 'data/pilot-original/checklists/pilot-emergence-extubation.json'] }),
     roomMap: 'data/pilot-original/checklists/room-map.json', planSpecs: null, figures: 'data/pilot-original/figures.json',
+    ultrasoundTrainer: null,
     words: Object.freeze({ rubric: `a practice checklist (${DRAFT})`, rubrics: `practice checklists (${DRAFT})`, rsi: `the rapid sequence practice checklist (${DRAFT})`, emergence: 'the emergence practice checklist (same standing)', steps: `The steps are practice checklist items: ${DRAFT}.`, key: 'The draft answer key', note: `Patients, charts, answer keys and checklists in this build are ${DRAFT}.` }),
   }),
 });
