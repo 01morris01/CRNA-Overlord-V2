@@ -36,13 +36,47 @@ export const MH_PILOT_PROFILE = Object.freeze({
   maxHeatLoadC: 6,              // engineering assumption (was 4)
   dantroleneThreshold: 0.3,     // engineering assumption, needs faculty judgement: no effect below about 0.75 mg/kg on board
   dantroleneFull: 0.7,          // engineering assumption, needs faculty judgement: full effect at the level a 2.5 mg/kg bolus reaches in about 4 min (a cumulative 2 mg/kg also reaches it)
-  triggerOnFactor: 0.4,         // engineering assumption, needs faculty judgement: with the volatile still delivered, full-dose dantrolene holds the crisis about level instead of reversing it
+  triggerOnFactor: 0.5,         // engineering assumption, needs faculty judgement: with the volatile still delivered dantrolene has half its effect, so a full dose still controls the crisis but takes about three times as long (0.4, used on 2026-11-23, made every dose end in arrest with the agent on: the sensitivity grid showed that)
   resolveRatePerSec: 0.005,     // engineering assumption, needs faculty judgement: full-effect fall from 1.0 to 0.1 in 3 min
   recoveryRatePerSec: 0.001,    // engineering assumption: the last 0.1 of severity clears in under 2 min
   passiveCoolPerSec: 0.0003,    // engineering assumption: about 1 C per 55 min without active cooling
   coolingRatePerSec: 0.0014,    // 2.5 C per 30 min: cold intravenous saline in volunteers (Rajek 2000, as quoted by MHAUS 2018)
+  dantroleneHalfLifeMin: 360,   // sourced range, midpoint chosen: "between 4 to 8 hours" (Dantrium and Revonto labels). 0 keeps the engine's own constant (about 87 min)
   failSeverity: 0.5, failAfterSec: 1800,      // engineering assumption (kept): arrest after 30 min above half severity
 });
+/* The timed, dose- and route-dependent anaphylaxis rule used by the 3D room's drill. Before it, any dose of epinephrine
+   reversed the reaction within a minute and an untreated patient arrested 3.5 minutes after onset. Every number is
+   labelled in crisis-sim/docs/crisis-recovery.md. Epinephrine is read as its plasma level, in the engine's own unit:
+   1.0 is what 50 mcg IV gives a 70 kg adult at the moment of injection; it then falls with a 4.6 minute half-life
+   (FDA label: "effective half-life of < 5 minutes"). */
+export const ANAPHYLAXIS_PILOT_PROFILE = Object.freeze({
+  id: 'anaphylaxis-pilot-2026-11',
+  grade: 3,                     // Garvey 2019 Table 1: 2 = moderate multi-organ involvement, 3 = life-threatening
+  startSeverity: 0.03,          // engineering assumption: it begins small, so the first signs build over a minute rather than jumping
+  riseRatePerSec: 0.005,        // grade 3. engineering assumption, needs faculty judgement: full severity about 3 min after onset
+  ceiling: 1,                   // grade 3. Grade 2 uses 0.45 and half the rise rate (GRADE_2 below)
+  exposureDecayStoppedPerSec: 0.004,   // engineering assumption: once the trigger is stopped its drive falls to a fifth in about 3.5 min
+  exposureDecayPerSec: 0.0005,  // engineering assumption: never stopped, the drive lasts about half an hour
+  waneRatePerSec: 0.0006,       // engineering assumption: with the trigger's drive gone the reaction settles by itself over 15 to 30 min
+  epiThreshold: 0.3,            // engineering assumption, needs faculty judgement: no reversal below this plasma level (20 mcg IV reaches 0.4 for a moment)
+  epiFull: 1.5,                 // engineering assumption, needs faculty judgement: full reversal at this level (100 mcg IV reaches 2.0; 50 mcg reaches 1.0, a partial effect)
+  resolveRatePerSec: 0.008,     // engineering assumption: at full effect, severity 1.0 to 0.1 in about 2 min
+  resolvedBelow: 0.1, resolvedExposureBelow: 0.2,      // engineering assumption: it counts as over only when the trigger's drive has gone too; until then it comes back as epinephrine wears off
+  svrFloor: 0.45, shuntGain: 0.3, resistanceGain: 1.5, hrGain: 40,      // engineering assumptions (shunt was 0.5 in the original rule)
+  leakPerSec: 0.0006, volumeFloor: 0.65,      // engineering assumption: up to 35 % of blood volume lost from the circulation over about 10 min at full severity
+  failMapBelow: 45, failAfterSec: 480,        // engineering assumption, needs faculty judgement: arrest after 8 min of mean pressure under 45 mmHg
+  imAbsorbPerMin: 0.105,        // sourced (abstract, children): intramuscular peak "at a mean time of 8 +/- 2 minutes" (Simons 1998, PMID 9449498)
+  imEffectFraction: 0.5,        // engineering assumption, needs faculty judgement: the share of an intramuscular dose that counts, in this one-compartment model, against an intravenous bolus
+  imPerfusionFloor: 0.5,        // engineering assumption: absorption from muscle slows with the mean pressure, to no less than half
+});
+const ANAPHYLAXIS_GRADE_2 = Object.freeze({ grade: 2, ceiling: 0.45, riseRatePerSec: 0.0025 });
+function normalizeAnaphylaxisProfile(profile) {
+  const given = profile === true ? {} : profile, out = { ...ANAPHYLAXIS_PILOT_PROFILE, ...(given.grade === 2 ? ANAPHYLAXIS_GRADE_2 : {}), ...given };
+  if (out.grade !== 2 && out.grade !== 3) throw new RangeError('Anaphylaxis profile: grade must be 2 or 3');
+  for (const [k, v] of Object.entries(out)) if (k !== 'id' && !(Number.isFinite(v) && v >= 0)) throw new RangeError(`Anaphylaxis profile: ${k} must be a nonnegative number`);
+  if (!(out.epiFull > out.epiThreshold)) throw new RangeError('Anaphylaxis profile: epiFull must exceed epiThreshold');
+  return Object.freeze(out);
+}
 const MH_RECOVERY_DEFAULTS = Object.freeze({ recoveryRatePerSec: 0.001, passiveCoolPerSec: 0.0003, coolingRatePerSec: 0.05 });
 function normalizeMhProfile(profile) {
   const out = { ...MH_PILOT_PROFILE, ...(profile === true ? {} : profile) };
@@ -123,6 +157,7 @@ export class ScenarioManager {
     this.crisisRecovery = false;      // true: a resolved crisis returns its drivers to baseline; an arrest is a real arrest state
     this._mhProfile = null;           // null: the original MH rule; an object: the timed, dose-dependent rule (MH_PILOT_PROFILE)
     this._mhRecovering = false; this._coolingOn = false; this._arrested = false;
+    this._anaProfile = null; this._anaExposure = 1; this._anaPeak = 0; this._anaEpiEffect = 0;      // null: the original anaphylaxis rule
 
     this._hemorrhageActive = false; this._bleedingControlled = false;
     this._hemorrhageFailTimer = 0; this._lastHemorrhageClass = -1;
@@ -289,8 +324,9 @@ export class ScenarioManager {
     this._administrativePreconditioningEligible = false;
     this._administrativePreconditioningEventLogLength = null;
     this._restingVco2 = this.patient != null ? Max(120, mul(2.8, this.patient.weightKg)) : 200;
-    this._mhProfile = null; this._mhRecovering = false; this._coolingOn = false; this._arrested = false;
+    this._mhProfile = null; this._mhRecovering = false; this._coolingOn = false; this._arrested = false; this._anaProfile = null; this._anaExposure = 1; this._anaPeak = 0; this._anaEpiEffect = 0;
     if (this.patient != null) { this.patient.circulatoryArrest = false; this.patient.heatAddsToAnesthesia = false; }
+    if (this.drugSystem != null) this.drugSystem.dantroleneK10PerMin = null;
     this.eventLog = [];
     this.activePrompts = [];
     this.feedbackMessage = '';
@@ -679,14 +715,17 @@ export class ScenarioManager {
         this._sympActive = true; this._sympSeverity = gradual ? f(0.2) : 1; this._sympRising = gradual;
         break;
       case 'Anaphylaxis':
-        this._anaphylaxisActive = true; this._anaphylaxisSeverity = gradual ? f(0.4) : 1;
+        this._anaphylaxisActive = true; this._anaphylaxisSeverity = gradual ? f(0.4) : 1; this._anaphylaxisFailTimer = 0;
+        this._anaProfile = evt.profile ? normalizeAnaphylaxisProfile(evt.profile) : null; this._anaExposure = 1; this._anaPeak = 0; this._anaEpiEffect = 0;
+        if (this._anaProfile) this._anaphylaxisSeverity = f(this._anaProfile.startSeverity);
         this.showPrompt('COMPLICATION: Cardiovascular collapse, tachycardia, bronchospasm, rash.');
         break;
       case 'MalignantHyperthermia':
         this._mhActive = true; this._mhPeak = 0; this._mhSeverity = gradual ? f(0.05) : 1; this._mhHeatRate = gradual ? f(0.004) : f(0.02);
         this._mhRecovering = false; this._mhFailTimer = 0;
         this._mhProfile = evt.profile ? normalizeMhProfile(evt.profile) : null;
-        if (this._mhProfile) { this._mhSeverity = f(this._mhProfile.startSeverity); this._mhHeatRate = f(this._mhProfile.heatRatePerSec); this.patient.heatAddsToAnesthesia = true; }
+        if (this._mhProfile) { this._mhSeverity = f(this._mhProfile.startSeverity); this._mhHeatRate = f(this._mhProfile.heatRatePerSec); this.patient.heatAddsToAnesthesia = true;
+          if (this.drugSystem != null) this.drugSystem.dantroleneK10PerMin = this._mhProfile.dantroleneHalfLifeMin > 0 ? Math.LN2 / this._mhProfile.dantroleneHalfLifeMin : null; }
         this.showPrompt('COMPLICATION: EtCO2 rising despite ventilation, tachycardia, rigidity.');
         break;
       case 'OpioidRespDepression':
@@ -835,7 +874,7 @@ export class ScenarioManager {
   crisisState() {
     return {
       mh: { active: this._mhActive, recovering: this._mhRecovering, severity: this._mhSeverity, peak: this._mhPeak ?? 0, failTimerSec: this._mhFailTimer, profile: this._mhProfile ? this._mhProfile.id : 'original' },
-      anaphylaxis: { active: this._anaphylaxisActive, severity: this._anaphylaxisSeverity, allergenStopped: this._allergenStopped },
+      anaphylaxis: { active: this._anaphylaxisActive, severity: this._anaphylaxisSeverity, allergenStopped: this._allergenStopped, exposure: this._anaExposure ?? null, epinephrineEffect: this._anaEpiEffect ?? 0, peak: this._anaPeak ?? 0, failTimerSec: this._anaphylaxisFailTimer, grade: this._anaProfile ? this._anaProfile.grade : null, profile: this._anaProfile ? this._anaProfile.id : 'original' },
       cooling: this._coolingOn || this.elapsedTime <= this._coolingUntil,
       arrested: this._arrested,
     };
@@ -844,6 +883,7 @@ export class ScenarioManager {
   advanceAnaphylaxis(dt) {
     if (!this._anaphylaxisActive) return;
     const p = this.patient;
+    if (this._anaProfile) return this.advanceAnaphylaxisTimed(dt);
     const epi = Clamp01(p.epinephrineCe / 0.6);
     const resolve = f(epi * 0.025 + (this._allergenStopped ? 0.003 : 0));
     if (resolve > 0.001) this._anaphylaxisSeverity = Max(0, this._anaphylaxisSeverity - resolve * dt);
@@ -866,6 +906,28 @@ export class ScenarioManager {
       this._anaphylaxisActive = false; this.logEvent('Anaphylaxis resolved'); this.setFeedback('Anaphylaxis controlled.', true);
       // crisisRecovery: the drivers go back to baseline instead of staying where severity 0.1 left them (lost volume stays lost)
       if (this.crisisRecovery) { p.svrFactor = 1; p.shuntFraction = 0; p.airwayResistanceFactor = 1; p.hrComplicationOffset = 0; }
+    }
+  }
+
+  /* The timed rule. x is the trigger's remaining drive (1 at onset), s the severity, E the epinephrine effect from its
+     plasma level. While x lasts the reaction pushes back as each dose wears off, so one bolus buys minutes, not an end. */
+  advanceAnaphylaxisTimed(dt) {
+    const p = this.patient, P = this._anaProfile;
+    this._anaExposure = Max(0, this._anaExposure - (this._allergenStopped ? P.exposureDecayStoppedPerSec : P.exposureDecayPerSec) * this._anaExposure * dt);
+    const x = this._anaExposure, E = Clamp01(((p.epinephrinePlasma ?? 0) - P.epiThreshold) / (P.epiFull - P.epiThreshold));
+    this._anaEpiEffect = E;
+    const rise = this._anaphylaxisSeverity < P.ceiling ? P.riseRatePerSec * x * (1 - E) : 0;
+    this._anaphylaxisSeverity = Clamp01(this._anaphylaxisSeverity + (rise - P.resolveRatePerSec * E - P.waneRatePerSec * (1 - x)) * dt);
+    const s = this._anaphylaxisSeverity; this._anaPeak = Max(this._anaPeak, s);
+    p.svrFactor = Lerp(1, P.svrFloor, s); p.shuntFraction = f(P.shuntGain * s); p.airwayResistanceFactor = f(1 + P.resistanceGain * s); p.hrComplicationOffset = f(P.hrGain * s);
+    const volumeFloor = f(1 - (1 - P.volumeFloor) * s);      // the leak runs toward a floor set by the severity: 0.65 at full severity, about 0.84 at a grade 2 ceiling
+    if (s > 0.2 && p.bloodVolumeFraction > volumeFloor) p.bloodVolumeFraction = Max(volumeFloor, p.bloodVolumeFraction - P.leakPerSec * s * dt);
+    if (p.meanArterialPressure < P.failMapBelow && s > 0.4) this._anaphylaxisFailTimer = f(this._anaphylaxisFailTimer + dt);
+    else this._anaphylaxisFailTimer = Max(0, this._anaphylaxisFailTimer - dt);
+    if (this._anaphylaxisFailTimer > P.failAfterSec) { this.arrest(); this.logEvent('ANAPHYLAXIS FAILURE'); this._anaphylaxisActive = false; return; }
+    if (s < P.resolvedBelow && x < P.resolvedExposureBelow) {      /* x starts at 1, so this cannot fire at onset; a reaction treated before it grew still ends when the trigger's drive has gone */
+      this._anaphylaxisActive = false; this.logEvent('Anaphylaxis resolved'); this.setFeedback('Anaphylaxis controlled.', true);
+      p.svrFactor = 1; p.shuntFraction = 0; p.airwayResistanceFactor = 1; p.hrComplicationOffset = 0;      // lost volume stays lost until it is replaced
     }
   }
 

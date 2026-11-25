@@ -234,12 +234,14 @@ export class DrugSystem {
     [this._phenylC1, this._phenylCe] = DrugSystem._eff(this._phenylC1, this._phenylCe, f(f(0.10) / 60), f(0.50 / 60), dt);
     [this._ephedC1, this._ephedCe] = DrugSystem._eff(this._ephedC1, this._ephedCe, f(f(0.06) / 60), f(f(0.40) / 60), dt);
     [this._naloxC1, this._naloxCe] = DrugSystem._eff(this._naloxC1, this._naloxCe, f(f(0.026) / 60), f(f(0.60) / 60), dt);
-    [this._dantC1, this._dantCe] = DrugSystem._eff(this._dantC1, this._dantCe, f(f(0.008) / 60), f(f(0.30) / 60), dt);
+    // dantroleneK10PerMin: set only by the timed MH profile (label half-life); otherwise the original constant, about 87 minutes
+    [this._dantC1, this._dantCe] = DrugSystem._eff(this._dantC1, this._dantCe, this.dantroleneK10PerMin != null ? f(this.dantroleneK10PerMin / 60) : f(f(0.008) / 60), f(f(0.30) / 60), dt);
     [this._atropC1, this._atropCe] = DrugSystem._eff(this._atropC1, this._atropCe, f(f(0.03) / 60), f(f(0.60) / 60), dt);
     [this._albC1, this._albCe] = DrugSystem._eff(this._albC1, this._albCe, f(f(0.05) / 60), f(f(0.40) / 60), dt);
     [this._neoC1, this._neoCe] = DrugSystem._eff(this._neoC1, this._neoCe, f(f(0.03) / 60), f(f(0.60) / 60), dt);
 
     this.patient.epinephrineCe = this._epiCe;
+    this.patient.epinephrinePlasma = this._epiC1;      // read by the timed anaphylaxis rule only (1.0 = 50 mcg IV in a 70 kg adult)
     this.patient.phenylephrineCe = this._phenylCe;
     this.patient.ephedrineCe = this._ephedCe;
     this.patient.naloxoneCe = this._naloxCe;

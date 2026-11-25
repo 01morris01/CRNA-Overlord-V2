@@ -30,6 +30,7 @@ const STASH = 'hemodynamic_overlord_stash_';      // + userId + '_' + slot + '_'
 const PUSH_DEBOUNCE = 1500;
 
 let available = null;        // null = not asked yet, true/false once probed
+let info = null;             // what the server said about itself on /health (registration open or closed, build)
 let probing = null;
 
 const api = (path) => `/api/sync${path}`;
@@ -55,6 +56,7 @@ export function probe() {
     try {
       const r = await req('/health');
       available = !!(r.ok && r.json && r.json.sync === true);
+      info = available ? r.json : null;
     } catch {
       available = false;     // no server, wrong host, offline — all the same answer
     }
@@ -66,6 +68,9 @@ export function probe() {
 
 /** For callers that must not trigger a probe (synchronous paths). null when it has not been asked. */
 export const known = () => available;
+
+/** What the server reported on /health, once probed: { registration, instance, commit, ... } or null with no server. */
+export const serverInfo = () => info;
 
 // ---------------------------------------------------------------- accounts
 

@@ -4,15 +4,15 @@
 
 One page per item. To sign off an item, open its record under `signoffs/`, fill in reviewer, date, the version shown on the page, scope and decision, and save. Run `node tools/faculty_packet.mjs` to refresh this index. An approval is tied to one version: if the content changes afterwards the approval is listed as STALE until it is renewed.
 
-**Standing:** 62 items · approved 0 · changes requested 0 · STALE approvals 0 · unreviewed 62 · invalid records 0
+**Standing:** 87 items · approved 0 · changes requested 0 · STALE approvals 0 · unreviewed 87 · invalid records 0
 
 ## checklist (3)
 
 | Item | Title | Version | Standing | Reviewer | Date |
 |---|---|---|---|---|---|
 | [pilot-emergence-extubation](checklist/pilot-emergence-extubation.md) | Emergence and awake extubation: practice checklist (AI-drafted, awaiting faculty review) | `f99516b9c483` | unreviewed |  |  |
-| [pilot-rapid-sequence-induction](checklist/pilot-rapid-sequence-induction.md) | Rapid sequence induction with tracheal intubation: practice checklist (AI-drafted, awaiting faculty review) | `f056fce31fbb` | unreviewed |  |  |
-| [pilot-standard-iv-induction](checklist/pilot-standard-iv-induction.md) | Standard intravenous induction with tracheal intubation: practice checklist (AI-drafted, awaiting faculty review) | `89434eee3043` | unreviewed |  |  |
+| [pilot-rapid-sequence-induction](checklist/pilot-rapid-sequence-induction.md) | Rapid sequence induction with tracheal intubation: practice checklist (AI-drafted, awaiting faculty review) | `e4dc83ae1f67` | unreviewed |  |  |
+| [pilot-standard-iv-induction](checklist/pilot-standard-iv-induction.md) | Standard intravenous induction with tracheal intubation: practice checklist (AI-drafted, awaiting faculty review) | `d51342f4ba45` | unreviewed |  |  |
 
 ## case (3)
 
@@ -43,7 +43,7 @@ One page per item. To sign off an item, open its record under `signoffs/`, fill 
 | [p75](patient/p75.md) | Khalil A., 29 y M: Total thyroidectomy | `8be7a39aba2a` | unreviewed |  |  |
 | [p76](patient/p76.md) | Gaston D., 74 y M: Robotic prostatectomy | `f7c37643b34d` | unreviewed |  |  |
 
-## question (40)
+## question (64)
 
 | Item | Title | Version | Standing | Reviewer | Date |
 |---|---|---|---|---|---|
@@ -87,4 +87,34 @@ One page per item. To sign off an item, open its record under `signoffs/`, fill 
 | [P2-MH-002](question/P2-MH-002.md) | An 80 kg patient is in a malignant hyperthermia crisis. MHAUS gives a dantrolene dose of 2 | `d461d09adfe2` | unreviewed |  |  |
 | [P2-MH-003](question/P2-MH-003.md) | You are reconstituting 20 mg vials of intravenous dantrolene (DANTRIUM Intravenous) during | `7efb1024b898` | unreviewed |  |  |
 | [P2-MH-004](question/P2-MH-004.md) | During a malignant hyperthermia crisis, active cooling was started when the core temperatu | `e44aba6892c1` | unreviewed |  |  |
+| [DEMO-MON-001](question/DEMO-MON-001.md) | Under the ASA Standards for Basic Anesthetic Monitoring, how often must arterial blood pre | `70c911762ed5` | unreviewed |  |  |
+| [DEMO-MON-002](question/DEMO-MON-002.md) | A pulse oximeter is in use during an anesthetic. According to the ASA Standards for Basic  | `252f415e1a19` | unreviewed |  |  |
+| [DEMO-MON-003](question/DEMO-MON-003.md) | When do the ASA Standards for Basic Anesthetic Monitoring require body temperature to be m | `a1ec3694930e` | unreviewed |  |  |
+| [DEMO-PREOX-001](question/DEMO-PREOX-001.md) | What is the main purpose of pre-oxygenation before induction of general anesthesia? | `4b4851a24fbc` | unreviewed |  |  |
+| [DEMO-PREOX-002](question/DEMO-PREOX-002.md) | The Difficult Airway Society 2015 guidelines describe continuing pre-oxygenation until the | `8f57ef62cd51` | unreviewed |  |  |
+| [DEMO-PREOX-003](question/DEMO-PREOX-003.md) | During pre-oxygenation with a face mask the end-tidal oxygen levels off at about 60%, and  | `af1f8a1b106c` | unreviewed |  |  |
+| [DEMO-NMB-001](question/DEMO-NMB-001.md) | A patient received rocuronium. According to the 2023 ASA practice guidelines on neuromuscu | `537c814fa646` | unreviewed |  |  |
+| [DEMO-NMB-002](question/DEMO-NMB-002.md) | Which monitoring site do the 2023 ASA practice guidelines on neuromuscular blockade recomm | `e113cfc4d1b2` | unreviewed |  |  |
+| [DEMO-NMB-003](question/DEMO-NMB-003.md) | After rocuronium, spontaneous recovery has reached the reappearance of the second twitch ( | `7abcda501a09` | unreviewed |  |  |
+| [DEMO-CAP-001](question/DEMO-CAP-001.md) | A tracheal tube has just been placed. The capnograph does not show sustained exhaled carbo | `e62613d7e6a4` | unreviewed |  |  |
+| [DEMO-CAP-002](question/DEMO-CAP-002.md) | The 2022 consensus guideline on preventing unrecognised oesophageal intubation lists crite | `f240fb0dea36` | unreviewed |  |  |
+| [DEMO-CAP-003](question/DEMO-CAP-003.md) | During mechanical ventilation the capnogram changes: the expiratory upstroke becomes prolo | `c6e606b5208d` | unreviewed |  |  |
+| [DEMO-AIR-001](question/DEMO-AIR-001.md) | On the modified Mallampati examination you can see the soft palate and only the base of th | `2cc393910c0a` | unreviewed |  |  |
+| [DEMO-AIR-002](question/DEMO-AIR-002.md) | According to the 2022 ASA practice guidelines for management of the difficult airway, when | `c525750d0508` | unreviewed |  |  |
+| [DEMO-AIR-003](question/DEMO-AIR-003.md) | How is the Mallampati examination traditionally performed? | `82ed45200659` | unreviewed |  |  |
+| [DEMO-MACH-001](question/DEMO-MACH-001.md) | In the 2008 pre-anesthesia checkout recommendations, as summarized by the task force in th | `1e890c52834c` | unreviewed |  |  |
+| [DEMO-MACH-002](question/DEMO-MACH-002.md) | In the 2008 pre-anesthesia checkout recommendations, as summarized in the APSF Newsletter, | `170848e4d60e` | unreviewed |  |  |
+| [DEMO-MACH-003](question/DEMO-MACH-003.md) | The daily pre-anesthesia checkout, as summarized in the APSF Newsletter, includes verifyin | `955570c9c732` | unreviewed |  |  |
+| [DEMO-POS-001](question/DEMO-POS-001.md) | According to the 2018 ASA practice advisory on perioperative peripheral neuropathies, to w | `c9e1ba3dce34` | unreviewed |  |  |
+| [DEMO-POS-002](question/DEMO-POS-002.md) | A supine patient's arm rests on an armboard. According to the 2018 ASA practice advisory,  | `3ff901bddff0` | unreviewed |  |  |
+| [DEMO-POS-003](question/DEMO-POS-003.md) | The 2018 ASA practice advisory says to avoid prolonged pressure on the peroneal nerve at w | `2e32e8273658` | unreviewed |  |  |
+| [DEMO-PLEX-001](question/DEMO-PLEX-001.md) | From proximal to distal, in what order is the brachial plexus organized? | `ba831f47bf01` | unreviewed |  |  |
+| [DEMO-PLEX-002](question/DEMO-PLEX-002.md) | The lateral, posterior and medial cords of the brachial plexus are named for their positio | `35b608a87af4` | unreviewed |  |  |
+| [DEMO-PLEX-003](question/DEMO-PLEX-003.md) | Which two nerves are the terminal branches of the posterior cord of the brachial plexus? | `1fba43248a9e` | unreviewed |  |  |
+
+## form (1)
+
+| Item | Title | Version | Standing | Reviewer | Date |
+|---|---|---|---|---|---|
+| [demo-a](form/demo-a.md) | Demonstration form A: 64 questions, 24 per sitting | `483af5202ece` | unreviewed |  |  |
 

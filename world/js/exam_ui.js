@@ -4,7 +4,8 @@
 // The flow: the gate (who may sit, and which form this build offers) -> the rules -> one question at a time, with no
 // feedback -> a check before submitting -> the score against the pass mark -> the breakdown by objective -> review with
 // rationales and references. The sitting is saved with the account after every answer, so leaving is always safe.
-import { loadBank, pickForm, startSitting, sittingProblem, voidSitting, answer, setCursor, submitSitting, reviewOf, DEMO_LABEL } from './exam.js';
+import { loadBank, pickForm, startSitting, sittingProblem, voidSitting, answer, setCursor, submitSitting, reviewOf, recordScored, sittingLength, DEMO_LABEL } from './exam.js';
+import { submitRemote, reviewRemote } from './exam_remote.js';      // where the answers are held by the server, it scores the sitting
 import { maySit, markSeen, EXAM_NAME, EXAM_DISCLAIMER, UNLOCKS, OWNER_TO_CONFIRM } from './program.js';
 import { NCE } from './wardrobe.js';
 import { sfx } from './audio.js';
@@ -49,7 +50,7 @@ export function mountExam({ state, persist, world, onClose }) {
     const form = offer.form;
     show('intro', form, `${head}<h1>${EXAM_NAME}.</h1>${form.status === 'demo' ? `<p class="warn">${esc(DEMO_LABEL)}. Every question on it was drafted by an AI and is marked draft-unreviewed. Treat the answers as unverified until faculty have reviewed them.</p>` : ''}${rules(form)}<div class="rowbtns"><button class="btn" data-x="begin">Begin the sitting</button><button class="btn alt" data-x="close">Not now</button></div>`);
   }
-  const rules = (form) => `<ul class="plain rules"><li><b>${form.items.length} questions</b>, one at a time. You can go back and change an answer until you submit.</li><li><b>No feedback</b> during the sitting. Answers, rationales and references are shown after you submit.</li>
+  const rules = (form) => `<ul class="plain rules"><li><b>${sittingLength(form)} questions</b>${form.draw ? `, chosen for this sitting from the ${form.items.length} on the form and spread evenly over its topics` : ''}, one at a time. You can go back and change an answer until you submit.</li><li><b>No feedback</b> during the sitting. Answers, rationales and references are shown after you submit.</li>${bank && bank.keysHeld ? '<li data-held><b>Scored by the server.</b> The answers are not on this device: you need to be signed in and connected when you submit, and the score is kept on the server as well as in your save.</li>' : ''}
     <li><b>Pass mark ${NCE.passPercent}%.</b> A question left unanswered counts as wrong.</li><li><b>${NCE.retakeHours} hours</b> between sittings. A pass closes the exam.</li>
     <li><b>Leaving is safe.</b> The sitting is saved with your account after every answer and resumes where you left it, on this or another device. It is not timed. Once begun it cannot be thrown away: it is resumed or submitted.</li>
     <li>If a question or the form is revised while your sitting is open, the sitting is closed without a score, nothing is recorded, and there is no wait.</li></ul><p class="fine">These are rules of this game (${OWNER_TO_CONFIRM}).</p>`;
@@ -67,7 +68,15 @@ export function mountExam({ state, persist, world, onClose }) {
       <p>Submitting scores the sitting and records it once. It cannot be changed afterward${left.length ? '' : ', and you will not be asked again'}.</p><div class="rowbtns"><button class="btn" data-x="submit">Submit for scoring</button><button class="btn alt" data-x="resume">Go back to the questions</button></div>`); }
 
   // ---- the result, the breakdown, the review
-  function submit() { const r = submitSitting(state, bank, Date.now(), flags); persist();
+  const reviews = new Map();      // attempt id -> the review rows the server returned (held banks only)
+  async function submitHeld() { const s = sitting(); if (!s) return gate(); show('loading', formOf(s.form), '<p data-scoring>Handing in your sitting for scoring…</p>');
+    const res = await submitRemote(s);
+    if (!res.ok) { if (res.why === 'void') { voidSitting(state, res.detail || 'the sitting no longer matches the question bank', Date.now()); persist(); notice = `Your sitting was closed without a score because ${res.detail || 'it no longer matches the question bank'}. Nothing was recorded and there is no wait.`; return gate(); }
+      return show('check', formOf(s.form), `<h1>Not scored yet.</h1><p class="warn" data-notscored="${esc(res.why || '')}">${esc(res.error || 'The server could not score the sitting.')} Your sitting is saved with every answer; nothing has been recorded. ${res.why === 'wait' && res.until ? `The server will take a sitting again ${dayTime(res.until)}.` : 'Try again in a moment.'}</p><div class="rowbtns"><button class="btn" data-x="submit">Try again</button><button class="btn alt" data-x="close">Close</button></div>`); }
+    const r = recordScored(state, res.score, Date.now()); persist();
+    if (!r.ok) { notice = 'The server scored a different sitting from the one on this device. Nothing was recorded here; open the exam again.'; return gate(); }
+    reviews.set(r.attempt.id, res.review); for (const id of r.unlocks) markSeen(state, id, Date.now()); persist(); last = r; sfx(r.pass ? 'reward' : 'wrong'); result(r.attempt, r); }
+  function submit() { if (bank && bank.keysHeld) return submitHeld(); const r = submitSitting(state, bank, Date.now(), flags); persist();
     if (!r.ok) { notice = r.why === 'void' ? `Your sitting was closed without a score because ${r.detail}. Nothing was recorded and there is no wait.` : 'There was no sitting to submit.'; return gate(); }
     for (const id of r.unlocks) markSeen(state, id, Date.now());      // the result screen is where the learner is told; it is not announced a second time in the building
     persist(); last = r; sfx(r.pass ? 'reward' : 'wrong'); result(r.attempt, r); }
@@ -78,9 +87,12 @@ export function mountExam({ state, persist, world, onClose }) {
       <h3>By objective</h3><table class="byobj"><tbody>${(a.byObjective || []).map((o) => `<tr data-obj="${esc(o.id)}"><td>${esc(o.title)}<span>${esc(o.area)}</span></td><td>${o.correct} of ${o.total}</td><td><div class="bar"><i style="width:${Math.round(100 * o.correct / o.total)}%"></i></div></td></tr>`).join('')}</tbody></table>
       ${a.formStatus === 'demo' ? `<p class="warn">${esc(DEMO_LABEL)}. This score is on a demonstration form and is recorded as such.</p>` : ''}
       <div class="rowbtns"><button class="btn" data-x="review">Review answers, rationales and references</button><button class="btn alt" data-x="close">Close</button></div>`); }
-  function review(a) { const rows = bank ? reviewOf(a, bank) : [], form = bank && formOf(a.form);
+  async function review(a) { let rows = [];
+    if (bank && bank.keysHeld) { if (!reviews.has(a.id)) { show('loading', null, '<p>Fetching the review…</p>'); const r = await reviewRemote(a.id); if (r.ok) reviews.set(a.id, r.review); } rows = reviews.get(a.id) || []; }
+    else rows = bank ? reviewOf(a, bank) : [];
+    const form = bank && formOf(a.form);
     show('review', form || null, `<h1>Review.</h1><p>${dayTime(a.t)} · ${a.correct} of ${a.total} (${a.percent}%). ${a.formStatus === 'demo' ? 'These questions are AI-drafted and not yet faculty-reviewed: read each rationale against its reference before relying on it.' : ''}</p>
-      ${rows.length ? '' : '<p class="warn">The question bank could not be loaded, so the questions cannot be shown.</p>'}
+      ${rows.length ? '' : `<p class="warn">${bank && bank.keysHeld ? 'The review is kept by the server and could not be fetched just now (it is given only for a sitting the server has on record for this account).' : 'The question bank could not be loaded, so the questions cannot be shown.'}</p>`}
       <ol class="rev">${rows.map((q) => q.missing ? `<li><p class="warn">Question ${esc(q.id)} has been withdrawn from the bank since this sitting.</p></li>` : `<li class="${q.ok ? 'ok' : 'no'}" data-item="${esc(q.id)}" data-ok="${q.ok ? 1 : 0}"><p class="stem">${esc(q.stem)}</p>
         ${q.revised ? `<p class="warn">This question has been revised since your sitting (version ${q.satVersion} then, ${q.version} now). It is shown as it is now; your recorded score is unchanged.</p>` : ''}
         <ul class="plain">${q.options.map((o) => `<li class="${o.id === q.key ? 'key' : ''} ${o.id === q.picked ? 'picked' : ''}"><i>${o.id.toUpperCase()}</i> ${esc(o.text)}${o.id === q.key ? ' <em>correct answer</em>' : ''}${o.id === q.picked ? ' <em>your answer</em>' : ''}</li>`).join('')}</ul>

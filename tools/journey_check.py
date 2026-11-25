@@ -110,6 +110,13 @@ async def main():
         ok("functional", "the chosen person, color and name are saved, and that person is the one in the level", await pg.evaluate("__ov.state.character.person === 'scrubs' && __ov.state.character.colour === '" + COLOUR + "' && __ov.state.character.name === 'Shawn'"))
         await shot("j02-arrival")
         goal0 = await pg.inner_text("#wGoal"); ok("functional", "on arrival one line says where to start", "plinth" in goal0.lower(), goal0[:90])
+        # scrub colors by stage (pilot/content2). The rule is world/js/program.js lookAllowed; the page's own module is asked, with three FIXTURE saves
+        # (student, clinical, graduate), and the character screen just used is compared with the student row.
+        LOOK = await pg.evaluate("""import('/world/js/program.js').then((P) => { const mk = (w, ch = {}) => ({ v: 3, character: ch, game: { wardrobe: { v: 1, clinicalAt: null, graduateAt: null, outfit: null, crest: false, ...w } } }), row = (s) => Object.fromEntries(['asmade', 'ceil', 'navy', 'teal', 'wine', 'graphite'].map((c) => { const r = P.lookAllowed(s, { person: 'scrubs', colour: c }); return [c, r.ok ? (r.kept ? 'kept' : 'open') : r.why]; }));
+          return { student: row(mk({})), clinical: row(mk({ clinicalAt: 5 })), graduate: row(mk({ clinicalAt: 5, graduateAt: 9 })), keptNavy: row(mk({}, { person: 'scrubs', colour: 'navy' })) }; })""")
+        ok("functional", "a new student: only the as-made scrubs are open; ceil and navy say they unlock when clinicals begin, the rest when the practice exam is passed", LOOK["student"]["asmade"] == "open" and all("clinicals begin" in LOOK["student"][c] for c in ["ceil", "navy"]) and all("pass the in-game practice exam" in LOOK["student"][c] for c in ["teal", "wine", "graphite"]) and COLOUR == "asmade", json.dumps(LOOK["student"])[:200])
+        ok("functional", "at clinicals ceil and navy open and the other three stay locked; a graduate has all six", [LOOK["clinical"][c] for c in ["asmade", "ceil", "navy"]] == ["open"] * 3 and all(LOOK["clinical"][c] != "open" for c in ["teal", "wine", "graphite"]) and all(v == "open" for v in LOOK["graduate"].values()), json.dumps(LOOK["clinical"])[:160])
+        ok("functional", "a look chosen before colors were earned is kept, not taken away", LOOK["keptNavy"]["navy"] == "kept" and LOOK["keptNavy"]["ceil"] != "open")
         # ===== 2. walking in =====
         await pg.mouse.move(640, 380); p0 = await P()
         ok("functional", "walk through the entrance into the court with the keyboard", await walk_to(0.5, 2.6) and await walk_to(0.5, -1.9) and (await P())["room"] == "court", json.dumps(await P())); await pg.wait_for_timeout(600); await shot("j03-court")

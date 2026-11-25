@@ -21,12 +21,18 @@ import { readStudentSession, writeStudentSession } from '../../ui/studentChannel
 import { planKey } from '../../core/userScope.js';
 import { assessPopulation, applyPopulationRuleToIndex } from '../../crisis-sim/sim/supportedPopulation.js';
 import { contentSet } from '../../core/contentSet.js';      // which patients, charts, keys, checklists and scenarios: data/world/pilot.json
+import * as pilotKey from '../../core/pilotKey.js';
 
 const ROOT = new URL('../../', import.meta.url), memo = new Map();
 const J = (p, fetchImpl = globalThis.fetch) => { if (!memo.has(p)) memo.set(p, fetchImpl(new URL(p, ROOT)).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); })); return memo.get(p); };
 export const loadSchedule = (f) => contentSet(f).then((set) => J(set.index, f)).then((d) => applyPopulationRuleToIndex(d).patients);   // the population rule sits on top of the file's own flags
 export const loadChart = (id, f) => contentSet(f).then((set) => J(`${set.patients}/${id}.json`, f));
-export const loadKey = (id, f) => contentSet(f).then((set) => J(`${set.keys}/${id}.json`, f)).catch(() => null);
+const keyMemo = new Map();      // a key that has not been released yet (null) is asked for again next time
+/** A patient's answer key, or null. In a page it comes through core/pilotKey.js: for the pilot set the server releases it only after this
+ *  student's plan or decision for the patient is on record. With a stand-in fetch (Node checks) it is read as a file. */
+export const loadKey = async (id, f) => { if (keyMemo.has(id)) return keyMemo.get(id); const set = await contentSet(f), key = f ? await J(`${set.keys}/${id}.json`, f).catch(() => null) : await pilotKey.loadKey('/' + set.keys, id); if (key) keyMemo.set(id, key); return key; };
+/** Put a bedside decision on record with the server (where it holds the keys), then fetch the key it releases. */
+export const keyAfterDecision = async (id, decision) => { const set = await contentSet(), key = await pilotKey.keyAfterPlan('/' + set.keys, id, decision, 'decision'); if (key) keyMemo.set(id, key); return key; };
 /** Where the learner's pre-op work on a patient stands, read from what the Student Workstation itself saved. */
 export function planStatus(id, storage = globalThis.localStorage) {
   try { const r = JSON.parse(storage.getItem(planKey(storage, id)) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }
@@ -132,6 +138,12 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
   const cuff = () => { const s = snap(); C.nibp = { sbp: Math.round(s.sbp), dbp: Math.round(s.dbp), map: Math.round(s.map), t: T() }; C.nibpAt = T(); return C.nibp; };
   const vitals = (s = snap()) => `HR ${Math.round(s.hr)}, SpO2 ${Math.round(s.spo2)}%, BP ${C.nibp ? C.nibp.sbp + '/' + C.nibp.dbp : 'not yet measured'}` + (s.capnogramPresent ? `, EtCO2 ${Math.round(s.etco2)}` : '');
   const intubated = () => snap().airwayDevice === 'intubated', drugGiven = (names) => C.given.filter((g) => names.includes(g.drug));
+  // Tube position checks read the engine at that moment: is the tube in, and is any breath (ventilator, bag or the patient's own) moving gas?
+  // With the tube in and nothing moving there is no finding to report, so the check is not credited. The finding itself is always the normal
+  // one: a bronchial or esophageal position is not simulated beyond the engine's own failed attempt.
+  const breathing = () => { const s = snap(); return (s.effectiveMV ?? 0) >= 0.5 || (s.mechanicalMV ?? 0) >= 0.5 || (s.spontaneousMV ?? 0) >= 0.5 || s.ppvActive === true; };
+  const notIn = () => say(snap().intubationInProgress ? 'The tube is not through the cords yet.' : 'No tube in place.', false);
+  const finding = (found, nothing) => (!intubated() ? notIn() : breathing() ? say(found) : say(`The tube is in, but no breath is being delivered: ${nothing}. Ventilate and check again.`, false));
   // ---- what each action does. Engine calls are the same ones the instructor console makes.
   const DO = {
     ppe: () => say('Gloves and eye protection on.'), timeout: () => (C.consent.needed && !C.consent.signed ? say(`Time-out: ${entry.name}, ${entry.age} ${entry.sex}. ${entry.procedure}. Stop: the anesthesia consent is not signed. It has to be obtained before anything else is done.`, false) : say(`Time-out: ${entry.name}, ${entry.age} ${entry.sex}. ${entry.procedure}. Allergies and consent checked against the chart.`)),
@@ -148,10 +160,10 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
     eyes: () => say('Eyes taped closed.'), tof: () => { const r = runner.checkTrainOfFour(); C.tofChecks.push({ t: T(), count: r.count, ratio: r.ratio }); return say(`Train of four: ${r.count} of 4` + (r.count === 4 ? `, ratio ${r.ratio.toFixed(2)}` : '') + '.'); }, callready: () => say('Ready to intubate.'),
     open: () => say('Mouth open, scissor technique.'),
     blade: () => { const s = snap(); if (s.airwayDevice === 'intubated') return say('The tube is already in.', false); if (s.intubationInProgress) return say('Laryngoscopy is under way.'); const r = runner.intubate(); return r && r.ok === false ? say('Cannot start laryngoscopy: ' + r.reason + '.', false) : say(`Blade in, attempt ${r.attemptNumber}. The clock is running: no breath is given until the tube is in.`); },
-    view: () => say('Pharynx, epiglottis, glottis, vocal cords.'), tube: () => say('Tube advancing through the cords under vision.'), bladeout: () => say('Blade out, tube held.'), stylet: () => say('Stylet out, tube held.'), cuff: () => say('Cuff inflated.'), circuit: () => say('Circuit connected.'),
-    etco2: () => { runner.confirmEtco2(); const s = snap(); return say(s.capnogramPresent && s.etco2 > 5 ? `Continuous end-tidal CO2, ${Math.round(s.etco2)} mmHg.` : 'No end-tidal CO2 waveform yet: ventilate and look again.', s.capnogramPresent && s.etco2 > 5); },
-    chest: () => say(intubated() ? 'Chest rises on both sides.' : 'No tube in place.', intubated()), breath: () => say(intubated() ? 'Breath sounds on both sides.' : 'No tube in place.', intubated()), epigastric: () => say(intubated() ? 'Nothing heard over the stomach.' : 'No tube in place.', intubated()), mist: () => say(intubated() ? 'Misting in the tube with each breath.' : 'No tube in place.', intubated()),
-    secure: () => say('Tube secured at the lip.'), agentcheck: () => { const s = snap(); return say(`End-tidal ${s.vaporizerAgent || 'agent'} ${s.etAgent.toFixed(1)}%, ${s.mac.toFixed(1)} MAC.`); },
+    view: () => say('Pharynx, epiglottis, glottis, vocal cords.'), tube: () => say('Tube advancing through the cords under vision.'), bladeout: () => (intubated() ? say('Blade out, tube held.') : notIn()), stylet: () => (intubated() ? say('Stylet out, tube held.') : notIn()), cuff: () => (intubated() ? say('Cuff inflated.') : notIn()), circuit: () => (intubated() ? say('Circuit connected.') : notIn()),
+    etco2: () => { if (intubated() && !C.done.circuit) return say('The capnograph samples from the breathing circuit, and the circuit is not connected to the tube.', false); runner.confirmEtco2(); const s = snap(); return say(s.capnogramPresent && s.etco2 > 5 ? `Continuous end-tidal CO2, ${Math.round(s.etco2)} mmHg.` : 'No end-tidal CO2 waveform yet: ventilate and look again.', s.capnogramPresent && s.etco2 > 5); },
+    chest: () => finding('Chest rises on both sides with each breath.', 'no chest movement to watch'), breath: () => finding('Breath sounds on both sides.', 'nothing to hear over the lungs'), epigastric: () => finding('Nothing heard over the stomach.', 'nothing to listen for yet'), mist: () => finding('Misting in the tube with each breath.', 'no misting to see'),
+    secure: () => (intubated() ? say('Tube secured at the lip.') : notIn()), agentcheck: () => { const s = snap(); return say(`End-tidal ${s.vaporizerAgent || 'agent'} ${s.etAgent.toFixed(1)}%, ${s.mac.toFixed(1)} MAC.`); },
     ready: () => { C.readyAt = T(); mark('ready', `${TEAM.Lead} told: ready.`); if (kind !== 'emergence') C.finalize(); if (C.staged) return say(`${TEAM.Lead} told: ready. ${TEAM.staged}`);      /* with the operation staged (js/theatre.js) the incision comes later, after the surgical time-out */
       try { runner.setSurgicalStimulus(0.5); } catch (e) { /* stimulus is optional */ } return say(`${TEAM.Lead} told: ready. ${TEAM.start}`); },
     closing: () => { C.startedEmergence = true; C.closingAt = T(); if (!C.staged) { try { runner.setSurgicalStimulus(0.1); } catch (e) { /* optional */ } } return say(TEAM.closing); },

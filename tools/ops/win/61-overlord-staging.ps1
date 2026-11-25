@@ -79,6 +79,8 @@ $branch    = $Branch
 $dest      = 'C:\overlord-staging'
 $data      = 'C:\overlord-staging-data'
 $exportDir = 'C:\overlord-staging-export'
+$protectedDir = 'C:\overlord-staging-protected'
+$protected = ''
 $launcher  = 'C:\hub\overlord-staging-launch.mjs'
 $mirror    = 'C:\backups\overlord-next\mirror.git'
 $name      = 'OverlordStaging'
@@ -88,7 +90,7 @@ $fwPrefix  = 'overlord-staging'
 
 # ---- this script must never be able to touch the live instance ----
 $liveNames = @('C:\overlord-next','C:\overlord-data','OverlordWorld','8800','8801')
-foreach ($v in @($dest,$data,$exportDir,$name,"$port","$httpsPort")) {
+foreach ($v in @($dest,$data,$exportDir,$protectedDir,$name,"$port","$httpsPort")) {
     if ($liveNames -contains $v) { throw "DEPLOY REFUSED: '$v' belongs to the live instance. This script is for staging only." }
 }
 
@@ -292,7 +294,11 @@ if ($ContentSet -ne 'checkout') {
         $env:PILOT_EXPORT_OUT = $new
         $ErrorActionPreference = 'Continue'
         Push-Location $dest
-        $exportLog = & $node $exportTool $new --with-narration 2>&1 | Out-String
+        # Answer keys and the full manifest are written OUTSIDE the served folder (the server releases keys through
+        # /api/pilot/key only). An export tool that predates --protected ignores it and leaves nothing there.
+        $protNew = "$protectedDir.new"
+        Remove-Item $protNew -Recurse -Force -ErrorAction SilentlyContinue
+        $exportLog = & $node $exportTool $new --with-narration --protected $protNew 2>&1 | Out-String
         $exportCode = $LASTEXITCODE
         Pop-Location
         $ErrorActionPreference = 'Stop'
@@ -307,6 +313,15 @@ if ($ContentSet -ne 'checkout') {
             Remove-Item $exportDir -Recurse -Force -ErrorAction SilentlyContinue
             Rename-Item $new (Split-Path $exportDir -Leaf)
             $root = $exportDir; $served = 'pilot-export'
+            Remove-Item $protectedDir -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path $protNew) {
+                Rename-Item $protNew (Split-Path $protectedDir -Leaf)
+                icacls $protectedDir /inheritance:r /grant 'SYSTEM:(OI)(CI)F' /grant 'Administrators:(OI)(CI)F' | Out-Null
+                $protected = $protectedDir
+                "PROTECTED=$protectedDir ($((Get-ChildItem (Join-Path $protectedDir 'answer-keys') -File -ErrorAction SilentlyContinue | Measure-Object).Count) answer keys and the manifest; not served, SYSTEM and Administrators only)"
+            } else { "WARN=this commit's export tool keeps answer keys inside the served folder (it predates --protected)" }
+            $leak = @(Get-ChildItem $exportDir -Recurse -File | Where-Object { $_.FullName -match '\\answer-keys\\' -or $_.Name -eq 'PILOT_EXPORT_MANIFEST.json' })
+            if ($leak.Count -gt 0) { "WARN=$($leak.Count) answer key or manifest file(s) are inside the served folder; the server refuses them only from the commit that has server\pilot.mjs" }
             "EXPORT=built $exportDir ($((Get-ChildItem $exportDir -Recurse -File | Measure-Object).Count) files)"
         } else {
             "EXPORT_LOG=$($exportLog.Trim())"
@@ -336,6 +351,7 @@ $cfg = [ordered]@{
     OVERLORD_DEVICE_TESTS = '1'
 }
 if ($TrustProxy) { $cfg.OVERLORD_TRUST_PROXY = '1' }
+if ($protected) { $cfg.OVERLORD_PROTECTED = $protected }
 if ((Test-Path $lanCert) -and (Test-Path $lanKey)) {
     $cfg.OVERLORD_TLS_CERT = $lanCert; $cfg.OVERLORD_TLS_KEY = $lanKey
     "TLS=self-signed certificate for the LAN address (default; browser warns unless trusted)"

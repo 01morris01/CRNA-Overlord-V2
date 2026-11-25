@@ -113,7 +113,8 @@ def sign_in(pg, base, acc, create=False, name=None):
     """The sign-in card, as a person uses it. Returns seconds from pressing the button to the building being walkable."""
     pg.goto(base); pg.wait_for_selector("#gate:not([hidden])", timeout=30000); pg.wait_for_timeout(700)
     pg.fill("#gUser", acc["username"]); pg.fill("#gPass", acc["password"]); t0 = time.time()
-    pg.click("#gReg" if create else "#gateForm button[type=submit]")
+    # Where registration is closed the card has no "Create account" button (world/js/gate.js): the account was issued beforehand, so sign in.
+    pg.click("#gReg" if create and pg.query_selector("#gReg") else "#gateForm button[type=submit]")
     pg.wait_for_function("!document.getElementById('gate') || document.getElementById('gate').hidden || document.getElementById('gErr').textContent", timeout=30000)
     err = pg.inner_text("#gErr") if pg.is_visible("#gate") else ""
     if err: return None, err

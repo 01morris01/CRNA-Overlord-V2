@@ -364,7 +364,7 @@
     "cuff",
     "circuit"
    ],
-   "limitation": "The hand sequence is this room's own list of steps (engineering assumption); the view is always the one the simulator gives. No open source read here prescribes the sequence step by step.",
+   "limitation": "The hand sequence is this room's own list of steps (engineering assumption); the view is always the one the simulator gives. Removing the blade and stylet, inflating the cuff and connecting the circuit are refused until the simulator has the tube in. No open source read here prescribes the sequence step by step.",
    "references": [
     {
      "source": "DAS-2015",
@@ -451,7 +451,7 @@
     "epigastric",
     "secure"
    ],
-   "limitation": "The simulator does not model a bronchial intubation; findings are always normal after a successful attempt.",
+   "limitation": "Each check is credited only when the simulator has the tube in and a breath is moving gas; the finding is then always the normal one (a bronchial position is not simulated). Securing is refused until the tube is in.",
    "references": [
     {
      "source": "ASA-MON-2025",

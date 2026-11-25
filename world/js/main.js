@@ -52,6 +52,7 @@ addEventListener('overlord:save-replaced', (e) => { if (!state || !e.detail || e
 syncAvailable().then((on) => { const f = $('gateFine'); if (f) f.textContent = on
   ? 'Your account and your progress are kept on this institute\u2019s server, so they follow you to another device.'
   : 'No server behind this copy: this account and its progress stay in this browser only.'; });
+import('./gate.js').then((m) => m.applyRegistration());      // where accounts are issued by the person running the pilot, there is no create-account button
 async function auth(fn) { const r = await fn($('gUser').value, $('gPass').value); if (!r.success) { $('gErr').textContent = r.error; return; } $('gErr').textContent = ''; afterAuth(); }
 $('gateForm').addEventListener('submit', (e) => { e.preventDefault(); auth(loginUser); }); $('gReg').addEventListener('click', () => auth(registerUser));
 function afterAuth() {
