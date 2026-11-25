@@ -1,0 +1,304 @@
+{
+ "id": "pilot-emergence-extubation",
+ "about": "Where each criterion comes from. AI-drafted for this project on 2026-11-23; awaiting faculty review. Written from the open sources listed in ../sources.json; not taken or adapted from any program rubric.",
+ "author": "AI-drafted for this project",
+ "date": "2026-11-23",
+ "reviewStatus": "draft-unreviewed",
+ "objective": "Bring a low-risk adult from the end of surgery to a patent airway without the tube, breathing adequately, and hand over in recovery.",
+ "passRule": {
+  "note": "The engine accepts one pass rule only (85% and every critical item performed). Both the threshold and which items are critical need faculty judgement."
+ },
+ "items": [
+  {
+   "id": "emg-1",
+   "objective": "Extubation is planned and timed with the team.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "closing"
+   ],
+   "limitation": "",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f2",
+     "locator": "Step 1: plan extubation; Basic algorithm image",
+     "supports": "An outline extubation plan should exist before induction and be reviewed before extubation; planning assesses airway risk factors and general risk factors. 'Low risk' means fasted, uncomplicated airway, no general risk factors."
+    },
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f3",
+     "locator": "Basic algorithm image, Step 2 box",
+     "supports": "Preparation optimises patient factors (cardiovascular, respiratory, metabolic/temperature, neuromuscular) and other factors (location, skilled help, monitoring, equipment)."
+    }
+   ]
+  },
+  {
+   "id": "emg-2",
+   "objective": "Emergence requires the anesthetic to be stopped.",
+   "basis": "sourced",
+   "scoredBy": "engine rule emergence_stop_anesthetic",
+   "expected": [
+    "+agentoff"
+   ],
+   "limitation": "Scored by the engine when the case is an emergence scenario; otherwise from the room record. When to stop relative to closure is not judged.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f5",
+     "locator": "Table 2, items 5-8",
+     "supports": "5 antagonise residual neuromuscular block; 6 establish regular breathing and adequate spontaneous minute ventilation; 7 allow emergence to an awake state with eye-opening and obeying commands; 8 minimise head and neck movements."
+    },
+    {
+     "source": "FDA-SEVOFLURANE",
+     "fact": "FDA-SEVOFLURANE.f7",
+     "locator": "Clinical Pharmacology > Clinical Studies, Table 3",
+     "supports": "In adult comparative studies mean time to emergence was about 7.7 minutes and to response to command about 8.1 minutes (versus 9.1 and 9.7 with isoflurane). The label defines emergence as eye opening on verbal command."
+    }
+   ]
+  },
+  {
+   "id": "emg-3",
+   "objective": "Recovery of neuromuscular function measured before extubation.",
+   "basis": "sourced",
+   "scoredBy": "engine rule emergence_tof_and_reversal",
+   "expected": [
+    "+tofchecked",
+    "+tof90"
+   ],
+   "limitation": "The simulator reports a ratio as a quantitative monitor would. Choice and dose of antagonist are not judged.",
+   "references": [
+    {
+     "source": "ASA-NMB-2023",
+     "fact": "ASA-NMB-2023.f1",
+     "locator": "Recommendations 1 and 2 (Strong, moderate evidence)",
+     "supports": "When neuromuscular blocking drugs are given, clinical assessment alone is recommended against, and quantitative monitoring is recommended over qualitative assessment, to avoid residual blockade."
+    },
+    {
+     "source": "ASA-NMB-2023",
+     "fact": "ASA-NMB-2023.f2",
+     "locator": "Recommendation 3 (Strong, moderate evidence)",
+     "supports": "When using quantitative monitoring, confirm a train-of-four ratio of 0.9 or more before extubation."
+    },
+    {
+     "source": "ASA-NMB-2023",
+     "fact": "ASA-NMB-2023.f4",
+     "locator": "Recommendation 6 (Strong, moderate evidence)",
+     "supports": "Sugammadex is recommended over neostigmine at deep, moderate and shallow depths of block induced by rocuronium or vecuronium."
+    },
+    {
+     "source": "ASA-NMB-2023",
+     "fact": "ASA-NMB-2023.f5",
+     "locator": "Recommendation 7 (Conditional, low evidence)",
+     "supports": "Neostigmine is suggested as a reasonable alternative to sugammadex at minimal depth of block."
+    },
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f10",
+     "locator": "Step 2 (prepare) > neuromuscular factors",
+     "supports": "Neuromuscular block should be fully reversed; a nerve stimulator is recommended to ensure a train-of-four ratio of 0.9 or above."
+    }
+   ]
+  },
+  {
+   "id": "emg-4",
+   "objective": "Clearing secretions that would otherwise be aspirated.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "suctionop"
+   ],
+   "limitation": "Depth of anesthesia at the moment of suction is not judged. Giving 100% oxygen before extubation (DAS-EXT-2012.f4) is not observed by this room and is not scored.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f4",
+     "locator": "Table 2. Sequence for 'low-risk' extubation in an awake patient, items 1-4",
+     "supports": "1 give 100% oxygen through the breathing system; 2 suction oropharyngeal secretions, ideally under direct vision; 3 insert a bite block; 4 position the patient appropriately."
+    },
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f8",
+     "locator": "Step 3 > General considerations > Suction",
+     "supports": "Suction should be applied under direct vision, ideally with a laryngoscope, with the patient adequately deep."
+    }
+   ]
+  },
+  {
+   "id": "emg-5",
+   "objective": "So that eye opening can be seen.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "untape"
+   ],
+   "limitation": "Rests on a published reader letter: needs faculty judgement.",
+   "references": [
+    {
+     "source": "APSF-EYE-2005",
+     "fact": "APSF-EYE-2005.f2",
+     "locator": "Preventive measures list",
+     "supports": "Place the pulse oximeter probe on the ring or little finger; use a properly sized mask that does not press on the eyes; remove eye tape gently at the end."
+    }
+   ]
+  },
+  {
+   "id": "emg-6",
+   "objective": "Adequate spontaneous ventilation before extubation.",
+   "basis": "engineering assumption",
+   "scoredBy": "engine rule emergence_spontaneous_ventilation",
+   "expected": [
+    "spont",
+    "+spontok"
+   ],
+   "limitation": "The thresholds are the engine's: rate at least 8 per minute, tidal volume at least 5 mL/kg, minute ventilation at least 4 L/min. None of the three numbers comes from a source read here: engineering assumption, needs faculty judgement.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f5",
+     "locator": "Table 2, items 5-8",
+     "supports": "5 antagonise residual neuromuscular block; 6 establish regular breathing and adequate spontaneous minute ventilation; 7 allow emergence to an awake state with eye-opening and obeying commands; 8 minimise head and neck movements."
+    },
+    {
+     "source": "FDA-SUGAMMADEX",
+     "fact": "FDA-SUGAMMADEX.f6",
+     "locator": "5.3 Respiratory Function Monitoring During Recovery",
+     "supports": "Ventilatory support is mandatory until adequate spontaneous breathing and airway patency are assured; provide ventilation if block persists or recurs after extubation."
+    }
+   ]
+  },
+  {
+   "id": "emg-7",
+   "objective": "An awake extubation.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "commands",
+    "+awake"
+   ],
+   "limitation": "Deep extubation (DAS-EXT-2012.f13) is not offered or scored.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f5",
+     "locator": "Table 2, items 5-8",
+     "supports": "5 antagonise residual neuromuscular block; 6 establish regular breathing and adequate spontaneous minute ventilation; 7 allow emergence to an awake state with eye-opening and obeying commands; 8 minimise head and neck movements."
+    }
+   ]
+  },
+  {
+   "id": "emg-8",
+   "objective": "Patient factors optimized before extubation.",
+   "basis": "engineering assumption",
+   "scoredBy": "room record",
+   "expected": [
+    "reassess3",
+    "+sat:reassess3"
+   ],
+   "limitation": "Stability is not judged beyond the saturation floor: engineering assumption.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f3",
+     "locator": "Basic algorithm image, Step 2 box",
+     "supports": "Preparation optimises patient factors (cardiovascular, respiratory, metabolic/temperature, neuromuscular) and other factors (location, skilled help, monitoring, equipment)."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f5",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "supports": "At a minimum, ASA basic monitoring standards are followed immediately before, during and after airway management of all patients."
+    }
+   ]
+  },
+  {
+   "id": "emg-9",
+   "objective": "The act of extubation.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "cuffdown",
+    "extubate"
+   ],
+   "limitation": "Positive pressure and timing with inspiration (DAS-EXT-2012.f6) are not modeled.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f6",
+     "locator": "Table 2, items 9-11",
+     "supports": "9 apply positive pressure, deflate the cuff and remove the tube while the lung is near vital capacity; 10 give 100% oxygen by anaesthetic breathing system and confirm airway patency and adequate breathing; 11 continue oxygen by mask until recovery is complete."
+    }
+   ]
+  },
+  {
+   "id": "emg-10",
+   "objective": "Oxygen and airway patency after extubation.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "o2device",
+    "obstruction",
+    "+spo2on"
+   ],
+   "limitation": "The simulator does not produce laryngospasm or obstruction after extubation in this case.",
+   "references": [
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f6",
+     "locator": "Table 2, items 9-11",
+     "supports": "9 apply positive pressure, deflate the cuff and remove the tube while the lung is near vital capacity; 10 give 100% oxygen by anaesthetic breathing system and confirm airway patency and adequate breathing; 11 continue oxygen by mask until recovery is complete."
+    },
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f11",
+     "locator": "Step 4: post-extubation care",
+     "supports": "Oxygen should be given during transfer to recovery; portable monitoring considered if recovery is distant or the patient unstable."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f4",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "supports": "When a difficult airway is known or suspected: position the patient properly, give supplemental oxygen before starting airway management and keep giving it whenever feasible throughout, including extubation. The recommendation says 'supplemental oxygen', not 'preoxygenation', and gives no duration or end-tidal target."
+    }
+   ]
+  },
+  {
+   "id": "emg-11",
+   "objective": "Accompanied transfer and handover.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "stable",
+    "handover",
+    "+sat:stable"
+   ],
+   "limitation": "The content of the report is not judged.",
+   "references": [
+    {
+     "source": "ASA-PACU-2024",
+     "fact": "ASA-PACU-2024.f2",
+     "locator": "Standard II",
+     "supports": "A patient transported to the PACU is accompanied by a member of the anesthesia care team who knows the patient's condition, with continual evaluation and treatment during transport appropriate to that condition."
+    },
+    {
+     "source": "ASA-PACU-2024",
+     "fact": "ASA-PACU-2024.f3",
+     "locator": "Standard III",
+     "supports": "On arrival the patient is re-evaluated and the accompanying anesthesia care team member gives a verbal report to the responsible PACU nurse."
+    },
+    {
+     "source": "AANA-STD-2019",
+     "fact": "AANA-STD-2019.f13",
+     "locator": "Standard 11: Transfer of Care",
+     "supports": "Evaluate the patient and decide when transfer of responsibility to another qualified provider is appropriate; communicate the patient's condition and essential information for continuity of care."
+    },
+    {
+     "source": "DAS-EXT-2012",
+     "fact": "DAS-EXT-2012.f12",
+     "locator": "Step 4 > Staffing and communication",
+     "supports": "A clear verbal handover and written instructions should be provided for recovery and the ward; trained staff nurse the patient until airway reflexes return."
+    }
+   ]
+  }
+ ]
+}

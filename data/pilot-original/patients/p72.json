@@ -1,0 +1,767 @@
+{
+  "id": "p72",
+  "room": "OR 8",
+  "time": "1230",
+  "name": "HARTSOUGH, Wilhelmina G",
+  "label": "Wilhelmina H.",
+  "preferred_name": "Billie",
+  "mrn": "PX-720358",
+  "dob": "02/06/1942",
+  "age": "84 y",
+  "sex": "F",
+  "ht_cm": 155,
+  "wt_kg": 47,
+  "bmi": "19.6",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "DNR (outpatient order; status during surgery not yet discussed)",
+  "pcp": "Dr. Cornelius Abara",
+  "insurance": "Medicare with supplement",
+  "emergency_contact": "Rosalie Hartsough-Meyer (daughter) 555-0111",
+  "isolation": "",
+  "allergies": [
+    [
+      "Tramadol",
+      "Confusion and seeing things that were not there",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Left hip hemiarthroplasty, cemented",
+    "short": "Left hip hemiarthroplasty",
+    "laterality": "Left",
+    "service": "Orthopedic surgery",
+    "surgeon": "Dr. Bartholomew Nkemelu",
+    "assistant": "Orthopedic resident",
+    "indication": "Displaced left femoral neck fracture after a fall at home on 10/26/2026",
+    "duration_min": 90,
+    "anesthesia_requested": "General anesthesia with endotracheal tube (prior lumbar fusion L2 to L5; patient prefers to be asleep)",
+    "position": "Right lateral, left side up",
+    "dispo": "PACU, then orthopedic floor with the geriatrics team",
+    "blood": "Type and screen; 1 unit crossmatched",
+    "equipment": "Cemented bipolar hip system, hip positioners",
+    "implants": "Cemented femoral stem with bipolar head",
+    "surgeon_notes": "Cemented stem. I will tell you before cement goes in.",
+    "add_on": true,
+    "scheduled_on": "10/26/2026"
+  },
+  "problems": [
+    [
+      "Left femoral neck fracture, displaced",
+      "10/26/2026",
+      "For hemiarthroplasty"
+    ],
+    [
+      "Frailty",
+      "2024",
+      "Walker indoors; 5 kg weight loss in a year"
+    ],
+    [
+      "Mild cognitive impairment",
+      "2023",
+      "On donepezil; manages her own decisions"
+    ],
+    [
+      "Hypertension",
+      "1998",
+      "Controlled"
+    ],
+    [
+      "Osteoporosis",
+      "2015",
+      "On alendronate"
+    ],
+    [
+      "Chronic kidney disease, stage 3",
+      "2022",
+      "eGFR about 48"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Fell in her kitchen on 10/26/2026 at about 1600; no head strike, no loss of consciousness",
+      "Uses a walker indoors and a wheelchair for outings; needs help with bathing",
+      "Mild memory impairment; knows the date, her family and why she is in hospital",
+      "Lost 5 kg over the past year; eats small meals",
+      "Confused for two days after back surgery in 2009"
+    ],
+    "psh": [
+      [
+        "Lumbar fusion L2 to L5",
+        "2009",
+        "General anesthesia; confusion for two days afterward"
+      ],
+      [
+        "Cataract extraction, both eyes",
+        "2018",
+        "Sedation with eye drops"
+      ]
+    ],
+    "family": [
+      "Parents died in their eighties of heart disease",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "None",
+      "drugs": "None",
+      "occupation": "Retired seamstress",
+      "living": "Alone in a ground-floor apartment; daughter visits daily; meals delivered",
+      "other": "Wants to return home, not to a nursing facility"
+    },
+    "immunizations": [
+      [
+        "Influenza (high dose)",
+        "09/22/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "09/22/2026"
+      ],
+      [
+        "Pneumococcal conjugate",
+        "2021"
+      ],
+      [
+        "Tdap",
+        "2015"
+      ]
+    ],
+    "ob": "G3P3. Postmenopausal."
+  },
+  "home_meds": [
+    [
+      "Amlodipine 5 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/27/2026 0800",
+      "Given in hospital"
+    ],
+    [
+      "Donepezil 5 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Memory",
+      "10/26/2026 2100",
+      "Given in hospital"
+    ],
+    [
+      "Alendronate 70 mg tablet",
+      "1 tablet by mouth once weekly on Mondays",
+      "Osteoporosis",
+      "10/19/2026 0700",
+      "Dose due 10/26 not taken"
+    ],
+    [
+      "Aspirin 81 mg tablet",
+      "1 tablet by mouth daily",
+      "Prevention; started years ago",
+      "10/26/2026 0800",
+      ""
+    ],
+    [
+      "Cholecalciferol 1,000 units tablet",
+      "1 tablet by mouth daily",
+      "Osteoporosis",
+      "10/26/2026 0800",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Fascia iliaca nerve block, left, ropivacaine 0.25% 30 mL",
+      "10/26/2026 1930",
+      "Done in ED",
+      "Dr. Marchetti-Boyd"
+    ],
+    [
+      "Acetaminophen 650 mg by mouth every 6 hours",
+      "10/27/2026 0600",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Oxycodone 2.5 mg by mouth",
+      "10/27/2026 0200",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Enoxaparin 30 mg subcutaneous",
+      "10/26/2026 2100",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Lactated Ringer 75 mL/h IV",
+      "10/26/2026 2000",
+      "Running",
+      "Floor RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 1215",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "eGFR",
+        "name": "Estimated GFR",
+        "unit": "mL/min/1.73 m2",
+        "ref": ">=60"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Alb",
+        "name": "Albumin",
+        "unit": "g/dL",
+        "ref": "3.4-5.4"
+      },
+      {
+        "group": "Coagulation",
+        "key": "PT",
+        "name": "Prothrombin time",
+        "unit": "sec",
+        "ref": "11.0-13.5"
+      },
+      {
+        "group": "Coagulation",
+        "key": "INR",
+        "name": "INR",
+        "unit": "",
+        "ref": "0.8-1.1"
+      },
+      {
+        "group": "Coagulation",
+        "key": "aPTT",
+        "name": "aPTT",
+        "unit": "sec",
+        "ref": "25-35"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/27/2026 0600",
+        "comment": "Hospital day 2",
+        "vals": {
+          "WBC": [
+            "9.8",
+            ""
+          ],
+          "Hgb": [
+            "10.1",
+            "L"
+          ],
+          "Hct": [
+            "30.4",
+            "L"
+          ],
+          "MCV": [
+            "91",
+            ""
+          ],
+          "Plt": [
+            "205",
+            ""
+          ],
+          "Na": [
+            "133",
+            "L"
+          ],
+          "K": [
+            "4.0",
+            ""
+          ],
+          "Cl": [
+            "99",
+            ""
+          ],
+          "CO2": [
+            "24",
+            ""
+          ],
+          "BUN": [
+            "24",
+            "H"
+          ],
+          "Cr": [
+            "1.1",
+            ""
+          ],
+          "eGFR": [
+            "48",
+            "L"
+          ],
+          "Glu": [
+            "118",
+            "H"
+          ],
+          "Ca": [
+            "8.6",
+            ""
+          ],
+          "Alb": [
+            "3.1",
+            "L"
+          ]
+        }
+      },
+      {
+        "dt": "10/26/2026 1815",
+        "comment": "Emergency department",
+        "vals": {
+          "WBC": [
+            "10.9",
+            ""
+          ],
+          "Hgb": [
+            "10.9",
+            "L"
+          ],
+          "Hct": [
+            "32.8",
+            "L"
+          ],
+          "MCV": [
+            "91",
+            ""
+          ],
+          "Plt": [
+            "221",
+            ""
+          ],
+          "Na": [
+            "134",
+            "L"
+          ],
+          "K": [
+            "4.2",
+            ""
+          ],
+          "Cl": [
+            "100",
+            ""
+          ],
+          "CO2": [
+            "25",
+            ""
+          ],
+          "BUN": [
+            "22",
+            "H"
+          ],
+          "Cr": [
+            "1.1",
+            ""
+          ],
+          "eGFR": [
+            "48",
+            "L"
+          ],
+          "Glu": [
+            "126",
+            "H"
+          ],
+          "Ca": [
+            "8.8",
+            ""
+          ],
+          "PT": [
+            "12.4",
+            ""
+          ],
+          "INR": [
+            "1.0",
+            ""
+          ],
+          "aPTT": [
+            "28",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/26/2026",
+        "Type and screen",
+        "A positive, antibody screen negative; 1 unit crossmatched 10/27",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "10/26/2026",
+      "Left hip and pelvis radiographs",
+      "Displaced left femoral neck fracture. Bones thin."
+    ],
+    [
+      "10/26/2026",
+      "Chest radiograph",
+      "Curved thoracic spine. Lungs clear. Heart size normal."
+    ],
+    [
+      "10/26/2026",
+      "CT head without contrast",
+      "No bleed. Age-related volume loss."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/26/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 90. Left axis deviation. No ST or T wave changes."
+    ],
+    [
+      "10/27/2026",
+      "Transthoracic echocardiogram (0800, ordered for a systolic murmur)",
+      "Left ventricular ejection fraction 60%. Aortic valve thickened and opens well; no stenosis. Mild mitral regurgitation."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/27/2026",
+      "Geriatrics consultation",
+      "Dr. Florentyna Agbaje",
+      "Frail, clear-headed today. Delirium precautions. Outpatient DNR order needs to be addressed for surgery."
+    ],
+    [
+      "10/26/2026",
+      "Emergency department",
+      "Dr. Lucian Marchetti-Boyd",
+      "Fall, left hip fracture. Nerve block placed. Admitted to orthopedics."
+    ]
+  ],
+  "notes": [
+    [
+      "10/26/2026 2015",
+      "Orthopedic admission history and physical",
+      "Dr. Bartholomew Nkemelu",
+      "Attending surgeon",
+      "Tripped on a rug at about 1600 and could not get up; daughter found her at 1700. Left leg short and turned out. Radiographs show a displaced femoral neck fracture. She walks with a walker indoors. Plan cemented hemiarthroplasty tomorrow so she can bear weight at once. She had a long lumbar fusion in 2009 and asks to be asleep for this operation. Heart murmur heard; echocardiogram in the morning. Daughter present for the discussion. Patient signed the surgical consent herself."
+    ],
+    [
+      "10/27/2026 0915",
+      "Geriatrics consultation",
+      "Dr. Florentyna Agbaje",
+      "Geriatrician",
+      "An 84-year-old living alone with daily help, walker indoors, 5 kg weight loss this year, albumin 3.1: moderately frail. Memory is mildly impaired but she is oriented, recalls the fall and the plan, and has capacity today to make her own decisions. She was confused for two days after surgery in 2009 and hallucinated on tramadol. Recommend glasses and hearing aids back on right after surgery, avoid benzodiazepines and anticholinergic drugs, low-dose opioids only, family at bedside. She has an outpatient do-not-resuscitate order; she has not yet been asked what she wants during the operation."
+    ],
+    [
+      "10/27/2026 1010",
+      "Orthopedic progress note",
+      "Dr. Bartholomew Nkemelu",
+      "Attending surgeon",
+      "Echocardiogram shows normal pumping function and no aortic stenosis; the murmur is from a thickened valve. Hemoglobin 10.1 this morning from 10.9; one unit crossmatched. Comfortable at rest after the nerve block, pain 8 on movement. Enoxaparin given last night at 2100. Booked for 1230. The anesthesia consent is not signed: she wants her daughter there, and the do-not-resuscitate order has to be discussed with the anesthesia team before we go. Daughter is on her way and expects to arrive by 1130."
+    ]
+  ],
+  "vitals": [
+    [
+      "10/26/2026 1745",
+      "158/82",
+      92,
+      18,
+      94,
+      36.4,
+      9,
+      "Emergency department, room air"
+    ],
+    [
+      "10/27/2026 0600",
+      "138/70",
+      84,
+      16,
+      95,
+      36.5,
+      3,
+      "Orthopedic floor, room air"
+    ],
+    [
+      "10/27/2026 1145",
+      "134/68",
+      80,
+      16,
+      95,
+      36.3,
+      3,
+      "Pre-op holding, room air"
+    ]
+  ],
+  "orders": [
+    [
+      "NPO after midnight; clear liquids until 1030",
+      "10/26/2026 2020",
+      "Active",
+      "Dr. Nkemelu"
+    ],
+    [
+      "Type and screen; crossmatch 1 unit",
+      "10/27/2026 0700",
+      "Completed",
+      "Dr. Nkemelu"
+    ],
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 1015",
+      "Active",
+      "Dr. Nkemelu"
+    ],
+    [
+      "Delirium precautions",
+      "10/27/2026 0930",
+      "Active",
+      "Dr. Agbaje"
+    ],
+    [
+      "Do not resuscitate (carried over from outpatient record)",
+      "10/26/2026 2030",
+      "Active; needs review before surgery",
+      "Dr. Nkemelu"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "A positive",
+    "antibody_screen": "Negative",
+    "units": "1 unit crossmatched and available",
+    "notes": "Crossmatch completed 10/27/2026 0830.",
+    "specimen_expires": "10/29/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Left hip hemiarthroplasty; signed by the patient 10/26/2026 2010, daughter present"
+    ],
+    [
+      "Anesthesia consent",
+      "Not signed",
+      "Waiting for daughter to arrive; code status during surgery not yet discussed"
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "Outpatient do-not-resuscitate order dated 03/2025. Health care proxy names her daughter, to act only if the patient cannot decide; not activated. No decision recorded about resuscitation during surgery.",
+  "anesthesia_history": [
+    [
+      "2009",
+      "Lumbar fusion L2 to L5",
+      "General anesthesia, endotracheal tube",
+      "Confusion for two days afterward; airway uneventful"
+    ],
+    [
+      "2018",
+      "Cataract extraction, both eyes",
+      "Sedation with eye drops",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 1135 from the orthopedic floor (admitted 10/26/2026)",
+    "npo_solids": "10/26/2026 1230 lunch; nothing solid since the fall",
+    "npo_clears": "10/27/2026 0800 half a cup of apple juice with amlodipine",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "NOT signed"
+      ],
+      [
+        "Code status reviewed for surgery",
+        "Not done"
+      ],
+      [
+        "History and physical",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Site marked",
+        "Left hip marked by surgeon"
+      ],
+      [
+        "Allergy band",
+        "On: tramadol"
+      ],
+      [
+        "Dentures removed",
+        "Upper and lower, in labeled cup"
+      ],
+      [
+        "Type and screen",
+        "1 unit available"
+      ],
+      [
+        "Glasses and hearing aids",
+        "With daughter"
+      ]
+    ],
+    "nursing_note": "Daughter at bedside since 1140. Patient is awake, knows the date and that her hip is broken, and asks sensible questions. Thin, skin fragile over the heels and sacrum; foam dressings applied. Full upper and lower dentures out. Pain 3 lying still, cries out when the leg is moved. Wears a purple do-not-resuscitate wristband from admission. Says \"nobody has asked me about that for today\".",
+    "iv": "22 g right forearm, lactated Ringer at 75 mL/h",
+    "glucose": "118 mg/dL on morning labs",
+    "airway_exam": {
+      "mallampati": "I",
+      "tmd": "5.5 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Extension limited by a curved upper back",
+      "dentition": "No teeth; full upper and lower dentures removed",
+      "other": "Hollow cheeks without the dentures; no beard; neck circumference 30 cm",
+      "anticipated": "Possible",
+      "examined": "10/27/2026 1150"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "dm-ultane",
+        "citation": "ULTANE (sevoflurane) volatile liquid for inhalation, prescribing information. AbbVie. DailyMed, revised 2/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c9aa6489-5a36-44ed-9512-b996833d82f7",
+        "used_for": "Checked that anesthetic requirement falls with age before writing an 84-year-old"
+      },
+      {
+        "id": "dm-scop",
+        "citation": "TRANSDERM SCOP (scopolamine) transdermal system, prescribing information. Baxter Healthcare. DailyMed, revised 6/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b877a694-a1d0-4280-937a-a06820b12a88",
+        "used_for": "Checked the label warning for older adults before writing the geriatrics advice on anticholinergic drugs"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR reference line"
+      },
+      {
+        "id": "mlp-pt",
+        "citation": "MedlinePlus Medical Encyclopedia. Prothrombin time (PT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003652.htm",
+        "used_for": "PT and INR reference ranges"
+      },
+      {
+        "id": "mlp-ptt",
+        "citation": "MedlinePlus Medical Encyclopedia. Partial thromboplastin time (PTT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003653.htm",
+        "used_for": "aPTT reference range"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

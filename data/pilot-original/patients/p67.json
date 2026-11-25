@@ -1,0 +1,702 @@
+{
+  "id": "p67",
+  "room": "OR 4",
+  "time": "1100",
+  "name": "MACALUSO, Vincent A",
+  "label": "Vincent M.",
+  "preferred_name": "Vince",
+  "mrn": "PX-670153",
+  "dob": "02/11/1959",
+  "age": "67 y",
+  "sex": "M",
+  "ht_cm": 172,
+  "wt_kg": 84,
+  "bmi": "28.4",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Henrietta Lindqvist-Amoah",
+  "insurance": "Medicare with supplement",
+  "emergency_contact": "Teresa Macaluso (wife) 555-0106",
+  "isolation": "",
+  "allergies": [
+    [
+      "Iodinated contrast",
+      "Flushing and itching, no breathing trouble",
+      "Mild"
+    ]
+  ],
+  "case": {
+    "procedure": "Right total knee arthroplasty",
+    "short": "Right TKA",
+    "laterality": "Right",
+    "service": "Orthopedic surgery",
+    "surgeon": "Dr. Bartholomew Nkemelu",
+    "assistant": "Physician assistant",
+    "indication": "Osteoarthritis of the right knee, pain limiting walking",
+    "duration_min": 110,
+    "anesthesia_requested": "General anesthesia with endotracheal tube (surgeon: no spinal because clopidogrel was not stopped)",
+    "position": "Supine, thigh tourniquet",
+    "dispo": "PACU, then orthopedic floor for one night",
+    "blood": "Type and screen",
+    "equipment": "Tourniquet, cemented knee system",
+    "implants": "Cemented total knee components",
+    "surgeon_notes": "Elective. Tranexamic acid per protocol if anesthesia agrees. Patient was asked to check with cardiology about the blood thinner; nothing came back to the office.",
+    "add_on": false,
+    "scheduled_on": "09/30/2026"
+  },
+  "problems": [
+    [
+      "Coronary artery disease, two drug-eluting stents to the left anterior descending artery",
+      "05/19/2026",
+      "Placed during a heart attack; on aspirin and clopidogrel"
+    ],
+    [
+      "Non-ST elevation myocardial infarction",
+      "05/19/2026",
+      "No angina since"
+    ],
+    [
+      "Hypertension",
+      "2010",
+      "Controlled"
+    ],
+    [
+      "Hyperlipidemia",
+      "2010",
+      "On high-dose statin"
+    ],
+    [
+      "Osteoarthritis, right knee",
+      "2022",
+      "For arthroplasty"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Heart attack on 05/19/2026 treated with two drug-eluting stents to the proximal and mid left anterior descending artery",
+      "Cardiology plans aspirin and clopidogrel together until 05/2027",
+      "Hypertension, hyperlipidemia",
+      "Knee arthritis; uses a cane outdoors"
+    ],
+    "psh": [
+      [
+        "Laparoscopic cholecystectomy",
+        "2003",
+        "General anesthesia"
+      ],
+      [
+        "Coronary angiography with stents",
+        "05/2026",
+        "Moderate sedation"
+      ]
+    ],
+    "family": [
+      "Father: heart attack at 61",
+      "Mother: osteoarthritis",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Quit 05/2026 after 30 pack-years",
+      "alcohol": "One glass of wine with dinner",
+      "drugs": "None",
+      "occupation": "Retired electrician",
+      "living": "With wife in a single-story house",
+      "other": "Cardiac rehabilitation finished 09/2026; walks 20 minutes on a treadmill, limited by the knee, no chest pain"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "09/18/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "09/18/2026"
+      ],
+      [
+        "Tdap",
+        "2018"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Aspirin 81 mg tablet",
+      "1 tablet by mouth daily",
+      "Coronary stents",
+      "10/27/2026 0600",
+      ""
+    ],
+    [
+      "Clopidogrel 75 mg tablet",
+      "1 tablet by mouth daily",
+      "Coronary stents",
+      "10/26/2026 0800",
+      "Never stopped. Skipped today only because he was unsure whether it counted as a heart pill"
+    ],
+    [
+      "Metoprolol succinate 50 mg extended-release tablet",
+      "1 tablet by mouth every morning",
+      "Coronary disease, hypertension",
+      "10/27/2026 0600",
+      ""
+    ],
+    [
+      "Atorvastatin 80 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Coronary disease",
+      "10/26/2026 2100",
+      ""
+    ],
+    [
+      "Lisinopril 5 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension, after heart attack",
+      "10/26/2026 0800",
+      "Held this morning as instructed"
+    ],
+    [
+      "Pantoprazole 40 mg tablet",
+      "1 tablet by mouth every morning",
+      "Stomach protection on two antiplatelet drugs",
+      "10/26/2026 0800",
+      ""
+    ],
+    [
+      "Nitroglycerin 0.4 mg sublingual tablet",
+      "1 tablet under the tongue for chest pain, may repeat every 5 minutes up to 3 doses",
+      "Chest pain",
+      "05/19/2026 0700",
+      "In the ambulance; has not needed it since"
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 1005",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 1045",
+      "Due on call to OR",
+      "Anesthesia"
+    ],
+    [
+      "Tranexamic acid 1 g IV",
+      "10/27/2026 1045",
+      "On hold pending anesthesia review",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "eGFR",
+        "name": "Estimated GFR",
+        "unit": "mL/min/1.73 m2",
+        "ref": ">=60"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Coagulation",
+        "key": "PT",
+        "name": "Prothrombin time",
+        "unit": "sec",
+        "ref": "11.0-13.5"
+      },
+      {
+        "group": "Coagulation",
+        "key": "INR",
+        "name": "INR",
+        "unit": "",
+        "ref": "0.8-1.1"
+      },
+      {
+        "group": "Coagulation",
+        "key": "aPTT",
+        "name": "aPTT",
+        "unit": "sec",
+        "ref": "25-35"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/15/2026 0845",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "7.0",
+            ""
+          ],
+          "Hgb": [
+            "14.1",
+            ""
+          ],
+          "Hct": [
+            "42.4",
+            ""
+          ],
+          "MCV": [
+            "90",
+            ""
+          ],
+          "Plt": [
+            "232",
+            ""
+          ],
+          "Na": [
+            "140",
+            ""
+          ],
+          "K": [
+            "4.4",
+            ""
+          ],
+          "Cl": [
+            "103",
+            ""
+          ],
+          "CO2": [
+            "25",
+            ""
+          ],
+          "BUN": [
+            "17",
+            ""
+          ],
+          "Cr": [
+            "1.0",
+            ""
+          ],
+          "eGFR": [
+            "81",
+            ""
+          ],
+          "Glu": [
+            "97",
+            ""
+          ],
+          "Ca": [
+            "9.3",
+            ""
+          ],
+          "PT": [
+            "12.1",
+            ""
+          ],
+          "INR": [
+            "1.0",
+            ""
+          ],
+          "aPTT": [
+            "29",
+            ""
+          ]
+        }
+      },
+      {
+        "dt": "05/21/2026 0600",
+        "comment": "Hospital discharge after stents",
+        "vals": {
+          "Hgb": [
+            "13.8",
+            ""
+          ],
+          "Hct": [
+            "41.5",
+            ""
+          ],
+          "Plt": [
+            "240",
+            ""
+          ],
+          "K": [
+            "4.2",
+            ""
+          ],
+          "Cr": [
+            "1.1",
+            ""
+          ],
+          "eGFR": [
+            "72",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Type and screen",
+        "A positive, antibody screen negative",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "08/12/2026",
+      "Right knee radiographs, standing",
+      "Bone-on-bone medial compartment narrowing with osteophytes. Varus alignment."
+    ]
+  ],
+  "cardiology": [
+    [
+      "05/19/2026",
+      "Coronary angiography",
+      "Culprit 90% proximal and 80% mid left anterior descending stenoses, each treated with a drug-eluting stent. Mild disease elsewhere."
+    ],
+    [
+      "06/24/2026",
+      "Transthoracic echocardiogram",
+      "Left ventricular ejection fraction 50%. Mild hypokinesis of the anterior wall. No significant valve disease."
+    ],
+    [
+      "10/15/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 62. Q waves in V1 to V3 consistent with an old anterior infarct. No acute ST or T wave changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/15/2026",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Flagged recent stents and clopidogrel; message sent to surgeon office and cardiology; no reply on file."
+    ],
+    [
+      "09/30/2026",
+      "Orthopedic clinic",
+      "Dr. Bartholomew Nkemelu",
+      "Knee arthroplasty booked."
+    ],
+    [
+      "09/09/2026",
+      "Cardiology clinic",
+      "Dr. Evangeline Tsosie-Marlow",
+      "No angina. Continue both antiplatelet drugs until 05/2027."
+    ]
+  ],
+  "notes": [
+    [
+      "09/09/2026 1100",
+      "Cardiology clinic follow-up",
+      "Dr. Evangeline Tsosie-Marlow",
+      "Cardiologist",
+      "Four months after a non-ST elevation heart attack treated with two drug-eluting stents to the left anterior descending artery. No chest pain, no breathlessness, finished cardiac rehabilitation. Ejection fraction 50%. Blood pressure and cholesterol at goal. Stopped smoking. Plan: aspirin 81 mg and clopidogrel 75 mg daily without interruption until 05/2027, then aspirin alone. Continue metoprolol, atorvastatin 80 mg and lisinopril. He did not mention any planned surgery today. Return in six months."
+    ],
+    [
+      "09/30/2026 1345",
+      "Orthopedic clinic history and physical",
+      "Dr. Bartholomew Nkemelu",
+      "Attending surgeon",
+      "Right knee pain for four years, now with every step, failed injections and physical therapy. Radiographs show end-stage medial arthritis. He wants the knee replaced before winter. History of a heart attack with stents this May; he feels well. Plan elective right total knee arthroplasty. Asked him to check with his cardiologist about the blood thinner before surgery. Infection, clots, stiffness and bleeding discussed. Consent signed."
+    ],
+    [
+      "10/15/2026 0915",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Nurse practitioner, pre-admission testing",
+      "Stents placed five months ago for a heart attack; taking aspirin and clopidogrel every day and has not been told by anyone to stop either. He did not call cardiology; he thought the surgeon would. No cardiology note about this operation is in the chart. Walks 20 minutes on a treadmill without chest pain, limited by the knee. ECG unchanged from June. I sent messages to the surgeon office and to cardiology asking whether an elective knee replacement should go ahead now and what to do with clopidogrel. No reply as of today."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/09/2026 1050",
+      "128/74",
+      60,
+      14,
+      97,
+      36.6,
+      0,
+      "Cardiology clinic"
+    ],
+    [
+      "10/15/2026 0840",
+      "130/76",
+      62,
+      14,
+      97,
+      36.5,
+      4,
+      "Pre-admission testing"
+    ],
+    [
+      "10/27/2026 0955",
+      "132/76",
+      60,
+      14,
+      97,
+      36.6,
+      4,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0945",
+      "Active",
+      "Dr. Nkemelu"
+    ],
+    [
+      "Tranexamic acid 1 g IV before incision if anesthesia agrees",
+      "10/27/2026 0945",
+      "On hold",
+      "Dr. Nkemelu"
+    ],
+    [
+      "Type and screen",
+      "10/27/2026 0945",
+      "Completed",
+      "Dr. Nkemelu"
+    ],
+    [
+      "Sequential compression device, left leg",
+      "10/27/2026 0945",
+      "Active",
+      "Dr. Nkemelu"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "A positive",
+    "antibody_screen": "Negative",
+    "units": "0 units crossmatched",
+    "notes": "Type and screen current.",
+    "specimen_expires": "10/30/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Right total knee arthroplasty; signed 09/30/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "Living will on file; wife is health care agent if he cannot decide. Full code.",
+  "anesthesia_history": [
+    [
+      "2003",
+      "Laparoscopic cholecystectomy",
+      "General anesthesia, endotracheal tube",
+      "none"
+    ],
+    [
+      "05/2026",
+      "Coronary angiography with stents",
+      "Moderate sedation",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0930",
+    "npo_solids": "10/26/2026 2030 dinner",
+    "npo_clears": "10/27/2026 0600 water with pills",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Done"
+      ],
+      [
+        "Site marked",
+        "Right knee marked by surgeon"
+      ],
+      [
+        "Allergy band",
+        "On: contrast"
+      ],
+      [
+        "Type and screen",
+        "Current"
+      ],
+      [
+        "Cardiology recommendation on file",
+        "None found"
+      ],
+      [
+        "Antiplatelet drugs",
+        "Aspirin today; clopidogrel last taken 10/26 0800"
+      ]
+    ],
+    "nursing_note": "Wife at bedside. Took aspirin and metoprolol at 0600. Says he has taken clopidogrel every day since May, last dose yesterday morning, and nobody told him to stop it. No chest pain since the heart attack. Carries a stent card in his wallet dated 05/19/2026. Upper partial denture removed and given to wife. Knee pain 4 of 10.",
+    "iv": "18 g left forearm, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "6.5 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Upper partial denture (removed); lower teeth own and stable",
+      "other": "Clean shaven; neck circumference 40 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 1000"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "cohn-ccjm-2025",
+        "citation": "Cohn SL. 2024 ACC/AHA guideline on perioperative cardiovascular management before noncardiac surgery: What's new? Cleve Clin J Med. 2025;92(4):213-219. (A review of the guideline; the guideline text itself returned HTTP 403 and was not opened.)",
+        "url": "https://www.ccjm.org/content/92/4/213",
+        "used_for": "Timing of elective surgery after a drug-eluting stent for an acute coronary syndrome, which the chart is built to breach"
+      },
+      {
+        "id": "dm-plavix",
+        "citation": "PLAVIX (clopidogrel) tablets, prescribing information. Sanofi-Aventis U.S. DailyMed, revised 5/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=de8b0b67-eb25-4684-83b5-7ad785314227",
+        "used_for": "Clopidogrel daily dose; five-day interruption before surgery; avoid omeprazole, so the chart uses pantoprazole"
+      },
+      {
+        "id": "mlp-pt",
+        "citation": "MedlinePlus Medical Encyclopedia. Prothrombin time (PT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003652.htm",
+        "used_for": "PT and INR reference ranges"
+      },
+      {
+        "id": "mlp-ptt",
+        "citation": "MedlinePlus Medical Encyclopedia. Partial thromboplastin time (PTT). U.S. National Library of Medicine. Reviewed 2/3/2025.",
+        "url": "https://medlineplus.gov/ency/article/003653.htm",
+        "used_for": "aPTT reference range"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR reference line"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -1,0 +1,94 @@
+{
+ "category": "Emergence",
+ "courseUnit": "Pilot content set",
+ "difficulty": "beginner",
+ "tags": [
+  "pilot-original",
+  "AI-drafted",
+  "awaiting faculty review"
+ ],
+ "maxDurationSeconds": 14400,
+ "administrativeSetup": {
+  "instructorNmbTarget": {
+   "targetTofRatio": 0.5
+  },
+  "preconditioningDurationSeconds": 600
+ },
+ "events": [],
+ "expectedActions": [],
+ "dangerousActions": [],
+ "airwayPlan": {
+  "failedIntubationAttempts": [],
+  "intubationAttemptDurationSeconds": 30
+ },
+ "provenance": {
+  "author": "AI-drafted for this project",
+  "date": "2026-11-23",
+  "statement": "Written new for the pilot content set; not taken or adapted from any existing scenario or rubric.",
+  "reviewStatus": "draft-unreviewed"
+ },
+ "id": "pilot_emergence_001",
+ "title": "Emergence with a residual block (pilot)",
+ "description": "An intubated, ventilated adult at the end of surgery with a train-of-four ratio below 0.9. The learner stops the anesthetic, measures, antagonizes and extubates awake.",
+ "rubricId": "pilot-emergence-extubation",
+ "seed": 61003,
+ "learningObjectives": [
+  "Bring a low-risk adult from the end of surgery to a patent airway without the tube, breathing adequately, and hand over in recovery."
+ ],
+ "rubricCriteria": {
+  "weightKg": 70,
+  "tofRecoveryRatio": 0.9,
+  "spontaneousRrMin": 8,
+  "spontaneousTvMinMlPerKg": 5,
+  "spontaneousMvMin": 4,
+  "reversalDrugs": [
+   "Sugammadex",
+   "Neostigmine"
+  ]
+ },
+ "patientProfile": {
+  "ageYears": 47,
+  "sex": "Female",
+  "weightKg": 70,
+  "heightCm": 165,
+  "asa": 2,
+  "history": [],
+  "allergiesList": [],
+  "comorbidities": "Replaced by the scheduled patient",
+  "allergies": "See chart",
+  "surgicalProcedure": "See chart",
+  "baselineHR": 76,
+  "baselineSystolic": 124,
+  "baselineDiastolic": 76,
+  "baselineSpO2": 98,
+  "baselineRR": 14,
+  "baselineTemp": 36.8
+ },
+ "startingSetup": {
+  "oxygenOn": true,
+  "fio2": 0.5,
+  "ventMode": "vcv",
+  "airway": "ett",
+  "ivAccess": "20g peripheral",
+  "vaporizerDial": 2,
+  "vaporizerAgent": "Sevoflurane",
+  "tidalVolume": 450,
+  "respiratoryRate": 12,
+  "peep": 5
+ },
+ "debrief": {
+  "teachingPoints": [
+   "A train-of-four ratio of 0.9 or more is confirmed before extubation.",
+   "Adequate breathing and an awake patient come before the tube is removed.",
+   "Oxygen and a verbal handover follow."
+  ],
+  "reviewTopics": [
+   "Neuromuscular monitoring and antagonism",
+   "Awake extubation sequence"
+  ],
+  "reviewTags": [
+   "emergence",
+   "neuromuscular"
+  ]
+ }
+}

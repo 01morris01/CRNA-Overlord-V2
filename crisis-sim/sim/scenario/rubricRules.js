@@ -1570,8 +1570,8 @@ export function detectRubricViolations(input = {}) {
     const firstInduction = firstDrug(actionEntries, resolvedCriteria.acceptedInductionDrugs);
     if (resolvedCriteria.acceptedInductionDrugs.includes(drug)
       && firstInduction?.index === trigger.index) {
-      const preoxygenationItem = rubric.items.find(({ id }) => (
-        id === 'standard-5' || id === 'rsi-7'
+      const preoxygenationItem = rubric.items.find(({ id, engineEvidence }) => (
+        id === 'standard-5' || id === 'rsi-7' || engineEvidence?.ruleId === 'rsi_preoxygenation'
       ));
       if (preoxygenationItem) {
         const run = qualifyingPreoxygenation(trace, trigger, resolvedCriteria);

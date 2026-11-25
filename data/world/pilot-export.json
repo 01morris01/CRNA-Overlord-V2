@@ -1,0 +1,15 @@
+{
+ "about": "What tools/pilot_export.mjs copies into the folder the pilot server serves (OVERLORD_ROOT). Default-deny: a tracked file is copied only when it is under an allow prefix and matches no exclude. The legacy content patterns in tools/pilot_paths.mjs are applied on top of this and cannot be switched off here.",
+ "contentSet": "pilot-original",
+ "allow": ["world/", "pilot/", "core/", "ui/", "crisis-sim/sim/", "crisis-sim/ui/", "assets/", "vendor/", "data/world/", "data/pilot-original/", "data/exam/", "student.html", "manifest.json"],
+ "exclude": [
+  { "path": "core/nodeConfig.js", "why": "classic app only: imports every question bank" },
+  { "path": "core/questionEngine.js", "why": "classic app only" },
+  { "path": "core/dailyMission.js", "why": "classic app only" },
+  { "path": "ui/menus.js", "why": "classic app only" },
+  { "path": "ui/gameUI.js", "why": "classic app only" },
+  { "path": "ui/reviewMode.js", "why": "classic app only" },
+  { "path": "data/pilot-original/exam/", "why": "practice-exam items wait for the exam flow on pilot/progression; they reach the build through data/exam/ once merged" },
+  { "path": "data/world/pilot-export.json", "why": "build configuration, not served" }
+ ]
+}

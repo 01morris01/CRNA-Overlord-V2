@@ -1,0 +1,270 @@
+# Operations runbook: staging, backups, restore, rollback, off-LAN access, release candidates
+
+Written 23 November 2026. Every command here was run on that date unless the line says "not run". The box is the RTX 3080 PC
+(`DESKTOP-PRJI0F7`, 192.168.1.78, tailnet name `3080-hub.tail9eadeb.ts.net`). Box scripts live in `~/Desktop/3080-hub/win/`
+on the Mac and are copied to `C:\3080-hub\win\` on the box. Mac-side tools are in `tools/ops/` in this repository.
+
+Short form used below: `box <script> <args>` means
+
+    ssh -i ~/.ssh/id_ed25519 "User 11@192.168.1.78" 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\3080-hub\win\<script> <args>'
+
+## 1. The two instances
+
+| | Live | Staging |
+|---|---|---|
+| Purpose | the owner's own build and account | candidate builds for the pilot; throwaway accounts |
+| Checkout | `C:\overlord-next` | `C:\overlord-staging` |
+| Accounts and saves | `C:\overlord-data` | `C:\overlord-staging-data` |
+| Boot task (SYSTEM) | `OverlordWorld` | `OverlordStaging` |
+| Ports | 8800 HTTP, 8801 HTTPS | 8810 HTTP, 8811 HTTPS |
+| Firewall rules | `overlord-8800`, `overlord-8801` | `overlord-staging-8810`, `overlord-staging-8811` |
+| Scope of both | 192.168.1.0/24 and 100.64.0.0/10 (LAN and tailnet) | the same |
+| Branch | `overlord/integration` | `pilot/integration` (or `-Branch`) |
+| Settings | machine-level `OVERLORD_*` variables | `C:\hub\overlord-staging-launch.mjs`, written by each deploy |
+| Deploy script | `60-overlord-service.ps1` (unchanged) | `61-overlord-staging.ps1` |
+| Certificates | LAN self-signed by default, Let's Encrypt for the `.ts.net` name by SNI | the same two files, the same plan |
+
+Staging never writes a machine-level variable, and `61-overlord-staging.ps1` refuses to run if any of its names or ports
+equal the live ones. Every staging deploy ends by reading the live instance's health and printing it.
+
+What each says about itself: `curl http://192.168.1.78:8810/api/sync/health` returns `commit`, `branch`, `instance`
+(`staging`), `content.set` (`checkout` or `pilot-export`), `registration` (`open` or `closed`), `deviceTests`. The live
+instance (commit 39ea409) predates those fields and reports commit and branch only.
+
+## 2. Getting work onto the box
+
+The box takes commits from its own mirror (`C:\backups\overlord-next\mirror.git`), and the mirror takes them from the Mac:
+
+    ~/Desktop/3080-hub/refresh-box-mirror.sh --all
+
+Sends only what the mirror lacks, for every local branch and tag, then compares the two listings and fails unless they
+are identical. A branch that was rewritten on the Mac has its old mirror tip parked under `refs/superseded/<stamp>/`
+first, so the mirror never loses a commit. (Before 23 Nov, `--all` compared one branch and exited early; branches made
+since the last refresh never reached the box.)
+
+## 3. Deploying to staging
+
+From the repository on the Mac:
+
+    tools/ops/staging_deploy.sh                                   # pilot/integration tip, whole checkout
+    tools/ops/staging_deploy.sh -Branch pilot/ops                 # another branch
+    tools/ops/staging_deploy.sh -Commit pilot-rc/20261123-0900    # a tag or commit
+    tools/ops/staging_deploy.sh -ContentSet export                # serve the pilot export (see below)
+    tools/ops/staging_deploy.sh -Registration closed -TrustProxy  # for a public address
+
+It refreshes the mirror, copies the `6x-*.ps1` scripts to the box, runs `61-overlord-staging.ps1` and prints what staging
+and live report afterwards. The guards are the live script's, unchanged: full history, mirror first, the commit being
+replaced must be in the mirror, the target must descend from what is running unless `-AllowRollback`, local changes stop
+the deploy unless `-DiscardLocalChanges`, the previous commit is tagged `deploy/prev-<stamp>` and logged in
+`C:\overlord-staging-data\deploy-history.log`, and after the start the server is asked which commit, branch, instance and
+content set it is running; a mismatch is `RESULT=FAIL`.
+
+### Whole checkout or pilot export: one switch
+
+`-ContentSet checkout` (default) serves `C:\overlord-staging` itself. `-ContentSet export` runs
+`node tools\pilot_export.mjs --out C:\overlord-staging-export.new` in the deployed commit (the output folder is also in
+`PILOT_EXPORT_OUT`), requires `world\index.html` in the result, writes a `PILOT_EXPORT.json` manifest if the tool did not,
+swaps it into `C:\overlord-staging-export` and points the server's root at it; the server code still runs from the
+checkout and is not inside the served folder. `-ContentSet auto` uses the export when the tool exists and builds, and
+otherwise serves the checkout with a `WARN=` line. **Assumption to confirm when `tools/pilot_export.mjs` lands** (it was
+not on any branch on 23 Nov): that it accepts `--out <folder>` or reads `PILOT_EXPORT_OUT`. If its command line differs,
+change the one line in `61-overlord-staging.ps1` that calls it.
+
+Even when the whole checkout is served, the server refuses `server/`, `tools/`, `docs/`, `scripts/`, `analysis/`, `api/`,
+any `node_modules`, `test` or `tests` folder, top-level `*.md`, `package*.json`, `vercel.json`, `VERSION`, and anything
+starting with a dot (404 or 403). That is a floor, not the rights boundary: licensed content elsewhere in the tree is
+still served until the export exists (roadmap R7).
+
+### Removing staging
+
+    box 61-overlord-staging.ps1 -Remove
+
+stops and unregisters `OverlordStaging`, removes the two firewall rules and the launcher. It leaves `C:\overlord-staging`,
+`C:\overlord-staging-data` and `C:\overlord-staging-export` and says so.
+
+## 4. Backups of accounts and saves
+
+Task `OverlordBackup` (SYSTEM, daily 03:40, runs at the next start if the box was off) runs `62-overlord-backup.ps1`:
+
+    C:\overlord-data          ->  D:\backups\overlord-data\live\<yyyy-MM-dd_HHmmss>\
+    C:\overlord-staging-data  ->  D:\backups\overlord-data\staging\<yyyy-MM-dd_HHmmss>\
+
+- **Consistent snapshot**: one Volume Shadow Copy of `C:` per run; both directories are copied out of that frozen
+  instant while both servers keep running. If a shadow copy cannot be made the script copies, hashes source and copy, and
+  repeats until two passes agree; `MANIFEST.json` records which method was used (`vss-shadow-copy` on every run so far).
+- **Verified**: each folder has `MANIFEST.json` with the sha256 of every file; the copy is compared with the snapshot
+  before the run reports `BACKUP_OK`.
+- **Retention**: the backups of the 14 most recent days that have one; older dated folders are removed.
+- **Closed**: `D:\backups\overlord-data` is readable by SYSTEM and Administrators only, like the originals.
+- **Log**: `D:\backups\overlord-data\backup.log`; `last-run.json` is what `verify.sh` reads (fails when the last run
+  failed or is older than 26 hours, or the task is missing).
+
+By hand: `box 62-overlord-backup.ps1` (both) or `box 62-overlord-backup.ps1 -Instances staging`.
+Remove the task: `box 62-overlord-backup.ps1 -Uninstall` (backups already taken stay).
+
+Not covered: a copy off the box. D: is a second disk in the same machine; a fire, theft or a failed power supply takes
+both. The save data is small (kilobytes per account), so copying `D:\backups\overlord-data` to the Mac or a cloud drive is
+cheap; where it should go is the owner's choice and is not set up.
+
+## 5. Restore
+
+    box 63-overlord-restore.ps1 -Instance staging -List                      # what there is
+    box 63-overlord-restore.ps1 -Instance staging -To C:\hub\look            # copy a backup to a scratch folder; touches nothing
+    box 63-overlord-restore.ps1 -Instance staging                            # whole instance, newest backup
+    box 63-overlord-restore.ps1 -Instance staging -Backup 2026-11-23_034000  # a named one
+    box 63-overlord-restore.ps1 -Instance staging -SaveOf <username> -Slot world   # one person's save only
+    box 63-overlord-restore.ps1 -Instance live -ConfirmLive                  # the live instance; never run
+
+Every restore first checks the backup against its manifest and refuses a damaged one. Nothing is deleted:
+
+- whole instance: the task is stopped, the data directory is renamed to `<data>.pre-restore-<stamp>`, the backup is
+  copied in and verified, permissions are re-applied, the task is started and health is read. If the copy does not verify,
+  the previous directory is put back (this path ran for real on 23 Nov, by accident, and put the data back). Sessions go
+  back to the backup's moment: anyone who signed in after it signs in again.
+- one person's save: the service keeps running and nobody else's file is touched. The file that was in place is moved to
+  `<data>\pre-restore\<stamp>\`. That person's device, on its next save, is told its copy is based on another revision
+  and keeps its own copy locally (the normal conflict path).
+
+**Which to use when a student says "my progress is gone"**: `-SaveOf`. A whole-instance restore rolls every other
+student back to last night.
+
+### The drills (staging only)
+
+    node tools/ops/restore_drill.mjs        # 12 of 12 on 23 Nov
+    tools/ops/rollback_drill.sh <older>     # 8 of 8 on 23 Nov
+
+`restore_drill.mjs`: creates a throwaway account and a save with a random marker, backs up staging, deletes the account
+and its save (`64-staging-delete-account.ps1`), confirms sign-in fails and the old session is refused, restores, signs in
+with the same password and reads the same marker back; then overwrites the save, restores only that account's save and
+reads the marker again; then a scratch restore; then confirms the live instance has the same commit, account count and
+start time as before.
+
+`rollback_drill.sh`: asks for an older commit without `-AllowRollback` (must be refused, staging must not move), then
+with it (staging must report the older commit and the account's save must be intact), then forward again (no switch), and
+checks the history file records the rollback.
+
+## 6. Rolling the code back
+
+    tools/ops/staging_deploy.sh -AllowRollback -Commit <older commit or deploy/prev-... tag>
+
+`C:\overlord-staging-data\deploy-history.log` lists every move with the tag of what was replaced. Accounts and saves are
+outside the checkout and are not affected by a code rollback (drilled). For the live instance the same switch exists on
+`60-overlord-service.ps1`; it was not exercised in this work.
+
+## 7. Access rules on the server (commit on `pilot/ops`)
+
+- A session token reaches only its own account's two slots. There is no parameter, header or body field that names
+  another account (15 attempts in `tools/ops/isolation_check.mjs`, all refused or ignored).
+- Without a token: the game's static files, `GET /api/sync/health`, sign-in and account creation. Everything else under
+  `/api/` answers 401.
+- Sign-in limits: 10 wrong passwords lock a username for 15 minutes, right password included (existing); 60 failed
+  sign-ins from one address in 15 minutes block that address (new); 40 new accounts from one address in an hour (new);
+  every 429 carries `Retry-After`. The per-address numbers are sized for a class behind one network address; they are an
+  engineering assumption, not a measured need.
+- `OVERLORD_REGISTRATION=closed` (deploy with `-Registration closed`) refuses new accounts with a plain message. Accounts
+  are then made on the box: `box 67-staging-create-accounts.ps1 -Count 12 -Prefix student` writes usernames and generated
+  passwords once to `C:\hub\staging-accounts-<stamp>.txt` (Administrators only). Hand them out and delete the file.
+- `OVERLORD_TRUST_PROXY=1` (deploy with `-TrustProxy`) makes the limits use the forwarded client address when the
+  request arrives from loopback. Needed behind Funnel, where every request comes from 127.0.0.1. Whether Funnel sets
+  `X-Forwarded-For` to the real client address was **not verified** (Funnel was not enabled); check it on the first enable
+  by signing in wrongly from a phone and reading the `from` field of a device-test result.
+
+Run against staging at any time: `node tools/ops/isolation_check.mjs https://3080-hub.tail9eadeb.ts.net:8811 --resolve 192.168.1.78`
+(refuses a server that does not say it is staging). Ports: `python3 tools/ops/port_scan.py` (three minutes; compares
+every open port with `tools/ops/expected_ports.json`).
+
+## 8. Reaching staging from outside the house
+
+State on 23 Nov: Tailscale 1.104.7 on the box, signed in, 0 other devices on the tailnet, no Serve or Funnel
+configuration, the `funnel` node attribute **not** granted. Nothing was enabled. Both options below are status-only until
+the owner runs the enable step.
+
+### Option A: Tailscale Funnel (students need nothing installed)
+
+    box 65-overlord-offlan-funnel.ps1                                    # status and the commands; changes nothing
+    box 65-overlord-offlan-funnel.ps1 -Enable -IUnderstandThisIsPublic   # THE ONE COMMAND (owner)
+    box 65-overlord-offlan-funnel.ps1 -Disable                           # rollback, immediate
+
+Public address when on: `https://3080-hub.tail9eadeb.ts.net/` (port 443; Funnel forwards to `http://127.0.0.1:8810`).
+
+What it exposes, to the whole internet: everything staging serves (the game's files and the `/api/` sign-in, account and
+save routes) and nothing else on the box. The enable step refuses unless staging reports `registration: closed` and
+content set `pilot-export` (`-AllowWholeCheckout` overrides the second for a short supervised test), so the order is:
+
+1. `tools/ops/staging_deploy.sh -ContentSet export -Registration closed -TrustProxy`
+2. `box 67-staging-create-accounts.ps1 -Count <n> -Prefix student`
+3. the enable command. The first time, Tailscale prints a `login.tailscale.com` link to grant the `funnel` attribute
+   (owner's sign-in in a browser); run the enable command again afterwards.
+4. from a phone on cellular data: open the address, sign in with a student account, run the device test.
+
+Costs and limits: Funnel is rate-limited by Tailscale (not a CDN; the first load is about 40 MB); the box and the home
+connection must be up; the house's public IP is not revealed (traffic goes through Tailscale's relays).
+Rollback: `-Disable` runs `tailscale funnel --https=443 off` and confirms nothing is published.
+
+### Option B: tailnet only (nothing public)
+
+    box 66-overlord-offlan-tailnet.ps1      # status, a local test of the tailnet path, and the owner's steps; changes nothing
+
+Students install Tailscale and are invited as users or have the one machine shared with them, then open
+`https://3080-hub.tail9eadeb.ts.net:8811/world/index.html`. Nothing needs enabling on the box. **The access policy must be
+changed first**: every service on the box (JARVIS, Ollama, Prowlarr, Sunshine, the live Overlord, ssh) accepts the whole
+tailnet range, so an invited or shared account could reach all of them under the default allow-all policy. The script
+prints a policy that limits everyone but the owner to `tcp:8811`. Rollback: remove the user or revoke the share in the
+admin console; restore the previous policy text.
+
+### Which
+
+| | A: Funnel | B: tailnet only |
+|---|---|---|
+| Student setup | none: a link | install an app, accept an invite |
+| Public exposure | staging's HTTP surface | none |
+| Needs before use | pilot export (R7), closed registration, the funnel attribute | an access policy; 3 free users on the Personal plan, or node sharing |
+| Owner steps | one command, one browser approval | invitations and a policy edit |
+| Undo | one command | remove users |
+
+The choice is the owner's (roadmap D2). Neither replaces a hosted server if the pilot must run while the house is offline.
+
+## 9. Device test (roadmap D1)
+
+`/world/device-test.html` on staging runs the game in a frame and walks a tester through ten steps (sign in, walk in,
+move, turn the device, one clinical interaction, narration, 30 seconds in the operating room, debrief, save, resume). For
+each step it shows what the page saw for itself and asks the person whether it worked. It records the device, browser,
+build, load time and transfer size, frame statistics per room with the slowest 20-second stretch, orientation changes,
+whether the on-screen controls fit (overlap, off-screen, under a notch, smaller than 44 px), script errors and which
+sounds played. Results go to `C:\overlord-staging-data\device-tests\*.json`, stamped by the server with the account,
+commit, instance and address. A run in an automated or emulated browser is labelled EMULATED on screen and in the file.
+
+Limits, said on the page or here: the page cannot hear, so narration is the tester's word; safe-area insets inside a
+frame may differ from the game's own page on a notched phone (both are recorded, and the difference is flagged); the
+"heaviest scene" is the operating room by decision (docs/pilot/CHECKS.md measured it slowest on the High setting), and the
+lowest sustained figure in any room is also reported.
+
+Read the results on the Mac:
+
+    ssh -i ~/.ssh/id_ed25519 "User 11@192.168.1.78" 'powershell -NoProfile -Command "Get-ChildItem C:\overlord-staging-data\device-tests | Sort-Object Name | Select-Object -Last 5 | ForEach-Object { Get-Content $_.FullName -Raw }"'
+
+## 10. Release candidate
+
+    python3 tools/ops/release_candidate.py            # tags pilot/integration, deploys, runs everything, writes the report
+    python3 tools/ops/release_candidate.py --ref <branch> --no-tag --only "isolation;offline"    # a partial dry run
+
+Output: `~/Developer/crna-builds/overlord-pilot/ops/rc/<stamp>/RC-REPORT.md` with every check's own log beside it, and a
+copy at `.../ops/RC-REPORT-latest.md`. About 70 minutes for the whole set. `verify.sh` afterwards fails if staging is
+behind the Mac's newest `pilot-rc/*` tag, and (once a `pilot-release/*` tag exists) if live is behind that.
+
+## 11. Everything on the box that this work added, and how to undo it
+
+| What | Undo |
+|---|---|
+| `C:\overlord-staging` (checkout), `C:\overlord-staging-data` (throwaway accounts, device-test results, deploy history) | `box 61-overlord-staging.ps1 -Remove`, then delete the two folders |
+| Task `OverlordStaging` (boot, SYSTEM) | removed by `-Remove` |
+| Firewall rules `overlord-staging-8810`, `overlord-staging-8811` (LAN + tailnet) | removed by `-Remove` |
+| `C:\hub\overlord-staging-launch.mjs` | removed by `-Remove` |
+| Task `OverlordBackup` (daily 03:40, SYSTEM) | `box 62-overlord-backup.ps1 -Uninstall` |
+| `D:\backups\overlord-data\` (dated copies of both data directories, log, last-run.json) | delete the folder |
+| `C:\3080-hub\win\61..67-*.ps1` (scripts) | delete the files |
+| Mirror `C:\backups\overlord-next\mirror.git`: 18 branches added, 2 moved forward, then later commits and `pilot-rc/*` tags | nothing to undo; the mirror only gains |
+
+Not changed: `C:\overlord-next`, `C:\overlord-data`, task `OverlordWorld`, the machine-level `OVERLORD_*` variables, the
+firewall rules of any other service, Tailscale's configuration, anything under `D:\overlord-mh` or `D:\UnrealEngine`.
+A shadow copy of `C:` is created and deleted by each backup run; none is left behind.

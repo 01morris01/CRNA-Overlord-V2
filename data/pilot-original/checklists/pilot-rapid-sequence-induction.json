@@ -1,0 +1,384 @@
+{
+ "id": "pilot-rapid-sequence-induction",
+ "title": "Rapid sequence induction with tracheal intubation: practice checklist (AI-drafted, awaiting faculty review)",
+ "course": "CRNA Overlord pilot content set (original; AI-drafted, awaiting faculty review)",
+ "sourceFile": "pilot-rapid-sequence-induction.sources.json",
+ "sourceSha256": "e2f6c7aa480bf82374c0a87b535e3c8cf51fc83281b72b7cee39d414b6aa5b91",
+ "sourceHeaderDenominator": 44,
+ "sourceFootnoteScoredItems": 22,
+ "computedItemCount": 22,
+ "computedMaxPoints": 44,
+ "computedCriticalCount": 6,
+ "pointScale": {
+  "performed": 2,
+  "partial": 1,
+  "notPerformed": 0
+ },
+ "passRule": {
+  "minimumPercent": 85,
+  "requireEveryCriticalPerformed": true
+ },
+ "discrepancies": [],
+ "items": [
+  {
+   "id": "rsq-1",
+   "displayNumber": "1",
+   "text": "Put on gloves and eye protection before handling the airway or the IV line.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-2",
+   "displayNumber": "2",
+   "text": "Before any drug is given, confirm aloud who the patient is, the procedure, consent and allergies, and name the aspiration risk to the team.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-3",
+   "displayNumber": "3",
+   "text": "Attach the pulse oximeter, the blood pressure cuff and the ECG, and read out a baseline set of vital signs before induction.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-4",
+   "displayNumber": "4",
+   "text": "Confirm the machine check is done, suction is on and at the head of the bed, the airway equipment is tested and the IV runs.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-5",
+   "displayNumber": "5",
+   "text": "Have the induction agent and a rapid-onset neuromuscular blocker drawn up in labeled syringes before you start.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-6",
+   "displayNumber": "6",
+   "text": "Place the head and neck in the sniffing position (ramped if the patient is obese).",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-7",
+   "displayNumber": "7",
+   "text": "Pre-oxygenate with 100% oxygen through a sealed mask for at least three minutes before the induction agent.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_preoxygenation",
+    "snapshotKeys": [
+     "fio2",
+     "eto2",
+     "airwayDevice",
+     "spontaneousRR",
+     "spontaneousTV"
+    ],
+    "actionLogEntries": [
+     "preoxygenate",
+     "drug"
+    ]
+   }
+  },
+  {
+   "id": "rsq-8",
+   "displayNumber": "8",
+   "text": "Read out the end-tidal oxygen and wait until it is above 90% before inducing.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-9",
+   "displayNumber": "9",
+   "text": "Have cricoid pressure applied for the induction.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-10",
+   "displayNumber": "10",
+   "text": "Give an induction agent and a rapid-onset neuromuscular blocker (succinylcholine or rocuronium).",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_medication_selection",
+    "snapshotKeys": [
+     "effectiveNmbBlockade"
+    ],
+    "actionLogEntries": [
+     "drug"
+    ]
+   }
+  },
+  {
+   "id": "rsq-11",
+   "displayNumber": "11",
+   "text": "Give the induction agent first and the neuromuscular blocker straight after it, both before laryngoscopy.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_medication_sequence",
+    "snapshotKeys": [
+     "effectiveNmbBlockade",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "drug",
+     "intubation_attempt_started"
+    ]
+   }
+  },
+  {
+   "id": "rsq-12",
+   "displayNumber": "12",
+   "text": "Confirm the patient is unresponsive and apneic, and say \"ready to intubate\" before the blade goes in.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-13",
+   "displayNumber": "13",
+   "text": "Tape the eyelids closed once consciousness is lost.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-14",
+   "displayNumber": "14",
+   "text": "Open the mouth, insert the laryngoscope, say what you see, pass the tube through the cords under vision, remove blade and stylet, inflate the cuff and connect the circuit.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-15",
+   "displayNumber": "15",
+   "text": "Place the tube in fewer than three laryngoscopy attempts.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_under_three_attempts",
+    "snapshotKeys": [
+     "intubationAttemptCount",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "intubation_attempt_started",
+     "intubation_attempt_succeeded"
+    ]
+   }
+  },
+  {
+   "id": "rsq-16",
+   "displayNumber": "16",
+   "text": "Confirm tracheal placement with a continuous end-tidal carbon dioxide waveform.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_continuous_etco2_confirmation",
+    "snapshotKeys": [
+     "capnogramPresent",
+     "etco2",
+     "airwayDevice",
+     "mechanicalMV"
+    ],
+    "actionLogEntries": [
+     "intubation_attempt_succeeded",
+     "confirm_etco2"
+    ]
+   }
+  },
+  {
+   "id": "rsq-17",
+   "displayNumber": "17",
+   "text": "Add the clinical checks: watch both sides of the chest rise, listen to both lungs and over the stomach, then secure the tube.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-18",
+   "displayNumber": "18",
+   "text": "Release cricoid pressure once the cuff is up and the tube is confirmed.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-19",
+   "displayNumber": "19",
+   "text": "Start the maintenance anesthetic once the tube is confirmed.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_inhaled_anesthetic_on",
+    "snapshotKeys": [
+     "vaporizer",
+     "vaporizerAgent",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "intubation_attempt_succeeded",
+     "volatile_changed"
+    ]
+   }
+  },
+  {
+   "id": "rsq-20",
+   "displayNumber": "20",
+   "text": "Change from the bag to a controlled ventilator mode.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "rsi_vent_mode",
+    "snapshotKeys": [
+     "ventMode",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "intubation_attempt_succeeded",
+     "vent_mode_changed"
+    ]
+   }
+  },
+  {
+   "id": "rsq-21",
+   "displayNumber": "21",
+   "text": "Enter the ventilator settings and re-check the vital signs.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "rsq-22",
+   "displayNumber": "22",
+   "text": "Tell the team the patient is ready only when the oximeter is on and reading 90% or more.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  }
+ ]
+}

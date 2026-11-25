@@ -1,0 +1,40 @@
+{
+  "id": "high_spinal_002",
+  "title": "High Block After an Intrathecal Dose (driven by block height)",
+  "description": "Original scenario written for the pilot. A spinal dose is given by the learner or the instructor through the neuraxial model; the pressure, heart rate and breathing follow from the height the block reaches. Nothing in this file scripts a fall in tone.",
+  "category": "Regional",
+  "courseUnit": "Regional Anesthesia",
+  "difficulty": "intermediate",
+  "modelNote": "Block height comes from sim/neuraxialSystem.js. Its peak-height regression is sourced (Huang and Chang 2021, doi:10.1038/s41598-021-88726-2); its time course and hemodynamic coefficients are engineering assumptions awaiting faculty judgement. Pregnancy is not modeled, so this patient is not pregnant.",
+  "learningObjectives": [
+    "Relate the sensory level to the pressure and the heart rate",
+    "Recognize a block rising above T1 from what the patient reports and what the hands find",
+    "Support breathing and circulation while the block is high"
+  ],
+  "tags": ["High spinal", "Neuraxial", "Block height"],
+  "maxDurationSeconds": 1800,
+  "patientProfile": {
+    "ageYears": 41, "sex": "Female", "weightKg": 61, "heightCm": 152, "asa": 1,
+    "history": ["Fictional adult. Knee arthroscopy under spinal anesthesia."],
+    "allergiesList": [], "comorbidities": "None", "allergies": "NKDA",
+    "surgicalProcedure": "Knee arthroscopy under spinal",
+    "baselineHR": 76, "baselineSystolic": 118, "baselineDiastolic": 72,
+    "baselineSpO2": 99, "baselineRR": 14, "baselineTemp": 36.7
+  },
+  "startingSetup": { "oxygenOn": false, "fio2": 0.21, "ventMode": "manual", "airway": "native", "ivAccess": "18g peripheral", "vaporizerDial": 0 },
+  "neuraxial": { "route": "intrathecal", "drug": "bupivacaine", "doseMg": 16, "baricity": "hyperbaric", "interspace": "L3-4", "position": "head_down", "atSeconds": 10 },
+  "events": [
+    { "triggerTimeSeconds": 0, "typeName": "learner_prompt", "message": "Hyperbaric bupivacaine 16 mg was given at L3-4 and the table was tilted head-down.", "description": "Dose on record" }
+  ],
+  "expectedActions": [],
+  "dangerousActions": [],
+  "debrief": {
+    "summary": "The block rose because of the dose, the patient's build and the head-down tilt. The fall in pressure tracked the share of T1 to L2 that was blocked; the heart rate fell once the block reached T1 to T4; breathing was threatened only when the level approached the cervical segments.",
+    "teachingPoints": [
+      "Check the level early and repeatedly: the level explains the monitor.",
+      "A slow heart rate with a low pressure after a spinal points to a high block.",
+      "Tingling or weak hands and difficulty breathing mean the level is at or above T1: call for help and support breathing."
+    ],
+    "reviewTopics": ["Neuraxial physiology", "Block height"], "reviewTags": ["High spinal", "Neuraxial"]
+  }
+}

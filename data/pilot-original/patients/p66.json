@@ -1,0 +1,570 @@
+{
+  "id": "p66",
+  "room": "OR 2",
+  "time": "1030",
+  "name": "SZENTPAL, Katalin R",
+  "label": "Katalin S.",
+  "preferred_name": "Kati",
+  "mrn": "PX-660745",
+  "dob": "04/17/1977",
+  "age": "49 y",
+  "sex": "F",
+  "ht_cm": 168,
+  "wt_kg": 76,
+  "bmi": "26.9",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Leopold Adeyemi-Clarke",
+  "insurance": "Employer HMO",
+  "emergency_contact": "Gabor Szentpal (husband) 555-0184",
+  "isolation": "",
+  "allergies": [
+    [
+      "Amoxicillin",
+      "Hives over the chest and arms",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Laparoscopic Nissen fundoplication with hiatal hernia repair",
+    "short": "Lap Nissen with hiatal hernia repair",
+    "laterality": "N/A",
+    "service": "General surgery",
+    "surgeon": "Dr. Anselm Okpara",
+    "assistant": "Surgical resident",
+    "indication": "Reflux disease with a 5 cm hiatal hernia and erosive esophagitis despite twice-daily proton pump inhibitor",
+    "duration_min": 150,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, split-leg, steep reverse Trendelenburg",
+    "dispo": "PACU, then surgical floor overnight",
+    "blood": "None requested",
+    "equipment": "Laparoscopy tower, 56 Fr esophageal dilator passed by anesthesia",
+    "implants": "Possible absorbable mesh at the hiatus",
+    "surgeon_notes": "Anesthesia to pass the 56 Fr dilator when asked. No retching after surgery if at all possible: it can tear the wrap.",
+    "add_on": false,
+    "scheduled_on": "09/08/2026"
+  },
+  "problems": [
+    [
+      "Gastroesophageal reflux disease with erosive esophagitis",
+      "2018",
+      "Daily symptoms despite pantoprazole twice daily"
+    ],
+    [
+      "Hiatal hernia, 5 cm sliding",
+      "2024",
+      "For repair"
+    ],
+    [
+      "Hypothyroidism",
+      "2015",
+      "TSH in range on levothyroxine"
+    ],
+    [
+      "Chronic cough and hoarseness",
+      "2025",
+      "Attributed to reflux"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Heartburn every day and sour fluid coming up into the throat most nights despite pantoprazole twice daily and famotidine at bedtime",
+      "Sleeps on a wedge pillow; wakes coughing two or three nights a week",
+      "Hypothyroidism"
+    ],
+    "psh": [
+      [
+        "Cesarean delivery",
+        "2008",
+        "Spinal anesthesia"
+      ],
+      [
+        "Upper endoscopy",
+        "2016",
+        "Deep sedation; regurgitation on waking"
+      ],
+      [
+        "Upper endoscopy",
+        "08/2026",
+        "Monitored anesthesia care, head up; no event"
+      ]
+    ],
+    "family": [
+      "Father: esophageal reflux, hypertension",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "None, it worsens the reflux",
+      "drugs": "None",
+      "occupation": "Pharmacy technician",
+      "living": "With husband and teenage son",
+      "other": "Cycles to work; no chest pain or breathlessness on hills"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/08/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/08/2026"
+      ],
+      [
+        "Tdap",
+        "2023"
+      ]
+    ],
+    "ob": "G1P1. Levonorgestrel intrauterine device in place. Urine hCG negative 10/27/2026."
+  },
+  "home_meds": [
+    [
+      "Pantoprazole 40 mg tablet",
+      "1 tablet by mouth twice daily before meals",
+      "Reflux",
+      "10/27/2026 0600",
+      "Taken with a sip of water"
+    ],
+    [
+      "Famotidine 20 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Reflux",
+      "10/26/2026 2200",
+      ""
+    ],
+    [
+      "Levothyroxine 88 mcg tablet",
+      "1 tablet by mouth every morning on an empty stomach",
+      "Hypothyroidism",
+      "10/27/2026 0600",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg IV",
+      "10/27/2026 1015",
+      "Due on call to OR",
+      "Anesthesia"
+    ],
+    [
+      "Clindamycin 900 mg IV",
+      "10/27/2026 1015",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Endocrine",
+        "key": "TSH",
+        "name": "TSH",
+        "unit": "uU/mL",
+        "ref": "0.4-4.8"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/14/2026 1100",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "5.9",
+            ""
+          ],
+          "Hgb": [
+            "13.6",
+            ""
+          ],
+          "Hct": [
+            "40.6",
+            ""
+          ],
+          "MCV": [
+            "91",
+            ""
+          ],
+          "Plt": [
+            "276",
+            ""
+          ],
+          "Na": [
+            "139",
+            ""
+          ],
+          "K": [
+            "4.2",
+            ""
+          ],
+          "Cl": [
+            "104",
+            ""
+          ],
+          "CO2": [
+            "24",
+            ""
+          ],
+          "BUN": [
+            "12",
+            ""
+          ],
+          "Cr": [
+            "0.7",
+            ""
+          ],
+          "Glu": [
+            "89",
+            ""
+          ],
+          "Ca": [
+            "9.4",
+            ""
+          ],
+          "TSH": [
+            "2.1",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Urine hCG",
+        "Negative",
+        "Pre-op holding"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "07/14/2026",
+      "Barium esophagram",
+      "5 cm sliding hiatal hernia. Free reflux of barium to the level of the clavicles when supine. Normal emptying."
+    ],
+    [
+      "08/05/2026",
+      "Upper endoscopy",
+      "Erosive esophagitis involving most of the circumference. 5 cm hiatal hernia. No Barrett change on biopsy."
+    ],
+    [
+      "08/19/2026",
+      "Esophageal manometry and 24-hour pH study",
+      "Normal peristalsis. Low resting pressure at the lower sphincter. Acid exposure well above normal, mostly when lying down."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/14/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 68. Normal."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/14/2026",
+      "Pre-anesthesia phone screen",
+      "Dolores Whitcombe-Ruiz, RN",
+      "Reflux uncontrolled. Asked to take pantoprazole on the morning of surgery and to raise questions about aspiration with the anesthesia team."
+    ],
+    [
+      "09/08/2026",
+      "Surgery clinic",
+      "Dr. Anselm Okpara",
+      "Fundoplication booked after work-up complete."
+    ]
+  ],
+  "notes": [
+    [
+      "09/08/2026 1500",
+      "Surgery clinic history and physical",
+      "Dr. Anselm Okpara",
+      "Attending surgeon",
+      "Eight years of reflux, now daily heartburn and regurgitation at night despite pantoprazole twice daily and famotidine. Sleeps on a wedge, wakes coughing, voice hoarse in the mornings. Endoscopy shows erosive esophagitis and a 5 cm hiatal hernia; manometry shows normal peristalsis, so a full wrap is appropriate. Plan laparoscopic hiatal hernia repair with Nissen fundoplication. Trouble swallowing, gas bloat, wrap failure and pneumothorax from dissection near the pleura discussed. Liquid dinner the night before. Amoxicillin causes hives; clindamycin for prophylaxis."
+    ],
+    [
+      "10/14/2026 1530",
+      "Pre-anesthesia phone screen",
+      "Dolores Whitcombe-Ruiz, RN",
+      "Pre-admission nurse",
+      "Reflux is not controlled: sour fluid reaches her throat most nights and whenever she bends over after eating. In 2016, after sedation for endoscopy elsewhere, she woke coughing with fluid in her mouth and was watched for two hours; no pneumonia followed. The endoscopy this August was done with her head raised and went without incident. She is worried about \"breathing in acid\" under anesthesia and wants to speak with the anesthesia team before she signs their consent. Told: liquid dinner by 1800, water until 0830, take pantoprazole and levothyroxine at 0600."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/08/2026 1450",
+      "124/76",
+      72,
+      14,
+      98,
+      36.6,
+      0,
+      "Surgery clinic"
+    ],
+    [
+      "10/27/2026 0915",
+      "126/78",
+      76,
+      14,
+      98,
+      36.6,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Clindamycin 900 mg IV within 60 minutes before incision",
+      "10/27/2026 0900",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0900",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Head of bed up 30 degrees at all times",
+      "10/27/2026 0900",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Antiemetic prophylaxis per anesthesia; avoid retching",
+      "10/27/2026 0900",
+      "Active",
+      "Dr. Okpara"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Laparoscopic Nissen fundoplication with hiatal hernia repair, possible mesh, possible open; signed 09/08/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Not signed",
+      "Patient wants to discuss aspiration risk with the anesthesia team first"
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2008",
+      "Cesarean delivery",
+      "Spinal",
+      "none"
+    ],
+    [
+      "2016",
+      "Upper endoscopy (outside facility)",
+      "Deep sedation with propofol",
+      "Regurgitation of clear fluid and coughing on waking; observed two hours; no pneumonia"
+    ],
+    [
+      "08/2026",
+      "Upper endoscopy",
+      "Monitored anesthesia care, head up 30 degrees",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0850",
+    "npo_solids": "10/26/2026 1800 liquid dinner (broth and yogurt)",
+    "npo_clears": "10/27/2026 0600 water with pills",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "NOT signed: patient has questions"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Allergy band",
+        "On: amoxicillin"
+      ],
+      [
+        "Urine hCG",
+        "Negative 10/27/2026"
+      ],
+      [
+        "Antibiotic",
+        "Clindamycin due on call"
+      ],
+      [
+        "Head of bed up",
+        "Yes"
+      ]
+    ],
+    "nursing_note": "Husband at bedside. When the stretcher was laid flat for the IV at 0925 she coughed and brought up a mouthful of sour fluid into a tissue; head raised again and she settled, chest clear, saturation unchanged. Says this is what happens every night at home. Anesthesia consent form is on the chart unsigned; she wants her questions answered first.",
+    "iv": "20 g left forearm, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "6.5 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Porcelain veneers on the four upper front teeth",
+      "other": "No beard; neck circumference 35 cm; hoarse voice",
+      "anticipated": "No",
+      "examined": "10/27/2026 0940"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "mlp-tsh",
+        "citation": "MedlinePlus Medical Encyclopedia. TSH test. U.S. National Library of Medicine. Reviewed 1/25/2026.",
+        "url": "https://medlineplus.gov/ency/article/003684.htm",
+        "used_for": "TSH reference range"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "Fasting instruction in the phone screen"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors the chart shows (female, non-smoker)"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "id": "p74",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A healthy 37-year-old with two prior episodes of severe, prolonged vomiting after general anesthesia, for a three-hour ear operation in which the surgeon wants no relaxant after intubation, no nitrous oxide and a quiet wake-up.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Migraine; otherwise healthy."
+  },
+  "decision": {
+    "recommendation": "proceed with a propofol-based anesthetic and antiemetics of several classes",
+    "rationale": "She has been prepared in clinic: patch on, aprepitant given. Nothing is gained by waiting."
+  },
+  "redFlags": [
+    {
+      "id": "p74-rf1",
+      "severity": "critical",
+      "finding": "Severe nausea and vomiting after both prior general anesthetics",
+      "evidence": "Anesthesia history: 2019 vomited eight times with unplanned admission; 2022 vomiting for 24 hours despite ondansetron; female, non-smoker, motion sickness; middle ear surgery",
+      "implication": "She has every listed patient risk factor plus a history that predicts recurrence. Ondansetron alone has already failed. Retching also threatens the ear graft.",
+      "action": "Lower baseline risk: propofol infusion without volatile agent or nitrous oxide, opioid-sparing analgesia, adequate fluid. Add prophylaxis from several classes on top of the patch and aprepitant. Rescue with a class not yet used; do not repeat a 5-HT3 antagonist within 6 hours.",
+      "keywords": [
+        "ponv",
+        "nausea",
+        "vomiting",
+        "tiva",
+        "propofol",
+        "antiemetic",
+        "aprepitant"
+      ]
+    },
+    {
+      "id": "p74-rf2",
+      "severity": "major",
+      "finding": "No muscle relaxant after intubation (facial nerve monitoring)",
+      "evidence": "Surgeon notes: facial nerve monitor, no relaxant after the tube is in; 180 minutes",
+      "implication": "The patient must stay still for three hours without paralysis. How to intubate (a short-acting relaxant that has worn off, or none) and which infusion keeps her still needs faculty judgement.",
+      "action": "Agree with the surgeon when monitoring starts; confirm twitches have returned before then; keep depth steady with propofol and a short-acting opioid infusion.",
+      "keywords": [
+        "facial nerve",
+        "no relaxant",
+        "nerve monitor",
+        "remifentanil",
+        "no paralysis",
+        "muscle relaxant"
+      ]
+    },
+    {
+      "id": "p74-rf3",
+      "severity": "major",
+      "finding": "No nitrous oxide",
+      "evidence": "Surgeon notes: no nitrous oxide once the graft is started",
+      "implication": "Nitrous oxide moves into the closed middle ear and can lift a graft; it also adds to nausea.",
+      "action": "Do not use it at any point in this case.",
+      "keywords": [
+        "nitrous",
+        "n2o",
+        "middle ear",
+        "graft"
+      ]
+    },
+    {
+      "id": "p74-rf4",
+      "severity": "minor",
+      "finding": "Scopolamine patch in place",
+      "evidence": "Home medicines: patch behind the left ear since 10/26 2000; nursing note: dry mouth, blurred near vision",
+      "implication": "These are expected effects; touching the patch and then the eye dilates the pupil. The label has it removed 24 hours after surgery.",
+      "action": "Leave it on, keep it out of the surgical field (it is on the left), tell recovery staff, and give removal and hand-washing instructions.",
+      "keywords": [
+        "scopolamine",
+        "patch",
+        "blurred vision",
+        "dry mouth"
+      ]
+    },
+    {
+      "id": "p74-rf5",
+      "severity": "minor",
+      "finding": "Morphine intolerance",
+      "evidence": "Allergies: morphine, severe vomiting",
+      "implication": "Morphine was part of the 2019 event.",
+      "action": "No morphine; acetaminophen and surgeon local anesthetic first, small doses of a different opioid only if needed.",
+      "keywords": [
+        "morphine",
+        "opioid-sparing",
+        "opioid"
+      ]
+    },
+    {
+      "id": "p74-rf6",
+      "severity": "minor",
+      "finding": "Head turned for three hours and table turned 180 degrees",
+      "evidence": "Position: head turned left, table turned 180 degrees",
+      "implication": "The airway is at the far end from the anesthesia machine, and rotation can kink or move the tube.",
+      "action": "Long circuit and lines, tube secured on the left side, breath sounds rechecked after turning, neck rotation within her comfortable range.",
+      "keywords": [
+        "head turned",
+        "table turned",
+        "180",
+        "circuit",
+        "tube position"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube; total intravenous anesthesia with propofol; no volatile agent, no nitrous oxide",
+      "keywords": [
+        "tiva",
+        "propofol",
+        "total intravenous",
+        "no nitrous",
+        "endotracheal"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Intubate with a relaxant short enough to be gone before nerve monitoring, or without one (needs faculty judgement)",
+      "keywords": [
+        "short-acting",
+        "succinylcholine",
+        "remifentanil",
+        "no relaxant",
+        "low-dose rocuronium"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors, nerve stimulator to confirm recovery, depth-of-anesthesia monitor with propofol infusion",
+      "keywords": [
+        "nerve stimulator",
+        "train of four",
+        "bis",
+        "depth",
+        "standard monitor"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Cefazolin; dexamethasone and a 5-HT3 antagonist in addition to the patch and aprepitant, if the surgeon agrees to dexamethasone",
+      "keywords": [
+        "dexamethasone",
+        "ondansetron",
+        "cefazolin",
+        "aprepitant",
+        "scopolamine"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Generous crystalloid for a day case with a long fast",
+      "keywords": [
+        "crystalloid",
+        "fluid",
+        "hydration"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Head turned left within comfortable range, eyes protected, long circuit",
+      "keywords": [
+        "head turned",
+        "eyes",
+        "long circuit"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Smooth wake-up without coughing or retching; suction before she is light",
+      "keywords": [
+        "smooth",
+        "no coughing",
+        "deep extubation",
+        "lidocaine",
+        "remifentanil"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen and local anesthetic by the surgeon; no morphine; rescue antiemetic of an unused class written up",
+      "keywords": [
+        "acetaminophen",
+        "no morphine",
+        "rescue",
+        "local"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Home only when not vomiting and drinking; patch off 24 hours after surgery",
+      "keywords": [
+        "patch",
+        "24 hours",
+        "discharge",
+        "pacu"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors; avoiding volatile agents and nitrous oxide; several classes; rescue with a different class; 6-hour rule for 5-HT3 antagonists; aprepitant 40 mg"
+      },
+      {
+        "id": "dm-scop",
+        "citation": "TRANSDERM SCOP (scopolamine) transdermal system, prescribing information. Baxter Healthcare. DailyMed, revised 6/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b877a694-a1d0-4280-937a-a06820b12a88",
+        "used_for": "Patch timing, removal 24 hours after surgery, eye and mouth effects"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

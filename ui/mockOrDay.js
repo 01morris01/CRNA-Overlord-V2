@@ -17,9 +17,14 @@
 
 import { buildParticipants } from './interviewParticipants.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
+import { contentSet, abs } from '../core/contentSet.js';
 
-export const MOCK_OR_BASE = '/data/mock-or-day';
-export const MOCK_OR_EHR = '/mock-or-day/ehr.html';
+// Which patients and which chart page: the content set (core/contentSet.js, data/world/pilot.json). Both sets keep the same
+// layout under their base folder: index.json, patients/<id>.json, answer-keys/<id>.json.
+const CONTENT = await contentSet();
+export const MOCK_OR_BASE = abs(CONTENT.index).replace(/\/index\.json$/, '');
+export const MOCK_OR_EHR = abs(CONTENT.chartViewer);
+export const CONTENT_NOTE = CONTENT.words.note;
 
 function str(value) { return value === null || value === undefined ? '' : String(value); }
 

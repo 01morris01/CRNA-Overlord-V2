@@ -1,0 +1,224 @@
+{
+  "id": "p70",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 59-year-old with long-standing rheumatoid arthritis for prone lumbar laminectomy. Flexion-extension films show atlantoaxial instability, her mouth opens 2.5 cm, a grade 3 view was recorded in 2021, and she takes prednisone, methotrexate and a biologic.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "Rheumatoid arthritis with cervical spine instability and long-term immunosuppression."
+  },
+  "decision": {
+    "recommendation": "proceed with an awake intubation plan that keeps the neck neutral",
+    "rationale": "She was assessed in clinic, the films are done, she has consented to awake intubation and the disease is quiet. The risk is managed by technique, not by waiting."
+  },
+  "redFlags": [
+    {
+      "id": "p70-rf1",
+      "severity": "critical",
+      "finding": "Atlantoaxial instability",
+      "evidence": "Cervical films 10/08: gap 3 mm in extension and 7 mm in flexion, impression atlantoaxial instability; neck pain at the end of extension; tingling in the fingers when she looks up",
+      "implication": "Movement of the first vertebra on the second can compress the spinal cord. Laryngoscopy, mask ventilation with head tilt, and the turn to prone all move the neck.",
+      "action": "Keep the neck in the position she finds comfortable throughout. Intubate awake with a flexible scope; let her position herself prone and confirm she can move arms and legs before induction if the team agrees (needs faculty judgement); if turned asleep, turn as one unit with a person holding the head.",
+      "keywords": [
+        "atlantoaxial",
+        "cervical",
+        "c-spine",
+        "neck neutral",
+        "instability",
+        "subluxation",
+        "inline"
+      ]
+    },
+    {
+      "id": "p70-rf2",
+      "severity": "critical",
+      "finding": "Known difficult laryngoscopy with limited mouth opening",
+      "evidence": "Anesthesia history 2021: grade 3 view, intubated through a laryngeal mask with a flexible scope; today mouth opening 2.5 cm, Mallampati IV, cannot protrude the jaw",
+      "implication": "A 2.5 cm opening limits both laryngoscope blades and supraglottic devices, so the usual rescue may not fit.",
+      "action": "Awake flexible-scope intubation with topical anesthesia and light sedation; a second experienced clinician; small tube; front-of-neck kit in the room; no neuromuscular blocker until the tube is confirmed by capnography.",
+      "keywords": [
+        "awake",
+        "fiberoptic",
+        "flexible scope",
+        "difficult airway",
+        "mouth opening",
+        "grade 3"
+      ]
+    },
+    {
+      "id": "p70-rf3",
+      "severity": "major",
+      "finding": "Prone position with an unstable neck and fragile joints and skin",
+      "evidence": "Position: prone on a spine frame; nursing note: thin skin, deformed wrists that do not extend",
+      "implication": "Prone positioning can rotate or extend the neck and puts pressure on eyes, face and deformed joints.",
+      "action": "Foam prone pillow with the neck neutral and eyes free, checked and recorded at intervals; arms placed where her shoulders and wrists allow, tested while she is awake; generous padding; paper tape.",
+      "keywords": [
+        "prone",
+        "eyes",
+        "pressure points",
+        "pressure",
+        "positioning",
+        "arms"
+      ]
+    },
+    {
+      "id": "p70-rf4",
+      "severity": "major",
+      "finding": "Prednisone 5 mg daily for six years",
+      "evidence": "Home medicines: prednisone taken 10/27 0530; rheumatology note",
+      "implication": "Long-term steroid can blunt the adrenal response to surgery. Whether to give an extra steroid dose for this operation, and how much, needs faculty judgement.",
+      "action": "Confirm she took today's dose; decide on supplementation before induction; treat unexplained hypotension that does not respond to fluid and vasopressors as possible adrenal insufficiency.",
+      "keywords": [
+        "prednisone",
+        "steroid",
+        "stress dose",
+        "hydrocortisone",
+        "adrenal"
+      ]
+    },
+    {
+      "id": "p70-rf5",
+      "severity": "minor",
+      "finding": "Immunosuppression",
+      "evidence": "Methotrexate weekly, adalimumab dose of 10/23 held, prednisone",
+      "implication": "Higher infection risk.",
+      "action": "Antibiotic on time, strict asepsis for lines; the rheumatologist sets the restart of adalimumab.",
+      "keywords": [
+        "methotrexate",
+        "adalimumab",
+        "immunosuppress",
+        "infection",
+        "antibiotic"
+      ]
+    },
+    {
+      "id": "p70-rf6",
+      "severity": "minor",
+      "finding": "Hoarse voice",
+      "evidence": "Airway exam and clinic note: hoarse voice by evening",
+      "implication": "In rheumatoid arthritis hoarseness can mean the small joints of the larynx are involved and the opening is narrow. Tube size needs faculty judgement.",
+      "action": "Look at the cords with the scope before passing the tube; have a smaller tube ready; watch for stridor after extubation.",
+      "keywords": [
+        "hoarse",
+        "cricoarytenoid",
+        "smaller tube",
+        "stridor",
+        "larynx"
+      ]
+    },
+    {
+      "id": "p70-rf7",
+      "severity": "minor",
+      "finding": "Mild anemia",
+      "evidence": "Hemoglobin 11.2, hematocrit 33.8",
+      "implication": "Expected with chronic inflammation; blood loss in a one-level laminectomy is usually small.",
+      "action": "Type and screen is current; no further action.",
+      "keywords": [
+        "anemia",
+        "hemoglobin",
+        "type and screen"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube after awake intubation",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "awake",
+        "ett"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Awake flexible-scope intubation with topical anesthesia; neck neutral; rescue equipment open",
+      "keywords": [
+        "awake",
+        "fiberoptic",
+        "flexible",
+        "topical",
+        "neck neutral"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Induce only after the tube is confirmed and, if agreed, after she is prone and moving all limbs",
+      "keywords": [
+        "after intubation",
+        "capnography",
+        "moving",
+        "confirm"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors with a nerve stimulator and temperature",
+      "keywords": [
+        "standard monitor",
+        "nerve stimulator",
+        "temperature",
+        "train of four"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Prone on a spine frame, head in foam with the neck neutral, eye checks recorded, joints padded",
+      "keywords": [
+        "prone",
+        "neutral",
+        "eye check",
+        "pressure points",
+        "foam"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Cefazolin on time; steroid supplementation decided before induction",
+      "keywords": [
+        "cefazolin",
+        "steroid",
+        "hydrocortisone",
+        "antibiotic"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Type and screen current; one good IV in the upper arm, a second after induction",
+      "keywords": [
+        "type and screen",
+        "second iv",
+        "crystalloid"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Turn supine as one unit; extubate awake with the neck neutral once she follows commands and moves all limbs",
+      "keywords": [
+        "awake extubation",
+        "neutral",
+        "follows commands",
+        "log roll"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, surgeon local anesthetic, small opioid doses, antiemetic prophylaxis",
+      "keywords": [
+        "acetaminophen",
+        "local",
+        "antiemetic",
+        "opioid"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "id": "p76",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 74-year-old with BMI 40, permanent atrial fibrillation on apixaban and probable untreated sleep apnea, for a robotic prostatectomy with three hours of steep head-down position. The apixaban hold is documented and verified; mask ventilation was difficult in 2015 and he has a full beard.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "Atrial fibrillation on anticoagulation, BMI 40 and probable obstructive sleep apnea."
+  },
+  "decision": {
+    "recommendation": "proceed with a difficult-airway plan; the apixaban hold is adequate",
+    "rationale": "Last dose was about 59 hours before the start, more than the 48 hours the label asks for before high bleeding risk surgery, with normal kidney function and a written cardiology plan."
+  },
+  "redFlags": [
+    {
+      "id": "p76-rf1",
+      "severity": "major",
+      "finding": "Apixaban: confirm the hold and the restart plan",
+      "evidence": "Last dose 10/24 2000, pill box checked with wife; cardiology note: no doses 10/25 or 10/26, no bridging; creatinine 1.1; INR 1.1",
+      "implication": "The label asks for at least 48 hours off before surgery with moderate or high bleeding risk and says bridging is generally not needed. PT, INR and aPTT are not reliable measures of its effect, so a normal INR is not the proof; the dosing history is.",
+      "action": "Record the last dose time and who confirmed it. No heparin bridge. Restart is the surgeon's call once bleeding risk has passed, as cardiology wrote.",
+      "keywords": [
+        "apixaban",
+        "eliquis",
+        "anticoagul",
+        "48 hours",
+        "last dose",
+        "bridging",
+        "doac"
+      ]
+    },
+    {
+      "id": "p76-rf2",
+      "severity": "critical",
+      "finding": "Difficult mask ventilation before, with a full beard, BMI 40 and Mallampati III",
+      "evidence": "Anesthesia history 2015: oral airway and two-handed mask needed, laryngeal mask used, larynx never seen; 2021: obstruction under sedation; today: beard 4 cm, neck 46 cm, Mallampati III, no upper teeth",
+      "implication": "Mask ventilation is likely to be hard again and nobody knows what laryngoscopy shows. He will desaturate fast.",
+      "action": "Ask him to shave or trim the beard, or seal it with gel or a dressing. Ramped, head-up preoxygenation, oxygen by nasal cannula during attempts, video laryngoscope first, supraglottic rescue, second clinician present. Awake intubation is an option; the choice needs faculty judgement.",
+      "keywords": [
+        "difficult airway",
+        "difficult mask",
+        "beard",
+        "video laryngoscope",
+        "ramp",
+        "awake intubation",
+        "two-handed"
+      ]
+    },
+    {
+      "id": "p76-rf3",
+      "severity": "major",
+      "finding": "Probable obstructive sleep apnea, untreated",
+      "evidence": "Wife: snoring with pauses most nights; daily naps; neck 46 cm; nursing note: dozed off, snored with a pause, saturation 91%",
+      "implication": "He screens at high risk. Guidance does not support delaying surgery for testing when other disease is controlled, but asks for precautions and for him and his primary care clinician to be told.",
+      "action": "Opioid-sparing analgesia, full reversal, extubate awake and head up, continuous oximetry overnight as ordered, CPAP available in recovery, referral for a sleep study.",
+      "keywords": [
+        "sleep apnea",
+        "osa",
+        "stop-bang",
+        "snoring",
+        "oximetry",
+        "cpap"
+      ]
+    },
+    {
+      "id": "p76-rf4",
+      "severity": "major",
+      "finding": "Three hours of steep head-down position with gas in the abdomen, in a heavy patient",
+      "evidence": "Position: lithotomy, steep Trendelenburg about three hours, arms tucked, robot docked; surgeon asks for low fluids",
+      "implication": "Airway pressures rise and lung volume falls; the tube can migrate into a bronchus; face, tongue and airway swell; arms and face are out of reach; he can slide on the table.",
+      "action": "Tube position rechecked after positioning, pressure-limited ventilation with PEEP, eyes padded and face protected from the robot arms, anti-slide padding without pressure on the shoulders, lines extended and tested before docking, check for a cuff leak and facial swelling before extubation, an agreed way to undock in an emergency.",
+      "keywords": [
+        "trendelenburg",
+        "robot",
+        "pneumoperitoneum",
+        "airway edema",
+        "cuff leak",
+        "peep",
+        "docked"
+      ]
+    },
+    {
+      "id": "p76-rf5",
+      "severity": "minor",
+      "finding": "Atrial fibrillation, rate controlled",
+      "evidence": "ECG: atrial fibrillation at 74; metoprolol taken 0530; ejection fraction 55%, enlarged left atrium",
+      "implication": "He depends on a controlled rate for filling; pain, low volume and light anesthesia speed it up.",
+      "action": "Keep the beta blocker going, avoid triggers of a fast rate, treat a fast rate with a short-acting beta blocker if pressure allows, five-lead ECG.",
+      "keywords": [
+        "atrial fibrillation",
+        "afib",
+        "rate control",
+        "metoprolol",
+        "heart rate"
+      ]
+    },
+    {
+      "id": "p76-rf6",
+      "severity": "minor",
+      "finding": "Upper denture and cough with lisinopril",
+      "evidence": "Airway exam: full upper denture removed; allergy list: lisinopril cough",
+      "implication": "No upper teeth makes the mask seal worse still. The cough is an intolerance, not an allergy.",
+      "action": "Plan the mask seal for an edentulous upper jaw; record the reaction accurately.",
+      "keywords": [
+        "denture",
+        "edentulous",
+        "lisinopril",
+        "intolerance"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "geta"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Beard dealt with, ramped, video laryngoscope first, rescue devices open, second clinician; awake intubation considered (needs faculty judgement)",
+      "keywords": [
+        "video laryngoscope",
+        "ramp",
+        "beard",
+        "supraglottic",
+        "awake"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Head-up preoxygenation; titrated induction that avoids tachycardia",
+      "keywords": [
+        "preoxygenat",
+        "head up",
+        "titrat",
+        "nasal cannula"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors with five-lead ECG, nerve stimulator and temperature; arterial line considered for a long head-down case",
+      "keywords": [
+        "five-lead",
+        "arterial line",
+        "nerve stimulator",
+        "temperature",
+        "standard monitor"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Lithotomy and steep Trendelenburg: anti-slide pad, arms tucked and padded, eyes and face protected, tube rechecked",
+      "keywords": [
+        "trendelenburg",
+        "lithotomy",
+        "eyes",
+        "pressure points",
+        "arms tucked"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Restricted crystalloid until the bladder is rejoined, then replace; type and screen current",
+      "keywords": [
+        "restrict",
+        "crystalloid",
+        "type and screen",
+        "fluid"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Metoprolol continued; cefazolin as ordered; apixaban restart per surgeon and cardiology",
+      "keywords": [
+        "metoprolol",
+        "cefazolin",
+        "apixaban",
+        "restart"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Check for facial and airway swelling and a cuff leak; full reversal; extubate awake and head up",
+      "keywords": [
+        "cuff leak",
+        "awake",
+        "head up",
+        "reversal",
+        "edema"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Continuous pulse oximetry overnight; CPAP available; sleep study referral",
+      "keywords": [
+        "oximetry",
+        "cpap",
+        "sleep study",
+        "pacu"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "dm-eliquis",
+        "citation": "ELIQUIS (apixaban) tablets, prescribing information. E.R. Squibb & Sons. DailyMed, revised 8/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e9481622-7cc6-418a-acb6-c5450daae9b0",
+        "used_for": "48 hours off before moderate or high bleeding risk surgery; no bridging; INR not a measure of effect; dose"
+      },
+      {
+        "id": "acc-keypoints-2024",
+        "citation": "Bhave NM. 2024 AHA/ACC Perioperative CV Management Guideline: Key Points. American College of Cardiology, September 24, 2024.",
+        "url": "https://www.acc.org/Latest-in-Cardiology/ten-points-to-remember/2024/09/23/04/15/2024-aha-acc-perioperative-guideline-gl",
+        "used_for": "No routine heparin bridging"
+      },
+      {
+        "id": "sasm-osa-2016",
+        "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+        "used_for": "No delay for sleep testing when other disease is controlled; precautions; telling the primary care clinician"
+      },
+      {
+        "id": "cohn-ccjm-2025",
+        "citation": "Cohn SL. 2024 ACC/AHA guideline on perioperative cardiovascular management before noncardiac surgery: What's new? Cleve Clin J Med. 2025;92(4):213-219. (A review of the guideline; the guideline text itself returned HTTP 403 and was not opened.)",
+        "url": "https://www.ccjm.org/content/92/4/213",
+        "used_for": "Beta blocker continued"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -484,7 +484,7 @@ export class SimRunner {
     const c = this.config;
     if (this._procedureUnsubscribe) this._procedureUnsubscribe();
     const profile = scenarioDefinition?.patientProfile ?? c;
-    const { p, d, l, v, a, core } = buildPhysRig(
+    const { p, d, l, nx, v, a, core } = buildPhysRig(
       seed,
       profile.weightKg,
       profile.heightCm,
@@ -503,6 +503,7 @@ export class SimRunner {
     scenario.patient = p;
     scenario.drugSystem = d;
     scenario.lidocaineSystem = l;
+    scenario.neuraxialSystem = nx; this.nx = nx;
     scenario.ventilator = v;
     scenario.airwayProcedure = a;
     scenario.crisisRecovery = true;      // everything SimRunner drives: resolved crises return to baseline, an arrest is an arrest (docs/crisis-recovery.md)
@@ -1579,6 +1580,21 @@ export class SimRunner {
     }
     return result;
   }
+
+  // ---- neuraxial block (sim/neuraxialSystem.js): a spinal or epidural dose, the patient's posture, and what a level check finds
+  administerIntrathecal(options) {
+    try { const r = this.nx.administerIntrathecal(options); this.logEvent('Spinal', `${r.drug} ${r.doseMg} mg ${r.baricity}, ${r.interspace}, ${r.positionAtInjection}`, { action: 'intrathecal_dose', ...r }); this.emit(); return r; } catch (error) { return { ok: false, reason: error.message }; }
+  }
+
+  administerEpiduralBolus(options) {
+    try { const r = this.nx.administerEpidural(options); this.logEvent('Epidural', `${r.drug} ${r.concentrationPercent}% ${r.volumeMl} mL (total ${r.totalVolumeMl} mL)`, { action: 'epidural_bolus', ...r }); this.emit(); return r; } catch (error) { return { ok: false, reason: error.message }; }
+  }
+
+  setNeuraxialPosition(position) {
+    try { const r = this.nx.setPosition(position); this.logEvent('Position', position, { action: 'patient_position', position }); return r; } catch (error) { return { ok: false, reason: error.message }; }
+  }
+
+  neuraxialStatus() { return this.nx.status(); }
 
   setSurgicalStimulus(intensity) {
     const previous = this.l.surgicalStimulusRaw;

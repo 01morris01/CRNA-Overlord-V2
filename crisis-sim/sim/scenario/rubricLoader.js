@@ -188,6 +188,21 @@ const ENGINE_EVIDENCE_CONTRACTS = Object.freeze({
   ),
 });
 
+// The pilot content set's own checklists (data/pilot-original/checklists) reuse the same engine rules under their own item
+// ids. Each entry points at the contract of the rule it uses, so a pilot item can never declare evidence a rule does not read.
+const PILOT_RULE_USE = Object.freeze({
+  'pilot-standard-iv-induction': { 'ind-7': 'rsi-7', 'ind-14': 'rsi-42', 'ind-15': 'rsi-26', 'ind-17': 'rsi-30', 'ind-18': 'rsi-32' },
+  'pilot-rapid-sequence-induction': { 'rsq-7': 'rsi-7', 'rsq-10': 'rsi-10a', 'rsq-11': 'rsi-10c', 'rsq-15': 'rsi-42', 'rsq-16': 'rsi-26', 'rsq-19': 'rsi-30', 'rsq-20': 'rsi-32' },
+  'pilot-emergence-extubation': { 'emg-2': 'emergence-2', 'emg-3': 'emergence-3', 'emg-6': 'emergence-4' },
+});
+const PILOT_ENGINE_EVIDENCE_CONTRACTS = Object.freeze(Object.fromEntries(
+  Object.entries(PILOT_RULE_USE).flatMap(([rubricId, items]) => Object.entries(items).map(([itemId, legacyItem]) => [
+    `${rubricId}:${itemId}`,
+    ENGINE_EVIDENCE_CONTRACTS[`carson-newman-${legacyItem.startsWith('emergence') ? 'anesthesia-emergence' : 'rsi-induction'}:${legacyItem}`],
+  ])),
+));
+export const PILOT_RUBRIC_IDS = Object.freeze(Object.keys(PILOT_RULE_USE));
+
 const ENGINE_RULE_IDS = new Set(
   Object.values(ENGINE_EVIDENCE_CONTRACTS).map((contract) => contract.ruleId),
 );
@@ -362,7 +377,8 @@ function validateEngineEvidence(value, rubricId, itemId) {
     throw new RangeError(`Unknown rubric rule: ${value.ruleId}`);
   }
 
-  const expected = ENGINE_EVIDENCE_CONTRACTS[`${rubricId}:${itemId}`];
+  const expected = ENGINE_EVIDENCE_CONTRACTS[`${rubricId}:${itemId}`]
+    ?? PILOT_ENGINE_EVIDENCE_CONTRACTS[`${rubricId}:${itemId}`];
   if (!expected
     || value.ruleId !== expected.ruleId
     || !sameMembers(value.snapshotKeys, expected.snapshotKeys)
@@ -436,7 +452,11 @@ export function normalizeRubric(raw) {
   requireString(rubric.title, 'title');
   requireString(rubric.course, 'course');
   requireString(rubric.sourceFile, 'sourceFile');
-  if (!rubric.sourceFile.endsWith('.pdf')) throw new TypeError('sourceFile must name a PDF');
+  // A program rubric names the PDF it was encoded from. A pilot checklist has no PDF: it names its own per-item source file
+  // (<id>.sources.json beside it), and sourceSha256 is that file's digest (checked by tools/pilot_content_check.mjs).
+  if (PILOT_RUBRIC_IDS.includes(rubric.id)) {
+    if (rubric.sourceFile !== `${rubric.id}.sources.json`) throw new TypeError('a pilot checklist must name its own .sources.json file');
+  } else if (!rubric.sourceFile.endsWith('.pdf')) throw new TypeError('sourceFile must name a PDF');
   if (typeof rubric.sourceSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(rubric.sourceSha256)) {
     throw new TypeError('sourceSha256 must be a lowercase SHA-256 digest');
   }

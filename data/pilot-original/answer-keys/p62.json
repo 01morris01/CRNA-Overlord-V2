@@ -1,0 +1,198 @@
+{
+  "id": "p62",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "Fit 54-year-old with hypertension for an elective laparoscopic cholecystectomy. He took his lisinopril this morning against instructions, arrived with a pressure of 162/94, has a full beard, snores, and has a crown on a front tooth.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Treated hypertension without limitation of activity."
+  },
+  "decision": {
+    "recommendation": "proceed",
+    "rationale": "Blood pressure is raised but below the level at which delay is considered, he has no symptoms, and nothing here is improved by waiting."
+  },
+  "redFlags": [
+    {
+      "id": "p62-rf1",
+      "severity": "major",
+      "finding": "ACE inhibitor taken on the morning of surgery",
+      "evidence": "Lisinopril 20 mg last dose 10/27 0530; clinic note told him to hold it",
+      "implication": "Withholding an ACE inhibitor for 24 hours before surgery may limit hypotension under anesthesia; he did not, so low pressure after induction is more likely.",
+      "action": "Do not cancel for this. Titrate induction, have phenylephrine and ephedrine drawn up, and have a plan for pressure that does not respond to them (needs faculty judgement on the next drug).",
+      "keywords": [
+        "lisinopril",
+        "ace inhibitor",
+        "acei",
+        "hypotension",
+        "vasopressor",
+        "phenylephrine"
+      ]
+    },
+    {
+      "id": "p62-rf2",
+      "severity": "minor",
+      "finding": "Blood pressure 162/94 on arrival",
+      "evidence": "Vitals 10/27 0640: 162/94, repeat 158/92; clinic readings 146/90 and 148/88; ECG: voltage for left ventricular hypertrophy",
+      "implication": "Delay is considered when pressure before the day of surgery is 180/110 or more; his is below that, but a hypertensive heart tolerates swings poorly.",
+      "action": "Proceed. Blunt the response to laryngoscopy, avoid wide swings, keep mean pressure at 60 to 65 mm Hg or above.",
+      "keywords": [
+        "blood pressure",
+        "hypertension",
+        "162/94",
+        "bp",
+        "lvh",
+        "labile"
+      ]
+    },
+    {
+      "id": "p62-rf3",
+      "severity": "minor",
+      "finding": "Full beard",
+      "evidence": "Airway exam: full beard about 3 cm; nursing note",
+      "implication": "A beard can prevent a mask seal, which matters if intubation is slow.",
+      "action": "Thorough preoxygenation; gel or a clear dressing over the beard, two-handed mask and an oral airway ready; video laryngoscope in the room.",
+      "keywords": [
+        "beard",
+        "mask seal",
+        "mask ventilation",
+        "difficult mask"
+      ]
+    },
+    {
+      "id": "p62-rf4",
+      "severity": "minor",
+      "finding": "Loud snoring, never tested for sleep apnea",
+      "evidence": "Clinic note: loud nightly snoring, neck 41 cm, male, over 50, treated hypertension",
+      "implication": "He screens at raised risk on a STOP-Bang style count. Guidance does not support delaying surgery for a sleep study when other disease is controlled.",
+      "action": "Proceed with precautions: opioid-sparing analgesia, full reversal, watch saturation in recovery before day-case discharge, and tell him and his primary care clinician.",
+      "keywords": [
+        "snoring",
+        "sleep apnea",
+        "osa",
+        "stop-bang",
+        "stop bang"
+      ]
+    },
+    {
+      "id": "p62-rf5",
+      "severity": "minor",
+      "finding": "Porcelain crown on the upper right central incisor",
+      "evidence": "Airway exam dentition",
+      "implication": "Crowns on front teeth can chip or come off during laryngoscopy.",
+      "action": "Warn him, record it, and keep the blade off the upper incisors.",
+      "keywords": [
+        "crown",
+        "dental",
+        "tooth",
+        "dentition",
+        "incisor"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "geta"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Preoxygenate fully; plan for a poor mask seal over the beard; video laryngoscope available",
+      "keywords": [
+        "preoxygenat",
+        "beard",
+        "video laryngoscope",
+        "oral airway"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Titrated intravenous induction with vasopressors drawn up",
+      "keywords": [
+        "titrat",
+        "propofol",
+        "phenylephrine",
+        "ephedrine",
+        "vasopressor"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors; frequent blood pressure readings around induction and insufflation",
+      "keywords": [
+        "standard monitor",
+        "blood pressure",
+        "nibp",
+        "capnography"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Reverse Trendelenburg with left tilt: secure him to the table and expect a fall in venous return",
+      "keywords": [
+        "reverse trendelenburg",
+        "tilt",
+        "strap",
+        "venous return"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen given; port-site local anesthetic; antiemetic prophylaxis; sparing opioids",
+      "keywords": [
+        "acetaminophen",
+        "local anesthetic",
+        "antiemetic",
+        "opioid-sparing",
+        "multimodal"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Full reversal confirmed with a nerve stimulator; extubate awake",
+      "keywords": [
+        "reversal",
+        "awake",
+        "train of four",
+        "sugammadex",
+        "neostigmine"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Day-case discharge after a period of saturation monitoring on room air",
+      "keywords": [
+        "pacu",
+        "saturation",
+        "discharge",
+        "room air"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "cohn-ccjm-2025",
+        "citation": "Cohn SL. 2024 ACC/AHA guideline on perioperative cardiovascular management before noncardiac surgery: What's new? Cleve Clin J Med. 2025;92(4):213-219. (A review of the guideline; the guideline text itself returned HTTP 403 and was not opened.)",
+        "url": "https://www.ccjm.org/content/92/4/213",
+        "used_for": "ACE inhibitor omission 24 hours before surgery; 180/110 as the level for considering delay; intraoperative mean pressure"
+      },
+      {
+        "id": "sasm-osa-2016",
+        "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+        "used_for": "Screening tool and no delay for sleep testing when other disease is controlled"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

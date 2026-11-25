@@ -1,0 +1,244 @@
+{
+  "id": "p71",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 66-year-old with a small bowel obstruction that has not settled after 40 hours, now with constant pain, rising lactate and CT signs of a closed loop. He is dry, tachycardic and low on potassium and magnesium, and his stomach is still full of fluid despite the nasogastric tube.",
+  "asa": {
+    "suggested": "IIIE",
+    "rationale": "Acute illness with dehydration, kidney injury and electrolyte disturbance, for an urgent operation."
+  },
+  "decision": {
+    "recommendation": "proceed with rapid sequence induction while resuscitation continues",
+    "rationale": "Possible bowel ischemia will not improve with waiting. Fluids, potassium and magnesium continue on the way to the room and during the case."
+  },
+  "redFlags": [
+    {
+      "id": "p71-rf1",
+      "severity": "critical",
+      "finding": "Full stomach despite the nasogastric tube and a long fast",
+      "evidence": "CT 0930: stomach distended with fluid despite the tube; output 1,450 mL in 24 hours; nursing note: belched bitter fluid around the tube",
+      "implication": "In obstruction the stomach refills from below, so time since the last meal means nothing. A tube lowers the volume but does not empty the stomach or seal the esophagus.",
+      "action": "Suction the tube before induction with him sitting up, preoxygenate head up, rapid sequence induction with a cuffed tube and no mask ventilation unless he desaturates. Whether the tube is left on suction, clamped or withdrawn for induction, and whether cricoid pressure is used, needs faculty judgement.",
+      "keywords": [
+        "rapid sequence",
+        "rsi",
+        "full stomach",
+        "aspiration",
+        "nasogastric",
+        "ng tube",
+        "obstruction"
+      ]
+    },
+    {
+      "id": "p71-rf2",
+      "severity": "critical",
+      "finding": "Volume depleted",
+      "evidence": "Heart rate 108, pressure 104/62, urine 25 mL an hour and dark, BUN 34, creatinine 1.4 from a baseline of 0.9, hematocrit 48.5, dry mucosa; bolus only 400 mL in",
+      "implication": "Induction drugs and positive pressure remove the compensation that is holding his pressure; a large fall is likely.",
+      "action": "Continue the bolus before induction as time allows; reduced, titrated induction dose or an agent that holds pressure; vasopressor drawn up; arterial line considered before induction; second large IV.",
+      "keywords": [
+        "hypovolemi",
+        "dehydrat",
+        "fluid",
+        "resuscitat",
+        "hypotension",
+        "arterial line",
+        "vasopressor"
+      ]
+    },
+    {
+      "id": "p71-rf3",
+      "severity": "major",
+      "finding": "Low potassium and magnesium with a metabolic alkalosis",
+      "evidence": "Potassium 3.3, magnesium 1.6, chloride 93, bicarbonate 31 after gastric losses; ECG: flattened T waves",
+      "implication": "Low potassium and magnesium make arrhythmias more likely and prolong the effect of non-depolarizing relaxants; hyperventilation would lower potassium further.",
+      "action": "Keep the replacements running, recheck during the case, use a nerve stimulator, avoid over-ventilating.",
+      "keywords": [
+        "potassium",
+        "hypokalemia",
+        "magnesium",
+        "alkalosis",
+        "electrolyte"
+      ]
+    },
+    {
+      "id": "p71-rf4",
+      "severity": "major",
+      "finding": "Signs that the bowel may be ischemic",
+      "evidence": "Lactate 1.8 to 2.6, white count 11.2 to 13.8, pain now constant, CT mesenteric swirl and new free fluid, temperature 37.5",
+      "implication": "He may become septic during or after the case, and a resection lengthens the operation and fluid losses.",
+      "action": "Do not delay for more tests. Plan for larger fluid needs, a vasopressor infusion, a repeat lactate and a possible intensive care bed.",
+      "keywords": [
+        "ischemia",
+        "lactate",
+        "closed loop",
+        "sepsis",
+        "strangulat"
+      ]
+    },
+    {
+      "id": "p71-rf5",
+      "severity": "minor",
+      "finding": "Choice of relaxant for rapid sequence",
+      "evidence": "Potassium 3.3; kidney injury; no burns, paralysis or muscle disease",
+      "implication": "Succinylcholine and high-dose rocuronium are both used. With rocuronium, the label dose of sugammadex for immediate reversal is 16 mg/kg after rocuronium 1.2 mg/kg. The choice needs faculty judgement.",
+      "action": "Choose one, state the dose and the plan if intubation fails.",
+      "keywords": [
+        "succinylcholine",
+        "rocuronium",
+        "sugammadex",
+        "relaxant"
+      ]
+    },
+    {
+      "id": "p71-rf6",
+      "severity": "minor",
+      "finding": "Subcutaneous heparin given at 0600",
+      "evidence": "MAR: heparin 5,000 units subcutaneous 10/27 0600",
+      "implication": "Relevant if an epidural is considered for the laparotomy; timing rules for that needs faculty judgement.",
+      "action": "Tell the surgeon; plan analgesia that does not depend on an epidural today unless timing is confirmed acceptable.",
+      "keywords": [
+        "heparin",
+        "epidural",
+        "neuraxial"
+      ]
+    },
+    {
+      "id": "p71-rf7",
+      "severity": "minor",
+      "finding": "Acute kidney injury",
+      "evidence": "Creatinine 1.6, 1.5, 1.4; eGFR 55",
+      "implication": "Improving with fluid but still reduced.",
+      "action": "Avoid NSAIDs and further kidney insults; urinary catheter and hourly output.",
+      "keywords": [
+        "kidney",
+        "creatinine",
+        "aki",
+        "urine output",
+        "nsaid"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with a cuffed endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "cuffed",
+        "ett"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Suction the nasogastric tube, preoxygenate head up, rapid sequence induction with a reduced induction dose",
+      "keywords": [
+        "rapid sequence",
+        "rsi",
+        "suction",
+        "preoxygenat",
+        "reduced dose",
+        "ketamine",
+        "etomidate"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors, arterial line, urinary catheter, temperature, nerve stimulator",
+      "keywords": [
+        "arterial line",
+        "urinary catheter",
+        "foley",
+        "temperature",
+        "nerve stimulator"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Balanced crystalloid guided by pressure, urine and lactate; two units crossmatched and available",
+      "keywords": [
+        "crystalloid",
+        "lactated ringer",
+        "crossmatch",
+        "blood",
+        "lactate"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Cefoxitin before incision; potassium and magnesium continued; vasopressor infusion ready",
+      "keywords": [
+        "cefoxitin",
+        "antibiotic",
+        "potassium",
+        "magnesium",
+        "norepinephrine",
+        "phenylephrine"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Supine with arms out; warming from the start",
+      "keywords": [
+        "supine",
+        "warming",
+        "forced air"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Opioid-based analgesia with acetaminophen; abdominal wall blocks if the team agrees; no NSAIDs",
+      "keywords": [
+        "acetaminophen",
+        "tap block",
+        "opioid",
+        "no nsaid"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Extubate awake only if warm, stable and fully reversed; otherwise stay intubated to intensive care",
+      "keywords": [
+        "awake",
+        "reversal",
+        "intensive care",
+        "icu",
+        "remain intubated"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "dm-bridion",
+        "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme. DailyMed, revised 3/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+        "used_for": "Sugammadex 16 mg/kg for immediate reversal after rocuronium 1.2 mg/kg"
+      },
+      {
+        "id": "mlp-bmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Basic metabolic panel. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+        "url": "https://medlineplus.gov/ency/article/003462.htm",
+        "used_for": "Potassium reference range"
+      },
+      {
+        "id": "mlp-mg",
+        "citation": "MedlinePlus Medical Encyclopedia. Magnesium blood test. U.S. National Library of Medicine. Reviewed 2/13/2025.",
+        "url": "https://medlineplus.gov/ency/article/003487.htm",
+        "used_for": "Magnesium reference range"
+      },
+      {
+        "id": "mlp-lactate",
+        "citation": "MedlinePlus Medical Encyclopedia. Lactic acid test. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+        "url": "https://medlineplus.gov/ency/article/003507.htm",
+        "used_for": "Lactate reference range"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

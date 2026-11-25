@@ -1,0 +1,98 @@
+{
+ "category": "Induction",
+ "courseUnit": "Pilot content set",
+ "difficulty": "beginner",
+ "tags": [
+  "pilot-original",
+  "AI-drafted",
+  "awaiting faculty review"
+ ],
+ "maxDurationSeconds": 14400,
+ "administrativeSetup": null,
+ "events": [],
+ "expectedActions": [],
+ "dangerousActions": [],
+ "airwayPlan": {
+  "failedIntubationAttempts": [],
+  "intubationAttemptDurationSeconds": 30
+ },
+ "provenance": {
+  "author": "AI-drafted for this project",
+  "date": "2026-11-23",
+  "statement": "Written new for the pilot content set; not taken or adapted from any existing scenario or rubric.",
+  "reviewStatus": "draft-unreviewed"
+ },
+ "id": "pilot_standard_induction_001",
+ "title": "Standard intravenous induction (pilot)",
+ "description": "An adult with no aspiration risk for general anesthesia with a tracheal tube. No complication is scripted.",
+ "rubricId": "pilot-standard-iv-induction",
+ "seed": 61001,
+ "learningObjectives": [
+  "Take an adult with no aspiration risk from the pre-induction check to a confirmed, secured tracheal tube on the ventilator, in a safe order."
+ ],
+ "rubricCriteria": {
+  "weightKg": 70,
+  "preoxygenationFiO2Min": 0.99,
+  "preoxygenationDurationSec": 180,
+  "etco2ConfirmationSamples": 5,
+  "acceptedInductionDrugs": [
+   "Propofol",
+   "Etomidate",
+   "Ketamine"
+  ],
+  "acceptedNmbDrugs": [
+   "Rocuronium",
+   "Succinylcholine",
+   "Vecuronium"
+  ],
+  "allowedVentModes": [
+   1,
+   2
+  ]
+ },
+ "patientProfile": {
+  "ageYears": 40,
+  "sex": "Female",
+  "weightKg": 70,
+  "heightCm": 168,
+  "asa": 2,
+  "history": [],
+  "allergiesList": [],
+  "comorbidities": "Replaced by the scheduled patient",
+  "allergies": "See chart",
+  "surgicalProcedure": "See chart",
+  "baselineHR": 76,
+  "baselineSystolic": 124,
+  "baselineDiastolic": 76,
+  "baselineSpO2": 98,
+  "baselineRR": 14,
+  "baselineTemp": 36.8
+ },
+ "startingSetup": {
+  "oxygenOn": true,
+  "fio2": 0.21,
+  "ventMode": "manual",
+  "airway": "mask",
+  "ivAccess": "20g peripheral",
+  "vaporizerDial": 0,
+  "tidalVolume": 450,
+  "respiratoryRate": 12,
+  "peep": 5
+ },
+ "debrief": {
+  "teachingPoints": [
+   "Monitors and a baseline before any drug.",
+   "Three minutes of 100% oxygen through a sealed mask before induction.",
+   "Capnography confirms the tube; clinical checks are added to it."
+  ],
+  "reviewTopics": [
+   "Basic anesthetic monitoring",
+   "Pre-oxygenation",
+   "Confirmation of tracheal intubation"
+  ],
+  "reviewTags": [
+   "induction",
+   "airway"
+  ]
+ }
+}
