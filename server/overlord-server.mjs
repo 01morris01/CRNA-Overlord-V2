@@ -21,6 +21,9 @@
 //   OVERLORD_TRUST_PROXY   "1" when a local reverse proxy (Tailscale Funnel/Serve) is in front, so limits use the forwarded address
 //   OVERLORD_DEVICE_TESTS  "1" to accept device-test results (POST /api/device-test/result, signed in) into <data>/device-tests
 //   OVERLORD_STATIC_DENY   "off" to serve server/, tools/, docs/ and the rest of the deny list in ops.mjs (default: denied)
+//   OVERLORD_PATIENT_MODEL  set to "ollama" to turn on the local AI patient (server/features.mjs). Off by default.
+//   OVERLORD_OLLAMA_URL     where Ollama listens           (default: http://192.168.1.78:11434)
+//   OVERLORD_OLLAMA_MODEL   the model it is asked for      (default: qwen2.5:7b)
 //
 // A password crossing a LAN in clear text is a password anyone on that LAN can read, so point
 // OVERLORD_TLS_* at a real certificate wherever one exists. Over Tailscale the tunnel is already
@@ -36,6 +39,7 @@ import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
 import { isPrivate, bannerText, cookieToken, sessionCookie, clearCookie, isLanAddress, signInPage, htmlWithBanner } from './private.mjs';
 import { openExam } from './exam.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
+import { createFeatures, featuresFromEnv } from './features.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -128,7 +132,8 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env, features = null } = {}) {
+  const feature = createFeatures(features || {});
   const info = instanceInfo(root, env);
   // Per-address limits. The per-username lockout in store.mjs stops guessing one account; these stop one client
   // walking through many usernames, or filling the disk with accounts.
@@ -166,6 +171,12 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
   };
 
   async function api(req, res, path, url) {
+    // ---- what this server has and has not: the AI patient, the AI reviewer, the cast voices (server/features.mjs) ----
+    if (path === '/api/features' || path === '/api/tts' || path === '/api/sim-operator' || path === '/api/patient-chat') {
+      if (await feature(req, res, path, { who: store.whoIs(bearer(req)), readBody, send })) return;
+    }
+    // Nothing else lives under /api/ on this server. (The files in the checkout's api/ folder are the hosted deployment's functions; they are not served.)
+    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam')) { res.writeHead(404); return res.end('not found'); }
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
@@ -218,6 +229,10 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
 
       if (req.method === 'GET') {
         const cur = store.read(who.userId, slot);
+        // ?have=N: the caller already holds revision N and only wants to know whether anything moved (asked on every
+        // return to the tab, so it must be cheap). The blob is left out when it has not.
+        const have = url.searchParams.get('have');
+        if (have !== null && Number(have) === cur.rev) return send(res, 200, { ok: true, slot, rev: cur.rev, updatedAt: cur.updatedAt, unchanged: true });
         return send(res, 200, { ok: true, slot, rev: cur.rev, updatedAt: cur.updatedAt, data: cur.data });
       }
       if (req.method === 'PUT') {
@@ -229,11 +244,13 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
         }
         const r = store.write(who.userId, slot, body.baseRev, body.data);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error, server: r.server });
-        // Recompute standing from the world save every time it is written successfully.
+        // Recompute standing from the world save every time it is written successfully (from the merged copy, when the
+        // write was behind and was merged: that is what is stored).
         if (slot === 'world' && worldStore) {
-          try { worldStore.standingRecompute(who.userId, who.displayName, body.data); }
+          try { worldStore.standingRecompute(who.userId, who.displayName, r.merged ? r.data : body.data); }
           catch (e) { console.error('[overlord] standing recompute failed', e.message); }   // never fail a save that was stored
         }
+        if (r.merged) return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt, merged: true, behind: r.behind, data: r.data });
         return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt });
       }
       return send(res, 405, { ok: false, error: 'Method not allowed.' });
@@ -375,7 +392,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       }
     }
 
-    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test') || p.startsWith('/api/pilot') || p.startsWith('/api/exam')) {
+    if (p.startsWith('/api/')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -438,13 +455,14 @@ function sendFile(file, res, req, env = process.env) {
 
 /** Start the server(s). Exported so the tests can run one on an ephemeral port. */
 export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root = ROOT,
-  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY, env = process.env } = {}) {
+  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY, env = process.env, features = featuresFromEnv(env) } = {}) {
   const store = openStore(data);
   const worldStore = openWorldStore(data);
   const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
   const pilot = openPilot(data, { root, env });
   const exam = openExam(data, { root, env });
-  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env });
+  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env, features });
+  if (features && features.patientModel) console.log(`[overlord]   AI patient: local model ${features.patientModel.model} at ${features.patientModel.url}`);
   const servers = [];
 
   const plain = http.createServer(handle);

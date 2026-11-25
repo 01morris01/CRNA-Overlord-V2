@@ -58,14 +58,15 @@ export function extractBoothCommand(transcript) {
   return rest;
 }
 
-export function createBoothVoice({ fetchImpl = (typeof fetch !== 'undefined' ? fetch : null), speechHost = (typeof window !== 'undefined' ? window : null) } = {}) {
+export function createBoothVoice({ fetchImpl = (typeof fetch !== 'undefined' ? fetch : null), speechHost = (typeof window !== 'undefined' ? window : null), features = null } = {}) {
+  const have = async () => { try { return features ? await features : null; } catch { return null; } };      // ui/serverFeatures.js; null = not asked, try the routes
   let audio = null;
   let enabled = true;
   let speaking = false;
   const queue = [];
 
   async function playOne(text) {
-    if (fetchImpl) {
+    if (fetchImpl && (await have())?.tts !== false) {
       try {
         const res = await fetchImpl('/api/tts', {
           method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, voice: 'operator' }),
@@ -128,7 +129,9 @@ export function createBoothDock({
   now = () => Date.now(),
   getStandaloneContext = () => ({}),
   localReply = () => 'I hear you. Open the instructor console and I\'ll have more to say.',
+  features = null,
 } = {}) {
+  const have = async () => { try { return features ? await features : null; } catch { return null; } };
   const dock = root?.getElementById?.(id);
   const q = (name) => dock?.querySelector?.(`[data-booth="${name}"]`) ?? null;
   const transcript = q('transcript');
@@ -139,7 +142,7 @@ export function createBoothDock({
   const voiceToggle = q('voice');
   const status = q('status');
   const link = q('link');
-  const voice = createBoothVoice({ fetchImpl, speechHost });
+  const voice = createBoothVoice({ fetchImpl, speechHost, features });
   const waiting = new Map();
   let lastConsoleAt = 0;
   let consoleState = null;
@@ -174,7 +177,7 @@ export function createBoothDock({
   }
 
   async function askStandalone(text) {
-    if (fetchImpl) {
+    if (fetchImpl && (await have())?.simOperator !== false) {
       try {
         const res = await fetchImpl('/api/sim-operator', {
           method: 'POST',

@@ -36,3 +36,7 @@ export function say(text, { at = 0 } = {}) {
   return false;
 }
 export const speaking = () => !!playing && !playing.paused && !playing.ended;
+/** A recording was asked for and has not finished: still loading, or still sounding. The lessons wait on this before the next
+ *  line, because a recording that starts late (the first one, fetched on demand) is otherwise cut off by the timer that
+ *  assumed it started at once: the first regional line lost its last 0.4 s that way (docs/pilot/JOURNEY.md, Narration). */
+export const unfinished = () => !!playing && !playing.ended && !playing.error && !(playing.paused && playing.currentTime > 0);

@@ -40,7 +40,7 @@ async def main():
         # ---- test setup: the throwaway account, a fresh save, sound off, no care plan
         await pg.goto(B + "blank.html"); await pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
           const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; s.save(st); localStorage.setItem('overlord_world_mute', '1');
-          for (const k of Object.keys(localStorage)) if (k.startsWith('overlord.careplan.v1.') || k === 'overlord.student.session.v1') localStorage.removeItem(k); }""", [ACC["username"], ACC["password"]])
+          for (const k of Object.keys(localStorage)) if (k.startsWith('overlord.careplan.v1.') || k.startsWith('overlord.interview.v1.') || k.startsWith('overlord.student.session.v1')) localStorage.removeItem(k); }""", [ACC["username"], ACC["password"]])
         await pg.goto(B); await pg.wait_for_function(WORLD, timeout=120000); await pg.wait_for_function("__ov.exhibits && __ov.exhibits.hasClinical", timeout=120000); await pg.evaluate("__ov.periop.ready"); await pg.wait_for_timeout(1500)
         pid = await pg.evaluate("Object.values(__ov.periop.byId).find((e) => /^endo/i.test(e.room || '') && e.engineSupported).id")
         await pg.evaluate("(id) => __ov.periop.setBay(2, id)", pid); await pg.wait_for_timeout(2500); await pg.evaluate("__ov.world.open('bay2')"); await pg.wait_for_timeout(1200)

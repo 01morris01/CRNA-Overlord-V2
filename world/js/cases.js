@@ -18,6 +18,7 @@ import { SimRunner } from '../../crisis-sim/ui/simRunner.js';
 import { parseStudentOrders, resolveDose, ORDER_DRUGS, describeOrders } from '../../ui/boothOrders.js';
 import { createWaveformRenderer } from '../../ui/liveWaveformRenderer.js';
 import { readStudentSession, writeStudentSession } from '../../ui/studentChannel.js';
+import { planKey } from '../../core/userScope.js';
 import { assessPopulation, applyPopulationRuleToIndex } from '../../crisis-sim/sim/supportedPopulation.js';
 import { contentSet } from '../../core/contentSet.js';      // which patients, charts, keys, checklists and scenarios: data/world/pilot.json
 import * as pilotKey from '../../core/pilotKey.js';
@@ -34,7 +35,7 @@ export const loadKey = async (id, f) => { if (keyMemo.has(id)) return keyMemo.ge
 export const keyAfterDecision = async (id, decision) => { const set = await contentSet(), key = await pilotKey.keyAfterPlan('/' + set.keys, id, decision, 'decision'); if (key) keyMemo.set(id, key); return key; };
 /** Where the learner's pre-op work on a patient stands, read from what the Student Workstation itself saved. */
 export function planStatus(id, storage = globalThis.localStorage) {
-  try { const r = JSON.parse(storage.getItem('overlord.careplan.v1.' + id) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }
+  try { const r = JSON.parse(storage.getItem(planKey(storage, id)) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }
 }
 /** Point the Student Workstation at a patient, keeping any progress already made with that patient. */
 export function pointWorkstationAt(id, storage = globalThis.localStorage) { const s = readStudentSession(storage); if (!s || s.patientId !== id) writeStudentSession(storage, { patientId: id, step: 'chart', reviewed: {}, questions: 0, autoInterview: false, updatedAt: Date.now() }); }
@@ -286,9 +287,15 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
    *  applies its rules and its pass rule. Called when the induction is complete (or, for the emergence scenario, at handover). */
   C.finalize = () => { if (C.final) return C.final; const live = runner.getRubricStatus();
     for (const it of live.items) { if (it.scoringSource !== 'INSTRUCTOR_OBSERVED') continue; const o = observe(rubric, it.id), points = o ? o.points : 0; try { runner.setInstructorScore({ itemId: it.id, points, note: o ? (o.missing.length ? 'Seen in the room, except: ' + o.missing.join('; ') : 'Seen in the room') : 'Not something the room can observe' }); } catch (e) { /* the engine keeps its own guard */ } }
-    const r = runner.finalizeRubric(); C.final = r && r.ok !== false ? runner.getRubricStatus() : null; C.finalError = r && r.ok === false ? r.reason : null; return C.final; };
+    const r = runner.finalizeRubric(); C.final = r && r.ok !== false ? runner.getRubricStatus() : null; C.finalError = r && r.ok === false ? r.reason : null;
+    // The sheet is kept as it stood at this moment. Its rows are read from the room as it is NOW, and the room goes on changing:
+    // at emergence the ventilator goes back to the bag and the agent comes off, so rows that were performed at induction used to
+    // be re-read as "partly performed" in the debrief, under a total that said the induction passed (docs/pilot/JOURNEY.md D6).
+    if (C.final) { C.closedAt = T(); C.closedSheet = JSON.parse(JSON.stringify(buildSheet(kind === 'emergence' ? 'emergence' : 'induction'))); }
+    return C.final; };
   /** Every rubric item with its current standing: engine-scored where the engine can, room-observed where it cannot. */
-  C.sheet = (which = 'induction') => { const useEngine = (which === 'induction' && kind !== 'emergence') || (which === 'emergence' && kind === 'emergence'), rub = which === 'induction' ? (kind === 'emergence' ? null : rubric) : emergenceRubric; if (!rub) return null;
+  C.sheet = (which = 'induction') => { const closes = kind === 'emergence' ? 'emergence' : 'induction'; return which === closes && C.closedSheet ? JSON.parse(JSON.stringify(C.closedSheet)) : buildSheet(which); };
+  const buildSheet = (which = 'induction') => { const useEngine = (which === 'induction' && kind !== 'emergence') || (which === 'emergence' && kind === 'emergence'), rub = which === 'induction' ? (kind === 'emergence' ? null : rubric) : emergenceRubric; if (!rub) return null;
     const live = useEngine ? (C.final || runner.getRubricStatus()) : null, items = rub.items.map((it) => { const e = live && live.items.find((q) => q.id === it.id), o = observe(rub, it.id), engine = it.scoringSource === 'ENGINE_OBSERVABLE' && e && e.points !== null;
       return { id: it.id, n: it.displayNumber, text: it.text, critical: !!it.critical, by: engine ? 'engine' : it.scoringSource === 'ENGINE_OBSERVABLE' ? 'engine' : o ? 'room' : 'unobserved', pending: it.scoringSource === 'ENGINE_OBSERVABLE' && useEngine && !(e && e.points !== null), points: engine ? e.points : it.scoringSource === 'ENGINE_OBSERVABLE' && useEngine ? null : o ? o.points : e && e.points !== null ? e.points : null, missing: o && !engine ? o.missing : [], evidence: engine && e.evidence ? e.evidence : null, caveat: !engine && o ? CAVEAT[it.id] || null : null }; });
     const fin = useEngine && C.final, scored = items.filter((q) => q.points !== null), raw = fin ? C.final.rawPoints : scored.reduce((a, q) => a + q.points, 0), max = fin ? C.final.maxPoints : items.length * 2, pct = fin ? C.final.percentage : max ? raw / max * 100 : 0, critMissed = items.filter((q) => q.critical && q.points !== 2 && !q.pending).map((q) => q.n);

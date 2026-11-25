@@ -9,6 +9,8 @@
    Page internals are read to confirm results, never to perform an action, except where a line says "test setup"."""
 import sys, asyncio, json, glob, os, shutil
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from walk_common import AsyncPointer
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []
 os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
@@ -29,8 +31,9 @@ async def main():
             await pg.keyboard.down("KeyW"); t = 0; q = await P()
             while t < limit and not until(q): await pg.wait_for_timeout(50); t += 0.05; q = await P()
             await pg.keyboard.up("KeyW"); await pg.wait_for_timeout(450); return await P()
-        async def look(dx, dy=0, steps=24):                                    # drag on the view, as a learner turns to look
-            await pg.mouse.move(640, 400); await pg.mouse.down(); await pg.mouse.move(640 + dx, 400 + dy, steps=steps); await pg.mouse.up(); await pg.wait_for_timeout(500)
+        M = AsyncPointer(pg, (1280, 760))
+        async def look(dx, dy=0, steps=24):                                    # today's controls: one click captures the mouse, then moving it turns the head
+            await M.capture(); await M.look(dx * 0.6, dy * 0.6, steps=steps); await pg.wait_for_timeout(500)
         # ---- test setup: the throwaway account, a character, and a camera that looks north so that W A S D follow the compass
         await pg.goto(B + "blank.html"); await pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
           const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; s.save(st); }""", [ACC["username"], ACC["password"]])
@@ -38,9 +41,12 @@ async def main():
         names = await pg.evaluate("Object.keys(__ov.exhibits.clinical.pieces)"); need = ["eq_op_table", "eq_anesthesia_machine", "eq_surgical_lights", "eq_emergency_cart", "eq_ultrasound", "eq_stretcher", "eq_curtain_bay", "eq_vitals_monitor"]
         ok("the equipment file loads and its pieces stand in the level", all(n in names for n in need) and len(names) >= 24, f"{len(names)} pieces")
         rooms = await pg.evaluate("(() => { const r = {}, w = __ov.world; for (const [n, k] of Object.entries(__ov.exhibits.clinical.pieces)) { const b = new (k.position.constructor)(); k.getWorldPosition(b); const c = w.roomAt(b.x, 1, b.z, 0.2); r[c] = (r[c] || 0) + 1; } return r; })()")
-        ok("every piece is inside the operating room, the regional room or pre-op holding", set(rooms) <= {"or", "regional", "preop"} and rooms.get("or", 0) >= 14 and rooms.get("regional", 0) >= 6 and rooms.get("preop", 0) >= 12, json.dumps(rooms))
+        # the level grew three rooms after this check was written (endoscopy, labor, procedure): every piece must be in one of the six clinical rooms
+        ok("every piece is inside a clinical room (operating room, regional room, pre-op holding, endoscopy suite, labor room, procedure room)", set(rooms) <= {"or", "regional", "preop", "endo", "labor", "procedure"} and rooms.get("or", 0) >= 14 and rooms.get("regional", 0) >= 6 and rooms.get("preop", 0) >= 12 and rooms.get("endo", 0) >= 6 and rooms.get("labor", 0) >= 4 and rooms.get("procedure", 0) >= 4, json.dumps(rooms))
         beds = [n for n in names if n.startswith("eq_stretcher_flat")]; curtains = [n for n in names if n.startswith("eq_curtain_bay")]; signs = await pg.evaluate("['bay1', 'bay2', 'bay3', 'bay4', 'schedule'].filter(k => __ov.world.signs[k] && __ov.world.signs[k].material.map)")
-        ok("pre-op holding has its four stretchers, its curtains, a lit display at each bay and the schedule board", len(beds) == 4 and len(curtains) >= 5 and len(signs) == 5, f"{len(beds)} stretchers, {len(curtains)} curtain sets, displays {signs}")
+        inpre = await pg.evaluate("(names) => names.filter((n) => { const k = __ov.exhibits.clinical.pieces[n], b = new (k.position.constructor)(); k.getWorldPosition(b); return __ov.world.roomAt(b.x, 1, b.z, 0.2) === 'preop'; })", beds)
+        # flat stretchers are now also used in other rooms: count the ones standing in pre-op holding, one per bay
+        ok("pre-op holding has a stretcher in each of its four bays, its curtains, a lit display at each bay and the schedule board", len(inpre) == 4 and len(curtains) >= 5 and len(signs) == 5, f"{len(inpre)} stretchers in pre-op holding of {len(beds)} in the building, {len(curtains)} curtain sets, displays {signs}")
         ok("nothing is asked of the licensed equipment pack that used to fill this room", not any("/local/or-pack" in u for u in asked), f"{len(asked)} requests")
         # ---- the operating room, entered on foot
         await pg.evaluate("__ov.world.standAt(3.4, -14.05, 9, -14.05)"); await pg.wait_for_timeout(900)          # test setup: start in the court, facing the operating room's door
@@ -81,3 +87,4 @@ async def main():
     v = sorted(glob.glob(OUT + "/_vid/*.webm"), key=os.path.getsize)[-1]; shutil.move(v, OUT + "/clinical.webm"); shutil.rmtree(OUT + "/_vid", ignore_errors=True)
     print(f"\n{sum(1 for r in R if r['pass'])} of {len(R)} functional checks pass"); json.dump(R, open(OUT + "/clinical-results.json", "w"), indent=1)
 asyncio.run(main())
+sys.exit(0 if R and all(r['pass'] for r in R) else 1)      # until 2026-11-23 this script exited 0 whatever it found

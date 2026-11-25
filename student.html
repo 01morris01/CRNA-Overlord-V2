@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#03060c">
   <title>Student Workstation | CRNA Overlord</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="vendor/fonts/classic.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/live-sim.css">
   <link rel="stylesheet" href="assets/css/student.css">
@@ -92,6 +92,7 @@
           </div>
           <output id="patient-interview-status" class="patient-interview-status" aria-live="polite"></output>
         </section>
+        <p id="patient-interview-kind" class="student-kind" role="note">Who is answering: checking what this server has.</p>
         <p id="student-interview-count" class="student-count">0 of 3 questions asked.</p>
       </section>
 
@@ -110,6 +111,7 @@
           <h2 id="step-grade-heading">5 · Booth's grade</h2>
           <p>Read what you missed before you touch the patient. You can go back and fix the plan, then resubmit.</p>
         </header>
+        <p id="student-grade-kind" class="student-kind" role="note" hidden></p>
         <div id="student-grade-host" class="student-grade"><p class="student-empty">Submit the care plan first.</p></div>
       </section>
 
@@ -122,6 +124,7 @@
         <div class="student-or">
           <div id="student-or-status" class="student-or-status" data-state="waiting">Waiting for the instructor console.</div>
           <a id="student-open-monitor" class="student-primary-link" href="/live-sim-display.html?student=1">OPEN THE MONITOR</a>
+          <a id="student-back-to-building" class="student-link" href="world/index.html?go=preop">Working alone? Back to the building: run the case from a pre-op bay</a>
           <ul class="student-or-tips">
             <li>Say it before you do it: "Booth, I'm going to intubate now."</li>
             <li>Say it when it is done: "Booth, the tube is in."</li>
@@ -141,5 +144,7 @@
   </div>
 
   <script type="module" src="ui/studentWorkflow.js"></script>
+  <!-- Opened on its own, this page sends the pre-op work to the server itself. Inside the building, the building does. -->
+  <script type="module">import { startPreopWatch } from './core/preopWatch.js'; if (window.parent === window) startPreopWatch();</script>
 </body>
 </html>

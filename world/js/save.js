@@ -7,11 +7,13 @@
 // Accounts come from core/auth.js. With a sync server behind the page the save is pulled down at sign-in
 // and pushed back as you work, so it follows you to another device; without one it stays in this browser.
 import { getSession, getUserSaveKey, noteSaved } from '../../core/auth.js';
+import { substance, adoptInto } from '../../core/merge.js';
 import { setMerger } from '../../core/sync.js';
 import { ensureWardrobe } from './wardrobe.js';
 import { ensureProgram, settleProgram, mergeProgress } from './program.js';
 
-// Two devices that wrote at once: the copy that wins keeps the other's forward-only progress (program.js mergeProgress).
+// Two copies of a save are merged by core/merge.js (on the server and here). This pass runs on this page after such a merge and
+// applies the program's own rules to what only moves forward: a stage reached, an exam sat, a sitting in progress (program.js mergeProgress).
 setMerger('world', mergeProgress);
 
 const VERSION = 3;   // 3: the institute. The island's plot and blocks are retired; what was earned there is kept.
@@ -23,13 +25,23 @@ const fresh = () => ({
   settings: { shareStanding: false },
 });
 export const key = () => getUserSaveKey() + '::world';
+/** What was last handed to the sync layer, leaving aside where you are standing (core/merge.js substance). */
+let sentSubstance = null;
+/** A stored save brought to the shape this version works on, or null when it is not one this version can read. */
+function shape(raw) { if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
+  if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); ensureWardrobe(state); settleProgram(state); return state; }
+  return null; }
 export function load() {
   if (!getSession()) return null;
-  try { let raw = JSON.parse(localStorage.getItem(key())); if (raw && raw.v === 1) raw = migrate1to2(raw); if (raw && raw.v === 2) raw = migrate2to3(raw);
-    if (raw && raw.v === VERSION) { const state = { ...fresh(), ...raw, game: { ...fresh().game, ...raw.game }, learning: { ...fresh().learning, ...raw.learning }, settings: { ...fresh().settings, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) } }; ensureLook(state); ensureWardrobe(state); settleProgram(state); return state; }   // wardrobe and program: additive fields under game; a save that already meets a rule is settled here
+  try { const raw = JSON.parse(localStorage.getItem(key())); sentSubstance = raw ? substance('world', raw) : null; const state = shape(raw); if (state) return state;
     if (raw && raw.v > VERSION) return { ...raw, _readonly: true, _needsUpdate: true }; } catch (e) { /* fall through to a fresh save */ }
   const state = fresh(); ensureProgram(state); return state;
 }
+/** Another device's work has been merged into the save (core/sync.js). Make the copy the building is working on hold exactly
+ *  that, in place: the rooms keep references into it (the bay list, the collection), and a new object would leave them
+ *  writing the old one back. Returns false when the merged copy is not one this version can read. */
+export function adopt(state, data) { const next = shape(data && typeof data === 'object' ? JSON.parse(JSON.stringify(data)) : null); if (!state || state._readonly || !next) return false;
+  adoptInto(state, next); sentSubstance = substance('world', state); return true; }      // as the page now holds it: the same fields in another order must not read as a change
 export function migrate1to2(raw) { const g = raw.game || {}; return { ...raw, v: 2, migratedFrom: 1, game: { ...g, pos: null } }; }
 /** Version 2 saves were made on the block island. Learning records are kept untouched. What was earned becomes its
  *  counterpart in the collection; the plot, its blocks and the block character have no counterpart and are dropped. */
@@ -46,7 +58,9 @@ export function migrate2to3(raw) {
  *  the next person also gets. load() has always refused without a session; so does this now. */
 export function save(state) { if (!getSession()) return false;
   settleProgram(state);      // every save writes down any stage the record now supports, so no screen has to remember to
-  state.lastSeen = Date.now(); try { localStorage.setItem(key(), JSON.stringify(state)); noteSaved('world'); return true; } catch (e) { return false; } }
+  // Written here every time. Sent to the server only when something other than where you are standing changed: a tab left
+  // open used to mark its old copy as the newest each time it saved its position, and then replace another device's work.
+  state.lastSeen = Date.now(); try { localStorage.setItem(key(), JSON.stringify(state)); const now = substance('world', state); if (now !== sentSubstance) { sentSubstance = now; noteSaved('world'); } return true; } catch (e) { return false; } }
 
 const DAY = 86400000;
 /** Record one answer.

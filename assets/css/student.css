@@ -174,3 +174,6 @@ html, body { margin: 0; min-width: 320px; }
   .student-header-actions button { flex: 1; }
   .student-chart-frame { height: 64vh; }
 }
+/* who is answering, or who graded: said in words on the page (ui/serverFeatures.js) */
+.student-kind { color: var(--txt-2); font-size: .82rem; line-height: 1.45; border-left: 2px solid var(--txt-2); padding: .35rem .7rem; margin: .5rem 0; max-width: 78ch; }
+.student-kind[hidden] { display: none; }

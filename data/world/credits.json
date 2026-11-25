@@ -263,6 +263,34 @@
      "creator": "The Inter Project Authors",
      "licence": "SIL Open Font License 1.1",
      "usedIn": "Text"
+    },
+    {
+     "title": "Inter, Antonio, Bebas Neue, JetBrains Mono",
+     "creator": "The Inter Project Authors; The Antonio Project Authors; Dharma Type; The JetBrains Mono Project Authors",
+     "source": "https://fonts.google.com",
+     "licence": "SIL Open Font License 1.1",
+     "usedIn": "Text in the Student Workstation and the classic app"
+    },
+    {
+     "title": "Source Sans 3, IBM Plex Mono",
+     "creator": "Adobe; IBM Corp.",
+     "source": "https://fonts.google.com",
+     "licence": "SIL Open Font License 1.1",
+     "usedIn": "Text in the patient chart"
+    },
+    {
+     "title": "Leaflet 1.9.4",
+     "creator": "Volodymyr Agafonkin; CloudMade",
+     "source": "https://leafletjs.com",
+     "licence": "BSD 2-Clause",
+     "usedIn": "Maps in the classic app"
+    },
+    {
+     "title": "three.js r128",
+     "creator": "three.js authors",
+     "source": "https://threejs.org",
+     "licence": "MIT",
+     "usedIn": "Maps in the classic app"
     }
    ]
   },

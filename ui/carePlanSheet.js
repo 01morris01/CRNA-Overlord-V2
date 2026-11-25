@@ -17,6 +17,7 @@
 
 import { completeModelPlan } from './modelCarePlan.js';
 
+import { planKey } from '../core/userScope.js';
 export const CARE_PLAN_STORAGE_PREFIX = 'overlord.careplan.v1.';
 
 const MED_ROWS = 8;
@@ -637,15 +638,16 @@ export function buildPlanReviewContext({ patient, chartDigest, values, answerKey
 
 /* ---------- storage ---------- */
 
+// Keyed by the signed-in user (core/userScope.js), so a second student on the same computer starts with no plan.
 export function loadStoredPlan(storage, patientId) {
   try {
-    const raw = storage?.getItem?.(`${CARE_PLAN_STORAGE_PREFIX}${patientId}`);
+    const raw = storage?.getItem?.(planKey(storage, patientId));
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
 
 export function saveStoredPlan(storage, patientId, record) {
-  try { storage?.setItem?.(`${CARE_PLAN_STORAGE_PREFIX}${patientId}`, JSON.stringify(record)); return true; } catch { return false; }
+  try { storage?.setItem?.(planKey(storage, patientId), JSON.stringify(record)); return true; } catch { return false; }
 }
 
 /* ---------- markup ---------- */
@@ -726,7 +728,7 @@ export function renderCarePlanModal() {
         <form id="careplan-form" class="cp-form" novalidate></form>
         <section id="careplan-result" class="cp-result" data-cp-page="result" hidden aria-live="polite"></section>
         <footer class="cp-footer">
-          <output id="careplan-status" class="cp-status">Draft saves on this device as you type.</output>
+          <output id="careplan-status" class="cp-status">Draft saves as you type.</output>
           <div class="cp-footer-actions">
             <button type="button" data-cp-action="reset" class="live-danger-outline">CLEAR SHEET</button>
             <button type="button" data-cp-action="submit" class="live-primary">SUBMIT FOR GRADING</button>
@@ -776,10 +778,12 @@ export function createCarePlanController({
   onOpenChart = () => {},
   onGraded = () => {},
   inline = false, // student workstation: the sheet is part of the page, not a closable dialog
+  features = null, // a promise of what the server has (ui/serverFeatures.js); null = not asked, the AI review is tried
   // Where answer keys are released by the server only after a plan is on record (core/pilotKey.js), the page gives this:
   // (patientId, values) => the key, or null. It is called once the plan is complete, and the plan is then graded with the key.
   keyAfterPlan = null,
 } = {}) {
+  const have = async () => { try { return features ? await features : null; } catch { return null; } };
   const modal = root?.getElementById?.('careplan-modal');
   const form = root?.getElementById?.('careplan-form');
   const resultPane = root?.getElementById?.('careplan-result');
@@ -837,7 +841,7 @@ export function createCarePlanController({
     writeValues({ ...base, ...(current.record?.values ?? {}) });
     if (patientOut) patientOut.textContent = `${patient.label} · ${patient.age} ${patient.sex} · ${patient.case?.short ?? patient.case?.procedure ?? ''}`;
     renderResult();
-    setStatus(current.record?.submittedAt ? `Submitted ${new Date(current.record.submittedAt).toLocaleTimeString()}. Edits need a resubmit.` : 'Draft saves on this device as you type.');
+    setStatus(current.record?.submittedAt ? `Submitted ${new Date(current.record.submittedAt).toLocaleTimeString()}. Edits need a resubmit.` : 'Draft saves as you type.');      // where it is kept depends on the page it is in: signed in to a server it follows the account (core/preop.js)
     return status();
   }
 
@@ -859,10 +863,12 @@ export function createCarePlanController({
     const verdict = offlinePlanVerdict(grade, { meanness: getMeanness() });
     persist({ grade, verdict, submittedAt: complete ? new Date().toISOString() : null });
     showTab('result');
-    renderResult({ aiPending: complete && Boolean(fetchImpl) });
+    // A server known to have no AI reviewer is not asked, and the page does not say a review is on its way.
+    const reviewer = Boolean(fetchImpl) && (await have())?.simOperator !== false;
+    renderResult({ aiPending: complete && reviewer });
     setStatus(complete ? 'Submitted. START is unlocked.' : `Not submitted: complete ${grade.completeness.join(', ')}.`);
     onGraded(status());
-    if (!complete || !fetchImpl) return grade;
+    if (!complete || !reviewer) return grade;
     try {
       const res = await fetchImpl('/api/sim-operator', {
         method: 'POST',

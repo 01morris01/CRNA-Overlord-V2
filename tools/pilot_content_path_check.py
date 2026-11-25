@@ -37,6 +37,8 @@ def main():
     if not ok("the build being served is set to the pilot content set", code == 200 and cfg.get("contentSet") == "pilot-original", json.dumps(cfg)[:120]): sys.exit(2)
     with sync_playwright() as p:
         b, ctx, A = open_page(p, B, OUT, video=True); REQ = []; RESP = []
+        # the care plan's storage key carries the signed-in user (core/userScope.js); the page is asked for it the way the app builds it
+        ctx.add_init_script("window.PLAN_KEY = (id) => { let u = null; try { u = JSON.parse(localStorage.getItem('hemodynamic_overlord_session')).userId; } catch (e) {} return 'overlord.careplan.v1.' + (u ? 'u.' + encodeURIComponent(String(u)).replace(/\\./g, '%2E') + '.' : '') + id; };")
         ctx.on("request", lambda r: REQ.append(r.url)); ctx.on("response", lambda r: RESP.append((r.status, r.url)))
         shot = lambda n: A.screenshot(path=f"{OUT}/{n}.png")
         secs, err = sign_in(A, B, ACC, create=True, name="Pilot")
@@ -87,9 +89,9 @@ def main():
         for i, (pr, im, pl) in enumerate([("Hypertension, blood pressure raised this morning", "Swings in blood pressure at induction", "Titrate induction, vasopressor ready"), ("Took lisinopril this morning", "Hypotension after induction", "Phenylephrine drawn up"), ("Laparoscopy", "Raised airway pressure and CO2 absorption", "Controlled ventilation, follow end-tidal CO2")], 1):
             fill(f"prob{i}_problem", pr); fill(f"prob{i}_implication", im); fill(f"prob{i}_plan", pl)
         F.locator("#student-next").click()
-        try: A.wait_for_function("(id) => { const r = JSON.parse(localStorage.getItem('overlord.careplan.v1.' + id) || 'null'); return r && r.submittedAt; }", arg=PID, timeout=30000); sub = True
+        try: A.wait_for_function("(id) => { const r = JSON.parse(localStorage.getItem(PLAN_KEY(id)) || 'null'); return r && r.submittedAt; }", arg=PID, timeout=30000); sub = True
         except Exception: sub = False
-        A.wait_for_timeout(1500); grade = A.evaluate("(id) => { const r = JSON.parse(localStorage.getItem('overlord.careplan.v1.' + id) || 'null'); return r && r.grade && { percent: r.grade.percent, flags: r.grade.redFlags.length, items: r.grade.planItems.length, decision: r.grade.decision }; }", PID); shot("04-plan")
+        A.wait_for_timeout(1500); grade = A.evaluate("(id) => { const r = JSON.parse(localStorage.getItem(PLAN_KEY(id)) || 'null'); return r && r.grade && { percent: r.grade.percent, flags: r.grade.redFlags.length, items: r.grade.planItems.length, decision: r.grade.decision }; }", PID); shot("04-plan")
         ok("the care plan is submitted and graded against the pilot draft answer key", sub and grade and grade["flags"] >= 3 and grade["items"] >= 5, json.dumps(grade)[:300])
         sheet = A.evaluate("document.getElementById('deskFrame').contentDocument.body.innerText"); ok("the graded sheet says its key is a draft for faculty review", "draft for faculty review" in sheet.lower(), "")
         # ---- the operating room
@@ -131,7 +133,7 @@ def main():
         ok("the debrief repeats the decision, the reasons and the draft key's recommendation, and the case record keeps them", bool(dblock) and dblock["kind"] == "proceed" and dblock["relation"] == "same" and "vasopressor ready" in dblock["text"] and last.get("decision", {}).get("relation") == "same" and last["decision"]["keyDirection"] == "proceed", json.dumps(last.get("decision"))[:200])
         # ---- a patient whose draft key says not today (p69): postpone, consult, then proceed and stop the case early
         A.click('#wPlace [data-m="leave"]'); A.wait_for_timeout(3500); D = "p69"
-        A.evaluate("(id) => localStorage.setItem('overlord.careplan.v1.' + id, JSON.stringify({ values: { decision: 'delay' }, submittedAt: Date.now(), grade: { percent: 0 } }))", D)      # test setup: a submitted plan for the second patient, so the walk through the workstation is not repeated
+        A.evaluate("(id) => localStorage.setItem(PLAN_KEY(id), JSON.stringify({ values: { decision: 'delay' }, submittedAt: Date.now(), grade: { percent: 0 } }))", D)      # test setup: a submitted plan for the second patient, so the walk through the workstation is not repeated
         okw, prompt, s2 = W.to_station("bay1"); A.keyboard.press("KeyE"); A.wait_for_function("!document.getElementById('wPlace').hidden", timeout=8000); A.wait_for_timeout(900)
         A.click('#wPlace [data-m="call"]'); A.wait_for_selector(f'#wPlace [data-p="{D}"]', timeout=8000); A.click(f'#wPlace [data-p="{D}"]'); A.wait_for_timeout(1500)
         if not A.is_visible("#wPlace [data-dec]"): A.keyboard.press("KeyE"); A.wait_for_timeout(1200)
