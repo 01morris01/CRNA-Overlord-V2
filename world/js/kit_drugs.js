@@ -166,7 +166,7 @@ export async function mountDrugs({ world, hands }) {
     state() { return { onPort: onPort && onPort.s.id, pushing: !!pushing, valveLifted: !!(line && line.lifted), rows: [...rows.values()].map((r) => ({ id: r.s.id, drug: r.s.drug, left: +r.left.toFixed(3), givenMg: r.s.givenMg, pushes: r.s.pushes.length, connected: r.connected, standIn: r.v.standIn, sizeMl: r.v.capacity })) }; },
     /** For checks: one syringe as it SHOWS (read back from the model: the stopper's place against the model's scale, the label's words) beside what the record holds. */
     read(id) { const r = rows.get(id); if (!r) return null; const s = r.s, t = labelText(s), per = mgPerMlOf(s), shown = shownMl(r), dr = show && show.drawing(r);
-      return { id, drug: s.drug, syringeMl: r.v.capacity, model: r.v.standIn ? 'stand-in' : 'syringe_' + r.v.capacity + 'ml', travelMPerMl: r.v.perMl, plungerOffsetM: +(r.v.z0 - r.v.plunger.position.z).toFixed(6), shownMl: +shown.toFixed(4), shownMg: +(shown * per).toFixed(4),
+      return { id, drug: s.drug, syringeMl: r.v.capacity, model: r.v.standIn ? 'stand-in' : 'syringe_' + r.v.capacity + 'ml', travelMPerMl: r.v.perMl, plungerOffsetM: +(r.v.z0 - r.v.plunger.position.z).toFixed(6), shownMl: +shown.toFixed(6), shownMg: +(shown * per).toFixed(6),
         label: t, labelOn: (() => { const l = r.g.getObjectByName('label'); return !!(l && l.visible); })(), drawing: dr ? dr.phase : null, record: { totalMg: s.totalMg, volMl: volOf(s), mgPerMl: per, givenMg: s.givenMg, pendingMg: r.pending || 0, leftMl: +(volOf(s) * (1 - (s.givenMg + (r.pending || 0)) / s.totalMg)).toFixed(4) } }; },
   };
   kit.show = show;      // for checks

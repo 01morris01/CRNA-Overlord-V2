@@ -209,12 +209,12 @@
      "usedIn": "Patient figures. Each is built from a charted age, sex, height and weight. None is a portrait of a real person."
     },
     {
-     "title": "MakeHuman base mesh, default skeleton and skin weights (via MPFB 2): hands and forearms",
+     "title": "MakeHuman base mesh, default skeleton and skin weights (via MPFB 2): arms and hands",
      "creator": "The MakeHuman community",
      "source": "http://www.makehumancommunity.org",
      "licence": "CC0",
      "licenceUrl": "https://static.makehumancommunity.org/about/license.html",
-     "usedIn": "Your own gloved hands when you draw up, label and push a syringe. The glove, the poses and the grip points were made in this project."
+     "usedIn": "Your own arms and gloved hands when you draw up, label and push a syringe. The glove, the sleeve, the poses and their contact with the syringe, vial and valve were made in this project."
     },
     {
      "title": "Human Base Meshes 1.4.1",

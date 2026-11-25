@@ -232,6 +232,7 @@ export async function mountHandShow({ world, hands }) {
         p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; }
       p.depth = depth; };
     setF(base + fovWant); pass();      // planned at the field of view the task already has, which the camera may still be gliding to
+    if (p.fit.needFov && opt.see && !opt.partner && !opt.labelHand) { const keep = opt.see; opt.see = { ...keep, sideOn: -0.8 }; pass(); if (p.fit.needFov) { opt.see = keep; pass(); } }      // a thing only carried may point away from you when the window is too small to show it side-on
     for (let grow = 0; grow < 3 && p.fit.needFov && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * p.fit.needFov * 1.04) * R2D - base, 0, FOV_MAX); setF(base + fovWant); pass(); }
     p.cam = { syr: new THREE.Matrix4().copy(camera.matrixWorldInverse).multiply(p.syr), pitch: camPitch() }; setF(fov0); setFov(); return p; }
   const camPitch = () => Math.asin(clamp(t1.set(0, 0, -1).transformDirection(camera.matrixWorld).y, -1, 1));
@@ -249,6 +250,7 @@ export async function mountHandShow({ world, hands }) {
     A.handBones.forEach((b, i) => b.quaternion.copy(save[i])); A.Wr.quaternion.copy(wq0); A.Wr.updateMatrixWorld(true); P._pts = pts; P._tag = tag; P._side = A.side; return pts; }
 
   // ------------------------------------------------------------------ the case this is shown in
+  let idleT = 0; const FOV_HOLD = 4;
   let K = null, prep = null, stage = 'none', portT = 0, cur = null, lastFit = null, engaged = null, fovWant = 0, lastPitch = 0, replanT = 0, calmNow = false;
   const isCalm = () => calmQ.matches || world.prefs.motion === false;
   const thingNow = { syr: M(), has: false, from: M(), k: 1, roll: 0 };      // roll: how far the syringe is turned about its own axis in the right hand's grip (0, or pi while it is labeled: its two wings are alike)      // where the syringe is drawn now (world), travelling between plans
@@ -314,7 +316,8 @@ export async function mountHandShow({ world, hands }) {
           const p = planInWindow(want, row, opt); p.sig = sig; p.opt = opt; if (!cur || cur.stage !== want || cur.sig.split(':')[1] !== row.s.id) { thingNow.from.copy(thingNow.has ? thingNow.syr : row.g.matrixWorld); thingNow.k = calm ? 1 : 0; }
           else { thingNow.from.copy(thingNow.syr); thingNow.k = calm ? 1 : 0; } cur = p; lastPitch = pitch; replanT = 0.6; lastFit = p.fit; } }
       else if (want === 'port' || want === 'push') { if (!engaged || engaged.row !== row) engage(row, calm); }
-    } else if (stage !== 'none' && want === 'none') { setFov(true); cur = null; }
+    } else if (stage !== 'none' && want === 'none') { idleT = 0; cur = null; }
+    if (want === 'none' && fovWant) { idleT += dt; if (idleT > FOV_HOLD) setFov(true); }      // the wider view is kept a moment after the hands leave, so the picture does not zoom in and out between drawing up, picking up and connecting
     stage = want === 'tray' ? 'label' : want;
     // ---- the syringe's place this frame
     if (row && cur && (want === 'draw' || want === 'label' || want === 'hold')) { mc.copy(camera.matrixWorld).multiply(cur.cam.syr);      // the plan rides with the eyes; the arms are solved against the body each frame
@@ -354,7 +357,7 @@ export async function mountHandShow({ world, hands }) {
     if (leftTarget && leftKey) { arm(L, leftKey, leftTarget, calm, dt); fingers(L, leftKey, leftPose, calm, dt); L.poseName = leftKey; }
     else if (prep && prep.carryVial && L.has) { arm(L, null, null, calm, dt); const pt = partner('vial'); if (L.has) { L.Wr.updateWorldMatrix(true, false); prep.vial.matrix.copy(L.Wr.matrixWorld).multiply(pt.pose.G); prep.vial.matrixWorldNeedsUpdate = true; } else prep.vial.visible = false; }
     else { arm(L, null, null, calm, dt); if (L.has && POSE.rest_L) fingers(L, 'rest', POSE.rest_L, calm, dt); }
-    const show = R.has || L.has || strip.visible || (prep && prep.vial && prep.vial.visible); if (rig.visible !== show) rig.visible = show; if (!show && fovWant && !row) setFov(true);
+    const show = R.has || L.has || strip.visible || (prep && prep.vial && prep.vial.visible); if (rig.visible !== show) rig.visible = show;
   }
   /** Is the syringe on the port inside the picture and within both arms' reach? */
   function portInView(o) { o.g.getWorldPosition(t1); const sR = shoulder.R.distanceTo(t1), sL = shoulder.L.distanceTo(t1); if (sR > ARM.R.L1 + ARM.R.L2 + BODY.lean + 0.06 || sL > ARM.L.L1 + ARM.L.L2 + BODY.lean + 0.10) return false; toScreen(t1, sp); const w = readWindowLight(); return sp.z < 1 && sp.z > -1 && sp.x > w[0] - 40 && sp.x < w[2] + 40 && sp.y > w[1] - 40 && sp.y < w[3] + 40; }
@@ -363,11 +366,13 @@ export async function mountHandShow({ world, hands }) {
   function engage(row, calm) { readWindow(); const rest = K.valveRest(), G = geo(row), at = V().setFromMatrixPosition(rest), want = viewPoint((win.rect[0] + win.rect[2]) / 2, (win.rect[1] + win.rect[3]) / 2, at.distanceTo(eye), V()).applyMatrix4(camera.matrixWorld);
     const lift = want.sub(at); lift.y = 0; if (lift.length() > LIFT.max * 0.6) lift.setLength(LIFT.max * 0.6); at.add(lift); at.y += LIFT.up;      // toward the middle of the window, and up off the arm, within the line's slack
     const sh = t1.addVectors(shoulder.L, shoulder.R).multiplyScalar(0.5), far = at.distanceTo(sh) - (ARM.R.L1 + ARM.R.L2) * 0.8; if (far > 0) at.addScaledVector(t2.subVectors(sh, at).normalize(), Math.min(far, LIFT.max * 0.4));      // and nearer, if it is a long reach
-    const opt = { pose: 'push', partner: partner('valve'), anchorZ: G.tipZ - G.flangeZ, see: { face: 1, sideOn: 0.5, thumb: 0.4 } }, p = plan('port', row, at, opt), r = win.rect, fov0 = camera.fov, base = world.prefs.fov; let f = null, k = 1;
+    const opt = { pose: 'push', partner: partner('valve'), anchorZ: G.tipZ - G.flangeZ, see: { face: 1, sideOn: 0.5, thumb: 0.4 } }, r = win.rect, fov0 = camera.fov, base = world.prefs.fov, rest0 = V().setFromMatrixPosition(rest), camR = V(), camU = V(); let p = plan('port', row, at, opt), f = null, k = 1;
     const box = () => { f = boxOfPlan(p, row, opt); k = Math.max((f.x1 - f.x0) / (r[2] - r[0]), (f.y1 - f.y0) / (r[3] - r[1])); };
-    camera.fov = base + fovWant; camera.updateProjectionMatrix(); box();      // here the learner chooses where to stand and look; the view is only widened when the task is larger than the window
-    for (let grow = 0; grow < 3 && k > 1 && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * k * 1.04) * R2D - base, 0, FOV_MAX); camera.fov = base + fovWant; camera.updateProjectionMatrix(); box(); }
-    p.fit = { box: [f.x0, f.y0, f.x1, f.y1].map(Math.round), window: r.map(Math.round), depth: +at.distanceTo(eye).toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: f.x0 >= r[0] - 0.5 && f.x1 <= r[2] + 0.5 && f.y0 >= r[1] - 0.5 && f.y1 <= r[3] + 0.5 }; lastFit = p.fit; camera.fov = fov0; camera.updateProjectionMatrix(); setFov();
+    const centre = () => { for (let it = 0; it < 3; it++) { box(); const dx = (r[0] + r[2]) / 2 - (f.x0 + f.x1) / 2, dy = (r[1] + r[3]) / 2 - (f.y0 + f.y1) / 2; if (Math.hypot(dx, dy) < 8) break; const mPerPx = at.distanceTo(eye) / ((innerHeight / 2) / Math.tan(camera.fov * D2R / 2));      // here the learner chooses where to stand and look; the pair is only brought toward the middle of the window as far as the line's slack allows
+        camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1); at.addScaledVector(camR, dx * mPerPx).addScaledVector(camU, -dy * mPerPx); const h = t1.subVectors(at, rest0); const up = clamp(h.y, 0.045, 0.11); h.y = 0; if (h.length() > LIFT.max) h.setLength(LIFT.max); at.copy(rest0).add(h); at.y += up; p = plan('port', row, at, { ...opt, only: p.azel }); } box(); };
+    camera.fov = base + fovWant; camera.updateProjectionMatrix(); centre();
+    for (let grow = 0; grow < 3 && k > 1 && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * k * 1.04) * R2D - base, 0, FOV_MAX); camera.fov = base + fovWant; camera.updateProjectionMatrix(); centre(); }
+    p.fit = { box: [f.x0, f.y0, f.x1, f.y1].map(Math.round), window: r.map(Math.round), depth: +at.distanceTo(eye).toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), liftMm: Math.round(at.distanceTo(rest0) * 1000), inside: f.x0 >= r[0] - 0.5 && f.x1 <= r[2] + 0.5 && f.y0 >= r[1] - 0.5 && f.y1 <= r[3] + 0.5 }; lastFit = p.fit; camera.fov = fov0; camera.updateProjectionMatrix(); setFov(); idleT = 0;
     row.g.updateWorldMatrix(true, false); engaged = { row, plan: p, k: calm ? 1 : 0, syrFrom: row.g.matrixWorld.clone(), valveFrom: K.valveNow().clone() }; cur = null; }
   function release(calm) { const e = engaged; engaged = null; if (!e) return; K.setValve(null); if (K.rows.has(e.row.s.id) && e.row.connected) K.reseat(e.row); }
   { const base = hands.update; hands.update = (dt) => { base(dt); try { late(dt); } catch (e) { if (!late.warned) { late.warned = true; console.warn('hands: the picture of the arms stopped', e); } rig.visible = false; } }; }      // after hands.js has moved what is held: the arm and the syringe are drawn at the same place in the same frame

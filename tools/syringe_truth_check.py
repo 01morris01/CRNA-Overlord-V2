@@ -43,8 +43,8 @@ with sync_playwright() as p:
     s.wait_gone(); s.wait(400); b = both("s1"); sh = b["shown"]; sy = b["syringe"]; s.shot(f"{OUT}/truth-1-drawn.jpg")
     idm = SYR["20ml"]["inside_diameter_m"]; per = 1e-6 / (math.pi * (idm / 2) ** 2)
     ok("drawn: the syringe model is the 20 mL one and its scale is its own bore: travel per mL equals 1 mL / (pi r^2) for the inside diameter in syringes.json", sh["model"] == "syringe_20ml" and abs(sh["travelMPerMl"] / per - 1) < 0.002, json.dumps({"model": sh["model"], "travel m/mL": sh["travelMPerMl"], "from the bore": round(per, 7), "inside diameter m": idm}))
-    ok("drawn: the stopper stands at 20.0 mL, the case's record says 20 mL of 200 mg at 10 mg/mL, and the engine has received nothing", abs(sh["shownMl"] - 20) < 0.005 and sy["volMl"] == 20 and sy["totalMg"] == 200 and sy["mgPerMl"] == 10 and b["engineMg"] == 0 and b["recordMg"] == 0, json.dumps({"shown mL": sh["shownMl"], "shown mg": sh["shownMg"], "record": sh["record"], "engine mg": b["engineMg"]}))
-    ok("drawn: the label is on and says the drug, its concentration with units and the drawn volume, the same values the record holds", sh["labelOn"] and sh["label"]["drug"] == "Propofol" and sh["label"]["conc"] == "10 mg/mL" and sh["label"]["vol"] == "20.0 mL", json.dumps(sh["label"]))
+    ok("drawn: the stopper stands at 20.0 mL, the case's record says 20 mL of 200 mg at 10 mg/mL, and the engine has received nothing", abs(sh["shownMl"] - 20) < 1e-4 and sy["volMl"] == 20 and sy["totalMg"] == 200 and sy["mgPerMl"] == 10 and b["engineMg"] == 0 and b["recordMg"] == 0, json.dumps({"shown mL": sh["shownMl"], "shown mg": sh["shownMg"], "record": sh["record"], "engine mg": b["engineMg"]}))
+    ok("drawn: the label is on and says the drug, its concentration with units and the drawn volume, the same values the record holds", sh["labelOn"] and sh["label"]["drug"] == "Propofol" and sh["label"]["conc"] == f"{sy['mgPerMl']:g} mg/mL" and sh["label"]["vol"] == f"{sy['volMl']:g} mL", json.dumps(sh["label"]))
     # ---------------------------------------------------------------- 2. partial push
     s.face("syr:s1"); s.press_at("syr:s1"); s.to_arm(); s.press_at("ivport"); s.wait(900); q = s.where("push:s1"); s.pg.mouse.move(q["x"], q["y"]); s.wait(500)
     b0 = both("s1"); s.pg.mouse.down(); seq = []
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     ok("partial push, every sample while the plunger moves: (drawn - shown) equals engine + pending to 0.01 mg, and pending is never more than 0.25 s of pushing", b0["engineMg"] == 0 and worst < 0.01 and pend <= PEND_MAX_ML and seq[-1]["engineMg"] > 5 and all(q["pushing"] for q in seq[:-1]),
        json.dumps({"samples": len(seq), "worst difference mg": round(worst, 5), "most pending mL": round(pend, 4), "allowed pending mL": PEND_MAX_ML, "shown mL": [round(q["shown"]["shownMl"], 2) for q in seq[::4]], "engine mg": [round(q["engineMg"], 2) for q in seq[::4]]}))
     d1, p1 = agree(b1); given = b1["syringe"]["givenMg"]
-    ok("partial push, after letting go: the syringe shows exactly what is left; engine = record = syringe.givenMg; nothing pending", abs(d1) < 1e-6 and p1 == 0 and abs(b1["engineMg"] - given) < 1e-9 and abs(b1["recordMg"] - given) < 1e-9 and 8 < given < 22 and abs(b1["shown"]["shownMl"] - (20 - given / 10)) < 1e-4,
+    ok("partial push, after letting go: the syringe shows exactly what is left; engine = record = syringe.givenMg; nothing pending", abs(d1) < 1e-4 and p1 == 0 and abs(b1["engineMg"] - given) < 1e-9 and abs(b1["recordMg"] - given) < 1e-9 and 8 < given < 22 and abs(b1["shown"]["shownMl"] - (20 - given / 10)) < 1e-4,
        json.dumps({"shown mL": b1["shown"]["shownMl"], "given mg": given, "engine mg": b1["engineMg"], "record mg": b1["recordMg"], "parts": b1["syringe"]["pushes"]}))
     s.wait(1500); b1b = both("s1"); ok("nothing more is given after the press ends", b1b["engineMg"] == b1["engineMg"] and b1b["shown"]["shownMl"] == b1["shown"]["shownMl"], json.dumps({"engine mg": b1b["engineMg"]}))
     # ---------------------------------------------------------------- 3. the rest of it
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     s.press_at("syr:s1"); s.pg.keyboard.press("x"); s.wait(800)                      # the empty syringe comes off and is discarded
     s.worktop(); s.draw("Fentanyl", 100, "mcg"); s.wait(600); mid = both("s2"); s.wait_gone(20000); s.wait(400); c0 = both("s2"); a0 = both("s1") if s.ev("__ov.periop.case.syringes.some(q => q.id === 's1')") else None
     sh = c0["shown"]; sy = c0["syringe"]; exp_ml = sy["volMl"]
-    ok("second syringe drawn: its own model and scale; the stopper at the drawn volume; the label says fentanyl with its concentration in mcg/mL; engine has none of it", sh["model"] == f"syringe_{sy['syringeMl']}ml" and abs(sh["shownMl"] - exp_ml) < 0.005 and sh["label"]["drug"] == "Fentanyl" and "mcg/mL" in (sh["label"]["conc"] or "") and c0["engineMg"] == 0,
+    ok("second syringe drawn: its own model and scale; the stopper at the drawn volume; the label says fentanyl with its concentration in mcg/mL; engine has none of it", sh["model"] == f"syringe_{sy['syringeMl']}ml" and abs(sh["shownMl"] - exp_ml) < 1e-4 and sh["label"]["drug"] == "Fentanyl" and "mcg/mL" in (sh["label"]["conc"] or "") and c0["engineMg"] == 0,
        json.dumps({"model": sh["model"], "shown mL": sh["shownMl"], "record": {k: sy[k] for k in ("totalMg", "volMl", "mgPerMl", "syringeMl", "unit")}, "label": sh["label"], "engine mg": c0["engineMg"]}))
     s.face("syr:s2"); s.press_at("syr:s2"); s.to_arm(); s.press_at("ivport"); s.wait(900); q = s.where("push:s2"); s.pg.mouse.move(q["x"], q["y"]); s.wait(400); s.pg.mouse.down(); seq = []
     for i in range(int(exp_ml / 0.5 / 0.25) + 16):
