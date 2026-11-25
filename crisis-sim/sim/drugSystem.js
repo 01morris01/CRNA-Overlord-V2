@@ -241,6 +241,7 @@ export class DrugSystem {
     [this._neoC1, this._neoCe] = DrugSystem._eff(this._neoC1, this._neoCe, f(f(0.03) / 60), f(f(0.60) / 60), dt);
 
     this.patient.epinephrineCe = this._epiCe;
+    this.patient.epinephrinePlasma = this._epiC1;      // read by the timed anaphylaxis rule only (1.0 = 50 mcg IV in a 70 kg adult)
     this.patient.phenylephrineCe = this._phenylCe;
     this.patient.ephedrineCe = this._ephedCe;
     this.patient.naloxoneCe = this._naloxCe;

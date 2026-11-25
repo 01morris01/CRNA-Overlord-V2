@@ -120,7 +120,7 @@ describe('the timed, dose-dependent MH profile', () => {
     r.giveBolus('Dantrolene', W, 'Dantrolene'); steps(r, 300); r.giveBolus('Dantrolene', W, 'Dantrolene'); steps(r, 900); expect(r.crisisState().mh.active).toBe(false); });
   it('refuses a profile for another crisis and a profile with impossible numbers', () => {
     const r = ventilated({ settle: 10 });
-    expect(() => r.injectComplication('Anaphylaxis', { profile: true })).toThrow(/profile/);
+    expect(() => r.injectComplication('Bronchospasm', { profile: true })).toThrow(/profile/);
     expect(() => r.injectComplication('MalignantHyperthermia', { profile: { riseRatePerSec: -1 } })).toThrow(/nonnegative/);
     expect(() => r.injectComplication('MalignantHyperthermia', { profile: { dantroleneFull: 0.1 } })).toThrow(/exceed/);
   });
