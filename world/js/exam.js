@@ -16,6 +16,11 @@
 //     evenly over the learning objectives, preferring questions this learner has not been asked in an earlier sitting. The
 //     chosen questions and their order are fixed when the sitting starts and are part of the save, so a resumed sitting
 //     never changes. A revision voids only the sittings that contain the revised question.
+//   - Where the answers are held by the server (a pilot export): the bank the page loads has the stems and options only
+//     (publicItem below; each item is marked `held`), so nothing in the browser can score a sitting or show a rationale.
+//     The page hands the finished sitting to the server (server/exam.mjs), which scores it with this same file's
+//     scoreSitting against the full bank, keeps the result on its own record, and returns the score and the review.
+//     recordScored() then writes that result into the save exactly as submitSitting() would have.
 //   - A sitting is recorded once. Submitting the same sitting again, from this or another device, changes nothing.
 //
 // Imports only the rules modules, so it runs in Node (tools/exam.test.mjs, tools/exam_check.mjs).
@@ -34,13 +39,17 @@ export async function loadBank(read) {
 /** Index the raw lists by id. Duplicates are kept in `.raw` so checkBank can report them. */
 export function makeBank({ objectives = [], sources = [], items = [], forms = [] }) {
   const by = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
-  return { objectives: by(objectives), sources: by(sources), items: by(items), forms, raw: { objectives, sources, items, forms } };
+  return { objectives: by(objectives), sources: by(sources), items: by(items), forms, keysHeld: items.some((i) => i && i.held === true), raw: { objectives, sources, items, forms } };
 }
 
-/** What is wrong with one item beyond its shape. [] when nothing is. */
+/** An item as a page may see it before its sitting is scored: the stem and the options, and nothing that gives the answer away
+ *  (no key, no rationale, no references, no changelog notes). `held: true` says the rest is with the server. */
+export function publicItem(it) { return { id: it.id, version: it.version, objectives: [...arr(it.objectives)], stem: it.stem, options: arr(it.options).map((o) => ({ id: o.id, text: o.text })), reviewStatus: it.reviewStatus, held: true }; }
+/** What is wrong with one item beyond its shape. [] when nothing is. A held item (publicItem) has no key or changelog to check. */
 export function itemProblems(bank, it) {
   const e = [], ids = arr(it.options).map((o) => o.id), log = arr(it.changelog);
   if (new Set(ids).size !== ids.length) e.push('option ids repeat');
+  if (it.held === true) { if ('key' in it || 'rationale' in it) e.push('a held item must not carry its key or rationale'); if (new Set(arr(it.options).map((o) => o.text.trim().toLowerCase())).size !== ids.length) e.push('two options have the same text'); for (const o of arr(it.objectives)) if (!bank.objectives[o]) e.push(`objective ${o} is not in objectives.json`); return e; }
   if (!ids.includes(it.key)) e.push(`key "${it.key}" is not one of its options`);
   if (new Set(arr(it.options).map((o) => o.text.trim().toLowerCase())).size !== ids.length) e.push('two options have the same text');
   for (const o of arr(it.objectives)) if (!bank.objectives[o]) e.push(`objective ${o} is not in objectives.json`);
@@ -168,7 +177,16 @@ export function submitSitting(state, bank, now = Date.now(), flags = { allowDemo
   if (!state || state._readonly) return { ok: false, why: 'readonly' };
   ensureProgram(state); const s = state.game.program.sitting; if (!s) return { ok: false, why: 'no-sitting' };
   const bad = sittingProblem(s, bank, flags); if (bad) { voidSitting(state, bad, now); return { ok: false, why: 'void', detail: bad }; }
-  const score = scoreSitting(s, bank), form = bank.forms.find((f) => f.id === s.form);
+  if (bank.keysHeld) return { ok: false, why: 'keys-held' };      // this page cannot score: the server does (exam_remote.js), then recordScored()
+  return recordScored(state, scoreSitting(s, bank), now);
+}
+/** Write a scored sitting into the save: the sitting in progress, with a score worked out here or by the server. The score must
+ *  be for this sitting: the same questions in the same number. { ok, why, attempt, pass, percent, first, milestones, unlocks, score } */
+export function recordScored(state, score, now = Date.now()) {
+  if (!state || state._readonly) return { ok: false, why: 'readonly' };
+  ensureProgram(state); const s = state.game.program.sitting; if (!s) return { ok: false, why: 'no-sitting' };
+  const ids = arr(obj(score).answers).map((a) => a && a.id);
+  if (!Number.isInteger(score.correct) || score.total !== s.order.length || ids.length !== s.order.length || s.order.some((id, i) => ids[i] !== id) || score.correct !== score.answers.filter((a) => a.ok).length || score.correct > score.total) return { ok: false, why: 'score-mismatch' };
   const r = recordSitting(state, { id: s.id, form: s.form, formVersion: s.formVersion, formStatus: s.formStatus, of: s.order.length, correct: score.correct, total: score.total, startedAt: s.startedAt, byObjective: score.byObjective, answers: score.answers }, now);
   return { ok: !!r.attempt, why: r.attempt ? null : 'not-recorded', ...r, score };
 }
