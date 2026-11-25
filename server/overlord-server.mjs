@@ -278,16 +278,17 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     // ---- /api/exam/* — the in-game practice exam is scored here; keys and rationales leave only for a submitted sitting (exam.mjs) ----
     if (path.startsWith('/api/exam')) {
       if (!exam || !exam.available) return send(res, 404, { ok: false, error: 'No such endpoint.' });
-      if (path === '/api/exam/submit' && req.method === 'POST') {
+      const out = (r) => send(res, r.ok ? 200 : r.code, r.ok ? r : (({ code, ...rest }) => rest)(r));
+      if (req.method === 'POST' && ['/api/exam/start', '/api/exam/submit', '/api/exam/withdraw'].includes(path)) {
         let body;
         try { body = await readBody(req); }
         catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
-        const r = await exam.submit(who, body);
-        if (!r.ok) return send(res, r.code, { ok: false, why: r.why, detail: r.detail, until: r.until, error: r.error });
-        return send(res, 200, r);
+        return out(await (path.endsWith('start') ? exam.start(who, body || {}) : path.endsWith('submit') ? exam.submit(who, body) : exam.withdraw(who, body)));
       }
-      if (path === '/api/exam/review' && req.method === 'GET') { const r = await exam.review(who, url.searchParams.get('sitting')); return send(res, r.ok ? 200 : r.code, r.ok ? r : { ok: false, error: r.error }); }
-      if (path === '/api/exam/attempts' && req.method === 'GET') return send(res, 200, exam.attempts(who));
+      if (req.method === 'GET' && path === '/api/exam/status') return out(await exam.status(who));
+      if (req.method === 'GET' && path === '/api/exam/review') return out(await exam.review(who, url.searchParams.get('sitting')));
+      if (req.method === 'GET' && path === '/api/exam/practice') return out(await exam.practice(who));
+      if (req.method === 'GET' && path === '/api/exam/attempts') return send(res, 200, exam.attempts(who));
       return send(res, 404, { ok: false, error: 'No such endpoint.' });
     }
 
@@ -440,7 +441,7 @@ export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root =
   const worldStore = openWorldStore(data);
   const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
   const pilot = openPilot(data, { root, env });
-  const exam = openExam(data, { root, env });
+  const exam = openExam(data, { root, env, readSave: (userId) => store.read(userId, 'world').data });      // eligibility is judged from the save the server holds
   const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env, features });
   if (features && features.patientModel) console.log(`[overlord]   AI patient: local model ${features.patientModel.model} at ${features.patientModel.url}`);
   const servers = [];

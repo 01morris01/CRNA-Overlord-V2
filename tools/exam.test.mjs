@@ -146,12 +146,12 @@ describe('selection: which questions a sitting asks', () => {
     const bank = await bankNow(), form = bank.forms[0], objectives = Object.keys(bank.objectives), ever = new Set();
     for (let i = 0; i < 300; i++) { const order = X.drawItems(bank, form, rand); assert.equal(order.length, SIT); assert.equal(new Set(order).size, SIT); const c = count(bank, order); assert.deepEqual(Object.keys(c).sort(), [...objectives].sort());
       assert.ok(Math.max(...Object.values(c)) - Math.min(...Object.values(c)) <= 1, JSON.stringify(c)); for (const id of order) ever.add(id); }
-    assert.equal(ever.size, form.items.length, 'over many sittings every question in the pool is asked');
+    assert.equal(ever.size, form.items.length - form.practice.length, 'over many sittings every question in the scored pool is asked'); assert.ok(form.practice.every((id) => !ever.has(id)), 'a practice-review question is never drawn');
   });
   test('the same random numbers give the same sitting; a form without draw asks every item', async () => {
     const bank = await bankNow(), form = bank.forms[0], mk = (n) => { let x = n; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
     assert.deepEqual(X.drawItems(bank, form, mk(7)), X.drawItems(bank, form, mk(7))); assert.notDeepEqual(X.drawItems(bank, form, mk(7)), X.drawItems(bank, form, mk(8)));
-    const all = X.drawItems(bank, { ...form, draw: undefined }, mk(3)); assert.equal(all.length, form.items.length);
+    const all = X.drawItems(bank, { ...form, draw: undefined }, mk(3)); assert.equal(all.length, form.items.length - form.practice.length);
   });
   test('a retired question is never drawn, and a draw larger than the pool is a form problem', async () => {
     const raw = clone((await bankNow()).raw); raw.forms[0].items = raw.forms[0].items.slice(0, 30); const gone = raw.forms[0].items[0]; raw.items.find((i) => i.id === gone).reviewStatus = 'retired'; const bank = X.makeBank(raw);
@@ -162,9 +162,30 @@ describe('selection: which questions a sitting asks', () => {
     const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); const first = [...s.game.program.sitting.order]; answerAll(s, bank, 10); assert.equal(X.submitSitting(s, bank, T0 + HOUR).pass, false);
     const again = T0 + HOUR + W.NCE.retakeHours * HOUR; assert.equal(X.startSitting(s, bank, 'demo-a', ON, again - 1, rand).why, 'wait'); assert.equal(X.startSitting(s, bank, 'demo-a', ON, again, rand).ok, true);
     const second = s.game.program.sitting.order, seen = new Set(first), repeats = second.filter((id) => seen.has(id)); assert.deepEqual([...X.seenItems(s)].sort(), [...first].sort());
-    for (const id of repeats) { const o = objOf(bank, id), unseenLeft = bank.forms[0].items.filter((q) => objOf(bank, q) === o && !seen.has(q) && !second.includes(q)); assert.deepEqual(unseenLeft, [], `${id} was repeated while ${o} still had unasked questions`); }
-    assert.ok(repeats.length <= 4, `${repeats.length} repeats`); assert.equal(second.length, SIT);
+    for (const id of repeats) { const o = objOf(bank, id), unseenLeft = bank.forms[0].items.filter((q) => !bank.forms[0].practice.includes(q) && objOf(bank, q) === o && !seen.has(q) && !second.includes(q)); assert.deepEqual(unseenLeft, [], `${id} was repeated while ${o} still had unasked questions`); }
+    assert.ok(repeats.length <= 8, `${repeats.length} repeats`); assert.equal(second.length, SIT);
   });
+});
+
+describe('policy: blanks, unfinished hand-ins, practice review, eligibility from records (docs/pilot/EXAM-POLICY.md)', () => {
+  test('every rule is in one object and carries the owner-to-confirm label', () => { const P = X.EXAM_POLICY; assert.equal(P.label, 'game rule, owner to confirm'); assert.deepEqual([P.unfinishedNeedsConfirmation, P.blankIsWrong, P.withholdBlankAnswers, P.withdrawnRevealsNothing, P.withdrawnCountsForWait, P.voidHasNoWait, P.practiceIsDisjoint], Array(7).fill(true)); assert.equal(P.abandonHours, 72); assert.ok(Object.isFrozen(P)); });
+  test('an unfinished sitting is not scored without the confirmation; with it, blanks are wrong', async () => { const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); const sit = s.game.program.sitting; sit.order.slice(0, 20).forEach((id) => X.answer(s, id, bank.items[id].key, T0 + 2));
+    assert.deepEqual(X.unanswered(sit), sit.order.slice(20)); assert.deepEqual(X.submitSitting(s, bank, T0 + HOUR), { ok: false, why: 'unfinished', left: 4 }); assert.ok(s.game.program.sitting, 'still open'); assert.equal(s.game.nce.attempts.length, 0);
+    const r = X.submitSitting(s, bank, T0 + HOUR, ON, { unfinished: true }); assert.equal(r.ok, true); assert.equal(r.score.correct, 20); assert.equal(r.percent, 83); });
+  test('review gives the key, rationale and references only for questions that were answered', async () => { const bank = await bankNow(), s = eligible(); X.startSitting(s, bank, 'demo-a', ON, T0 + 1, rand); const sit = s.game.program.sitting, blank = sit.order.slice(18); sit.order.slice(0, 18).forEach((id, i) => X.answer(s, id, i < 10 ? bank.items[id].key : bank.items[id].options.find((o) => o.id !== bank.items[id].key).id, T0 + 2));
+    const r = X.submitSitting(s, bank, T0 + HOUR, ON, { unfinished: true }), rev = X.reviewOf(r.attempt, bank); assert.equal(rev.filter((q) => q.withheld).length, 6);
+    for (const q of rev) { if (blank.includes(q.id)) { assert.equal(q.withheld, true); assert.ok(!('key' in q) && !('rationale' in q)); assert.deepEqual(q.references, []); assert.ok(q.stem && q.options.length >= 3); } else { assert.ok(q.key && q.rationale && q.references.length); } }
+    const text = JSON.stringify(rev); for (const id of blank) assert.ok(!text.includes(bank.items[id].rationale), 'a blank question\'s rationale is nowhere in the review'); assert.equal(X.reviewOf(r.attempt, bank, { withhold: false }).filter((q) => q.key).length, 24); });
+  test('practice review: one question per objective, in full, and never one a scored sitting can draw', async () => { const bank = await bankNow(), form = bank.forms[0], pr = X.practiceOf(bank, form);
+    assert.equal(pr.length, Object.keys(bank.objectives).length); assert.deepEqual(pr.map((q) => q.objectives[0].id).sort(), Object.keys(bank.objectives).sort()); assert.ok(pr.every((q) => q.key && q.rationale && q.references.length && q.practice && q.picked === null));
+    assert.equal(X.sittingLength(form), SIT); const bad = clone(bank.raw); bad.forms[0].practice.push('NOT-IN-FORM'); assert.match(X.formProblems(X.makeBank(bad), bad.forms[0]).join('\n'), /practice item NOT-IN-FORM is not one of the form's items/); });
+  test('eligibility is worked out from the records, and a save that only claims it is refused', async () => { const real = eligible(), e = X.eligibilityFromRecords(real, T0); assert.equal(e.ok, true); assert.equal(e.tasksDone, 6); assert.ok(e.cases >= N);
+    const claimed = { v: 3, game: { program: { v: 1, milestones: { clinicals: { at: 1 }, 'nce-eligible': { at: 2 } }, unlocks: [], sitting: null, voided: [] }, wardrobe: { v: 1, clinicalAt: 1, graduateAt: null, outfit: null, crest: false }, nce: { attempts: [], passedAt: null } } };
+    assert.equal(P.maySit(claimed, T0).ok, true, 'the page\'s own gate believes the claim'); const c = X.eligibilityFromRecords(claimed, T0); assert.equal(c.ok, false); assert.equal(c.tasksDone, 0); assert.equal(c.cases, 0); assert.equal(c.missingTasks.length, 6);
+    const short = clone(real); delete short.game.or.cases.p01; delete short.game.or.cases.p02; delete short.game.or.cases.p03; assert.equal(X.eligibilityFromRecords(short, T0).ok, N - 3 >= W.NCE.casesToSit ? true : false);
+    const aided = clone(real); for (const id of ['p51', 'p52', 'p54']) aided.game.or.cases[id].attempts[0].steps = 'list'; assert.equal(X.eligibilityFromRecords(aided, T0).ok, false, 'check-offs run with the step list do not count'); assert.equal(X.eligibilityFromRecords(null, T0).ok, false); assert.deepEqual(clone(real), real, 'the save is not changed by being judged'); });
+  test('a sitting the server created is adopted into the save with its id and questions, and adopting it twice keeps the answers', async () => { const bank = await bankNow(), s = eligible(), order = X.drawItems(bank, bank.forms[0], rand), srv = { id: 'ssrv00001', form: 'demo-a', formVersion: bank.forms[0].version, formStatus: 'demo', startedAt: T0, order, itemVersions: Object.fromEntries(order.map((q) => [q, 1])) };
+    assert.equal(X.adoptSitting(s, bank, srv).ok, true); assert.deepEqual(s.game.program.sitting.order, order); X.answer(s, order[0], 'a', T0 + 1); assert.equal(X.adoptSitting(s, bank, srv).sitting.answers[order[0]], 'a'); assert.equal(X.adoptSitting(s, bank, { id: 'x', order: [], form: 'demo-a' }).why, 'bad-sitting'); });
 });
 
 describe('versioning', () => {

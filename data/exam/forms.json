@@ -3,11 +3,11 @@
  "forms": [
   {
    "id": "demo-a",
-   "version": 2,
+   "version": 3,
    "status": "demo",
    "title": "Demonstration form A",
    "label": "Demonstration form: questions not yet faculty-reviewed",
-   "about": "A pool of 64 AI-drafted questions on the topics the game teaches. Each sitting asks 24 of them, spread evenly over the learning objectives. Offered only in a build whose pilot flag allows demonstration forms.",
+   "about": "A pool of 64 AI-drafted questions on the topics the game teaches. 14 of them, one per learning objective, are set aside for practice review and are never asked in a scored sitting; each scored sitting asks 24 of the other 50, spread evenly over the objectives. Offered only in a build whose pilot flag allows demonstration forms.",
    "items": [
     "DEMO-MON-001",
     "DEMO-MON-002",
@@ -86,12 +86,34 @@
      "date": "2026-11-24",
      "by": "AI-drafted",
      "note": "Pool of 64 items (the 24 demonstration items and the 40 of pilot set 2); each sitting draws 24, balanced by objective."
+    },
+    {
+     "version": 3,
+     "date": "2026-11-25",
+     "by": "AI-drafted",
+     "note": "14 items (one per objective) set aside for practice review; scored sittings draw from the other 50."
     }
    ],
    "draw": {
     "count": 24,
     "balance": "objective"
-   }
+   },
+   "practice": [
+    "DEMO-AIR-003",
+    "P2-CAP-003",
+    "P2-EMERGE-003",
+    "P2-INDUCT-005",
+    "DEMO-MACH-003",
+    "P2-MH-004",
+    "P2-MON-004",
+    "P2-NMB-003",
+    "P2-NPO-003",
+    "P2-PLEX-002",
+    "P2-POS-002",
+    "P2-PREOX-002",
+    "P2-REVERSAL-004",
+    "P2-RSI-005"
+   ]
   }
  ]
 }
