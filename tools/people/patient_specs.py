@@ -10,7 +10,12 @@ Where the looks come from:
     groups in fixed numbers (see GROUPS). That gives a varied, plausible spread that does not depend on who is who.
   * What the charts do say is honored in OVERRIDES, with the chart's own words quoted beside each entry: beards,
     pregnancy, dentures out, a wig, an athletic or frail build, ascites, a goitre, jaundice, pallor.
-Everything is a mock patient; no real person's likeness is used anywhere."""
+Everything is a mock patient; no real person's likeness is used anywhere.
+
+A second set of patients (the pilot's original charts, p61 and up) is built from its own index:
+   PEOPLE_INDEX=data/pilot-original/index.json python3 tools/people/patient_specs.py [OUT.json]
+With PEOPLE_INDEX set, only that index is read, only its ids are returned, and they are dealt into the same four groups
+among themselves in the same proportions, so the 56 specs above do not change by a byte when the second set grows."""
 import json, os, sys, hashlib, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,6 +59,13 @@ OVERRIDES = {
     'p33': {'pale': 0.6, 'note': 'chart: "Pale, anxious, diaphoretic"'},
     'p45': {'pale': 0.4, 'note': 'chart: "Pale conjunctivae"'},
     'p50': {'note': 'chart: trisomy 21. No attempt is made to model its facial features; the figure is a generic 9-year-old'},
+    # ---- the pilot's original charts (data/pilot-original/patients), quoted from each chart's airway exam and nursing note
+    'p62': {'beard': 'full', 'note': 'chart: "Full beard about 3 cm long"'},
+    'p71': {'beard': 'short', 'note': 'chart: "trimmed short beard"'},
+    'p72': {'teeth': 'none', 'muscle': 0.28, 'note': 'chart: "No teeth; full upper and lower dentures removed", "Hollow cheeks without the dentures", "moderately frail", "Thin, skin fragile"'},
+    'p73': {'pale': 0.5, 'note': 'chart: "Pale, with pale inner eyelids"'},
+    'p75': {'beard': 'short', 'note': 'chart: "Short trimmed beard"'},
+    'p76': {'beard': 'full', 'teeth': 'lower', 'note': 'chart: "Full beard about 4 cm", "Full upper denture (removed); own lower teeth, stable"'},
 }
 
 
@@ -140,13 +152,36 @@ def hair_file(name):
     return name + '/' + name + '.mhclo'
 
 
+def index_path():
+    """Which schedule to read: PEOPLE_INDEX if set (a path, relative to the repository or absolute), else the 56 mock patients."""
+    extra = os.environ.get('PEOPLE_INDEX', '').strip()
+    if not extra:
+        return os.path.join(REPO, 'data', 'mock-or-day', 'index.json'), False
+    extra = os.path.expanduser(extra)
+    return (extra if os.path.isabs(extra) else os.path.join(REPO, extra)), True
+
+
+def group_counts(n, second_set):
+    """How many ids go to each group. The 56 keep the fixed numbers in GROUPS. A second set is split in the same
+    proportions (largest remainders), so it needs no table of its own and never disturbs the first."""
+    if not second_set:
+        return [g[1] for g in GROUPS]
+    total = sum(g[1] for g in GROUPS)
+    exact = [g[1] * n / total for g in GROUPS]
+    counts = [int(x) for x in exact]
+    for i in sorted(range(len(GROUPS)), key=lambda i: (-(exact[i] - counts[i]), i))[:n - sum(counts)]:
+        counts[i] += 1
+    return counts
+
+
 def build():
-    idx = json.load(open(os.path.join(REPO, 'data', 'mock-or-day', 'index.json')))['patients']
+    path, second_set = index_path()
+    idx = json.load(open(path))['patients']
     ids = sorted(p['id'] for p in idx)
     order = sorted(ids, key=lambda i: hashlib.sha256(('overlord-people:deal:' + i).encode()).hexdigest())
     group_of = {}
     pos = 0
-    for name, count, _, _ in GROUPS:
+    for (name, _, _, _), count in zip(GROUPS, group_counts(len(ids), second_set)):
         for i in order[pos:pos + count]:
             group_of[i] = name
         pos += count

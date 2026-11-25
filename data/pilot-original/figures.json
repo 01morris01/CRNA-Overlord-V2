@@ -1,0 +1,327 @@
+{
+ "note": "STAND-IN BODIES, not figures of these patients. The figure builder (tools/people) could not run on 2026-11-23: the face-unit target pack it needs (targets/faceunits/*.target under the MakeHuman add-on data folder) is not installed in ~/Developer/overlord-asset-sources/people and was not downloaded. Each pilot patient is mapped to the closest existing generated adult body of the same sex by age, body mass index and height (unique, no body used twice), using assets/people/patients.json and the spec output of tools/people/patient_specs.py. Bodies whose spec carries pregnancy, ascites, goitre, jaundice or a bare scalp were left out. Faces, hair, skin tone and build are those of the stand-in; the differences are listed under detail. Replace this file when the real figures are built with: python3 tools/people/build_people.py --index data/pilot-original/index.json p61 ... p76",
+ "map": {
+  "p61": "p08",
+  "p62": "p19",
+  "p63": "p40",
+  "p64": "p42",
+  "p65": "p52",
+  "p66": "p38",
+  "p67": "p11",
+  "p68": "p09",
+  "p69": "p41",
+  "p70": "p12",
+  "p71": "p48",
+  "p72": "p24",
+  "p73": "p23",
+  "p74": "p43",
+  "p75": "p28",
+  "p76": "p31"
+ },
+ "detail": {
+  "p61": {
+   "standIn": "p08",
+   "chart": {
+    "sex": "F",
+    "ageYears": 22.0,
+    "heightM": 1.65,
+    "bmi": 21.3,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 23.0,
+    "heightM": 1.66,
+    "bmi": 21.0,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p62": {
+   "standIn": "p19",
+   "chart": {
+    "sex": "M",
+    "ageYears": 54.0,
+    "heightM": 1.78,
+    "bmi": 29.0,
+    "beard": "full",
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 54.0,
+    "heightM": 1.78,
+    "bmi": 28.8,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p63": {
+   "standIn": "p40",
+   "chart": {
+    "sex": "F",
+    "ageYears": 31.0,
+    "heightM": 1.6,
+    "bmi": 19.5,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 24.0,
+    "heightM": 1.63,
+    "bmi": 22.0,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p64": {
+   "standIn": "p42",
+   "chart": {
+    "sex": "M",
+    "ageYears": 58.0,
+    "heightM": 1.75,
+    "bmi": 33.0,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 61.0,
+    "heightM": 1.78,
+    "bmi": 32.8,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p65": {
+   "standIn": "p52",
+   "chart": {
+    "sex": "F",
+    "ageYears": 44.0,
+    "heightM": 1.63,
+    "bmi": 48.2,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 52.0,
+    "heightM": 1.65,
+    "bmi": 40.4,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p66": {
+   "standIn": "p38",
+   "chart": {
+    "sex": "F",
+    "ageYears": 49.0,
+    "heightM": 1.68,
+    "bmi": 26.9,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 39.0,
+    "heightM": 1.68,
+    "bmi": 23.0,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p67": {
+   "standIn": "p11",
+   "chart": {
+    "sex": "M",
+    "ageYears": 67.0,
+    "heightM": 1.72,
+    "bmi": 28.4,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 71.0,
+    "heightM": 1.78,
+    "bmi": 29.0,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p68": {
+   "standIn": "p09",
+   "chart": {
+    "sex": "M",
+    "ageYears": 63.0,
+    "heightM": 1.8,
+    "bmi": 20.4,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 73.0,
+    "heightM": 1.75,
+    "bmi": 22.9,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p69": {
+   "standIn": "p41",
+   "chart": {
+    "sex": "F",
+    "ageYears": 71.0,
+    "heightM": 1.57,
+    "bmi": 27.6,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 70.0,
+    "heightM": 1.6,
+    "bmi": 26.6,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p70": {
+   "standIn": "p12",
+   "chart": {
+    "sex": "F",
+    "ageYears": 59.0,
+    "heightM": 1.62,
+    "bmi": 23.2,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 58.0,
+    "heightM": 1.65,
+    "bmi": 27.2,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p71": {
+   "standIn": "p48",
+   "chart": {
+    "sex": "M",
+    "ageYears": 66.0,
+    "heightM": 1.83,
+    "bmi": 26.3,
+    "beard": "short",
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 65.0,
+    "heightM": 1.76,
+    "bmi": 26.1,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p72": {
+   "standIn": "p24",
+   "chart": {
+    "sex": "F",
+    "ageYears": 84.0,
+    "heightM": 1.55,
+    "bmi": 19.6,
+    "beard": null,
+    "teeth": "none"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 85.0,
+    "heightM": 1.55,
+    "bmi": 24.4,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p73": {
+   "standIn": "p23",
+   "chart": {
+    "sex": "F",
+    "ageYears": 46.0,
+    "heightM": 1.7,
+    "bmi": 28.4,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 41.0,
+    "heightM": 1.68,
+    "bmi": 26.4,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p74": {
+   "standIn": "p43",
+   "chart": {
+    "sex": "F",
+    "ageYears": 37.0,
+    "heightM": 1.72,
+    "bmi": 21.6,
+    "beard": null,
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "F",
+    "ageYears": 33.0,
+    "heightM": 1.65,
+    "bmi": 20.8,
+    "beard": null,
+    "teeth": "all"
+   }
+  },
+  "p75": {
+   "standIn": "p28",
+   "chart": {
+    "sex": "M",
+    "ageYears": 29.0,
+    "heightM": 1.85,
+    "bmi": 23.1,
+    "beard": "short",
+    "teeth": "all"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 36.0,
+    "heightM": 1.8,
+    "bmi": 26.6,
+    "beard": "short",
+    "teeth": "all"
+   }
+  },
+  "p76": {
+   "standIn": "p31",
+   "chart": {
+    "sex": "M",
+    "ageYears": 74.0,
+    "heightM": 1.76,
+    "bmi": 40.0,
+    "beard": "full",
+    "teeth": "lower"
+   },
+   "standInBody": {
+    "sex": "M",
+    "ageYears": 74.0,
+    "heightM": 1.78,
+    "bmi": 29.2,
+    "beard": "full",
+    "teeth": "all"
+   }
+  }
+ }
+}

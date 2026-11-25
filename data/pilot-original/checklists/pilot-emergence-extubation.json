@@ -1,0 +1,205 @@
+{
+ "id": "pilot-emergence-extubation",
+ "title": "Emergence and awake extubation: practice checklist (AI-drafted, awaiting faculty review)",
+ "course": "CRNA Overlord pilot content set (original; AI-drafted, awaiting faculty review)",
+ "sourceFile": "pilot-emergence-extubation.sources.json",
+ "sourceSha256": "fe30eb5370c2293bfa23f2f9e670d9baf2305b46420621d5ef81b6016661d1a5",
+ "sourceHeaderDenominator": 22,
+ "sourceFootnoteScoredItems": 11,
+ "computedItemCount": 11,
+ "computedMaxPoints": 22,
+ "computedCriticalCount": 4,
+ "pointScale": {
+  "performed": 2,
+  "partial": 1,
+  "notPerformed": 0
+ },
+ "passRule": {
+  "minimumPercent": 85,
+  "requireEveryCriticalPerformed": true
+ },
+ "discrepancies": [],
+ "items": [
+  {
+   "id": "emg-1",
+   "displayNumber": "1",
+   "text": "Confirm with the team that the procedure is ending before you begin to wake the patient.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-2",
+   "displayNumber": "2",
+   "text": "Turn off the anesthetic before the tube comes out.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "emergence_stop_anesthetic",
+    "snapshotKeys": [
+     "vaporizer",
+     "vaporizerAgent",
+     "activeAnestheticInfusions",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "volatile_changed",
+     "drug",
+     "extubate"
+    ]
+   }
+  },
+  {
+   "id": "emg-3",
+   "displayNumber": "3",
+   "text": "Check the train of four, antagonize a residual block, and do not extubate until the ratio is 0.9 or more.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "emergence_tof_and_reversal",
+    "snapshotKeys": [
+     "tofRatio",
+     "effectiveNmbBlockade",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "tof_checked",
+     "drug",
+     "extubate"
+    ]
+   }
+  },
+  {
+   "id": "emg-4",
+   "displayNumber": "4",
+   "text": "Suction the mouth and pharynx before the tube comes out.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-5",
+   "displayNumber": "5",
+   "text": "Remove the eye tape.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-6",
+   "displayNumber": "6",
+   "text": "Assess breathing: regular, with adequate rate, tidal volume and minute ventilation.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "ENGINE_OBSERVABLE",
+   "engineEvidence": {
+    "ruleId": "emergence_spontaneous_ventilation",
+    "snapshotKeys": [
+     "spontaneousRR",
+     "spontaneousTV",
+     "spontaneousMV",
+     "respiratoryMuscleCapability",
+     "airwayDevice"
+    ],
+    "actionLogEntries": [
+     "spontaneous_ventilation_assessed",
+     "extubate"
+    ]
+   }
+  },
+  {
+   "id": "emg-7",
+   "displayNumber": "7",
+   "text": "Wait until the patient opens their eyes and follows a command.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-8",
+   "displayNumber": "8",
+   "text": "Check the patient is hemodynamically stable, with the oximeter reading 90% or more, before removing the tube.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-9",
+   "displayNumber": "9",
+   "text": "Deflate the cuff and remove the tube.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-10",
+   "displayNumber": "10",
+   "text": "Give oxygen by face mask, keep the oximeter on, and confirm the airway is open and the patient is breathing.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": true,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  },
+  {
+   "id": "emg-11",
+   "displayNumber": "11",
+   "text": "Confirm the patient is stable for transfer, go with them, and give a verbal report to the recovery nurse.",
+   "pointScale": {
+    "performed": 2,
+    "partial": 1,
+    "notPerformed": 0
+   },
+   "critical": false,
+   "scoringSource": "INSTRUCTOR_OBSERVED",
+   "engineEvidence": null
+  }
+ ]
+}

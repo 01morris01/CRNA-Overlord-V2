@@ -1,0 +1,518 @@
+{
+  "id": "p61",
+  "room": "OR 1",
+  "time": "1330",
+  "name": "TANNEHILL, Brielle M",
+  "label": "Brielle T.",
+  "preferred_name": "Brie",
+  "mrn": "PX-610431",
+  "dob": "03/14/2004",
+  "age": "22 y",
+  "sex": "F",
+  "ht_cm": 165,
+  "wt_kg": 58,
+  "bmi": "21.3",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Student health service, Dr. Imogen Vasquez-Reid",
+  "insurance": "Student health plan",
+  "emergency_contact": "Corinne Tannehill (mother) 555-0161",
+  "isolation": "",
+  "allergies": [],
+  "case": {
+    "procedure": "Laparoscopic appendectomy",
+    "short": "Lap appendectomy",
+    "laterality": "N/A",
+    "service": "General surgery",
+    "surgeon": "Dr. Anselm Okpara",
+    "assistant": "Surgical resident",
+    "indication": "Acute appendicitis without perforation on CT",
+    "duration_min": 60,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, left arm tucked",
+    "dispo": "PACU, then surgical floor; home tomorrow if eating",
+    "blood": "None requested",
+    "equipment": "Laparoscopy tower, 5 mm and 12 mm ports",
+    "implants": "None",
+    "surgeon_notes": "Add-on from the emergency department. Antibiotics started in the ED. Foley not planned; void before the room.",
+    "add_on": true,
+    "scheduled_on": "10/27/2026"
+  },
+  "problems": [
+    [
+      "Acute appendicitis",
+      "10/27/2026",
+      "Active"
+    ],
+    [
+      "Contraception management",
+      "2023",
+      "Stable"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "No chronic medical conditions",
+      "Takes a combined oral contraceptive"
+    ],
+    "psh": [],
+    "family": [
+      "Mother: hypothyroidism",
+      "Father: healthy",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "One or two drinks on weekends",
+      "drugs": "None",
+      "occupation": "College student, works part-time as a barista",
+      "living": "Shares an apartment with two roommates",
+      "other": "Runs 5 km three times a week"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/02/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/02/2026"
+      ],
+      [
+        "Tdap",
+        "2019"
+      ]
+    ],
+    "ob": "G0. Last menstrual period 10/12/2026. Urine hCG negative 10/27/2026."
+  },
+  "home_meds": [
+    [
+      "Norethindrone acetate/ethinyl estradiol 1 mg/20 mcg tablet",
+      "1 tablet by mouth daily",
+      "Contraception",
+      "10/26/2026 2100",
+      "Taken nightly"
+    ]
+  ],
+  "mar": [
+    [
+      "Lactated Ringer 1,000 mL IV bolus",
+      "10/27/2026 0545",
+      "Given",
+      "ED RN"
+    ],
+    [
+      "Morphine 4 mg IV",
+      "10/27/2026 0600",
+      "Given",
+      "ED RN"
+    ],
+    [
+      "Ondansetron 4 mg IV",
+      "10/27/2026 0605",
+      "Given",
+      "ED RN"
+    ],
+    [
+      "Ceftriaxone 2 g IV",
+      "10/27/2026 0655",
+      "Given",
+      "ED RN"
+    ],
+    [
+      "Metronidazole 500 mg IV",
+      "10/27/2026 0710",
+      "Given",
+      "ED RN"
+    ],
+    [
+      "Morphine 2 mg IV",
+      "10/27/2026 1010",
+      "Given",
+      "Floor RN"
+    ],
+    [
+      "Lactated Ringer 100 mL/h IV",
+      "10/27/2026 0700",
+      "Running",
+      "ED RN"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/27/2026 0540",
+        "comment": "Emergency department",
+        "vals": {
+          "WBC": [
+            "14.2",
+            "H"
+          ],
+          "Hgb": [
+            "13.4",
+            ""
+          ],
+          "Hct": [
+            "40.1",
+            ""
+          ],
+          "MCV": [
+            "88",
+            ""
+          ],
+          "Plt": [
+            "268",
+            ""
+          ],
+          "Na": [
+            "138",
+            ""
+          ],
+          "K": [
+            "3.9",
+            ""
+          ],
+          "Cl": [
+            "102",
+            ""
+          ],
+          "CO2": [
+            "24",
+            ""
+          ],
+          "BUN": [
+            "11",
+            ""
+          ],
+          "Cr": [
+            "0.7",
+            ""
+          ],
+          "Glu": [
+            "96",
+            ""
+          ],
+          "Ca": [
+            "9.3",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Urine hCG",
+        "Negative",
+        "Emergency department"
+      ],
+      [
+        "10/27/2026",
+        "Urinalysis",
+        "No blood, no leukocyte esterase, ketones 1+",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "10/27/2026",
+      "CT abdomen and pelvis with IV contrast",
+      "Appendix 11 mm with wall thickening and surrounding fat stranding. No abscess, no free air. Stomach contains a small amount of fluid."
+    ]
+  ],
+  "cardiology": [],
+  "encounters": [
+    [
+      "10/27/2026",
+      "Emergency department",
+      "Dr. Lucian Marchetti-Boyd",
+      "Right lower quadrant pain since the evening of 10/26, nausea, one episode of vomiting. CT positive. Surgery consulted."
+    ],
+    [
+      "10/02/2026",
+      "Student health",
+      "Dr. Imogen Vasquez-Reid",
+      "Vaccines given. Contraceptive refilled. No concerns."
+    ]
+  ],
+  "notes": [
+    [
+      "10/27/2026 0620",
+      "Emergency department note",
+      "Dr. Lucian Marchetti-Boyd",
+      "Emergency physician",
+      "Healthy 22-year-old with about ten hours of pain that began around the umbilicus and moved to the right lower quadrant. Nausea since midnight and one episode of vomiting at 0300 at home. No diarrhea, no urinary symptoms. Temperature 37.9, heart rate 102. Tender at the right lower quadrant with guarding, no rigidity. White count 14.2. Urine pregnancy test negative. CT shows an inflamed appendix without perforation. Fluid bolus, morphine, ondansetron, ceftriaxone and metronidazole given. Nothing by mouth since arrival. General surgery called."
+    ],
+    [
+      "10/27/2026 0815",
+      "Surgery history and physical",
+      "Dr. Anselm Okpara",
+      "Attending surgeon",
+      "Acute uncomplicated appendicitis. No prior operations and no prior anesthetic. No medical problems; only medicine is a combined oral contraceptive. Last meal was dinner at 1830 yesterday; sips of water until about 0100, then vomited at 0300. Abdomen soft, focal right lower quadrant tenderness. Plan laparoscopic appendectomy today as an add-on, general anesthesia. Risks, benefits and alternatives including antibiotics alone discussed; she chooses surgery. Consent signed. She has a tongue barbell that must come out before the operating room. Mother is driving in and expects to arrive early afternoon."
+    ]
+  ],
+  "vitals": [
+    [
+      "10/27/2026 0515",
+      "118/72",
+      102,
+      18,
+      99,
+      37.9,
+      7,
+      "ED triage"
+    ],
+    [
+      "10/27/2026 0900",
+      "112/68",
+      92,
+      16,
+      99,
+      37.7,
+      4,
+      "Surgical floor"
+    ],
+    [
+      "10/27/2026 1245",
+      "114/70",
+      96,
+      16,
+      99,
+      37.6,
+      3,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "NPO",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Marchetti-Boyd"
+    ],
+    [
+      "Ceftriaxone 2 g IV and metronidazole 500 mg IV, given in ED",
+      "10/27/2026 0640",
+      "Completed",
+      "Dr. Marchetti-Boyd"
+    ],
+    [
+      "Sequential compression devices to OR",
+      "10/27/2026 0820",
+      "Active",
+      "Dr. Okpara"
+    ],
+    [
+      "Void on call to OR",
+      "10/27/2026 0820",
+      "Active",
+      "Dr. Okpara"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Laparoscopic appendectomy, possible open; signed 10/27/2026 0810"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file. Patient makes her own decisions.",
+  "anesthesia_history": [],
+  "preop": {
+    "arrived": "10/27/2026 0510 to the emergency department; pre-op holding 1235",
+    "npo_solids": "10/26/2026 1830 dinner (pasta); vomited once at 0300",
+    "npo_clears": "10/27/2026 0100 sips of water",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Done"
+      ],
+      [
+        "Urine hCG",
+        "Negative 10/27/2026"
+      ],
+      [
+        "Antibiotic",
+        "Given in ED 0655 and 0710"
+      ],
+      [
+        "Jewelry and piercings removed",
+        "Tongue barbell still in place"
+      ],
+      [
+        "Voided",
+        "Pending"
+      ]
+    ],
+    "nursing_note": "Alert and oriented, a little anxious. Pain 3 of 10 after morphine at 1010. Mild nausea, no vomiting since 0300. Tongue barbell still in; patient says she can unscrew it herself. Mother not yet arrived, reachable by phone. Says she has never had anesthesia and gets carsick on long drives.",
+    "iv": "20 g left forearm, lactated Ringer at 100 mL/h",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "I",
+      "tmd": "7 cm",
+      "mouth_opening": "4.5 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Intact, no loose teeth",
+      "other": "Tongue barbell in place; no beard; neck circumference 32 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 1250"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "dm-bridion",
+        "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme. DailyMed, revised 3/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+        "used_for": "Checked the hormonal contraceptive interaction so the chart could carry a contraceptive"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors that the chart shows (female, non-smoker, motion sickness, opioids)"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

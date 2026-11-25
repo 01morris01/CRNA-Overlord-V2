@@ -1,0 +1,99 @@
+{
+ "category": "Induction",
+ "courseUnit": "Pilot content set",
+ "difficulty": "beginner",
+ "tags": [
+  "pilot-original",
+  "AI-drafted",
+  "awaiting faculty review"
+ ],
+ "maxDurationSeconds": 14400,
+ "administrativeSetup": null,
+ "events": [],
+ "expectedActions": [],
+ "dangerousActions": [],
+ "airwayPlan": {
+  "failedIntubationAttempts": [],
+  "intubationAttemptDurationSeconds": 30
+ },
+ "provenance": {
+  "author": "AI-drafted for this project",
+  "date": "2026-11-23",
+  "statement": "Written new for the pilot content set; not taken or adapted from any existing scenario or rubric.",
+  "reviewStatus": "draft-unreviewed"
+ },
+ "id": "pilot_rapid_sequence_001",
+ "title": "Rapid sequence induction (pilot)",
+ "description": "An adult at risk of aspiration for general anesthesia with a tracheal tube. No failed attempt is scripted.",
+ "rubricId": "pilot-rapid-sequence-induction",
+ "seed": 61002,
+ "learningObjectives": [
+  "Take an adult at risk of aspiration from the pre-induction check to a confirmed, secured tracheal tube with the shortest safe interval between loss of consciousness and a cuffed tube."
+ ],
+ "rubricCriteria": {
+  "weightKg": 70,
+  "preoxygenationFiO2Min": 0.99,
+  "preoxygenationDurationSec": 180,
+  "minimumPpvMinuteVentilation": 4,
+  "failedAttemptSpo2RecoveryDelta": 2,
+  "etco2ConfirmationSamples": 5,
+  "acceptedInductionDrugs": [
+   "Propofol",
+   "Etomidate",
+   "Ketamine"
+  ],
+  "acceptedNmbDrugs": [
+   "Rocuronium",
+   "Succinylcholine"
+  ],
+  "allowedVentModes": [
+   1,
+   2
+  ]
+ },
+ "patientProfile": {
+  "ageYears": 52,
+  "sex": "Male",
+  "weightKg": 84,
+  "heightCm": 176,
+  "asa": 2,
+  "history": [],
+  "allergiesList": [],
+  "comorbidities": "Replaced by the scheduled patient",
+  "allergies": "See chart",
+  "surgicalProcedure": "See chart",
+  "baselineHR": 76,
+  "baselineSystolic": 124,
+  "baselineDiastolic": 76,
+  "baselineSpO2": 98,
+  "baselineRR": 14,
+  "baselineTemp": 36.8
+ },
+ "startingSetup": {
+  "oxygenOn": true,
+  "fio2": 0.21,
+  "ventMode": "manual",
+  "airway": "mask",
+  "ivAccess": "18g peripheral",
+  "vaporizerDial": 0,
+  "tidalVolume": 500,
+  "respiratoryRate": 12,
+  "peep": 5
+ },
+ "debrief": {
+  "teachingPoints": [
+   "Suction on and at hand before a full-stomach induction.",
+   "Induction agent, then a rapid-onset relaxant, with nothing between them.",
+   "Capnography confirms the tube before cricoid pressure comes off."
+  ],
+  "reviewTopics": [
+   "Aspiration risk",
+   "Rapid sequence induction",
+   "Attempt limits"
+  ],
+  "reviewTags": [
+   "rsi",
+   "airway"
+  ]
+ }
+}

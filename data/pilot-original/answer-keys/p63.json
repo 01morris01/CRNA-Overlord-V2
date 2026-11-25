@@ -1,0 +1,191 @@
+{
+  "id": "p63",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 31-year-old with controlled asthma, nasal polyps and wheezing after aspirin and ibuprofen, for septoplasty and sinus surgery. Shared airway with blood in the pharynx, a throat pack, and a nose that will be packed at the end.",
+  "asa": {
+    "suggested": "II",
+    "rationale": "Controlled asthma without recent flare, oral steroids or urgent visits."
+  },
+  "decision": {
+    "recommendation": "proceed",
+    "rationale": "Asthma is at its best: no recent infection, peak flow near personal best, inhalers taken, albuterol given in holding."
+  },
+  "redFlags": [
+    {
+      "id": "p63-rf1",
+      "severity": "critical",
+      "finding": "Wheezing after aspirin and ibuprofen, with nasal polyps and asthma",
+      "evidence": "Allergies: aspirin and ibuprofen cause wheezing; problem list; surgeon order: no NSAIDs, including ketorolac",
+      "implication": "This pattern predicts bronchospasm with any NSAID that blocks the same enzyme, including ketorolac.",
+      "action": "Give no ketorolac or other NSAID. Use acetaminophen, local anesthetic by the surgeon and small opioid doses.",
+      "keywords": [
+        "ketorolac",
+        "nsaid",
+        "toradol",
+        "aspirin",
+        "aerd",
+        "ibuprofen"
+      ]
+    },
+    {
+      "id": "p63-rf2",
+      "severity": "major",
+      "finding": "Asthma: airway instrumentation can trigger bronchospasm",
+      "evidence": "Asthma since age 14 on budesonide/formoterol and montelukast; albuterol given 0715; chest clear",
+      "implication": "A tube in a light plane of anesthesia is a strong trigger; so is coughing on emergence.",
+      "action": "Deep plane before laryngoscopy, an agent that relaxes the airways, avoid histamine-releasing drugs, albuterol in the room, and recognise bronchospasm from the capnograph and airway pressure.",
+      "keywords": [
+        "asthma",
+        "bronchospasm",
+        "albuterol",
+        "wheez",
+        "reactive airway",
+        "deep"
+      ]
+    },
+    {
+      "id": "p63-rf3",
+      "severity": "major",
+      "finding": "Shared airway with blood and a throat pack",
+      "evidence": "Surgeon notes: throat pack in, count it out; table turned 90 degrees",
+      "implication": "The tube is out of reach under drapes, blood collects above the cuff, and a retained pack obstructs the airway after extubation.",
+      "action": "Oral RAE tube taped midline, circuit connections secured before the turn, pack recorded in the count and its removal confirmed aloud, suction of the pharynx under vision before extubation.",
+      "keywords": [
+        "throat pack",
+        "shared airway",
+        "rae",
+        "pack removed",
+        "suction"
+      ]
+    },
+    {
+      "id": "p63-rf4",
+      "severity": "minor",
+      "finding": "Both nasal passages blocked now and packed after surgery",
+      "evidence": "Airway exam: both passages blocked by polyps; mouth breather",
+      "implication": "Mask ventilation needs an oral airway, and after surgery she can breathe only through her mouth.",
+      "action": "Oral airway at induction; extubate awake, on her side or head up, and warn her about the packing.",
+      "keywords": [
+        "nasal",
+        "oral airway",
+        "mouth breath",
+        "packing",
+        "awake extubation"
+      ]
+    },
+    {
+      "id": "p63-rf5",
+      "severity": "minor",
+      "finding": "Risk of nausea afterward",
+      "evidence": "Female, non-smoker; swallowed blood is likely",
+      "implication": "Vomiting raises venous pressure and can restart bleeding.",
+      "action": "Two antiemetics of different classes; empty the stomach with an orogastric tube before extubation.",
+      "keywords": [
+        "ponv",
+        "nausea",
+        "antiemetic",
+        "orogastric",
+        "swallowed blood"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with an oral RAE endotracheal tube; propofol-based or volatile maintenance",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "rae",
+        "ett"
+      ]
+    },
+    {
+      "domain": "airway",
+      "item": "Oral airway for mask ventilation; tube secured midline; throat pack counted",
+      "keywords": [
+        "oral airway",
+        "throat pack",
+        "midline",
+        "secure"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Smooth, deep intravenous induction before laryngoscopy",
+      "keywords": [
+        "deep",
+        "propofol",
+        "lidocaine",
+        "smooth induction"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors; watch the capnograph shape and peak pressure for bronchospasm",
+      "keywords": [
+        "capnograph",
+        "peak pressure",
+        "standard monitor",
+        "etco2"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Head up 15 degrees, table turned 90 degrees, eyes protected and visible to the surgeon",
+      "keywords": [
+        "head up",
+        "eyes",
+        "turned",
+        "90 degrees"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "No NSAIDs; albuterol available; dexamethasone if the surgeon agrees",
+      "keywords": [
+        "no nsaid",
+        "albuterol",
+        "dexamethasone",
+        "no ketorolac"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Suction, pack out, awake extubation without coughing if possible",
+      "keywords": [
+        "awake",
+        "smooth emergence",
+        "suction",
+        "pack out",
+        "cough"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen, surgeon local anesthetic, small opioid doses, two antiemetics",
+      "keywords": [
+        "acetaminophen",
+        "antiemetic",
+        "opioid",
+        "local"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors and two-drug prophylaxis"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

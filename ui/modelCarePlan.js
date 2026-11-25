@@ -12,7 +12,11 @@
    Called from carePlanSheet.buildModelPlan with that module's helpers, so
    there is no circular import. Draft teaching content for faculty review. */
 
-import { MODEL_PLAN_SPECS } from './modelPlanSpecs.js';
+import { contentSet } from '../core/contentSet.js';
+// The per-patient anesthetic choices belong to one content set's patients. A set without them (the pilot set) gets none:
+// the model plan is then built from the chart and the answer key alone, and the file is never requested.
+const CONTENT = await contentSet();
+const MODEL_PLAN_SPECS = CONTENT.planSpecs ? (await import(new URL('../' + CONTENT.planSpecs, import.meta.url).href)).MODEL_PLAN_SPECS : {};
 
 const s = (value) => (value === null || value === undefined ? '' : String(value));
 const lower = (value) => s(value).toLowerCase();

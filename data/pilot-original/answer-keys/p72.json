@@ -1,0 +1,247 @@
+{
+  "id": "p72",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A frail 84-year-old with a hip fracture for cemented hemiarthroplasty under general anesthesia. She has an outpatient do-not-resuscitate order that nobody has discussed for surgery, the anesthesia consent is unsigned, hemoglobin has fallen to 10.1, and she became confused after her last anesthetic.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "Frailty, stage 3 kidney disease, anemia and cognitive impairment in an 84-year-old."
+  },
+  "decision": {
+    "recommendation": "proceed with surgery today once code status for the operation is agreed with her and the anesthesia consent is signed",
+    "rationale": "The fracture needs fixing for her to walk again and none of her findings is improved by delay. The two missing conversations can be held in holding now that her daughter is here."
+  },
+  "redFlags": [
+    {
+      "id": "p72-rf1",
+      "severity": "critical",
+      "finding": "Do-not-resuscitate order not reviewed for surgery, and anesthesia consent unsigned",
+      "evidence": "Code status: DNR, status during surgery not yet discussed; consents: anesthesia consent not signed; nursing note: \"nobody has asked me about that for today\"; geriatrics: has capacity today",
+      "implication": "Anesthesia involves actions that overlap with resuscitation (intubation, vasopressors). An order written for home cannot be assumed to apply unchanged, or to lapse, in the operating room. She has capacity, so the decision is hers.",
+      "action": "Before any sedative: discuss with her, daughter present, what she wants during and just after surgery (full attempt, limits on specific actions, or goal-directed), document it, tell the surgeon and team, and obtain consent. The form this takes locally needs faculty judgement.",
+      "keywords": [
+        "dnr",
+        "code status",
+        "do not resuscitate",
+        "consent",
+        "goals of care",
+        "resuscitat"
+      ]
+    },
+    {
+      "id": "p72-rf2",
+      "severity": "major",
+      "finding": "Frailty and age: small doses, low reserve",
+      "evidence": "Age 84, weight 47 kg, albumin 3.1, walker, 5 kg weight loss; eGFR 48",
+      "implication": "Anesthetic requirement falls with age (sevoflurane MAC is 1.4% at 80 against 2.6% at 25), drug effects last longer, and blood pressure falls easily on induction.",
+      "action": "Reduce and titrate every dose, treat hypotension at once, consider an arterial line, keep her warm, use short-acting drugs.",
+      "keywords": [
+        "frail",
+        "elderly",
+        "reduce dose",
+        "titrat",
+        "hypotension",
+        "mac",
+        "age"
+      ]
+    },
+    {
+      "id": "p72-rf3",
+      "severity": "major",
+      "finding": "High risk of delirium",
+      "evidence": "Confused for two days after surgery in 2009; mild cognitive impairment on donepezil; hallucinations with tramadol; geriatrics advice",
+      "implication": "Prior delirium and cognitive impairment predict another episode; anticholinergic drugs and benzodiazepines add to it. The scopolamine label warns of confusion in older adults.",
+      "action": "No benzodiazepine, no scopolamine, low-dose opioid with acetaminophen and the nerve block, avoid deep anesthesia, glasses and hearing aids back on in recovery, daughter at the bedside.",
+      "keywords": [
+        "delirium",
+        "confusion",
+        "benzodiazepine",
+        "midazolam",
+        "scopolamine",
+        "cognitive"
+      ]
+    },
+    {
+      "id": "p72-rf4",
+      "severity": "major",
+      "finding": "Cemented stem",
+      "evidence": "Case: cemented femoral stem; surgeon will announce cementing",
+      "implication": "Pressurising cement in the femur can cause sudden hypotension, hypoxia and, rarely, arrest, most often in frail patients.",
+      "action": "Before cementing: adequate volume, high inspired oxygen, vasopressor in hand, eyes on end-tidal carbon dioxide and pressure; tell the surgeon at once if they fall.",
+      "keywords": [
+        "cement",
+        "bone cement",
+        "bcis",
+        "hypotension",
+        "hypoxia"
+      ]
+    },
+    {
+      "id": "p72-rf5",
+      "severity": "major",
+      "finding": "Anemia, falling",
+      "evidence": "Hemoglobin 10.9 then 10.1; hematocrit 30.4; one unit crossmatched",
+      "implication": "A fractured hip keeps bleeding into the thigh and surgery adds more. The level at which to transfuse a frail patient needs faculty judgement.",
+      "action": "Confirm the unit is available, check a level during or after the case, and decide the transfusion trigger with the team beforehand.",
+      "keywords": [
+        "anemia",
+        "hemoglobin",
+        "transfus",
+        "crossmatch",
+        "blood"
+      ]
+    },
+    {
+      "id": "p72-rf6",
+      "severity": "minor",
+      "finding": "No teeth, hollow cheeks, curved upper back",
+      "evidence": "Airway exam: dentures removed, hollow cheeks, extension limited",
+      "implication": "Mask seal is poor without teeth and the head may not reach the table.",
+      "action": "Build up under the head and shoulders, oral airway and two-handed mask, or leave dentures in until after preoxygenation if local practice allows.",
+      "keywords": [
+        "edentulous",
+        "denture",
+        "mask seal",
+        "kyphosis",
+        "oral airway"
+      ]
+    },
+    {
+      "id": "p72-rf7",
+      "severity": "minor",
+      "finding": "Enoxaparin last night and a fused lumbar spine",
+      "evidence": "MAR: enoxaparin 30 mg 10/26 2100; lumbar fusion L2 to L5; patient prefers to be asleep",
+      "implication": "These are the stated reasons for general anesthesia. Whether a spinal would have been possible at this interval needs faculty judgement.",
+      "action": "Record why general anesthesia was chosen.",
+      "keywords": [
+        "enoxaparin",
+        "spinal",
+        "neuraxial",
+        "fusion"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "General anesthesia with endotracheal tube, light plane, short-acting drugs",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett",
+        "short-acting"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Slow, reduced-dose induction with a vasopressor ready",
+      "keywords": [
+        "reduced dose",
+        "titrat",
+        "slow",
+        "vasopressor",
+        "phenylephrine"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Standard monitors, temperature, consider an arterial line and depth-of-anesthesia monitoring",
+      "keywords": [
+        "arterial line",
+        "temperature",
+        "bis",
+        "depth",
+        "standard monitor"
+      ]
+    },
+    {
+      "domain": "positioning",
+      "item": "Right lateral with fragile skin and a fused spine: padding at every contact point, neck in line, heels and sacrum protected",
+      "keywords": [
+        "lateral",
+        "pressure points",
+        "skin",
+        "pressure"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "One unit available; modest crystalloid; transfusion trigger agreed beforehand",
+      "keywords": [
+        "crossmatch",
+        "transfus",
+        "crystalloid",
+        "blood"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Cefazolin before incision; no benzodiazepines or anticholinergics",
+      "keywords": [
+        "cefazolin",
+        "no midazolam",
+        "no benzodiazepine",
+        "antibiotic"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Fascia iliaca block is in; acetaminophen; very small opioid doses; no tramadol",
+      "keywords": [
+        "fascia iliaca",
+        "acetaminophen",
+        "block",
+        "no tramadol",
+        "opioid"
+      ]
+    },
+    {
+      "domain": "emergence",
+      "item": "Full reversal; extubate awake; dentures, glasses and hearing aids returned early",
+      "keywords": [
+        "reversal",
+        "awake",
+        "glasses",
+        "hearing aid",
+        "dentures"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Geriatrics team, delirium precautions, code status after surgery documented",
+      "keywords": [
+        "delirium",
+        "geriatrics",
+        "code status",
+        "pacu"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "dm-ultane",
+        "citation": "ULTANE (sevoflurane) volatile liquid for inhalation, prescribing information. AbbVie. DailyMed, revised 2/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c9aa6489-5a36-44ed-9512-b996833d82f7",
+        "used_for": "MAC by age"
+      },
+      {
+        "id": "dm-scop",
+        "citation": "TRANSDERM SCOP (scopolamine) transdermal system, prescribing information. Baxter Healthcare. DailyMed, revised 6/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b877a694-a1d0-4280-937a-a06820b12a88",
+        "used_for": "Confusion and other CNS effects of scopolamine in older adults"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR below 60 as kidney disease"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

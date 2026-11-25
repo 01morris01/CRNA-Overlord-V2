@@ -1,0 +1,563 @@
+{
+ "id": "pilot-standard-iv-induction",
+ "about": "Where each criterion comes from. AI-drafted for this project on 2026-11-23; awaiting faculty review. Written from the open sources listed in ../sources.json; not taken or adapted from any program rubric.",
+ "author": "AI-drafted for this project",
+ "date": "2026-11-23",
+ "reviewStatus": "draft-unreviewed",
+ "objective": "Take an adult with no aspiration risk from the pre-induction check to a confirmed, secured tracheal tube on the ventilator, in a safe order.",
+ "passRule": {
+  "note": "The engine accepts one pass rule only (85% and every critical item performed). Both the threshold and which items are critical need faculty judgement."
+ },
+ "items": [
+  {
+   "id": "ind-1",
+   "objective": "Standard precautions for a task with expected contact with secretions.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "ppe"
+   ],
+   "limitation": "",
+   "references": [
+    {
+     "source": "CDC-CORE-2024",
+     "fact": "CDC-CORE-2024.f1",
+     "locator": "Standard Precautions (PPE)",
+     "supports": "Wear gloves when contact with blood, body fluids or mucous membranes (and similar) is anticipated."
+    },
+    {
+     "source": "CDC-CORE-2024",
+     "fact": "CDC-CORE-2024.f2",
+     "locator": "Standard Precautions (PPE)",
+     "supports": "Wear eye protection and a mask or face shield for procedures likely to generate splashes or sprays."
+    }
+   ]
+  },
+  {
+   "id": "ind-2",
+   "objective": "The pre-induction verification.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "timeout"
+   ],
+   "limitation": "The room checks that the time-out was called and that the consent in the chart is signed; it does not check each spoken element.",
+   "references": [
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f1",
+     "locator": "Checklist, column 'Before induction of anaesthesia' (with at least nurse and anaesthetist)",
+     "supports": "Has the patient confirmed identity, site, procedure and consent; is the site marked (or not applicable)."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f3",
+     "locator": "Checklist, column 'Before induction of anaesthesia'",
+     "supports": "Known allergy? Difficult airway or aspiration risk (if yes, equipment/assistance available)? Risk of more than 500 ml blood loss, 7 ml/kg in children (if yes, two IVs/central access and fluids planned)?"
+    },
+    {
+     "source": "AANA-STD-2019",
+     "fact": "AANA-STD-2019.f3",
+     "locator": "Standard 4: Informed Consent for Anesthesia Care and Related Services",
+     "supports": "Obtain and document (or verify) informed consent from the patient or legal representative for planned anesthesia care."
+    }
+   ]
+  },
+  {
+   "id": "ind-3",
+   "objective": "Basic monitoring in place and a baseline known before the patient is changed.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "spo2",
+    "nibp",
+    "ecg",
+    "baseline"
+   ],
+   "limitation": "",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f5",
+     "locator": "Standard II, 2.1.2 Oxygenation, Methods (blood oxygenation)",
+     "supports": "A quantitative method of assessing oxygenation such as pulse oximetry is used for all anesthetics; the variable-pitch pulse tone and the low-threshold alarm must be audible (asterisked items)."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f12",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (ECG)",
+     "supports": "ECG is continuously displayed from the beginning of anesthesia until preparing to leave the anesthetizing location (asterisked)."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f13",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (BP/HR)",
+     "supports": "Arterial blood pressure and heart rate are determined and evaluated at least every five minutes (asterisked)."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f8",
+     "locator": "Implementation manual, 'Is the pulse oximeter on the patient and functioning?'",
+     "supports": "The oximeter should be on and working before induction, ideally visible to the team, with an audible system for pulse rate and saturation."
+    }
+   ]
+  },
+  {
+   "id": "ind-4",
+   "objective": "Equipment needed to ventilate, suction and intubate is ready before consciousness is taken away.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "machine",
+    "suction",
+    "airwaykit",
+    "iv"
+   ],
+   "limitation": "Each check is a statement by the learner; the room does not model a faulty machine or a dead blade light.",
+   "references": [
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f4",
+     "locator": "Table 2 (prior to each procedure), Items 2 and 4",
+     "supports": "Before each procedure: verify patient suction is adequate to clear the airway; verify required monitors, including alarms, are available."
+    },
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f6",
+     "locator": "Table 2, Items 12 and 13",
+     "supports": "Before each procedure: breathing system pressure and leak test; verify gas flows properly through the circuit in both inspiration and exhalation."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f3",
+     "locator": "Recommendations for Preparation for Difficult Airway Management",
+     "supports": "Airway management equipment must be available in the room and a portable difficult-airway storage unit immediately available."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f2",
+     "locator": "Checklist, column 'Before induction of anaesthesia'",
+     "supports": "Is the anaesthesia machine and medication check complete; is the pulse oximeter on the patient and functioning."
+    }
+   ]
+  },
+  {
+   "id": "ind-5",
+   "objective": "Drugs prepared and identifiable before induction.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "+drugs"
+   ],
+   "limitation": "The room labels each syringe itself; reading the label is not observed. Drug choice and dose are not judged.",
+   "references": [
+    {
+     "source": "ASA-LABEL-2025",
+     "fact": "ASA-LABEL-2025.f1",
+     "locator": "Label content",
+     "supports": "The generic drug name and concentration should be the most prominent items; labels also carry date and time of preparation, preparer's name or initials, and route when applicable."
+    },
+    {
+     "source": "ASA-LABEL-2025",
+     "fact": "ASA-LABEL-2025.f3",
+     "locator": "Colour coding paragraph",
+     "supports": "Colours are only an aid to identifying drug class; reading the label before administration is called the most important action, and colour vision deficiency or laser goggles can impair colour discrimination."
+    },
+    {
+     "source": "CDC-CORE-2024",
+     "fact": "CDC-CORE-2024.f4",
+     "locator": "Injection and Medication Safety",
+     "supports": "Aseptic technique when preparing and giving medications; needles and syringes are single-patient, single-use; new needle and syringe each time a medication container is entered; single-dose vials for one patient only; disinfect vial diaphragms before entry; prepare medications in a designated clean area."
+    }
+   ]
+  },
+  {
+   "id": "ind-6",
+   "objective": "Positioning for laryngoscopy.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "sniff"
+   ],
+   "limitation": "The room records one positioning action; it does not distinguish sniffing from ramped.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f4",
+     "locator": "Plan A > Position",
+     "supports": "Sniffing position (neck flexed, head extended) for standard laryngoscopy; in obese patients the ramped position should be used routinely, aligning the external auditory meatus with the suprasternal notch."
+    }
+   ]
+  },
+  {
+   "id": "ind-7",
+   "objective": "An oxygen reserve before apnea.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_preoxygenation",
+   "expected": [
+    "preox"
+   ],
+   "limitation": "Scored by the engine: inspired oxygen at or above 99% for 180 continuous seconds before the first induction drug. The eight-deep-breath method (TANOUBI-2009.f2) earns partial credit only: engineering assumption.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f1",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "All patients should be preoxygenated before induction of general anaesthesia."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f2",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Denitrogenation uses 100% oxygen with a good face-mask seal until the end-tidal oxygen fraction is 0.87-0.9 (a range, not a single '>=0.9' figure)."
+    },
+    {
+     "source": "TANOUBI-2009",
+     "fact": "TANOUBI-2009.f1",
+     "locator": "Abstract > Principal findings",
+     "supports": "Preoxygenation is considered adequate when end-tidal oxygen fraction is above 90%, usually achieved with 3 minutes of tidal volume breathing."
+    },
+    {
+     "source": "TANOUBI-2009",
+     "fact": "TANOUBI-2009.f3",
+     "locator": "Physiology/technique section",
+     "supports": "Preoxygenation fails if 100% oxygen is not supplied, if there are leaks, or if rebreathing occurs: a tight mask fit and oxygen flow of 10-12 L/min are needed."
+    }
+   ]
+  },
+  {
+   "id": "ind-8",
+   "objective": "The end point of pre-oxygenation.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "eto2",
+    "+eto2>90"
+   ],
+   "limitation": "DAS 2015 gives a range of 0.87 to 0.9; this item credits a called value above 90%. Which figure the program teaches needs faculty judgement.",
+   "references": [
+    {
+     "source": "TANOUBI-2009",
+     "fact": "TANOUBI-2009.f1",
+     "locator": "Abstract > Principal findings",
+     "supports": "Preoxygenation is considered adequate when end-tidal oxygen fraction is above 90%, usually achieved with 3 minutes of tidal volume breathing."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f2",
+     "locator": "Plan A > Preoxygenation and apnoeic techniques to maintain oxygenation",
+     "supports": "Denitrogenation uses 100% oxygen with a good face-mask seal until the end-tidal oxygen fraction is 0.87-0.9 (a range, not a single '>=0.9' figure)."
+    }
+   ]
+  },
+  {
+   "id": "ind-9",
+   "objective": "Recognizing loss of consciousness and the apnea that follows induction.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "+induction",
+    "lash",
+    "apnea"
+   ],
+   "limitation": "Whether the agent and dose suited this patient is not judged.",
+   "references": [
+    {
+     "source": "FDA-PROPOFOL-HOSPIRA",
+     "fact": "FDA-PROPOFOL-HOSPIRA.f1",
+     "locator": "2.2 Induction of General Anesthesia > Adult Patients; Table 1",
+     "supports": "Most adults UNDER 65 years classified ASA-PS I or II need 2 to 2.5 mg/kg for induction, titrated to clinical signs of onset. (This label says 65, not 55.)"
+    },
+    {
+     "source": "FDA-PROPOFOL-HOSPIRA",
+     "fact": "FDA-PROPOFOL-HOSPIRA.f4",
+     "locator": "5.12 Use in the Elderly, Debilitated, or ASA-PS III or IV Patients",
+     "supports": "Lower induction dose and slower administration in these patients; apnea needing ventilatory support often occurs during induction and may last more than 60 seconds; monitor for hypotension and/or bradycardia."
+    }
+   ]
+  },
+  {
+   "id": "ind-10",
+   "objective": "Oxygenation maintained between induction and laryngoscopy.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "mask"
+   ],
+   "limitation": "The order of mask ventilation and the relaxant is not scored: sources differ, so that order needs faculty judgement.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f8",
+     "locator": "Plan A > Mask ventilation",
+     "supports": "Mask ventilation with 100% oxygen should start as soon as possible after induction; if difficult, optimise position, use chin lift/jaw thrust, oral or nasal airways and a four-handed technique."
+    }
+   ]
+  },
+  {
+   "id": "ind-11",
+   "objective": "Relaxation confirmed with a nerve stimulator, not assumed.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "+relaxant",
+    "tof"
+   ],
+   "limitation": "The count required before laryngoscopy is not scored. Agent and dose are not judged.",
+   "references": [
+    {
+     "source": "FDA-ROCURONIUM",
+     "fact": "FDA-ROCURONIUM.f3",
+     "locator": "2.1 Important Dosing and Administration Information",
+     "supports": "To be given only by experienced clinicians or supervised trained individuals; individualise the dose and use a peripheral nerve stimulator to monitor effect, need for more doses and adequacy of recovery or antagonism."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f5",
+     "locator": "Plan A > Neuromuscular block",
+     "supports": "If any difficulty is met with airway management, complete neuromuscular block should be ensured; further intubation attempts should not go ahead without full block."
+    },
+    {
+     "source": "AANA-STD-2019",
+     "fact": "AANA-STD-2019.f11",
+     "locator": "Standard 9e Neuromuscular",
+     "supports": "When neuromuscular blocking agents are given, monitor neuromuscular response to assess depth of block and degree of recovery (no train-of-four number is stated)."
+    }
+   ]
+  },
+  {
+   "id": "ind-12",
+   "objective": "Protecting the cornea during mask ventilation and laryngoscopy.",
+   "basis": "needs faculty judgement",
+   "scoredBy": "room record",
+   "expected": [
+    "eyes"
+   ],
+   "limitation": "The only open source read for the timing is a published reader letter, not a society recommendation: needs faculty judgement.",
+   "references": [
+    {
+     "source": "APSF-EYE-2005",
+     "fact": "APSF-EYE-2005.f1",
+     "locator": "Preventive measures list",
+     "supports": "After induction, once consciousness and lid reactivity are lost, tape the eyes shut (upper lid down) with lids properly apposed, to prevent injury during mask ventilation and laryngoscopy."
+    },
+    {
+     "source": "APSF-EYE-2026",
+     "fact": "APSF-EYE-2026.f1",
+     "locator": "To the Editor, opening paragraph",
+     "supports": "Perioperative corneal abrasion is the most common ocular complication of non-ocular surgery under anesthesia; most heal in 48-72 hours. (Eyelid taping is not mentioned in the text that was read.)"
+    }
+   ]
+  },
+  {
+   "id": "ind-13",
+   "objective": "The hand sequence of direct laryngoscopy and tube placement.",
+   "basis": "engineering assumption",
+   "scoredBy": "room record",
+   "expected": [
+    "open",
+    "blade",
+    "view",
+    "tube",
+    "bladeout",
+    "stylet",
+    "cuff",
+    "circuit"
+   ],
+   "limitation": "The hand sequence is this room's own list of steps (engineering assumption); the view is always the one the simulator gives. No open source read here prescribes the sequence step by step.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f16",
+     "locator": "Plan A > Choice of laryngoscope; Use of a bougie or stylet; External laryngeal manipulation",
+     "supports": "All anaesthetists should be trained in and have immediate access to a videolaryngoscope; blind bougie insertion is not recommended with a grade 3b or 4 view; external laryngeal manipulation may improve the view."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f7",
+     "locator": "Plan A > Tracheal intubation and confirmation",
+     "supports": "A continuous capnography waveform with appropriate inspired and end-tidal CO2 values is the gold standard for confirming ventilation of the lungs; absent exhaled CO2 is treated as oesophageal intubation until proven otherwise."
+    }
+   ]
+  },
+  {
+   "id": "ind-14",
+   "objective": "Limiting attempts.",
+   "basis": "engineering assumption",
+   "scoredBy": "engine rule rsi_under_three_attempts",
+   "expected": [
+    "+under3"
+   ],
+   "limitation": "Scored by the engine: credit is lost when a third attempt starts. DAS 2015 allows three attempts plus one by a more experienced colleague, so this is stricter than the source: engineering assumption, needs faculty judgement.",
+   "references": [
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f6",
+     "locator": "Plan A > Laryngoscopy; Table 1",
+     "supports": "Laryngoscopy attempts are limited to three; a fourth attempt is only for a more experienced colleague (the '3+1' rule)."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f9",
+     "locator": "Recommendations for Unanticipated and Emergency Difficult Airway Management",
+     "supports": "Limit the number of attempts at tracheal intubation or supraglottic airway placement to avoid injury and complications; NO specific maximum number is given."
+    }
+   ]
+  },
+  {
+   "id": "ind-15",
+   "objective": "Capnography as the confirmation of a tube in the trachea.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_continuous_etco2_confirmation",
+   "expected": [
+    "etco2"
+   ],
+   "limitation": "Scored by the engine: the learner confirms end-tidal CO2 and the trace shows five consecutive samples with a waveform (five is an engineering assumption).",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f7",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (tube/airway position)",
+     "supports": "When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f8",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (end-tidal CO2)",
+     "supports": "Continual end-tidal CO2 analysis (capnography, capnometry or mass spectroscopy) runs from tube/supraglottic airway placement until extubation/removal or the start of transfer to a postoperative care location (asterisked)."
+    },
+    {
+     "source": "DAS-2015",
+     "fact": "DAS-2015.f7",
+     "locator": "Plan A > Tracheal intubation and confirmation",
+     "supports": "A continuous capnography waveform with appropriate inspired and end-tidal CO2 values is the gold standard for confirming ventilation of the lungs; absent exhaled CO2 is treated as oesophageal intubation until proven otherwise."
+    },
+    {
+     "source": "ASA-DAW-2022",
+     "fact": "ASA-DAW-2022.f7",
+     "locator": "Recommendations for Confirmation of Tracheal Intubation",
+     "supports": "Tracheal intubation is confirmed using capnography or end-tidal carbon dioxide monitoring; if tube location is uncertain, decide whether to remove it and attempt ventilation or use additional confirmation techniques."
+    }
+   ]
+  },
+  {
+   "id": "ind-16",
+   "objective": "Clinical assessment alongside capnography, and a tube that stays where it was confirmed.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "chest",
+    "breath",
+    "epigastric",
+    "secure"
+   ],
+   "limitation": "The simulator does not model a bronchial intubation; findings are always normal after a successful attempt.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f7",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (tube/airway position)",
+     "supports": "When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas."
+    }
+   ]
+  },
+  {
+   "id": "ind-17",
+   "objective": "A paralyzed patient is kept anesthetized.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_inhaled_anesthetic_on",
+   "expected": [
+    "+agent"
+   ],
+   "limitation": "Scored by the engine: a volatile agent turned on after the successful attempt. The concentration is not judged. Intravenous maintenance is not credited by this rule: engineering assumption.",
+   "references": [
+    {
+     "source": "FDA-ROCURONIUM",
+     "fact": "FDA-ROCURONIUM.f5",
+     "locator": "5.4 Need for Adequate Anesthesia (highlights)",
+     "supports": "Must be accompanied by adequate anesthesia or sedation."
+    },
+    {
+     "source": "FDA-SEVOFLURANE",
+     "fact": "FDA-SEVOFLURANE.f6",
+     "locator": "Indications and Usage",
+     "supports": "Give only by persons trained in general anesthesia; airway, ventilation, oxygen and circulatory resuscitation facilities must be immediately available; use only vaporizers producing predictable concentrations."
+    }
+   ]
+  },
+  {
+   "id": "ind-18",
+   "objective": "Handing ventilation to the machine deliberately.",
+   "basis": "sourced",
+   "scoredBy": "engine rule rsi_vent_mode",
+   "expected": [
+    "+ventmode"
+   ],
+   "limitation": "Scored by the engine: volume or pressure control selected after the tube is in. The settings themselves are not judged.",
+   "references": [
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f7",
+     "locator": "Table 2, Items 14 and 15",
+     "supports": "Before each procedure: document completion of the checkout; confirm ventilator settings and evaluate readiness to deliver anesthesia care (the 'anesthesia time out')."
+    },
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f10",
+     "locator": "Standard II, 2.2.2 Ventilation, Methods (disconnect)",
+     "supports": "When ventilation is controlled by a mechanical ventilator, a device able to detect breathing-system disconnection must be in continuous use and give an audible signal when its alarm threshold is exceeded."
+    }
+   ]
+  },
+  {
+   "id": "ind-19",
+   "objective": "Blood pressure and heart rate re-evaluated after induction and intubation.",
+   "basis": "sourced",
+   "scoredBy": "room record",
+   "expected": [
+    "+ventset",
+    "reassess2"
+   ],
+   "limitation": "Whether the settings suit the patient, and whether anything needed treating, is not judged.",
+   "references": [
+    {
+     "source": "ASA-MON-2025",
+     "fact": "ASA-MON-2025.f13",
+     "locator": "Standard II, 2.3.2 Circulation, Methods (BP/HR)",
+     "supports": "Arterial blood pressure and heart rate are determined and evaluated at least every five minutes (asterisked)."
+    },
+    {
+     "source": "APSF-CHECKOUT-2008",
+     "fact": "APSF-CHECKOUT-2008.f7",
+     "locator": "Table 2, Items 14 and 15",
+     "supports": "Before each procedure: document completion of the checkout; confirm ventilator settings and evaluate readiness to deliver anesthesia care (the 'anesthesia time out')."
+    }
+   ]
+  },
+  {
+   "id": "ind-20",
+   "objective": "Communicating readiness to the team.",
+   "basis": "engineering assumption",
+   "scoredBy": "room record",
+   "expected": [
+    "ready",
+    "+sat:ready"
+   ],
+   "limitation": "The 90% floor is the level at which this room's monitor alarms (engineering assumption); readiness is not judged beyond it.",
+   "references": [
+    {
+     "source": "AANA-STD-2019",
+     "fact": "AANA-STD-2019.f6",
+     "locator": "Standard 7: Anesthesia Plan Implementation and Management",
+     "supports": "Continuously assess the patient's response and modify the plan; the CRNA provides care until responsibility is accepted by another anesthesia professional."
+    },
+    {
+     "source": "WHO-SSC-2009",
+     "fact": "WHO-SSC-2009.f4",
+     "locator": "Checklist, column 'Before skin incision' (with nurse, anaesthetist and surgeon)",
+     "supports": "Team members introduce themselves by name and role; confirm patient name, procedure and incision site; antibiotic prophylaxis within the last 60 minutes; anticipated critical events from surgeon, anaesthetist (patient-specific concerns) and nursing team; essential imaging displayed."
+    }
+   ]
+  }
+ ]
+}

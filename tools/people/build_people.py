@@ -2,7 +2,10 @@
    python3 tools/people/build_people.py p51 p52 p06 p54        (some patients)
    python3 tools/people/build_people.py --all                  (all 56)
    python3 tools/people/build_people.py --manifest             (only re-read the finished files and rewrite patients.json)
-Options: --jobs N (how many at once, default 5), --keep-raw (do not delete the uncompressed files).
+Options: --jobs N (how many at once, default 5), --keep-raw (do not delete the uncompressed files),
+         --index PATH (or PEOPLE_INDEX=PATH): build a second set of patients from another schedule file with the fields
+         id, age, sex, physiology{ageYears, sex, heightCm, weightKg}, e.g. data/pilot-original/index.json. Only that
+         set's ids are built, and patients.json keeps every existing record untouched and gains the new ones.
 For each patient: tools/people/patient_specs.py decides the looks, tools/people/make_person.py (in Blender) makes the
 figure, tools/people/finish_people.sh compresses it into assets/people/patients/<id>.glb. Then every finished file is
 opened again and measured (triangles, bytes, bounding box, morph targets), and patients.json is rewritten from those
@@ -19,6 +22,9 @@ OUT = os.path.join(REPO, 'assets', 'people', 'patients')
 MANIFEST = os.path.join(REPO, 'assets', 'people', 'patients.json')
 BLENDER = os.environ.get('BLENDER', '/Applications/Blender.app/Contents/MacOS/Blender')
 sys.path.insert(0, HERE)
+if '--index' in sys.argv:                                  # must be known before patient_specs decides which schedule to read
+    os.environ['PEOPLE_INDEX'] = sys.argv[sys.argv.index('--index') + 1]
+SECOND_SET = bool(os.environ.get('PEOPLE_INDEX', '').strip())
 import patient_specs
 
 
@@ -79,6 +85,8 @@ def build_one(pid, spec, keep_raw):
 def write_manifest(specs):
     """patients.json: one record per finished file, keyed by patient id."""
     out = {}
+    if SECOND_SET and os.path.exists(MANIFEST):               # a second set is added to the records already there; none of those is re-measured or rewritten
+        out = {k: v for k, v in json.load(open(MANIFEST)).items() if k not in specs}
     for pid in sorted(specs):
         glb, side = os.path.join(OUT, pid + '.glb'), os.path.join(WORK, pid + '.json')
         if not (os.path.exists(glb) and os.path.exists(side)):
@@ -90,6 +98,7 @@ def write_manifest(specs):
                     'neckExtensionDeg': s['neckExtensionDeg'], 'headRestGapM': s['headRestGapM'], 'lyingLengthM': s['lyingLengthM'], 'jawOpenM': s['jawOpenM'], 'breatheRiseM': s['breatheRiseM'],
                     'meshes': m['meshes'], 'morphsByMesh': m['morphsByMesh'], 'bboxMin': m['bboxMin'], 'bboxMax': m['bboxMax'],
                     'bmi': s['build']['bmiReached'], 'note': s.get('note', '')}
+    out = {k: out[k] for k in sorted(out)}
     os.makedirs(os.path.dirname(MANIFEST), exist_ok=True)
     json.dump(out, open(MANIFEST, 'w'), indent=1)
     return out
@@ -99,7 +108,8 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     jobs = int(args[args.index('--jobs') + 1]) if '--jobs' in args else 5
     specs = patient_specs.build()
-    ids = sorted(specs) if '--all' in args else [a for a in args if a in specs]
+    skip = {args[args.index(o) + 1] for o in ('--jobs', '--index') if o in args}
+    ids = sorted(specs) if '--all' in args else [a for a in args if a in specs and a not in skip]
     if ids and '--manifest' not in args:
         os.makedirs(OUT, exist_ok=True)
         t0 = time.time()

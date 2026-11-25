@@ -1,0 +1,607 @@
+{
+  "id": "p68",
+  "room": "OR 8",
+  "time": "0900",
+  "name": "STROMQUIST, Dale R",
+  "label": "Dale S.",
+  "preferred_name": "",
+  "mrn": "PX-680926",
+  "dob": "09/05/1963",
+  "age": "63 y",
+  "sex": "M",
+  "ht_cm": 180,
+  "wt_kg": 66,
+  "bmi": "20.4",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Cornelius Abara",
+  "insurance": "Marketplace PPO",
+  "emergency_contact": "Annika Stromquist (sister) 555-0195",
+  "isolation": "",
+  "allergies": [],
+  "case": {
+    "procedure": "Right shoulder arthroscopy with rotator cuff repair",
+    "short": "Right shoulder scope, cuff repair",
+    "laterality": "Right",
+    "service": "Orthopedic surgery",
+    "surgeon": "Dr. Solveig Achebe-Lund",
+    "assistant": "Physician assistant",
+    "indication": "Full-thickness supraspinatus tear with weakness, failed physical therapy",
+    "duration_min": 120,
+    "anesthesia_requested": "General anesthesia with endotracheal tube; surgeon asks for an interscalene block for pain",
+    "position": "Beach chair, head in a padded holder",
+    "dispo": "PACU, then home the same day if breathing is at baseline",
+    "blood": "None requested",
+    "equipment": "Arthroscopy tower, beach chair attachment, suture anchors",
+    "implants": "Suture anchors",
+    "surgeon_notes": "A systolic pressure near 100 helps me see. Interscalene block requested for pain.",
+    "add_on": false,
+    "scheduled_on": "10/01/2026"
+  },
+  "problems": [
+    [
+      "Chronic obstructive pulmonary disease",
+      "2019",
+      "FEV1 48% of predicted 03/2026; flare treated 09/18/2026"
+    ],
+    [
+      "Tobacco use, current",
+      "1981",
+      "One pack a day"
+    ],
+    [
+      "Right rotator cuff tear",
+      "06/2026",
+      "For repair"
+    ],
+    [
+      "Alcohol use",
+      "2000",
+      "Three beers nightly"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Chronic obstructive pulmonary disease; flare on 09/18/2026 treated at urgent care with prednisone 40 mg for five days and azithromycin; no hospital admission ever",
+      "Morning cough with white sputum every day",
+      "Smokes one pack a day for 45 years",
+      "Drinks three beers every evening; no withdrawal history"
+    ],
+    "psh": [
+      [
+        "Appendectomy, open",
+        "1998",
+        "General anesthesia"
+      ],
+      [
+        "Colonoscopy",
+        "2017",
+        "Sedation"
+      ]
+    ],
+    "family": [
+      "Father: emphysema, died at 70",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Current, one pack a day for 45 years; last cigarette 10/27/2026 0545",
+      "alcohol": "Three beers every evening; last 10/26/2026 2100",
+      "drugs": "None",
+      "occupation": "House painter",
+      "living": "Alone; sister lives ten minutes away and will stay tonight",
+      "other": "Stops for breath after one flight of stairs"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/09/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/2025"
+      ],
+      [
+        "Pneumococcal conjugate",
+        "2024"
+      ],
+      [
+        "Tdap",
+        "2017"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Tiotropium 18 mcg inhalation capsule",
+      "Inhale the contents of 1 capsule once daily",
+      "COPD",
+      "10/27/2026 0600",
+      ""
+    ],
+    [
+      "Budesonide/formoterol 160/4.5 mcg inhaler",
+      "2 inhalations twice daily",
+      "COPD",
+      "10/27/2026 0600",
+      ""
+    ],
+    [
+      "Albuterol HFA 90 mcg inhaler",
+      "2 inhalations every 4 to 6 hours as needed",
+      "COPD",
+      "10/27/2026 0630",
+      "Uses it two or three times a day; used this morning for chest tightness"
+    ],
+    [
+      "Acetaminophen 500 mg tablet",
+      "2 tablets by mouth every 8 hours as needed",
+      "Shoulder pain",
+      "10/26/2026 2000",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Albuterol 2.5 mg with ipratropium 0.5 mg nebulized",
+      "10/27/2026 0820",
+      "Ordered, not yet given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 0845",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Alb",
+        "name": "Albumin",
+        "unit": "g/dL",
+        "ref": "3.4-5.4"
+      },
+      {
+        "group": "Chemistry",
+        "key": "AST",
+        "name": "AST",
+        "unit": "U/L",
+        "ref": "8-33"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALT",
+        "name": "ALT",
+        "unit": "U/L",
+        "ref": "4-36"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALP",
+        "name": "Alkaline phosphatase",
+        "unit": "U/L",
+        "ref": "20-130"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Tbili",
+        "name": "Total bilirubin",
+        "unit": "mg/dL",
+        "ref": "0.1-1.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/12/2026 1300",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "8.9",
+            ""
+          ],
+          "Hgb": [
+            "16.8",
+            ""
+          ],
+          "Hct": [
+            "50.2",
+            ""
+          ],
+          "MCV": [
+            "97",
+            ""
+          ],
+          "Plt": [
+            "288",
+            ""
+          ],
+          "Na": [
+            "138",
+            ""
+          ],
+          "K": [
+            "4.0",
+            ""
+          ],
+          "Cl": [
+            "99",
+            ""
+          ],
+          "CO2": [
+            "30",
+            "H"
+          ],
+          "BUN": [
+            "10",
+            ""
+          ],
+          "Cr": [
+            "0.8",
+            ""
+          ],
+          "Glu": [
+            "92",
+            ""
+          ],
+          "Ca": [
+            "9.1",
+            ""
+          ],
+          "Alb": [
+            "3.8",
+            ""
+          ],
+          "AST": [
+            "30",
+            ""
+          ],
+          "ALT": [
+            "22",
+            ""
+          ],
+          "ALP": [
+            "95",
+            ""
+          ],
+          "Tbili": [
+            "0.8",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": []
+  },
+  "imaging": [
+    [
+      "10/12/2026",
+      "Chest radiograph, two views",
+      "Hyperinflated lungs with flattened diaphragms. No infiltrate, no effusion, no mass."
+    ],
+    [
+      "06/30/2026",
+      "MRI right shoulder",
+      "Full-thickness supraspinatus tear with 2 cm retraction."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/12/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 84. Right axis deviation. No ST or T wave changes."
+    ],
+    [
+      "03/10/2026",
+      "Spirometry",
+      "FEV1 1.71 L, 48% of predicted. FEV1/FVC 0.52. Little change after bronchodilator."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/12/2026",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Room air saturation 93%. Wheeze at both bases. Advised to stop smoking; declined nicotine patch."
+    ],
+    [
+      "10/01/2026",
+      "Orthopedic clinic",
+      "Dr. Solveig Achebe-Lund",
+      "Cuff repair booked."
+    ],
+    [
+      "09/18/2026",
+      "Urgent care",
+      "Dr. Percival Onwuachi",
+      "COPD flare: more cough, yellow sputum, wheeze. Prednisone 40 mg for five days and azithromycin."
+    ]
+  ],
+  "notes": [
+    [
+      "09/18/2026 1730",
+      "Urgent care visit",
+      "Dr. Percival Onwuachi",
+      "Urgent care physician",
+      "Four days of worse cough, sputum turned from white to yellow, more wheeze and breathlessness on the job. No fever. Saturation 91% on room air, improved to 94% after a nebulizer. Chest radiograph without pneumonia. Treated as a COPD flare with prednisone 40 mg daily for five days and azithromycin. Advised to stop smoking. Sent home; did not need admission. Told to see his own doctor in two weeks; he did not go."
+    ],
+    [
+      "10/01/2026 0900",
+      "Orthopedic clinic history and physical",
+      "Dr. Solveig Achebe-Lund",
+      "Attending surgeon",
+      "Right-handed painter with four months of shoulder pain and weakness lifting the arm after a fall from a step ladder. MRI shows a full-thickness supraspinatus tear with retraction. Therapy and an injection did not help. Plan arthroscopic repair in the beach chair position as a day case. He has COPD and smokes; I have asked anesthesia for an interscalene block so he needs fewer opioids. Stiffness, re-tear and nerve injury discussed. Sling for six weeks."
+    ],
+    [
+      "10/12/2026 1330",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Nurse practitioner, pre-admission testing",
+      "COPD with FEV1 48% of predicted in March. Flare three and a half weeks ago treated with steroids and antibiotics; sputum is white again but he still uses albuterol two or three times a day, more than before the flare. Smokes a pack a day and does not plan to stop. Stops once on a flight of stairs. Saturation 93% on room air, scattered wheeze at both bases, long expiration. Bicarbonate 30. Lower front tooth is loose. Asked to use all inhalers on the morning of surgery and bring the albuterol. Anesthesiologist to review on the day."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/18/2026 1715",
+      "146/84",
+      96,
+      22,
+      91,
+      37,
+      0,
+      "Urgent care, room air"
+    ],
+    [
+      "10/12/2026 1255",
+      "138/80",
+      84,
+      18,
+      93,
+      36.7,
+      3,
+      "Pre-admission testing, room air"
+    ],
+    [
+      "10/27/2026 0810",
+      "142/82",
+      88,
+      20,
+      92,
+      36.8,
+      3,
+      "Pre-op holding, room air"
+    ]
+  ],
+  "orders": [
+    [
+      "Albuterol 2.5 mg with ipratropium 0.5 mg nebulized before OR",
+      "10/27/2026 0815",
+      "Active",
+      "Anesthesia"
+    ],
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0800",
+      "Active",
+      "Dr. Achebe-Lund"
+    ],
+    [
+      "Interscalene block per anesthesia",
+      "10/27/2026 0800",
+      "Requested",
+      "Dr. Achebe-Lund"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0800",
+      "Active",
+      "Dr. Achebe-Lund"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Right shoulder arthroscopy with rotator cuff repair; signed 10/01/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      "General anesthesia signed 10/27/2026 0830; nerve block not yet discussed"
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "1998",
+      "Open appendectomy",
+      "General anesthesia, endotracheal tube",
+      "none"
+    ],
+    [
+      "2017",
+      "Colonoscopy",
+      "Sedation",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0745",
+    "npo_solids": "10/26/2026 1900 dinner",
+    "npo_clears": "10/27/2026 0530 black coffee",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed for general; block not discussed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Done"
+      ],
+      [
+        "Site marked",
+        "Right shoulder marked by surgeon"
+      ],
+      [
+        "Inhalers taken this morning",
+        "Yes"
+      ],
+      [
+        "Nebulizer before OR",
+        "Ordered, pending"
+      ],
+      [
+        "Ride home and overnight adult",
+        "Sister"
+      ]
+    ],
+    "nursing_note": "Sister in the waiting room. Smells of cigarette smoke; says the last one was in the truck at 0545. Wheeze heard at both bases without a stethoscope when he breathes out, coughing up white sputum, speaks in full sentences. Saturation 92% on room air, 95% on 2 L by nasal cannula. Used albuterol at 0630. Lower front tooth moves when he touches it. Hands steady, no tremor.",
+    "iv": "18 g left hand, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "7 cm",
+      "mouth_opening": "4.5 cm",
+      "neck": "Full flexion and extension; thin neck",
+      "dentition": "Loose lower left central incisor; several missing molars; poor repair",
+      "other": "Stubble, no beard; neck circumference 36 cm; wheeze on breathing out",
+      "anticipated": "No",
+      "examined": "10/27/2026 0825"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

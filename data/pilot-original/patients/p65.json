@@ -1,0 +1,730 @@
+{
+  "id": "p65",
+  "room": "OR 2",
+  "time": "0730",
+  "name": "FAIRWEATHER, Denisha L",
+  "label": "Denisha F.",
+  "preferred_name": "Nisha",
+  "mrn": "PX-650318",
+  "dob": "11/09/1981",
+  "age": "44 y",
+  "sex": "F",
+  "ht_cm": 163,
+  "wt_kg": 128,
+  "bmi": "48.2",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Cornelius Abara",
+  "insurance": "State employee plan",
+  "emergency_contact": "Marcus Fairweather (husband) 555-0139",
+  "isolation": "",
+  "allergies": [
+    [
+      "Codeine",
+      "Nausea and vomiting",
+      "Mild (intolerance)"
+    ],
+    [
+      "Adhesive tape",
+      "Red itchy rash under the tape",
+      "Mild"
+    ]
+  ],
+  "case": {
+    "procedure": "Laparoscopic sleeve gastrectomy",
+    "short": "Lap sleeve gastrectomy",
+    "laterality": "N/A",
+    "service": "Bariatric surgery",
+    "surgeon": "Dr. Ignatius Bellamy-Sato",
+    "assistant": "Bariatric fellow",
+    "indication": "Class 3 obesity with obstructive sleep apnea and hypertension",
+    "duration_min": 100,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, split-leg, steep reverse Trendelenburg, footboard",
+    "dispo": "PACU on CPAP, then bariatric floor with continuous pulse oximetry",
+    "blood": "Type and screen",
+    "equipment": "Bariatric table, 36 Fr calibration tube passed by anesthesia, long instruments",
+    "implants": "Staple line only",
+    "surgeon_notes": "Please pass the 36 Fr calibration tube by mouth when asked and pull it back for the leak test. Remove any other tubes from the esophagus before stapling.",
+    "add_on": false,
+    "scheduled_on": "09/15/2026"
+  },
+  "problems": [
+    [
+      "Obesity, class 3",
+      "2012",
+      "BMI 48"
+    ],
+    [
+      "Obstructive sleep apnea, severe",
+      "2023",
+      "On CPAP 11 cm H2O nightly"
+    ],
+    [
+      "Hypertension",
+      "2019",
+      "Controlled on losartan"
+    ],
+    [
+      "Gastroesophageal reflux",
+      "2020",
+      "Controlled on omeprazole"
+    ],
+    [
+      "Prediabetes",
+      "2024",
+      "A1c 6.1%"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Severe obstructive sleep apnea, apnea-hypopnea index 38 per hour in 2023; uses CPAP every night",
+      "Hypertension",
+      "Reflux, heartburn about once a week on omeprazole",
+      "Prediabetes",
+      "Difficult airway noted in 2019 (see anesthesia history)"
+    ],
+    "psh": [
+      [
+        "Laparoscopic cholecystectomy",
+        "2019",
+        "Difficult mask ventilation and intubation recorded"
+      ],
+      [
+        "Cesarean delivery",
+        "2011",
+        "Spinal anesthesia"
+      ]
+    ],
+    "family": [
+      "Mother: type 2 diabetes, hypertension",
+      "Sister: sleep apnea",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "None for six months (program rule)",
+      "drugs": "None",
+      "occupation": "Department of motor vehicles clerk",
+      "living": "With husband and two children",
+      "other": "Walks 15 minutes on flat ground; stops once on a flight of stairs to catch her breath"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/01/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/01/2026"
+      ],
+      [
+        "Tdap",
+        "2021"
+      ]
+    ],
+    "ob": "G2P2. Tubal ligation 2011. Urine hCG negative 10/27/2026."
+  },
+  "home_meds": [
+    [
+      "Losartan 50 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/26/2026 0800",
+      "Held this morning as instructed"
+    ],
+    [
+      "Omeprazole 20 mg capsule",
+      "1 capsule by mouth every morning before breakfast",
+      "Reflux",
+      "10/27/2026 0500",
+      "Taken with a sip of water"
+    ],
+    [
+      "CPAP 11 cm H2O with nasal pillows",
+      "Every night",
+      "Obstructive sleep apnea",
+      "10/26/2026 2200",
+      "Machine and mask brought to hospital"
+    ],
+    [
+      "Multivitamin with iron",
+      "1 tablet by mouth daily",
+      "Bariatric program",
+      "10/26/2026 0800",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Enoxaparin 40 mg subcutaneous",
+      "10/27/2026 0630",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0625",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Aprepitant 40 mg by mouth",
+      "10/27/2026 0625",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 3 g IV",
+      "10/27/2026 0715",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Alb",
+        "name": "Albumin",
+        "unit": "g/dL",
+        "ref": "3.4-5.4"
+      },
+      {
+        "group": "Chemistry",
+        "key": "AST",
+        "name": "AST",
+        "unit": "U/L",
+        "ref": "8-33"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALT",
+        "name": "ALT",
+        "unit": "U/L",
+        "ref": "4-36"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALP",
+        "name": "Alkaline phosphatase",
+        "unit": "U/L",
+        "ref": "20-130"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Tbili",
+        "name": "Total bilirubin",
+        "unit": "mg/dL",
+        "ref": "0.1-1.2"
+      },
+      {
+        "group": "Endocrine",
+        "key": "A1c",
+        "name": "Hemoglobin A1c",
+        "unit": "%",
+        "ref": "<5.7"
+      },
+      {
+        "group": "Endocrine",
+        "key": "TSH",
+        "name": "TSH",
+        "unit": "uU/mL",
+        "ref": "0.4-4.8"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/13/2026 0800",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "8.2",
+            ""
+          ],
+          "Hgb": [
+            "13.2",
+            ""
+          ],
+          "Hct": [
+            "39.8",
+            ""
+          ],
+          "MCV": [
+            "86",
+            ""
+          ],
+          "Plt": [
+            "312",
+            ""
+          ],
+          "Na": [
+            "140",
+            ""
+          ],
+          "K": [
+            "4.0",
+            ""
+          ],
+          "Cl": [
+            "103",
+            ""
+          ],
+          "CO2": [
+            "27",
+            ""
+          ],
+          "BUN": [
+            "13",
+            ""
+          ],
+          "Cr": [
+            "0.8",
+            ""
+          ],
+          "Glu": [
+            "104",
+            "H"
+          ],
+          "Ca": [
+            "9.2",
+            ""
+          ],
+          "Alb": [
+            "4.0",
+            ""
+          ],
+          "AST": [
+            "31",
+            ""
+          ],
+          "ALT": [
+            "35",
+            ""
+          ],
+          "ALP": [
+            "92",
+            ""
+          ],
+          "Tbili": [
+            "0.5",
+            ""
+          ],
+          "A1c": [
+            "6.1",
+            "H"
+          ]
+        }
+      },
+      {
+        "dt": "04/14/2026 0900",
+        "comment": "Bariatric program entry",
+        "vals": {
+          "Hgb": [
+            "13.0",
+            ""
+          ],
+          "Hct": [
+            "39.1",
+            ""
+          ],
+          "Glu": [
+            "108",
+            "H"
+          ],
+          "A1c": [
+            "6.2",
+            "H"
+          ],
+          "TSH": [
+            "2.3",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Urine hCG",
+        "Negative",
+        "Pre-op holding"
+      ],
+      [
+        "10/27/2026",
+        "Type and screen",
+        "O positive, antibody screen negative",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "08/04/2026",
+      "Upper GI series",
+      "No hiatal hernia. Normal esophageal emptying."
+    ],
+    [
+      "08/04/2026",
+      "Chest radiograph",
+      "Low lung volumes. Heart size normal. No infiltrate."
+    ]
+  ],
+  "cardiology": [
+    [
+      "08/18/2026",
+      "Transthoracic echocardiogram",
+      "Left ventricular ejection fraction 60%. Right ventricle normal in size and function. No evidence of pulmonary hypertension. Images limited by body habitus."
+    ],
+    [
+      "10/13/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 78. Low voltage in limb leads. No ST or T wave changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/13/2026",
+      "Pre-anesthesia clinic",
+      "Dr. Yevgenia Marchetti",
+      "Airway record from 2019 obtained. CPAP download reviewed."
+    ],
+    [
+      "09/15/2026",
+      "Bariatric surgery clinic",
+      "Dr. Ignatius Bellamy-Sato",
+      "Program complete. Sleeve gastrectomy booked. Two-week liquid diet starts 10/13."
+    ],
+    [
+      "08/25/2026",
+      "Sleep medicine",
+      "Dr. Rosalind Achterberg",
+      "CPAP used 92% of nights for more than four hours. Residual index 3 per hour."
+    ]
+  ],
+  "notes": [
+    [
+      "08/25/2026 1400",
+      "Sleep medicine follow-up",
+      "Dr. Rosalind Achterberg",
+      "Sleep physician",
+      "Severe obstructive sleep apnea diagnosed in 2023 with an index of 38 events per hour and lowest saturation 79%. On CPAP 11 cm H2O with nasal pillows. Machine download for the last 90 days shows use on 92% of nights for more than four hours and a residual index of 3. Daytime sleepiness resolved. Morning bicarbonate is normal and the echocardiogram shows a normal right ventricle. She should use CPAP after surgery whenever she sleeps, including in the recovery room, at her usual setting."
+    ],
+    [
+      "09/15/2026 0930",
+      "Bariatric surgery history and physical",
+      "Dr. Ignatius Bellamy-Sato",
+      "Attending surgeon",
+      "Completed the six-month program with dietitian and psychology sign-off. Weight 128 kg, BMI 48. Sleep apnea treated with CPAP, hypertension on losartan, mild reflux on omeprazole with no hiatal hernia on the contrast study. Prior laparoscopic cholecystectomy and cesarean. Plan laparoscopic sleeve gastrectomy. Leak, bleeding, stricture, worsening reflux and clots discussed. Two-week liquid diet before surgery to shrink the liver. Enoxaparin before incision. She will bring her CPAP machine. Consent signed."
+    ],
+    [
+      "10/13/2026 1010",
+      "Pre-anesthesia clinic visit",
+      "Dr. Yevgenia Marchetti",
+      "Anesthesiologist",
+      "Record from the 2019 cholecystectomy at this hospital reviewed: mask ventilation needed two people and an oral airway; direct laryngoscopy gave a grade 3 view; intubated on the second attempt with a video laryngoscope and a styleted 7.0 tube; saturation fell to 88% during attempts; slow to wake and three hours in recovery on CPAP. Today: Mallampati IV, neck 44 cm, fat pad at the back of the neck limits extension. Room air saturation 95%. Told that the airway plan will be discussed again on the day and may include placing the tube before she is asleep."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/15/2026 0920",
+      "134/84",
+      80,
+      16,
+      95,
+      36.7,
+      0,
+      "Bariatric clinic"
+    ],
+    [
+      "10/13/2026 0955",
+      "132/82",
+      78,
+      16,
+      95,
+      36.6,
+      0,
+      "Pre-anesthesia clinic"
+    ],
+    [
+      "10/27/2026 0620",
+      "136/84",
+      82,
+      16,
+      95,
+      36.7,
+      0,
+      "Pre-op holding, room air"
+    ]
+  ],
+  "orders": [
+    [
+      "Enoxaparin 40 mg subcutaneous before OR",
+      "10/27/2026 0610",
+      "Completed",
+      "Dr. Bellamy-Sato"
+    ],
+    [
+      "Cefazolin 3 g IV within 60 minutes before incision",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Bellamy-Sato"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Bellamy-Sato"
+    ],
+    [
+      "CPAP at home setting in PACU and whenever asleep",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Bellamy-Sato"
+    ],
+    [
+      "Continuous pulse oximetry for 24 hours",
+      "10/27/2026 0610",
+      "Active",
+      "Dr. Bellamy-Sato"
+    ],
+    [
+      "Paper or silicone tape only",
+      "10/27/2026 0610",
+      "Active",
+      "Pre-op RN"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "O positive",
+    "antibody_screen": "Negative",
+    "units": "0 units crossmatched",
+    "notes": "Type and screen current.",
+    "specimen_expires": "10/30/2026"
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Laparoscopic sleeve gastrectomy, possible open; signed 09/15/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2011",
+      "Cesarean delivery",
+      "Spinal",
+      "none"
+    ],
+    [
+      "2019",
+      "Laparoscopic cholecystectomy",
+      "General anesthesia, endotracheal tube",
+      "Difficult mask ventilation (two people, oral airway); grade 3 view on direct laryngoscopy; intubated on second attempt with video laryngoscope; desaturation to 88%; slow emergence"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0600",
+    "npo_solids": "10/26/2026 1900 last protein shake (liquid diet since 10/13/2026)",
+    "npo_clears": "10/27/2026 0500 water with omeprazole",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Allergy band",
+        "On: codeine, adhesive tape"
+      ],
+      [
+        "Urine hCG",
+        "Negative 10/27/2026"
+      ],
+      [
+        "CPAP machine at bedside",
+        "Yes, labeled"
+      ],
+      [
+        "Type and screen",
+        "Current"
+      ],
+      [
+        "Enoxaparin",
+        "Given 0630"
+      ]
+    ],
+    "nursing_note": "Husband at bedside. Walked in from the car park and needed a minute to catch her breath. Saturation 95% on room air sitting, 92% lying flat for the IV, back to 95% with the head up. CPAP machine and nasal pillows labeled and going with her. Knows about the 2019 airway trouble and carries a letter about it. Rash from tape in the past; paper tape used on the IV.",
+    "iv": "20 g right hand after two attempts, saline lock",
+    "glucose": "101 mg/dL at 0615",
+    "airway_exam": {
+      "mallampati": "IV",
+      "tmd": "6 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Extension limited by a posterior neck fat pad",
+      "dentition": "Intact",
+      "other": "Neck circumference 44 cm; large tongue; large breasts; no beard",
+      "anticipated": "Yes",
+      "examined": "10/27/2026 0640"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "sasm-osa-2016",
+        "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+        "used_for": "CPAP brought to hospital and continued after surgery; team awareness of sleep apnea"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Aprepitant 40 mg as a prophylactic dose; risk factors"
+      },
+      {
+        "id": "mlp-a1c",
+        "citation": "MedlinePlus Medical Encyclopedia. A1C test. U.S. National Library of Medicine. Reviewed 5/18/2026.",
+        "url": "https://medlineplus.gov/ency/article/003640.htm",
+        "used_for": "A1c reference range"
+      },
+      {
+        "id": "mlp-tsh",
+        "citation": "MedlinePlus Medical Encyclopedia. TSH test. U.S. National Library of Medicine. Reviewed 1/25/2026.",
+        "url": "https://medlineplus.gov/ency/article/003684.htm",
+        "used_for": "TSH reference range"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

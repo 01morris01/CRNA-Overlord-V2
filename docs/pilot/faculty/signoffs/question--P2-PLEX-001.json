@@ -1,0 +1,11 @@
+{
+ "item": "P2-PLEX-001",
+ "kind": "question",
+ "reviewer": null,
+ "date": null,
+ "version": null,
+ "scope": "",
+ "decision": null,
+ "notes": "",
+ "help": "Fill in: reviewer (name and role), date (YYYY-MM-DD), version (copy the full version from the item's page), scope (what you reviewed, e.g. \"clinical accuracy of the key\" or \"all\"), decision (\"approve\" or \"changes-requested\"), notes. An approval counts only for the version it names."
+}

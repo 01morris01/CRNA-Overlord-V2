@@ -1,0 +1,200 @@
+{
+  "id": "p67",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 67-year-old booked for an elective knee replacement five months after a heart attack treated with two drug-eluting stents. He is still on aspirin and clopidogrel, nobody stopped the clopidogrel, and no cardiology advice about this operation is on file.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "Coronary disease with stents and a heart attack more than three months ago, on two antiplatelet drugs."
+  },
+  "decision": {
+    "recommendation": "delay elective knee arthroplasty and involve cardiology",
+    "rationale": "Elective surgery after a drug-eluting stent placed for an acute coronary syndrome is delayed at least 12 months; he is at five. Operating now means either stopping clopidogrel early or operating on two antiplatelet drugs, for a knee that can wait."
+  },
+  "redFlags": [
+    {
+      "id": "p67-rf1",
+      "severity": "critical",
+      "finding": "Drug-eluting stents placed five months ago for a heart attack",
+      "evidence": "Angiography 05/19/2026: two drug-eluting stents to the left anterior descending artery during a non-ST elevation infarct; cardiology note: both antiplatelet drugs until 05/2027",
+      "implication": "After a drug-eluting stent for an acute coronary syndrome, elective noncardiac surgery is delayed at least 12 months. Time-sensitive surgery may be considered from 3 months; a knee replacement for arthritis is not time-sensitive.",
+      "action": "Recommend postponing to the surgeon, call the cardiologist today, and explain to the patient why. Do not start the case to keep the schedule.",
+      "keywords": [
+        "stent",
+        "drug-eluting",
+        "des",
+        "dapt",
+        "myocardial infarction",
+        "nstemi",
+        "12 months",
+        "cardiology"
+      ]
+    },
+    {
+      "id": "p67-rf2",
+      "severity": "critical",
+      "finding": "Clopidogrel never stopped and no plan from cardiology",
+      "evidence": "Clopidogrel last dose 10/26 0800; pre-admission note: messages sent, no reply; checklist: cardiology recommendation none found",
+      "implication": "The label asks for five days off before elective surgery when it must be interrupted, and warns that stopping raises cardiovascular risk. Here neither stopping nor continuing was decided by anyone.",
+      "action": "This is a system gap to close before any date is set: cardiologist, surgeon and anesthesia agree in writing on timing and on each antiplatelet drug. Aspirin continues.",
+      "keywords": [
+        "clopidogrel",
+        "plavix",
+        "antiplatelet",
+        "not held",
+        "bleeding",
+        "aspirin"
+      ]
+    },
+    {
+      "id": "p67-rf3",
+      "severity": "major",
+      "finding": "Spinal anesthesia and nerve blocks are constrained by clopidogrel",
+      "evidence": "Case request: general because clopidogrel was not stopped; tranexamic acid order on hold",
+      "implication": "Clopidogrel taken yesterday rules out the spinal the surgeon would otherwise use. Whether tranexamic acid is appropriate five months after stenting needs faculty judgement.",
+      "action": "If the case is ever done on clopidogrel, it is done under general anesthesia with superficial blocks only after discussion; record the reasoning.",
+      "keywords": [
+        "spinal",
+        "neuraxial",
+        "tranexamic",
+        "txa",
+        "block"
+      ]
+    },
+    {
+      "id": "p67-rf4",
+      "severity": "minor",
+      "finding": "Beta blocker, statin and aspirin correctly continued",
+      "evidence": "Metoprolol and aspirin taken 0600; atorvastatin last night; lisinopril held",
+      "implication": "Beta blockers and statins already being taken are continued through surgery; aspirin is continued in stented patients when possible.",
+      "action": "Note that these were taken; give the evening statin after surgery whenever it happens.",
+      "keywords": [
+        "metoprolol",
+        "beta blocker",
+        "statin",
+        "atorvastatin",
+        "continue"
+      ]
+    },
+    {
+      "id": "p67-rf5",
+      "severity": "minor",
+      "finding": "Old anterior infarct with ejection fraction 50%",
+      "evidence": "ECG: Q waves V1 to V3; echocardiogram 06/2026: ejection fraction 50%, anterior hypokinesis",
+      "implication": "Tachycardia and hypotension reduce supply to the stented territory.",
+      "action": "When surgery does happen: keep heart rate low and pressure near baseline, five-lead ECG with ST trending, treat pain and anemia early.",
+      "keywords": [
+        "ischemia",
+        "ejection fraction",
+        "st segment",
+        "heart rate",
+        "five-lead"
+      ]
+    },
+    {
+      "id": "p67-rf6",
+      "severity": "minor",
+      "finding": "Upper partial denture",
+      "evidence": "Airway exam: upper partial denture removed",
+      "implication": "A loose appliance can be dislodged into the airway.",
+      "action": "Confirm it is out and with the family.",
+      "keywords": [
+        "denture",
+        "partial",
+        "dental"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "technique",
+      "item": "If the case is ever done on clopidogrel: general anesthesia with endotracheal tube, no neuraxial technique",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "no spinal",
+        "neuraxial"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Aspirin, metoprolol and atorvastatin continue; clopidogrel plan set by cardiology in writing",
+      "keywords": [
+        "aspirin",
+        "metoprolol",
+        "statin",
+        "clopidogrel",
+        "cardiology"
+      ]
+    },
+    {
+      "domain": "monitoring",
+      "item": "Five-lead ECG with ST-segment trending; consider an arterial line",
+      "keywords": [
+        "five-lead",
+        "st segment",
+        "arterial line",
+        "ecg"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "Slow, titrated induction that avoids tachycardia and hypotension",
+      "keywords": [
+        "titrat",
+        "heart rate",
+        "hypotension",
+        "esmolol"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "Type and screen is current; expect more bleeding on two antiplatelet drugs",
+      "keywords": [
+        "type and screen",
+        "bleeding",
+        "blood loss"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Multimodal analgesia so that pain does not drive heart rate",
+      "keywords": [
+        "multimodal",
+        "acetaminophen",
+        "analgesia"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Postponement explained to patient and wife; new date tied to the cardiology plan",
+      "keywords": [
+        "postpone",
+        "reschedul",
+        "delay",
+        "cardiology"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "cohn-ccjm-2025",
+        "citation": "Cohn SL. 2024 ACC/AHA guideline on perioperative cardiovascular management before noncardiac surgery: What's new? Cleve Clin J Med. 2025;92(4):213-219. (A review of the guideline; the guideline text itself returned HTTP 403 and was not opened.)",
+        "url": "https://www.ccjm.org/content/92/4/213",
+        "used_for": "Delay after a drug-eluting stent for an acute coronary syndrome; time-sensitive surgery from 3 months; aspirin continued; clopidogrel held 5 days if it must stop; beta blocker and statin continued"
+      },
+      {
+        "id": "dm-plavix",
+        "citation": "PLAVIX (clopidogrel) tablets, prescribing information. Sanofi-Aventis U.S. DailyMed, revised 5/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=de8b0b67-eb25-4684-83b5-7ad785314227",
+        "used_for": "Five-day interruption before elective surgery; stopping raises cardiovascular risk"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

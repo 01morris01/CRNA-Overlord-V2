@@ -1,0 +1,560 @@
+{
+  "id": "p74",
+  "room": "OR 7",
+  "time": "1030",
+  "name": "LIANG, Meiyu C",
+  "label": "Meiyu L.",
+  "preferred_name": "",
+  "mrn": "PX-740275",
+  "dob": "06/21/1989",
+  "age": "37 y",
+  "sex": "F",
+  "ht_cm": 172,
+  "wt_kg": 64,
+  "bmi": "21.6",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Imogen Vasquez-Reid",
+  "insurance": "Employer PPO",
+  "emergency_contact": "Daniel Liang (brother) 555-0136",
+  "isolation": "",
+  "allergies": [
+    [
+      "Morphine",
+      "Severe vomiting for a day (intolerance)",
+      "Moderate"
+    ]
+  ],
+  "case": {
+    "procedure": "Right tympanomastoidectomy with facial nerve monitoring",
+    "short": "Right tympanomastoidectomy",
+    "laterality": "Right",
+    "service": "Otolaryngology",
+    "surgeon": "Dr. Thaddeus Nwachukwu-Hale",
+    "assistant": "None",
+    "indication": "Cholesteatoma of the right middle ear with hearing loss and drainage",
+    "duration_min": 180,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, head turned to the left, table turned 180 degrees",
+    "dispo": "PACU, then home the same day if not vomiting",
+    "blood": "None requested",
+    "equipment": "Operating microscope, drill, facial nerve monitor",
+    "implants": "Cartilage graft from the same ear",
+    "surgeon_notes": "Facial nerve monitor: no muscle relaxant after the tube is in. No nitrous oxide once I start the graft. A still patient and a quiet wake-up without coughing or retching, please.",
+    "add_on": false,
+    "scheduled_on": "09/21/2026"
+  },
+  "problems": [
+    [
+      "Cholesteatoma, right ear",
+      "2025",
+      "For surgery"
+    ],
+    [
+      "Severe postoperative nausea and vomiting",
+      "2019",
+      "After both prior general anesthetics"
+    ],
+    [
+      "Motion sickness",
+      "Childhood",
+      "Cars and boats"
+    ],
+    [
+      "Migraine with aura",
+      "2010",
+      "About one a month; sumatriptan as needed"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Vomited eight times after ovarian cyst surgery in 2019 and was admitted overnight for fluids",
+      "Vomited for a day after wisdom tooth removal under general anesthesia in 2022 despite ondansetron",
+      "Motion sickness since childhood",
+      "Migraine with visual aura"
+    ],
+    "psh": [
+      [
+        "Laparoscopic left ovarian cystectomy",
+        "2019",
+        "General anesthesia; unplanned admission for vomiting"
+      ],
+      [
+        "Wisdom tooth extraction",
+        "2022",
+        "General anesthesia in a surgery center; vomiting for 24 hours"
+      ]
+    ],
+    "family": [
+      "Mother: sick after every anesthetic",
+      "No malignant hyperthermia or other anesthesia problems known"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "Rarely",
+      "drugs": "None",
+      "occupation": "Software tester",
+      "living": "Alone; brother will stay tonight",
+      "other": "Runs 8 km on weekends"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/10/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "10/10/2026"
+      ],
+      [
+        "Tdap",
+        "2021"
+      ]
+    ],
+    "ob": "G0. Copper intrauterine device. Urine hCG negative 10/27/2026."
+  },
+  "home_meds": [
+    [
+      "Scopolamine 1 mg/3 days transdermal patch",
+      "1 patch behind the ear the evening before surgery",
+      "Prevention of nausea after surgery",
+      "10/26/2026 2000",
+      "Prescribed by the pre-anesthesia clinic; on the LEFT ear"
+    ],
+    [
+      "Sumatriptan 50 mg tablet",
+      "1 tablet by mouth at migraine onset, may repeat once after 2 hours",
+      "Migraine",
+      "10/19/2026 1500",
+      ""
+    ],
+    [
+      "Cetirizine 10 mg tablet",
+      "1 tablet by mouth daily as needed",
+      "Seasonal allergy",
+      "10/20/2026 0800",
+      ""
+    ],
+    [
+      "Ofloxacin 0.3% ear drops",
+      "5 drops in the right ear twice daily",
+      "Ear drainage",
+      "10/26/2026 2100",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Aprepitant 40 mg by mouth",
+      "10/27/2026 0930",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0930",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 1015",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "12.0-16.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "36-48"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/16/2026 1130",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "5.4",
+            ""
+          ],
+          "Hgb": [
+            "13.8",
+            ""
+          ],
+          "Hct": [
+            "41.2",
+            ""
+          ],
+          "MCV": [
+            "89",
+            ""
+          ],
+          "Plt": [
+            "254",
+            ""
+          ],
+          "Na": [
+            "140",
+            ""
+          ],
+          "K": [
+            "4.2",
+            ""
+          ],
+          "Cl": [
+            "104",
+            ""
+          ],
+          "CO2": [
+            "25",
+            ""
+          ],
+          "BUN": [
+            "12",
+            ""
+          ],
+          "Cr": [
+            "0.7",
+            ""
+          ],
+          "Glu": [
+            "86",
+            ""
+          ],
+          "Ca": [
+            "9.5",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/27/2026",
+        "Urine hCG",
+        "Negative",
+        "Pre-op holding"
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "08/27/2026",
+      "CT temporal bones",
+      "Soft tissue filling the right middle ear and mastoid with erosion of the incus. Facial nerve canal intact. Left ear normal."
+    ]
+  ],
+  "cardiology": [],
+  "encounters": [
+    [
+      "10/16/2026",
+      "Pre-anesthesia clinic",
+      "Dr. Yevgenia Marchetti",
+      "Antiemetic plan made; scopolamine patch prescribed."
+    ],
+    [
+      "09/21/2026",
+      "Otolaryngology clinic",
+      "Dr. Thaddeus Nwachukwu-Hale",
+      "Surgery booked."
+    ]
+  ],
+  "notes": [
+    [
+      "09/21/2026 1000",
+      "Otolaryngology history and physical",
+      "Dr. Thaddeus Nwachukwu-Hale",
+      "Attending surgeon",
+      "Eighteen months of foul drainage and worsening hearing in the right ear. Examination shows a retraction pocket with white debris; CT shows cholesteatoma in the middle ear and mastoid with erosion of the incus. Facial movement is normal on both sides. Plan right tympanomastoidectomy with ossicular reconstruction and facial nerve monitoring, about three hours, as a day case. Hearing loss, dizziness, taste change and facial weakness discussed. She is very worried about vomiting after anesthesia, which has happened twice; referred to the pre-anesthesia clinic."
+    ],
+    [
+      "10/16/2026 1200",
+      "Pre-anesthesia clinic visit",
+      "Dr. Yevgenia Marchetti",
+      "Anesthesiologist",
+      "Two general anesthetics, both followed by prolonged vomiting: eight times with an unplanned overnight stay in 2019, and a full day in 2022 despite ondansetron. The 2019 record shows sevoflurane with nitrous oxide and morphine in recovery. She is a non-smoker and gets carsick. No glaucoma, no trouble passing urine. Plan discussed: scopolamine patch the evening before, placed behind the left ear because the right is the operative side; an aprepitant capsule in holding; an anesthetic without gas; several antiemetics of different kinds; no morphine. She should wash her hands after touching the patch. Healthy otherwise."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/21/2026 0950",
+      "106/64",
+      64,
+      12,
+      100,
+      36.6,
+      0,
+      "Otolaryngology clinic"
+    ],
+    [
+      "10/16/2026 1125",
+      "108/66",
+      62,
+      12,
+      100,
+      36.5,
+      0,
+      "Pre-anesthesia clinic"
+    ],
+    [
+      "10/27/2026 0920",
+      "104/62",
+      66,
+      12,
+      100,
+      36.5,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Aprepitant 40 mg by mouth in holding",
+      "10/16/2026 1210",
+      "Completed",
+      "Dr. Marchetti"
+    ],
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0915",
+      "Active",
+      "Dr. Nwachukwu-Hale"
+    ],
+    [
+      "No morphine",
+      "10/27/2026 0915",
+      "Active",
+      "Dr. Marchetti"
+    ],
+    [
+      "Leave scopolamine patch on; remove 24 hours after surgery",
+      "10/27/2026 0915",
+      "Active",
+      "Dr. Marchetti"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Right tympanomastoidectomy with ossicular reconstruction; signed 09/21/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2019",
+      "Laparoscopic left ovarian cystectomy",
+      "General anesthesia, endotracheal tube (sevoflurane, nitrous oxide)",
+      "Vomited eight times; unplanned overnight admission for IV fluids; airway uneventful"
+    ],
+    [
+      "2022",
+      "Wisdom tooth extraction",
+      "General anesthesia, nasal endotracheal tube",
+      "Vomiting for 24 hours despite ondansetron; airway uneventful"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0900",
+    "npo_solids": "10/26/2026 2100 light supper",
+    "npo_clears": "10/27/2026 0800 water",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Site marked",
+        "Right ear marked by surgeon"
+      ],
+      [
+        "Allergy band",
+        "On: morphine"
+      ],
+      [
+        "Urine hCG",
+        "Negative 10/27/2026"
+      ],
+      [
+        "Scopolamine patch",
+        "On, behind the left ear since 10/26 2000"
+      ],
+      [
+        "Ride home and overnight adult",
+        "Brother"
+      ]
+    ],
+    "nursing_note": "Brother in the waiting room. Patch in place behind the left ear. Mouth is dry and near vision is a little blurred since this morning; pupils equal. Aprepitant and acetaminophen taken at 0930 with a sip of water. Very anxious about vomiting: \"last time was the worst day of my life\". Asks that nobody give her morphine.",
+    "iv": "20 g left hand, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "I",
+      "tmd": "7 cm",
+      "mouth_opening": "5 cm",
+      "neck": "Full flexion, extension and rotation",
+      "dentition": "Intact",
+      "other": "No beard; neck circumference 31 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 0935"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "dm-scop",
+        "citation": "TRANSDERM SCOP (scopolamine) transdermal system, prescribing information. Baxter Healthcare. DailyMed, revised 6/2025.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b877a694-a1d0-4280-937a-a06820b12a88",
+        "used_for": "How and when the patch is applied before surgery, when it comes off, and its dry mouth and blurred vision effects"
+      },
+      {
+        "id": "jin-ponv-2020",
+        "citation": "Jin Z, Gan TJ, Bergese SD. Prevention and Treatment of Postoperative Nausea and Vomiting (PONV): A Review of Current Recommendations and Emerging Therapies. Ther Clin Risk Manag. 2020;16:1305-1317. CC BY-NC 3.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7780848/",
+        "used_for": "Risk factors; aprepitant 40 mg as a prophylactic dose"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "Fasting times in the chart"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

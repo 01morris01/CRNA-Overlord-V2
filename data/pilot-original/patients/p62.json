@@ -1,0 +1,575 @@
+{
+  "id": "p62",
+  "room": "OR 3",
+  "time": "0730",
+  "name": "OYELARAN, Tobenna K",
+  "label": "Tobenna O.",
+  "preferred_name": "Toby",
+  "mrn": "PX-620577",
+  "dob": "06/02/1972",
+  "age": "54 y",
+  "sex": "M",
+  "ht_cm": 178,
+  "wt_kg": 92,
+  "bmi": "29.0",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Henrietta Lindqvist-Amoah",
+  "insurance": "Employer PPO",
+  "emergency_contact": "Adaeze Oyelaran (wife) 555-0118",
+  "isolation": "",
+  "allergies": [
+    [
+      "Sulfamethoxazole-trimethoprim",
+      "Itchy raised rash on the trunk",
+      "Mild"
+    ]
+  ],
+  "case": {
+    "procedure": "Laparoscopic cholecystectomy",
+    "short": "Lap chole",
+    "laterality": "N/A",
+    "service": "General surgery",
+    "surgeon": "Dr. Priyanka Venkataraghavan",
+    "assistant": "Physician assistant",
+    "indication": "Symptomatic cholelithiasis with three episodes of biliary colic",
+    "duration_min": 75,
+    "anesthesia_requested": "General anesthesia with endotracheal tube",
+    "position": "Supine, reverse Trendelenburg with left tilt",
+    "dispo": "PACU, then home the same day",
+    "blood": "None requested",
+    "equipment": "Laparoscopy tower; cholangiogram available",
+    "implants": "None",
+    "surgeon_notes": "Elective. Cholangiogram only if the anatomy is unclear.",
+    "add_on": false,
+    "scheduled_on": "10/06/2026"
+  },
+  "problems": [
+    [
+      "Hypertension",
+      "2017",
+      "On two drugs; home readings 135 to 150 systolic"
+    ],
+    [
+      "Symptomatic cholelithiasis",
+      "07/2026",
+      "Active"
+    ],
+    [
+      "Hyperlipidemia",
+      "2019",
+      "On statin"
+    ],
+    [
+      "Loud snoring",
+      "2024",
+      "Never tested for sleep apnea"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Hypertension for nine years",
+      "Hyperlipidemia",
+      "Loud snoring reported by his wife; no witnessed pauses; no sleep study"
+    ],
+    "psh": [
+      [
+        "Right inguinal hernia repair, open",
+        "2011",
+        "General anesthesia with a laryngeal mask"
+      ]
+    ],
+    "family": [
+      "Father: hypertension, stroke at 71",
+      "Mother: type 2 diabetes",
+      "No family history of problems with anesthesia"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "Two beers on weekends",
+      "drugs": "None",
+      "occupation": "High school mathematics teacher",
+      "living": "With wife and two teenage children",
+      "other": "Walks the dog 30 minutes daily; climbs three flights of stairs at school without stopping"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "09/20/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "09/20/2026"
+      ],
+      [
+        "Tdap",
+        "2021"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Lisinopril 20 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/27/2026 0530",
+      "Took all morning pills today with a sip of water"
+    ],
+    [
+      "Amlodipine 10 mg tablet",
+      "1 tablet by mouth every morning",
+      "Hypertension",
+      "10/27/2026 0530",
+      ""
+    ],
+    [
+      "Atorvastatin 20 mg tablet",
+      "1 tablet by mouth at bedtime",
+      "Hyperlipidemia",
+      "10/26/2026 2200",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0635",
+      "Given",
+      "Pre-op RN"
+    ],
+    [
+      "Cefazolin 2 g IV",
+      "10/27/2026 0715",
+      "Due on call to OR",
+      "Anesthesia"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "AST",
+        "name": "AST",
+        "unit": "U/L",
+        "ref": "8-33"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALT",
+        "name": "ALT",
+        "unit": "U/L",
+        "ref": "4-36"
+      },
+      {
+        "group": "Chemistry",
+        "key": "ALP",
+        "name": "Alkaline phosphatase",
+        "unit": "U/L",
+        "ref": "20-130"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Tbili",
+        "name": "Total bilirubin",
+        "unit": "mg/dL",
+        "ref": "0.1-1.2"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/13/2026 0910",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "6.4",
+            ""
+          ],
+          "Hgb": [
+            "14.8",
+            ""
+          ],
+          "Hct": [
+            "44.5",
+            ""
+          ],
+          "MCV": [
+            "89",
+            ""
+          ],
+          "Plt": [
+            "241",
+            ""
+          ],
+          "Na": [
+            "140",
+            ""
+          ],
+          "K": [
+            "4.1",
+            ""
+          ],
+          "Cl": [
+            "103",
+            ""
+          ],
+          "CO2": [
+            "25",
+            ""
+          ],
+          "BUN": [
+            "15",
+            ""
+          ],
+          "Cr": [
+            "1.0",
+            ""
+          ],
+          "Glu": [
+            "94",
+            ""
+          ],
+          "Ca": [
+            "9.4",
+            ""
+          ],
+          "AST": [
+            "24",
+            ""
+          ],
+          "ALT": [
+            "29",
+            ""
+          ],
+          "ALP": [
+            "88",
+            ""
+          ],
+          "Tbili": [
+            "0.7",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": []
+  },
+  "imaging": [
+    [
+      "07/22/2026",
+      "Right upper quadrant ultrasound",
+      "Multiple gallstones up to 9 mm. Gallbladder wall not thickened. Common bile duct 4 mm."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/13/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 70. Voltage criteria for left ventricular hypertrophy. No ST or T wave changes."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/13/2026",
+      "Pre-admission testing visit",
+      "Renata Osei-Bonsu, NP",
+      "Blood pressure 148/88. Labs and ECG done. Fasting and medicine instructions given in writing."
+    ],
+    [
+      "10/06/2026",
+      "Surgery clinic",
+      "Dr. Priyanka Venkataraghavan",
+      "Third episode of colic. Elective cholecystectomy booked."
+    ]
+  ],
+  "notes": [
+    [
+      "10/06/2026 1420",
+      "Surgery clinic history and physical",
+      "Dr. Priyanka Venkataraghavan",
+      "Attending surgeon",
+      "Three episodes of right upper quadrant pain after fatty meals since July, each lasting one to three hours, no fever or jaundice. Ultrasound shows multiple stones without wall thickening; liver tests are normal. Hypertension on lisinopril and amlodipine. One prior operation, a hernia repair in 2011, without anesthetic problems. Abdomen soft, no tenderness today. Plan elective laparoscopic cholecystectomy as a day case. Risks including bile duct injury, bleeding and conversion to open discussed. Consent signed in clinic."
+    ],
+    [
+      "10/13/2026 0940",
+      "Pre-anesthesia clinic visit",
+      "Renata Osei-Bonsu, NP",
+      "Nurse practitioner, pre-admission testing",
+      "Fit 54-year-old teacher, climbs three flights of stairs without stopping. Blood pressure today 148/88 on two drugs; home log 135 to 150 systolic. ECG shows voltage for left ventricular hypertrophy only. His wife reports loud nightly snoring but no pauses; he is not sleepy in the daytime; neck 41 cm. Never had a sleep study. Full beard, which he prefers to keep. Porcelain crown on the upper right front tooth. Written instructions: no solid food after midnight, clear liquids until 0530, take amlodipine and hold lisinopril on the morning of surgery."
+    ]
+  ],
+  "vitals": [
+    [
+      "10/06/2026 1410",
+      "146/90",
+      72,
+      14,
+      98,
+      36.7,
+      0,
+      "Surgery clinic"
+    ],
+    [
+      "10/13/2026 0905",
+      "148/88",
+      70,
+      14,
+      98,
+      36.6,
+      0,
+      "Pre-admission testing"
+    ],
+    [
+      "10/27/2026 0640",
+      "162/94",
+      74,
+      14,
+      98,
+      36.6,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Cefazolin 2 g IV within 60 minutes before incision",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Venkataraghavan"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Venkataraghavan"
+    ],
+    [
+      "Acetaminophen 1,000 mg by mouth once in holding",
+      "10/27/2026 0620",
+      "Completed",
+      "Dr. Venkataraghavan"
+    ],
+    [
+      "Discharge home when criteria met",
+      "10/27/2026 0620",
+      "Active",
+      "Dr. Venkataraghavan"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Laparoscopic cholecystectomy, possible cholangiogram, possible open; signed 10/06/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      ""
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [
+    [
+      "2011",
+      "Open right inguinal hernia repair",
+      "General anesthesia, laryngeal mask",
+      "none"
+    ]
+  ],
+  "preop": {
+    "arrived": "10/27/2026 0610",
+    "npo_solids": "10/26/2026 2100 dinner",
+    "npo_clears": "10/27/2026 0530 water with pills",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Done"
+      ],
+      [
+        "Allergy band",
+        "On"
+      ],
+      [
+        "Antibiotic",
+        "Cefazolin due on call"
+      ],
+      [
+        "Home medicines reviewed",
+        "Lisinopril taken today against instructions"
+      ],
+      [
+        "Ride home confirmed",
+        "Wife"
+      ]
+    ],
+    "nursing_note": "Arrived with wife, who is at bedside. Says he took \"all three of the morning ones\" at 0530 out of habit, including the lisinopril he was asked to hold. Blood pressure 162/94 on arrival, repeated 158/92 after ten minutes of rest; he says he is nervous. No headache, no chest pain. Full beard.",
+    "iv": "18 g right hand, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "6.5 cm",
+      "mouth_opening": "4 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Porcelain crown on the upper right central incisor; otherwise intact",
+      "other": "Full beard about 3 cm long; neck circumference 41 cm",
+      "anticipated": "Possible",
+      "examined": "10/27/2026 0650"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "cohn-ccjm-2025",
+        "citation": "Cohn SL. 2024 ACC/AHA guideline on perioperative cardiovascular management before noncardiac surgery: What's new? Cleve Clin J Med. 2025;92(4):213-219. (A review of the guideline; the guideline text itself returned HTTP 403 and was not opened.)",
+        "url": "https://www.ccjm.org/content/92/4/213",
+        "used_for": "Blood pressure level at which delay is considered, and the ACE inhibitor instruction the clinic note gives"
+      },
+      {
+        "id": "sasm-osa-2016",
+        "citation": "Chung F, Memtsoudis SG, Ramachandran SK, et al. Society of Anesthesia and Sleep Medicine Guidelines on Preoperative Screening and Assessment of Adult Patients With Obstructive Sleep Apnea. Anesth Analg. 2016;123(2):452-473. CC BY-NC-ND 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4956681/",
+        "used_for": "Screening context for the snoring history"
+      },
+      {
+        "id": "dagher-fasting-2019",
+        "citation": "Dagher C, Tohme J, Bou Chebl R, et al. Preoperative fasting: Assessment of the practices of Lebanese Anesthesiologists. Saudi J Anaesth. 2019;13(3):184-190. CC BY-NC-SA 4.0. (Used only for its statement of the ASA fasting intervals; the ASA guideline itself was behind a paywall and was not opened.)",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6625281/fullTextXML",
+        "used_for": "Fasting instruction in the clinic note"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -1,0 +1,518 @@
+{
+  "id": "p75",
+  "room": "OR 1",
+  "time": "0730",
+  "name": "AL-RASHDAN, Khalil N",
+  "label": "Khalil A.",
+  "preferred_name": "",
+  "mrn": "PX-750694",
+  "dob": "04/09/1997",
+  "age": "29 y",
+  "sex": "M",
+  "ht_cm": 185,
+  "wt_kg": 79,
+  "bmi": "23.1",
+  "language": "English",
+  "interpreter": false,
+  "code_status": "Full code",
+  "pcp": "Dr. Osvaldo Brathwaite",
+  "insurance": "Employer HMO",
+  "emergency_contact": "Samira Al-Rashdan (wife) 555-0158; Yusuf Al-Rashdan (brother) 555-0120",
+  "isolation": "",
+  "allergies": [],
+  "case": {
+    "procedure": "Total thyroidectomy with recurrent laryngeal nerve monitoring",
+    "short": "Total thyroidectomy",
+    "laterality": "N/A",
+    "service": "Endocrine surgery",
+    "surgeon": "Dr. Henrik Abiodun-Castell",
+    "assistant": "Surgical resident",
+    "indication": "Papillary thyroid carcinoma, 1.8 cm right lobe, with a 9 mm nodule on the left",
+    "duration_min": 150,
+    "anesthesia_requested": "General anesthesia with endotracheal tube (nerve-monitoring tube)",
+    "position": "Supine, shoulder roll, neck extended, arms tucked",
+    "dispo": "PACU, then surgical floor overnight for calcium checks",
+    "blood": "None requested",
+    "equipment": "Nerve-monitoring endotracheal tube and monitor",
+    "implants": "None",
+    "surgeon_notes": "Nerve monitoring: I need the vocal cords to respond, so no long-acting relaxant. First case of the day at the request of anesthesia.",
+    "add_on": false,
+    "scheduled_on": "09/28/2026"
+  },
+  "problems": [
+    [
+      "Papillary thyroid carcinoma",
+      "09/2026",
+      "For thyroidectomy"
+    ],
+    [
+      "Family history of suspected malignant hyperthermia (brother)",
+      "2001",
+      "Brother never tested; patient never tested"
+    ]
+  ],
+  "history": {
+    "pmh": [
+      "Thyroid nodule found on a work physical in 08/2026; biopsy positive for papillary carcinoma",
+      "No muscle disease, no cramps, no dark urine after exercise, no heat illness",
+      "Has never had an anesthetic"
+    ],
+    "psh": [],
+    "family": [
+      "Brother Yusuf, at age 9 in 2001, during a tonsillectomy abroad: became rigid and very hot with a racing heart, surgery stopped, three days in intensive care; parents were told he reacted to the anesthetic gas and that a drug called dantrolene was given. No muscle biopsy or genetic test was ever done",
+      "Father and mother have never had a general anesthetic",
+      "Sister had a cesarean under spinal anesthesia without problems"
+    ],
+    "social": {
+      "tobacco": "Never",
+      "alcohol": "None",
+      "drugs": "None",
+      "occupation": "Civil engineer",
+      "living": "With wife",
+      "other": "Plays soccer twice a week without problems in the heat"
+    },
+    "immunizations": [
+      [
+        "Influenza",
+        "10/01/2026"
+      ],
+      [
+        "COVID-19 (updated)",
+        "11/2025"
+      ],
+      [
+        "Tdap",
+        "2023"
+      ]
+    ],
+    "ob": null
+  },
+  "home_meds": [
+    [
+      "Cholecalciferol 2,000 units tablet",
+      "1 tablet by mouth daily",
+      "Advised by surgeon before thyroidectomy",
+      "10/26/2026 0800",
+      ""
+    ]
+  ],
+  "mar": [
+    [
+      "Acetaminophen 1,000 mg by mouth",
+      "10/27/2026 0630",
+      "Given",
+      "Pre-op RN"
+    ]
+  ],
+  "discontinued": [],
+  "labs": {
+    "rows": [
+      {
+        "group": "CBC",
+        "key": "WBC",
+        "name": "White blood cells",
+        "unit": "K/uL",
+        "ref": "4.5-11.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hgb",
+        "name": "Hemoglobin",
+        "unit": "g/dL",
+        "ref": "13.0-18.0"
+      },
+      {
+        "group": "CBC",
+        "key": "Hct",
+        "name": "Hematocrit",
+        "unit": "%",
+        "ref": "40-55"
+      },
+      {
+        "group": "CBC",
+        "key": "MCV",
+        "name": "Mean corpuscular volume",
+        "unit": "fL",
+        "ref": "80-100"
+      },
+      {
+        "group": "CBC",
+        "key": "Plt",
+        "name": "Platelets",
+        "unit": "K/uL",
+        "ref": "150-400"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Na",
+        "name": "Sodium",
+        "unit": "mEq/L",
+        "ref": "135-145"
+      },
+      {
+        "group": "Chemistry",
+        "key": "K",
+        "name": "Potassium",
+        "unit": "mEq/L",
+        "ref": "3.7-5.2"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cl",
+        "name": "Chloride",
+        "unit": "mEq/L",
+        "ref": "96-106"
+      },
+      {
+        "group": "Chemistry",
+        "key": "CO2",
+        "name": "Carbon dioxide (bicarbonate)",
+        "unit": "mEq/L",
+        "ref": "23-29"
+      },
+      {
+        "group": "Chemistry",
+        "key": "BUN",
+        "name": "Blood urea nitrogen",
+        "unit": "mg/dL",
+        "ref": "6-20"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Cr",
+        "name": "Creatinine",
+        "unit": "mg/dL",
+        "ref": "0.6-1.3"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Glu",
+        "name": "Glucose",
+        "unit": "mg/dL",
+        "ref": "70-100"
+      },
+      {
+        "group": "Chemistry",
+        "key": "Ca",
+        "name": "Calcium",
+        "unit": "mg/dL",
+        "ref": "8.5-10.2"
+      },
+      {
+        "group": "Endocrine",
+        "key": "TSH",
+        "name": "TSH",
+        "unit": "uU/mL",
+        "ref": "0.4-4.8"
+      }
+    ],
+    "cols": [
+      {
+        "dt": "10/12/2026 0900",
+        "comment": "Pre-admission testing",
+        "vals": {
+          "WBC": [
+            "6.3",
+            ""
+          ],
+          "Hgb": [
+            "15.2",
+            ""
+          ],
+          "Hct": [
+            "45.4",
+            ""
+          ],
+          "MCV": [
+            "88",
+            ""
+          ],
+          "Plt": [
+            "262",
+            ""
+          ],
+          "Na": [
+            "141",
+            ""
+          ],
+          "K": [
+            "4.3",
+            ""
+          ],
+          "Cl": [
+            "103",
+            ""
+          ],
+          "CO2": [
+            "26",
+            ""
+          ],
+          "BUN": [
+            "14",
+            ""
+          ],
+          "Cr": [
+            "0.9",
+            ""
+          ],
+          "Glu": [
+            "88",
+            ""
+          ],
+          "Ca": [
+            "9.4",
+            ""
+          ],
+          "TSH": [
+            "1.9",
+            ""
+          ]
+        }
+      }
+    ],
+    "other": [
+      [
+        "10/12/2026",
+        "Creatine kinase",
+        "Within the laboratory reference range",
+        "Ordered by the pre-anesthesia clinic"
+      ],
+      [
+        "09/14/2026",
+        "Fine-needle aspiration, right thyroid nodule",
+        "Papillary thyroid carcinoma",
+        ""
+      ]
+    ]
+  },
+  "imaging": [
+    [
+      "09/02/2026",
+      "Thyroid ultrasound",
+      "1.8 cm solid right lobe nodule with microcalcifications; 9 mm left nodule. No abnormal neck nodes. Trachea midline."
+    ]
+  ],
+  "cardiology": [
+    [
+      "10/12/2026",
+      "12-lead ECG",
+      "Sinus rhythm at 64. Normal."
+    ]
+  ],
+  "encounters": [
+    [
+      "10/12/2026",
+      "Pre-anesthesia clinic",
+      "Dr. Yevgenia Marchetti",
+      "Family history taken in detail with the brother on the phone. Trigger-free plan; first case; operating room notified."
+    ],
+    [
+      "09/28/2026",
+      "Endocrine surgery clinic",
+      "Dr. Henrik Abiodun-Castell",
+      "Thyroidectomy booked. Vocal cords move normally on office laryngoscopy."
+    ]
+  ],
+  "notes": [
+    [
+      "09/28/2026 0915",
+      "Endocrine surgery history and physical",
+      "Dr. Henrik Abiodun-Castell",
+      "Attending surgeon",
+      "Healthy 29-year-old engineer with a 1.8 cm right thyroid nodule, biopsy showing papillary carcinoma, and a smaller nodule on the left. No hoarseness, no trouble swallowing or breathing lying flat. Both vocal cords move normally on office laryngoscopy. Thyroid function normal. Plan total thyroidectomy with nerve monitoring, one night in hospital for calcium checks. Voice change, low calcium and neck hematoma discussed. He mentions that his brother nearly died under anesthesia as a child; referred to the pre-anesthesia clinic."
+    ],
+    [
+      "10/12/2026 1000",
+      "Pre-anesthesia clinic visit",
+      "Dr. Yevgenia Marchetti",
+      "Anesthesiologist",
+      "He has never had an anesthetic. His older brother joined by phone: at age 9, during a tonsillectomy overseas, he became stiff and very hot with a fast heart rate, the operation was stopped and he spent three days in intensive care; the family was told dantrolene was given. No records, no muscle biopsy and no genetic testing for anyone in the family. The patient has no muscle symptoms and a normal creatine kinase. We will treat him as susceptible to malignant hyperthermia: no anesthetic gas and no succinylcholine, a prepared machine, first case of the day, dantrolene in the room. Genetic counseling referral offered to both brothers."
+    ]
+  ],
+  "vitals": [
+    [
+      "09/28/2026 0905",
+      "120/72",
+      66,
+      12,
+      99,
+      36.6,
+      0,
+      "Endocrine surgery clinic"
+    ],
+    [
+      "10/12/2026 0955",
+      "118/70",
+      64,
+      12,
+      99,
+      36.5,
+      0,
+      "Pre-anesthesia clinic"
+    ],
+    [
+      "10/27/2026 0625",
+      "122/74",
+      68,
+      12,
+      99,
+      36.6,
+      0,
+      "Pre-op holding"
+    ]
+  ],
+  "orders": [
+    [
+      "Malignant hyperthermia precautions: notify OR charge nurse and anesthesia technician",
+      "10/12/2026 1010",
+      "Active",
+      "Dr. Marchetti"
+    ],
+    [
+      "First case of the day",
+      "10/12/2026 1010",
+      "Active",
+      "Dr. Marchetti"
+    ],
+    [
+      "Sequential compression devices",
+      "10/27/2026 0615",
+      "Active",
+      "Dr. Abiodun-Castell"
+    ],
+    [
+      "Calcium level 6 hours after surgery and next morning",
+      "10/27/2026 0615",
+      "Active",
+      "Dr. Abiodun-Castell"
+    ],
+    [
+      "No antibiotic prophylaxis",
+      "10/27/2026 0615",
+      "Active",
+      "Dr. Abiodun-Castell"
+    ]
+  ],
+  "blood_bank": {
+    "abo_rh": "Not tested",
+    "antibody_screen": "Not tested",
+    "units": "0 units",
+    "notes": "No type and screen ordered for this case.",
+    "specimen_expires": ""
+  },
+  "consents": [
+    [
+      "Surgical consent",
+      "Signed",
+      "Total thyroidectomy with nerve monitoring; signed 09/28/2026"
+    ],
+    [
+      "Anesthesia consent",
+      "Signed",
+      "Signed 10/12/2026; trigger-free anesthetic explained"
+    ],
+    [
+      "Blood products consent",
+      "Signed",
+      "Accepts transfusion if needed"
+    ]
+  ],
+  "directives": "None on file.",
+  "anesthesia_history": [],
+  "preop": {
+    "arrived": "10/27/2026 0600",
+    "npo_solids": "10/26/2026 2100 dinner",
+    "npo_clears": "10/27/2026 0500 water",
+    "checklist": [
+      [
+        "Identity band checked",
+        "Done"
+      ],
+      [
+        "Surgical consent",
+        "Signed"
+      ],
+      [
+        "Anesthesia consent",
+        "Signed"
+      ],
+      [
+        "History and physical within 30 days",
+        "Updated 10/27/2026"
+      ],
+      [
+        "Malignant hyperthermia alert band",
+        "On"
+      ],
+      [
+        "OR 1 machine prepared",
+        "Anesthesia technician reports vaporizers off the machine and flush started 0530"
+      ],
+      [
+        "Malignant hyperthermia cart",
+        "Outside OR 1; dantrolene checked, in date"
+      ],
+      [
+        "Baseline temperature",
+        "36.6 C"
+      ]
+    ],
+    "nursing_note": "Wife at bedside. Calm. Brought a handwritten page from his brother describing the 2001 event. Red alert band on the wrist. Anesthesia technician came by at 0610 to say the machine in OR 1 has had its vaporizers taken off and is being flushed, and the cart is outside the door. Short trimmed beard.",
+    "iv": "18 g right forearm, saline lock",
+    "glucose": "Not indicated",
+    "airway_exam": {
+      "mallampati": "II",
+      "tmd": "7.5 cm",
+      "mouth_opening": "5 cm",
+      "neck": "Full flexion and extension",
+      "dentition": "Intact",
+      "other": "Short trimmed beard; trachea midline; neck circumference 38 cm",
+      "anticipated": "No",
+      "examined": "10/27/2026 0635"
+    }
+  },
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-cbc",
+        "citation": "MedlinePlus Medical Encyclopedia. CBC blood test. U.S. National Library of Medicine. Reviewed 10/14/2024.",
+        "url": "https://medlineplus.gov/ency/article/003642.htm",
+        "used_for": "Adult reference ranges for hemoglobin, hematocrit, white cells, platelets and MCV"
+      },
+      {
+        "id": "mlp-cmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Comprehensive metabolic panel. U.S. National Library of Medicine. Reviewed 1/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/003468.htm",
+        "used_for": "Adult reference ranges for electrolytes, BUN, creatinine, glucose, calcium, albumin and liver tests"
+      },
+      {
+        "id": "rosenberg-mh-2015",
+        "citation": "Rosenberg H, Pollock N, Schiemann A, Bulger T, Stowell K. Malignant hyperthermia: a review. Orphanet J Rare Dis. 2015;10:93. CC BY 4.0.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4524368/",
+        "used_for": "Inheritance, what a suspected episode looks like, and that untested relatives are managed as susceptible"
+      },
+      {
+        "id": "mhaus-machine",
+        "citation": "Malignant Hyperthermia Association of the United States. Preparing the Anesthesia Machine for MHS Patients.",
+        "url": "https://www.mhaus.org/healthcare-professionals/be-prepared/preparing-the-anesthesia-machine/",
+        "used_for": "Machine preparation steps the nursing note describes"
+      },
+      {
+        "id": "dm-ryanodex",
+        "citation": "RYANODEX (dantrolene sodium) for injectable suspension, prescribing information. Eagle Pharmaceuticals. DailyMed, revised 4/2024.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f7b3ac0-604d-4c78-b545-5e0f8ea3d698",
+        "used_for": "Dantrolene as the drug on the cart"
+      },
+      {
+        "id": "mlp-tsh",
+        "citation": "MedlinePlus Medical Encyclopedia. TSH test. U.S. National Library of Medicine. Reviewed 1/25/2026.",
+        "url": "https://medlineplus.gov/ency/article/003684.htm",
+        "used_for": "TSH reference range"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}

@@ -1,0 +1,175 @@
+{
+ "about": "Every source an item of pilot-set-2 cites, once. Only primary or open sources. checkedOn is the day the text was loaded and read. An id that is also in the main bank's sources is the same document.",
+ "sources": [
+  {
+   "id": "ASA-MON-2025",
+   "kind": "guideline",
+   "citation": "American Society of Anesthesiologists, Committee on Practice Parameters. Standards for Basic Anesthetic Monitoring. Last amended October 15, 2025 (original approval October 21, 1986).",
+   "url": "https://www.asahq.org/standards-and-practice-parameters/standards-for-basic-anesthetic-monitoring",
+   "doi": null,
+   "access": "Free web page.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "DAS-2015",
+   "kind": "guideline",
+   "citation": "Frerk C, et al. Difficult Airway Society 2015 guidelines for management of unanticipated difficult intubation in adults. Br J Anaesth 2015;115(6):827-848.",
+   "url": "https://doi.org/10.1093/bja/aev371",
+   "doi": "10.1093/bja/aev371",
+   "access": "Open access (PMC4650961). Read from the PMC page and the Europe PMC full text of PMC4650961.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-NMB-2023",
+   "kind": "guideline",
+   "citation": "Thilen SR, et al. 2023 American Society of Anesthesiologists Practice Guidelines for Monitoring and Antagonism of Neuromuscular Blockade. Anesthesiology 2023;138(1):13-41.",
+   "url": "https://doi.org/10.1097/ALN.0000000000004379",
+   "doi": "10.1097/ALN.0000000000004379",
+   "access": "Free full text on the publisher site (journals.lww.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-BRIDION-2026",
+   "kind": "fda-label",
+   "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme LLC. Revised 3/2026. DailyMed set id 5171d883-fe8f-482c-97ab-40b00975b64a.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "PUMA-2022",
+   "kind": "guideline",
+   "citation": "Chrimes N, et al. Preventing unrecognised oesophageal intubation: a consensus guideline from the Project for Universal Management of Airways and international airway societies. Anaesthesia 2022;77(12):1395-1415.",
+   "url": "https://doi.org/10.1111/anae.15817",
+   "doi": "10.1111/anae.15817",
+   "access": "Open access (PMC9804892). Read from the Europe PMC full text of PMC9804892.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-DA-2022",
+   "kind": "guideline",
+   "citation": "Apfelbaum JL, Hagberg CA, Connis RT, et al. 2022 American Society of Anesthesiologists Practice Guidelines for Management of the Difficult Airway. Anesthesiology 2022;136(1):31-81.",
+   "url": "https://doi.org/10.1097/ALN.0000000000004002",
+   "doi": "10.1097/ALN.0000000000004002",
+   "access": "Free full text on the publisher site (journals.lww.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-NEUROPATHY-2018",
+   "kind": "guideline",
+   "citation": "Practice Advisory for the Prevention of Perioperative Peripheral Neuropathies 2018: An Updated Report by the American Society of Anesthesiologists Task Force on Prevention of Perioperative Peripheral Neuropathies. Anesthesiology 2018;128(1):11-26.",
+   "url": "https://doi.org/10.1097/ALN.0000000000001937",
+   "doi": "10.1097/ALN.0000000000001937",
+   "access": "Free full text on the publisher site (ovid.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "STATPEARLS-BP-HN",
+   "kind": "open-reference",
+   "citation": "Polcaro L, Charlick M, Daly DT. Anatomy, Head and Neck: Brachial Plexus. StatPearls. NCBI Bookshelf NBK531473. Last update August 14, 2023.",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK531473/",
+   "doi": null,
+   "access": "Open. Read from the Europe PMC copy of the chapter (NBK531473 bookXML).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-FASTING-2017",
+   "kind": "guideline",
+   "citation": "Practice Guidelines for Preoperative Fasting and the Use of Pharmacologic Agents to Reduce the Risk of Pulmonary Aspiration: Application to Healthy Patients Undergoing Elective Procedures: An Updated Report by the American Society of Anesthesiologists Task Force. Anesthesiology 2017;126(3):376-393.",
+   "url": "https://doi.org/10.1097/ALN.0000000000001452",
+   "doi": "10.1097/ALN.0000000000001452",
+   "access": "Free full text on the publisher site (journals.lww.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-FASTING-2023",
+   "kind": "guideline",
+   "citation": "Joshi GP, et al. 2023 American Society of Anesthesiologists Practice Guidelines for Preoperative Fasting: Carbohydrate-containing Clear Liquids with or without Protein, Chewing Gum, and Pediatric Fasting Duration. A Modular Update of the 2017 Practice Guidelines for Preoperative Fasting. Anesthesiology 2023;138(2):132-151.",
+   "url": "https://doi.org/10.1097/ALN.0000000000004381",
+   "doi": "10.1097/ALN.0000000000004381",
+   "access": "Free full text on the publisher site (journals.lww.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-DIPRIVAN-2025",
+   "kind": "fda-label",
+   "citation": "DIPRIVAN (propofol) injectable emulsion, prescribing information. Fresenius Kabi USA, LLC. DailyMed set id e3105799-a4b6-f3f4-e6e2-b2b29bbdb538, label version effective September 11, 2025.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e3105799-a4b6-f3f4-e6e2-b2b29bbdb538",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-AMIDATE-2022",
+   "kind": "fda-label",
+   "citation": "AMIDATE (etomidate) injection, prescribing information. Hospira, Inc. Revised 04/2022. DailyMed set id b7ed5bf8-ba75-44dc-8f81-96b4ad5766be.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b7ed5bf8-ba75-44dc-8f81-96b4ad5766be",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-ANECTINE-2023",
+   "kind": "fda-label",
+   "citation": "ANECTINE (succinylcholine chloride) injection, prescribing information. Sandoz Inc. DailyMed set id 04a4e6f5-6fa1-42e1-a3f9-21fca7786b15, label version effective November 29, 2023.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04a4e6f5-6fa1-42e1-a3f9-21fca7786b15",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-ROCURONIUM-FK-2026",
+   "kind": "fda-label",
+   "citation": "Rocuronium Bromide Injection, prescribing information. Fresenius Kabi USA, LLC. DailyMed set id 04c9812d-5aa3-4949-ad02-c618028f1bb0, label version effective August 2, 2026.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04c9812d-5aa3-4949-ad02-c618028f1bb0",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-BLOXIVERZ-2023",
+   "kind": "fda-label",
+   "citation": "BLOXIVERZ (neostigmine methylsulfate) injection, prescribing information. Exela Pharma Sciences, LLC. DailyMed set id d2f55643-2b0d-4ef9-a9d8-b7138b314372, label version effective December 31, 2023.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d2f55643-2b0d-4ef9-a9d8-b7138b314372",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-DANTRIUM-IV-2025",
+   "kind": "fda-label",
+   "citation": "DANTRIUM Intravenous (dantrolene sodium for injection), prescribing information. Par Health USA, LLC. Revised 12/2025. DailyMed set id 4df35098-8702-46be-ac67-30cfdf1aa570.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4df35098-8702-46be-ac67-30cfdf1aa570",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "MHAUS-CRISIS",
+   "kind": "guideline",
+   "citation": "Malignant Hyperthermia Association of the United States. Managing a Crisis: Emergency Treatment for an Acute MH Event. Web page, undated.",
+   "url": "https://www.mhaus.org/healthcare-professionals/managing-a-crisis/",
+   "doi": null,
+   "access": "Free web page.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  }
+ ]
+}

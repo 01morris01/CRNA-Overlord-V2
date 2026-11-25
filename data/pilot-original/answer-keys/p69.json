@@ -1,0 +1,216 @@
+{
+  "id": "p69",
+  "status": "draft",
+  "reviewNote": "Draft for faculty review. AI-drafted for this project; not validated teaching content.",
+  "summary": "A 71-year-old with stage 3 kidney disease for an elective hernia repair. Potassium on arrival is 6.1, confirmed at 6.0 on a clean repeat, with new peaked T waves. She took lisinopril and newly started spironolactone this morning, uses a potassium salt substitute, and the follow-up blood test after starting spironolactone was never done.",
+  "asa": {
+    "suggested": "III",
+    "rationale": "Stage 3 chronic kidney disease with hypertension needing three drugs and anemia."
+  },
+  "decision": {
+    "recommendation": "delay elective hernia repair until the potassium is treated, the cause is removed and a repeat level is acceptable",
+    "rationale": "A confirmed high potassium with ECG changes is a medical emergency in its own right, and the operation is elective. The level at which an elective case may go ahead needs faculty judgement."
+  },
+  "redFlags": [
+    {
+      "id": "p69-rf1",
+      "severity": "critical",
+      "finding": "Potassium 6.1 and 6.0 mEq/L with new peaked T waves",
+      "evidence": "Labs 10/27 0930 K 6.1, repeat 1010 K 6.0, no hemolysis; ECG 1020: tall peaked T waves in V2 to V4, not present 09/29; reference range 3.7 to 5.2",
+      "implication": "ECG changes with a high potassium are a danger sign that calls for emergency treatment; cardiac arrest is a recognised complication. Anesthesia adds acidosis from under-ventilation and drugs that shift potassium.",
+      "action": "Do not induce. Continuous ECG, tell the surgeon, and start treatment with the medical team: intravenous calcium for the heart, insulin with glucose to shift potassium, then removal; recheck the level. Arrange where she is monitored.",
+      "keywords": [
+        "potassium",
+        "hyperkalemia",
+        "peaked t",
+        "k 6",
+        "calcium",
+        "insulin",
+        "ecg change"
+      ]
+    },
+    {
+      "id": "p69-rf2",
+      "severity": "major",
+      "finding": "Three sources of potassium retention on top of kidney disease, two taken today",
+      "evidence": "Lisinopril and spironolactone taken 10/27 0700; spironolactone started 10/02; potassium salt substitute at most meals; eGFR 34; cardiology potassium check never drawn",
+      "implication": "Kidney disease, ACE inhibitors, spironolactone and salt substitutes are each listed causes of a high potassium. The level will not stay down unless the causes are dealt with.",
+      "action": "Report to cardiology and nephrology; stop the salt substitute; the prescribers decide on spironolactone and lisinopril. Any new date needs a potassium within a day or two before it.",
+      "keywords": [
+        "spironolactone",
+        "lisinopril",
+        "ace inhibitor",
+        "salt substitute",
+        "kidney",
+        "ckd"
+      ]
+    },
+    {
+      "id": "p69-rf3",
+      "severity": "major",
+      "finding": "Succinylcholine would raise potassium further",
+      "evidence": "Potassium 6.0; airway exam Mallampati III with a small jaw, so a rapid-onset relaxant might be wanted",
+      "implication": "The label warns of serious arrhythmias or arrest in patients with electrolyte abnormalities and advises avoiding the drug or confirming a normal potassium first.",
+      "action": "If she ever needs urgent anesthesia with a high potassium, use rocuronium, not succinylcholine.",
+      "keywords": [
+        "succinylcholine",
+        "rocuronium",
+        "sux",
+        "no succinylcholine",
+        "avoid succinylcholine"
+      ]
+    },
+    {
+      "id": "p69-rf4",
+      "severity": "minor",
+      "finding": "Reduced kidney function changes drug choice",
+      "evidence": "Creatinine 1.6, eGFR 34; bicarbonate 19",
+      "implication": "Drugs cleared by the kidney last longer; NSAIDs can worsen function; sugammadex is not recommended once creatinine clearance is below 30 mL/min, and hers is just above that by estimate.",
+      "action": "When the case is done: no NSAIDs, calculate creatinine clearance on the day before choosing a reversal drug, avoid long fasts without fluid, and keep ventilation adequate so acidosis does not push potassium up.",
+      "keywords": [
+        "renal",
+        "creatinine",
+        "egfr",
+        "nsaid",
+        "kidney function",
+        "sugammadex"
+      ]
+    },
+    {
+      "id": "p69-rf5",
+      "severity": "minor",
+      "finding": "Anemia of kidney disease",
+      "evidence": "Hemoglobin 10.8, hematocrit 32.6, stable from 11.0",
+      "implication": "Stable and expected for her disease; little blood loss is expected.",
+      "action": "No action for this operation beyond noting it.",
+      "keywords": [
+        "anemia",
+        "hemoglobin",
+        "hematocrit"
+      ]
+    },
+    {
+      "id": "p69-rf6",
+      "severity": "minor",
+      "finding": "Possible difficult airway features",
+      "evidence": "Mallampati III, thyromental distance 5.5 cm, mouth opening 3.5 cm, reduced extension",
+      "implication": "Several modest predictors together.",
+      "action": "Video laryngoscope as first device when the case is done.",
+      "keywords": [
+        "mallampati",
+        "video laryngoscope",
+        "thyromental",
+        "difficult airway"
+      ]
+    }
+  ],
+  "planItems": [
+    {
+      "domain": "monitoring",
+      "item": "Continuous ECG now; repeat potassium after treatment",
+      "keywords": [
+        "ecg",
+        "repeat potassium",
+        "telemetry",
+        "monitor"
+      ]
+    },
+    {
+      "domain": "medications",
+      "item": "Treatment of the potassium with the medical team: calcium, insulin with glucose, then removal",
+      "keywords": [
+        "calcium",
+        "insulin",
+        "glucose",
+        "dextrose",
+        "binder"
+      ]
+    },
+    {
+      "domain": "technique",
+      "item": "When rebooked: general anesthesia with endotracheal tube",
+      "keywords": [
+        "general",
+        "endotracheal",
+        "ett"
+      ]
+    },
+    {
+      "domain": "induction",
+      "item": "No succinylcholine; rocuronium if a relaxant is needed",
+      "keywords": [
+        "rocuronium",
+        "no succinylcholine",
+        "avoid succinylcholine"
+      ]
+    },
+    {
+      "domain": "fluids and blood",
+      "item": "When rebooked: modest balanced crystalloid; no blood expected",
+      "keywords": [
+        "crystalloid",
+        "fluid",
+        "balanced"
+      ]
+    },
+    {
+      "domain": "pain and nausea",
+      "item": "Acetaminophen and local anesthetic; no NSAIDs",
+      "keywords": [
+        "acetaminophen",
+        "no nsaid",
+        "local anesthetic"
+      ]
+    },
+    {
+      "domain": "postoperative",
+      "item": "Postponement explained to her and her son; cardiology and nephrology told today; potassium checked close to the new date",
+      "keywords": [
+        "postpone",
+        "delay",
+        "nephrology",
+        "cardiology",
+        "reschedul"
+      ]
+    }
+  ],
+  "boothComplications": [],
+  "provenance": {
+    "author": "AI-drafted for this project",
+    "date": "2026-11-23",
+    "sources": [
+      {
+        "id": "mlp-hyperk",
+        "citation": "MedlinePlus Medical Encyclopedia. High potassium level. U.S. National Library of Medicine. Reviewed 10/1/2025.",
+        "url": "https://medlineplus.gov/ency/article/001179.htm",
+        "used_for": "Causes, ECG change as a danger sign, emergency treatments"
+      },
+      {
+        "id": "mlp-bmp",
+        "citation": "MedlinePlus Medical Encyclopedia. Basic metabolic panel. U.S. National Library of Medicine. Reviewed 5/19/2025.",
+        "url": "https://medlineplus.gov/ency/article/003462.htm",
+        "used_for": "Potassium reference range"
+      },
+      {
+        "id": "dm-anectine",
+        "citation": "ANECTINE (succinylcholine chloride) injection, prescribing information. Sandoz. DailyMed, revised 11/2023.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04a4e6f5-6fa1-42e1-a3f9-21fca7786b15",
+        "used_for": "Succinylcholine warning with electrolyte abnormalities"
+      },
+      {
+        "id": "dm-bridion",
+        "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme. DailyMed, revised 3/2026.",
+        "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+        "used_for": "Sugammadex and creatinine clearance below 30 mL/min"
+      },
+      {
+        "id": "niddk-ckd",
+        "citation": "National Institute of Diabetes and Digestive and Kidney Diseases. Chronic Kidney Disease Tests & Diagnosis. NIH. Reviewed October 2016.",
+        "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+        "used_for": "eGFR below 60 as kidney disease"
+      }
+    ],
+    "statement": "Written new for the pilot content set. Not copied or adapted from any existing chart, question bank, rubric or textbook. Fictional patient; any resemblance to a real person is coincidental.",
+    "reviewStatus": "draft-unreviewed"
+  }
+}
