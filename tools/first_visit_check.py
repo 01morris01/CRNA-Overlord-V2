@@ -82,7 +82,8 @@ def main():
           HTMLMediaElement.prototype.pause = function () { if (/audio\\/narration\\//.test(this.src) && !this.ended && this.duration && this.currentTime > 0 && this.currentTime < this.duration - 0.05) cut.push({ file: this.src.split('/').pop(), at: +this.currentTime.toFixed(2), of: +this.duration.toFixed(2) }); return pause.apply(this, arguments); }; })()""")
         pg.goto(B + "?go=regional&mode=r-intro"); pg.wait_for_function("document.body.dataset.screen === 'hall' && document.getElementById('veil').classList.contains('off')", timeout=180000); pg.wait_for_timeout(2500)
         lines = pg.evaluate("import('/world/data/regional.js').then((m) => m.NARRATION.length)")
-        pg.click('[data-act="nplay"]'); t0 = time.time()
+        if pg.inner_text('[data-act="nplay"]').strip().lower() != "pause": pg.click('[data-act="nplay"]')      # the explanation starts by itself on a first visit; press Play only if it has not
+        t0 = time.time()
         try: pg.wait_for_function("(n) => window.__played.length >= n && window.__played.every((a) => a.ended)", arg=lines, timeout=200000)
         except Exception: pass
         pg.wait_for_timeout(1500)
