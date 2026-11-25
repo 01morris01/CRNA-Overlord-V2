@@ -317,6 +317,8 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     // A build on another content set has no instructor console and no monitor page: the case runs in the building's own operating room.
     if (CONTENT_ID !== 'legacy') {
       const link = $('student-open-monitor'); if (link) link.hidden = true;
+      const lead = out.closest?.('section')?.querySelector?.('.student-step-head p'); if (lead) lead.textContent = 'In this build the anesthetic is run in the building\'s operating room, on the simulator, against a practice checklist.';
+      const tips = out.parentElement?.querySelector?.('.student-or-tips'); if (tips) tips.hidden = true;
       out.dataset.state = 'ready';
       out.textContent = 'In this build the case runs in the building, not from an instructor console. Close this window (Back to the bedside), record your decision at the bedside, and take the patient to the operating room from there. The monitor page and Booth\'s live coaching are not part of this build.';
       return;
