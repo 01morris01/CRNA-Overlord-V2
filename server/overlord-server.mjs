@@ -38,6 +38,7 @@ import { openStore, openWorldStore } from './store.mjs';
 import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
 import { isPrivate, bannerText, cookieToken, sessionCookie, clearCookie, isLanAddress, signInPage, htmlWithBanner } from './private.mjs';
 import { openExam } from './exam.mjs';
+import { pilotFlagsFor } from './ops.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 import { createFeatures, featuresFromEnv } from './features.mjs';
 
@@ -183,7 +184,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
                              commit: VERSION.commit, branch: VERSION.branch,
                              started: VERSION.started,
                              instance: info.instance, content: info.content,
-                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests) });
+                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests), demoExam: info.demoExam });
     }
 
     if ((path === '/api/sync/register' || path === '/api/sync/login') && req.method === 'POST') {
@@ -433,6 +434,12 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     catch { res.writeHead(404); return res.end('not found'); }
     if (real !== root && !real.startsWith(root + sep)) {
       res.writeHead(403); return res.end('outside root');
+    }
+    // The pilot flags file, as this instance is configured: the operator may switch demonstration exam forms on for the
+    // instance (ops.mjs pilotFlagsFor). The file on disk, and so the build, is not changed.
+    if (p.toLowerCase() === '/data/world/pilot.json') {
+      const over = pilotFlagsFor(readFileSync(real, 'utf8'), env);
+      if (over) { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(req.method === 'HEAD' ? undefined : over); }
     }
     if (st.isDirectory()) {
       const idx = join(real, 'index.html');

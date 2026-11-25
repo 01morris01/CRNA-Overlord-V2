@@ -52,6 +52,11 @@ param(
   [ValidateSet('open','closed')][string]$Registration = 'open',
   # Set when a local reverse proxy (Tailscale Funnel or Serve) is in front, so sign-in limits use the forwarded address.
   [switch]$TrustProxy,
+  # on: offer the DEMONSTRATION exam form (questions not yet faculty-reviewed) on this instance, so the owner can review the
+  # practice exam before any student is invited. Set through the launcher for this instance only; the export's own
+  # data\world\pilot.json is not changed. The form keeps its on-screen label. Refused together with -TrustProxy (the
+  # public-address deploy): external access needs the demonstration form off unless the owner decides otherwise.
+  [ValidateSet('on','off')][string]$DemoExam = 'off',
   # Remove the staging service (task, firewall rules, launcher). Leaves checkout and data.
   [switch]$Remove,
   # Exact commit to serve. Default: the branch tip from the chosen source,
@@ -66,6 +71,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($DemoExam -eq 'on' -and $TrustProxy) { throw 'DEPLOY REFUSED: -DemoExam on is for the review by the owner on the home network. It cannot be combined with -TrustProxy (the deploy for a public address). Deploy with -DemoExam off for external access.' }
 
 # git writes progress to stderr. With ErrorActionPreference 'Stop' PowerShell
 # turns that into a thrown NativeCommandError even on success, so git runs
@@ -351,6 +357,7 @@ $cfg = [ordered]@{
     OVERLORD_DEVICE_TESTS = '1'
 }
 if ($TrustProxy) { $cfg.OVERLORD_TRUST_PROXY = '1' }
+if ($DemoExam -eq 'on') { $cfg.OVERLORD_ALLOW_DEMO_EXAM = '1' }
 if ($protected) { $cfg.OVERLORD_PROTECTED = $protected }
 if ((Test-Path $lanCert) -and (Test-Path $lanKey)) {
     $cfg.OVERLORD_TLS_CERT = $lanCert; $cfg.OVERLORD_TLS_KEY = $lanKey
@@ -456,6 +463,8 @@ if ($null -eq $runtime.instance) {
   "RUNTIME_INSTANCE=$($runtime.instance)"
   "RUNTIME_CONTENT=$($runtime.content.set) ($($runtime.content.root))"
   "RUNTIME_REGISTRATION=$($runtime.registration)"
+  "RUNTIME_DEMO_EXAM=$($runtime.demoExam) (asked for: $DemoExam)"
+  if (($null -ne $runtime.demoExam) -and ([bool]$runtime.demoExam -ne ($DemoExam -eq 'on'))) { "RUNTIME=MISMATCH: demonstration exam is $($runtime.demoExam), asked for $DemoExam"; Note "VERIFY FAIL: demoExam $($runtime.demoExam) != $DemoExam"; "RESULT=FAIL"; exit 1 }
   if ($runtime.instance -ne 'staging') { "RUNTIME=MISMATCH: instance is $($runtime.instance), expected staging"; Note "VERIFY FAIL: instance $($runtime.instance)"; "RESULT=FAIL"; exit 1 }
   if ($runtime.content.set -ne $served) { "RUNTIME=MISMATCH: content set is $($runtime.content.set), expected $served"; Note "VERIFY FAIL: content set $($runtime.content.set) != $served"; "RESULT=FAIL"; exit 1 }
 }

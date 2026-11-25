@@ -125,7 +125,7 @@ if (ra.status !== 200 || rb.status !== 200) {
   const methods = [];
   for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) { const r = await call(m, '/world/index.html'); if (r.status !== 405) methods.push(`${m}: ${r.status}`); }
   check('the static half refuses every method but GET and HEAD', methods.length === 0, methods.join('; '));
-  const known = ['branch', 'commit', 'content', 'deviceTests', 'instance', 'ok', 'registration', 'started', 'sync', 'users'];
+  const known = ['branch', 'commit', 'content', 'demoExam', 'deviceTests', 'instance', 'ok', 'registration', 'started', 'sync', 'users'];
   const extra = Object.keys(health || {}).filter((k) => !known.includes(k));
   const flat = JSON.stringify(health);
   check('health gives build facts and a count: no file paths, no names, no unknown fields', extra.length === 0 && !/[A-Za-z]:\\\\|\\\\|"\/|users\.json/.test(flat) && typeof health.users === 'number', extra.join(',') || Object.keys(health).sort().join(','));
