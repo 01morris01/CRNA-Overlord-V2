@@ -588,3 +588,13 @@ A separate experiment config, `vitest.co2-stores.config.js`, forces the prepared
 | Ultrasound README launch: `node studio/server.mjs` | `ultrasound/README.md:17` | No `studio/` folder in this repository |
 
 A fuller earlier audit sits outside the repository at `~/Developer/overlord-asset-sources/research/engine/engine.md` (2026-11-11, 717 lines, with its own scripts). Its findings agree with this trace where they overlap; items from it that were not re-run here are marked as such.
+
+---
+
+## Addendum, 2026-11-23 (branch `pilot/crisis-mh`): what sections C, D and H say that is no longer true
+
+The trace above is left as it was written. On this branch:
+
+- **C.** Every one of the 28 recorded-only actions, and the recorded-only decisions, now says "recorded, not simulated" in the step list and the debrief, from one table (`world/js/effects.js`). `tools/effects_check.mjs` walks all 52 actions against the engine (7 change it, 17 read it, 28 are recorded). The actions themselves are unchanged: none was wired.
+- **D.** Malignant hyperthermia is a playable drill in the 3D operating room (`docs/pilot/CRISIS.md`, `docs/pilot/crisis/malignant-hyperthermia/PACKET.md`). Cooling and stopping an allergen can be reached through `SimRunner`. After "resolved", CO2 production and the heat load return to baseline; after a "FAILURE" the patient is in circulatory arrest on every screen (`crisis-sim/docs/crisis-recovery.md`). The drill uses a timed, dose-dependent MH rule in which 1 mg/kg of dantrolene alone does not reverse the crisis; the classic console keeps the original rule. PaCO2 is now in the snapshot (B.2). CPAP, jaw thrust and bleeding control are still unreachable. Anaphylaxis was not wired: gap list in `CRISIS.md`.
+- **H.** The suite is 53 files, 1,351 tests, all passing. New: `crisis-recovery.test.js` (18) and `crisis-drill.test.js` (29), which cover "the state left behind after a crisis resolves or fails" and "cooling ... outside the parity driver" from H.3, and part of "the whole `world/js` layer inside the suite". No expected-failure test was added or removed.

@@ -337,6 +337,10 @@ export class VentilatorSystem {
     const upperAirway = sed && this.patient.airwayDeviceState !== 'intubated' ? sed.patency : 1;      // experimental sedation only
     const vaLMin = f(Max(0, (tv - deadspace) * rr) / 1000 * this.patient.airwayPatency * upperAirway);
 
+    // Circulatory arrest: no blood reaches the lungs, so no CO2 is delivered to them and each breath washes out what is there:
+    // the end-tidal value falls toward zero within a minute of ventilation. The body's CO2 store is left as it was.
+    if (this.patient.circulatoryArrest) { if (vaLMin > 0.3) this.patient.etCO2 = Lerp(this.patient.etCO2, 0, Clamp01(dt / 15)); return; }
+    const vco2 = this.patient.vco2MlMin;
     if (this.co2Kinetics === 'stores') {
       // dPaCO2/dt = (CO2 produced - CO2 breathed out) / storage capacity
       //   produced    = VCO2 (mL/min)
@@ -344,13 +348,13 @@ export class VentilatorSystem {
       //   capacity    = CO2_STORE_ML_PER_MMHG: how much CO2 the body takes up per mmHg rise
       // With VA = 0 this is the apnoeic rise; at steady state it is PaCO2 = 0.863 x VCO2 / VA. One rule, no boundary.
       const eliminated = f(vaLMin * this.patient.paCO2 / f(0.863));
-      const perMinute = f((this.patient.vco2MlMin - eliminated) / CO2_STORE_ML_PER_MMHG);
+      const perMinute = f((vco2 - eliminated) / CO2_STORE_ML_PER_MMHG);
       this.patient.paCO2 = Clamp(f(this.patient.paCO2 + perMinute * dt / 60), 10, 150);
     } else if (vaLMin > 0.3) {
-      const targetPaCO2 = Clamp(f(0.863) * this.patient.vco2MlMin / vaLMin, 10, 130);
+      const targetPaCO2 = Clamp(f(0.863) * vco2 / vaLMin, 10, 130);
       this.patient.paCO2 = Lerp(this.patient.paCO2, targetPaCO2, Clamp01(dt / 25));
     } else {
-      const rise = f(f(0.06) * (this.patient.vco2MlMin / 200));
+      const rise = f(f(0.06) * (vco2 / 200));
       this.patient.paCO2 = Min(150, this.patient.paCO2 + rise * dt);
     }
     this.patient.etCO2 = Clamp(this.patient.paCO2 - 3, 0, 150);
