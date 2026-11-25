@@ -4,7 +4,7 @@ export { SimRandom } from './simRandom.js';
 export { PatientPhysiology, Status, AirwayDevice } from './patientPhysiology.js';
 export { DrugSystem } from './drugSystem.js';
 export { LidocaineSystem } from './lidocaineSystem.js';
-export { NeuraxialSystem, SEGMENTS, segmentIndex, segmentName, predictPeakLevel } from './neuraxialSystem.js';
+export { NeuraxialSystem, SEGMENTS, segmentIndex, segmentName, predictPeakLevel, predictPeakCoded, regressionSupport, REGRESSION_POPULATION } from './neuraxialSystem.js';
 export { rocuroniumBlockFromCe } from './neuromuscularModel.js';
 export { VentilatorSystem, VentMode } from './ventilatorSystem.js';
 export { AirwayProcedureSystem } from './airwayProcedureSystem.js';

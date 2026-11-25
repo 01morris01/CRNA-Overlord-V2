@@ -2,7 +2,7 @@
    else is tested as the engineering behavior it is (direction, ordering, limits), not as clinical truth. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { NeuraxialSystem, SEGMENTS, segmentIndex, segmentName, predictPeakLevel, SOURCED, ASSUMPTIONS } from '../sim/neuraxialSystem.js';
+import { NeuraxialSystem, SEGMENTS, segmentIndex, segmentName, predictPeakLevel, predictPeakCoded, regressionSupport, REGRESSION_POPULATION, SOURCED, ASSUMPTIONS } from '../sim/neuraxialSystem.js';
 import { buildPhysRig, buildRig } from '../sim/index.js';
 import { SimRunner } from '../ui/simRunner.js';
 
@@ -22,15 +22,34 @@ describe('segments', () => {
 });
 
 describe('peak height: the published regression, unchanged', () => {
+  it('uses the paper\'s coding (S5 = 1): its mean patient at its mean dose lands on its mean level, T7', () => {
+    const mean = { doseMg: 9, sex: 'Male', heightCm: 162, weightKg: 68, ageYears: 58 };
+    expect(predictPeakCoded(mean)).toBeCloseTo(15.04, 10); expect(predictPeakLevel(mean)).toBeCloseTo(14.04, 10);
+    // the cohort was 46.6% female: the cohort-average prediction is the paper's reported mean of 16 (T7) within half a segment
+    const cohort = predictPeakCoded(mean) + 0.466 * 1.59; expect(Math.abs(cohort - 16)).toBeLessThan(0.5); expect(SEGMENTS[16 - 1]).toBe('T7'); expect(SEGMENTS[22 - 1]).toBe('T1'); expect(SEGMENTS[5 - 1]).toBe('S1');
+    expect(predictPeakCoded({ ...mean, ageYears: 75 })).toBe(predictPeakCoded(mean)); expect(predictPeakCoded({ ...mean, ageYears: 76 }) - predictPeakCoded(mean)).toBeCloseTo(0.95, 10);
+  });
+  it('says who the regression covers, at the exact edges of the published ranges', () => {
+    const ok = { sex: 'Female', heightCm: 160, weightKg: 60, ageYears: 40 }; expect(regressionSupport(ok, 10)).toEqual({ supported: true, reasons: [], aboveObserved: false });
+    for (const [patch, dose, word] of [[{ ageYears: 19 }, 10, 'age 19'], [{ ageYears: 17 }, 10, 'under 18'], [{ ageYears: 100 }, 10, 'age 100'], [{ heightCm: 131 }, 10, 'height'], [{ heightCm: 187 }, 10, 'height'], [{ weightKg: 35 }, 10, 'weight'], [{ weightKg: 120, heightCm: 186 }, 10, 'weight'], [{ weightKg: 110, heightCm: 160 }, 10, 'body mass index'], [{ pregnant: true }, 10, 'pregnan'], [{}, 2.4, 'dose'], [{}, 16.1, 'dose'], [{ sex: '' }, 10, 'sex']]) {
+      const r = regressionSupport({ ...ok, ...patch }, dose); expect(r.supported).toBe(false); expect(r.reasons.join(' ')).toContain(word); }
+    for (const [patch, dose] of [[{ ageYears: 20 }, 2.5], [{ ageYears: 99 }, 16], [{ heightCm: 132, weightKg: 36 }, 10], [{ heightCm: 186, weightKg: 119 }, 10]]) expect(regressionSupport({ ...ok, ...patch }, dose).supported).toBe(true);
+    expect(REGRESSION_POPULATION.validated).toBe(false); expect(REGRESSION_POPULATION.n).toBe(401);
+  });
+  it('inside the fitted ranges a prediction above the highest level the study saw (T1) is flagged, never silent', () => {
+    let flagged = 0, total = 0;
+    for (const sex of ['Male', 'Female']) for (const h of [132, 160, 186]) for (const w of [36, 70, 119]) for (const age of [20, 60, 99]) for (const d of [2.5, 9, 16]) { const sup = regressionSupport({ sex, heightCm: h, weightKg: w, ageYears: age }, d); if (!sup.supported) continue; total += 1; const coded = predictPeakCoded({ doseMg: d, sex, heightCm: h, weightKg: w, ageYears: age }); expect(coded).toBeGreaterThan(4); expect(sup.aboveObserved).toBe(coded > 22); if (sup.aboveObserved) flagged += 1; }
+    expect(total).toBeGreaterThan(40); expect(flagged).toBeGreaterThan(0); expect(regressionSupport({ sex: 'Male', heightCm: 178, weightKg: 82, ageYears: 58 }, 15).aboveObserved).toBe(false);
+  });
   it('reproduces the reference patient and each coefficient', () => {
     const ref = { doseMg: 9, sex: 'Male', heightCm: 162, weightKg: 68, ageYears: 50 };
-    expect(predictPeakLevel(ref)).toBeCloseTo(7.12 + 0.88 * 9, 10);
+    expect(predictPeakCoded(ref)).toBeCloseTo(7.12 + 0.88 * 9, 10); expect(predictPeakLevel(ref)).toBeCloseTo(7.12 + 0.88 * 9 - 1, 10);
     expect(predictPeakLevel({ ...ref, sex: 'Female' }) - predictPeakLevel(ref)).toBeCloseTo(1.59, 10);
     expect(predictPeakLevel({ ...ref, doseMg: 10 }) - predictPeakLevel(ref)).toBeCloseTo(0.88, 10);
     expect(predictPeakLevel({ ...ref, heightCm: 172 }) - predictPeakLevel(ref)).toBeCloseTo(-1.1, 10);
     expect(predictPeakLevel({ ...ref, weightKg: 88 }) - predictPeakLevel(ref)).toBeCloseTo(1.0, 10);
-    expect(predictPeakLevel({ ...ref, ageYears: 74 })).toBe(predictPeakLevel(ref));
-    expect(predictPeakLevel({ ...ref, ageYears: 75 }) - predictPeakLevel(ref)).toBeCloseTo(0.95, 10);
+    expect(predictPeakLevel({ ...ref, ageYears: 75 })).toBe(predictPeakLevel(ref));
+    expect(predictPeakLevel({ ...ref, ageYears: 76 }) - predictPeakLevel(ref)).toBeCloseTo(0.95, 10);
     expect(predictPeakLevel({ ...ref, ageYears: 85 }) - predictPeakLevel(ref)).toBeCloseTo(0.95, 10);
     expect(predictPeakLevel({ ...ref, ageYears: 86 }) - predictPeakLevel(ref)).toBeCloseTo(2.57, 10);
   });
