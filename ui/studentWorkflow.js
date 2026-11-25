@@ -134,7 +134,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   features.then((f) => {      // said on the page before the first question and beside the grade, not left to be found out
     const k = $('patient-interview-kind'); if (k) { const kind = interviewKind(f); k.textContent = 'Who is answering: ' + kind.text; k.dataset.kind = kind.tag; }
     const g = $('student-grade-kind'); if (g) { const kind = reviewKind(f); g.textContent = kind.text; g.dataset.kind = kind.tag; g.hidden = !kind.text; }
-    const dockNote = root.querySelector('[data-booth="status"]'); if (dockNote && f.simOperator === false && !dockNote.textContent) dockNote.textContent = 'No AI reviewer on this server: Booth answers only with an instructor console connected.';
+    const dockNote = root.querySelector('[data-booth="status"]'); if (dockNote && f.simOperator === false && !dockNote.textContent) dockNote.textContent = 'No AI reviewer on this server. Booth can only answer here when an instructor has linked their screen; working alone, expect a stock reply.';
   });
   const LAST = STEPS.indexOf(lastStepFor(embedded));
   if (embedded) { root.body?.setAttribute('data-embedded', '1'); const tab = root.querySelector('[data-step-tab="or"]'); if (tab) (tab.closest('li') ?? tab).hidden = true; }
@@ -165,7 +165,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
       studentStep: state.step,
       mockOrCase: patient ? { patient: patient.label, procedure: patient.case?.procedure, chart: buildChartDigest(patient, { maxChars: 4000 }) } : null,
     }),
-    localReply: () => 'Noted. Keep working the steps; I\'ll have more to say once the instructor console is open.',
+    localReply: () => (reviewerOn ? 'Noted. Keep working the steps; I\'ll have more to say once the instructor console is open.' : 'Noted. There is no AI reviewer on this server, so I have nothing to add from here. Keep working the steps.'),
   });
 
   // Care plan, inline.

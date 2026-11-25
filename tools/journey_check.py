@@ -102,10 +102,12 @@ async def main():
 
         # ===== 1. character =====
         await pg.goto(B); await pg.wait_for_selector("#charGo", state="visible"); await pg.wait_for_timeout(2500)
-        await pg.click('[data-person="scrubs"]'); await pg.wait_for_timeout(1800); await pg.click('[data-colour="navy"]'); await pg.wait_for_timeout(700)
+        await pg.click('[data-person="scrubs"]'); await pg.wait_for_timeout(1800); await pg.wait_for_timeout(100)
+        # scrub colors are earned now (world/js/program.js): a new student picks from the ones not locked. The check takes the last of those.
+        COLOUR = await pg.evaluate("(() => { const free = [...document.querySelectorAll('[data-colour]:not([disabled])')].map((b) => b.dataset.colour); return free[free.length - 1]; })()"); await pg.click(f'[data-colour="{COLOUR}"]'); await pg.wait_for_timeout(700)
         await pg.fill("#cName", "Shawn"); await pg.wait_for_timeout(500); await shot("j01-character")
         await pg.click("#charGo"); await to_world(); await pg.wait_for_timeout(2500)
-        ok("functional", "the chosen person, color and name are saved, and that person is the one in the level", await pg.evaluate("__ov.state.character.person === 'scrubs' && __ov.state.character.colour === 'navy' && __ov.state.character.name === 'Shawn'"))
+        ok("functional", "the chosen person, color and name are saved, and that person is the one in the level", await pg.evaluate("__ov.state.character.person === 'scrubs' && __ov.state.character.colour === '" + COLOUR + "' && __ov.state.character.name === 'Shawn'"))
         await shot("j02-arrival")
         goal0 = await pg.inner_text("#wGoal"); ok("functional", "on arrival one line says where to start", "plinth" in goal0.lower(), goal0[:90])
         # ===== 2. walking in =====
