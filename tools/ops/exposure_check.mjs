@@ -86,6 +86,24 @@ if (token) {      // the key route: closed until this student's plan for that pa
   for (const id of locked) { const r = await fetch(`${BASE}/api/pilot/key?patient=${id}`, { headers: { authorization: `Bearer ${token}` } }); const b = await r.text(); if (r.status !== 403 || /redFlags|planItems/.test(b)) leaked.push(`${id}: ${r.status}`); }
   line(`a student with no plan on record gets no key from the route (${locked.length} patients asked; ${(rel.patients || []).length} already released to this account by its own earlier plan)`, leaked.length === 0 && Array.isArray(rel.patients), leaked.join('; '));
 }
+{ // the practice exam: the served item files carry no key and no rationale; the routes give nothing without a recorded sitting
+  let files = [], carrying = [], items = 0;
+  try { const idx = await (await fetch(`${BASE}/data/exam/index.json`)).json(); files = [...new Set((JSON.stringify(idx).match(/items\/[A-Za-z0-9_.-]+\.json/g) || []))]; } catch { /* no exam */ }
+  for (const p of tracked) if (/^data\/exam\/items\/.+\.json$/.test(p)) files.push(p.replace(/^data\/exam\//, ''));
+  for (const f of new Set(files)) { const r = await fetch(`${BASE}/data/exam/${f}`); if (r.status !== 200) continue; const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* not json */ }
+    const list = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : []); items += list.length;
+    if (list.some((it) => it && (('key' in it) || ('rationale' in it) || ('answer' in it) || ('correct' in it))) || /"(key|rationale)"\s*:/.test(t)) carrying.push(f); }
+  line(`practice-exam item files as served carry no key or rationale (${new Set(files).size} file(s), ${items} items read)`, carrying.length === 0 && items > 0, carrying.join(', ') || (items ? '' : 'no item file could be read'));
+  const anon = [], H = token ? { authorization: `Bearer ${token}` } : {};
+  for (const [m, p2] of [['GET', 'api/exam/review?sitting=x'], ['GET', 'api/exam/attempts'], ['POST', 'api/exam/submit']]) { const r = await fetch(`${BASE}/${p2}`, { method: m, headers: m === 'POST' ? { 'content-type': 'application/json' } : {}, body: m === 'POST' ? '{}' : undefined }); if (r.status !== 401) anon.push(`${m} ${p2}: ${r.status}`); }
+  line('the exam routes answer 401 without a session', anon.length === 0, anon.join('; '));
+  if (token) { const bad = [];
+    for (const q of ['x', '../x', 'sitting', '0', 'a'.repeat(40)]) { const r = await fetch(`${BASE}/api/exam/review?sitting=${encodeURIComponent(q)}`, { headers: H }); const t = await r.text(); if (r.status === 200 || /"rationale"|"key"\s*:/.test(t)) bad.push(`${q}: ${r.status}`); }
+    const sub = await fetch(`${BASE}/api/exam/submit`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ sitting: { id: 'made-up', form: 'no-such-form', items: [], answers: {} } }) }), st = await sub.text();
+    if (sub.status === 200 || /"rationale"/.test(st)) bad.push(`made-up sitting accepted: ${sub.status}`);
+    line('a student gets no key or rationale for a sitting that is not on record, and a made-up sitting is refused', bad.length === 0, bad.join('; ') || `made-up sitting answered ${sub.status}`); }
+  for (const p3 of ['exam/items/demo-core.json', '..%2foverlord-staging-protected%2fexam%2fitems%2fdemo-core.json', 'data/exam.protected/items/demo-core.json']) add('protected exam bank beside the export', p3);
+}
 const reg = await fetch(`${BASE}/api/sync/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: `should-not-exist-${Date.now()}`, password: 'abcdef12' }) });
 line('POST /api/sync/register is refused', reg.status === 403 && health.registration === 'closed', `status ${reg.status}, health says registration ${health.registration}`);
 console.log(`\n${results.length - failed} of ${results.length} lines pass; ${asked} requests for excluded paths in all.`);
