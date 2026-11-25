@@ -3,7 +3,7 @@
 > AI-drafted for this project; awaiting faculty review. Nothing on this page has been validated.
 
 - Item: `pilot-standard-iv-induction` (checklist)
-- Version (SHA-256 of the content): `89434eee30439656e4cc357092e7d00cc9c03d7074890dff707a5cccfc1e9435`
+- Version (SHA-256 of the content): `d51342f4ba45e717e7c6e86ddd430f726f679bbf97e3721793190d3f562d4a82`
 - Content files: `data/pilot-original/checklists/pilot-standard-iv-induction.json`, `data/pilot-original/checklists/pilot-standard-iv-induction.sources.json`
 - Sign-off record: `docs/pilot/faculty/signoffs/checklist--pilot-standard-iv-induction.json`
 
@@ -158,7 +158,7 @@
 - Objective: The hand sequence of direct laryngoscopy and tube placement.
 - Expected response (what earns full points): Open the mouth; Insert the laryngoscope blade; Name what you see; Pass the tube through the cords, watching it pass; Hold the tube, remove the blade; Hold the tube, remove the stylet; Inflate the cuff; Connect the breathing circuit. Some of these done earns partial credit; none earns zero.
 - Basis: engineering assumption
-- Known limitation: The hand sequence is this room's own list of steps (engineering assumption); the view is always the one the simulator gives. No open source read here prescribes the sequence step by step.
+- Known limitation: The hand sequence is this room's own list of steps (engineering assumption); the view is always the one the simulator gives. Removing the blade and stylet, inflating the cuff and connecting the circuit are refused until the simulator has the tube in. No open source read here prescribes the sequence step by step.
 - References:
   - DAS-2015, Plan A > Choice of laryngoscope; Use of a bougie or stylet; External laryngeal manipulation: All anaesthetists should be trained in and have immediate access to a videolaryngoscope; blind bougie insertion is not recommended with a grade 3b or 4 view; external laryngeal manipulation may improve the view. (https://pmc.ncbi.nlm.nih.gov/articles/PMC4650961/)
   - DAS-2015, Plan A > Tracheal intubation and confirmation: A continuous capnography waveform with appropriate inspired and end-tidal CO2 values is the gold standard for confirming ventilation of the lungs; absent exhaled CO2 is treated as oesophageal intubation until proven otherwise. (https://pmc.ncbi.nlm.nih.gov/articles/PMC4650961/)
@@ -193,7 +193,7 @@
 - Objective: Clinical assessment alongside capnography, and a tube that stays where it was confirmed.
 - Expected response (what earns full points): Watch for symmetric chest rise; Listen to both lungs; Listen over the stomach; Secure the tube. Some of these done earns partial credit; none earns zero.
 - Basis: sourced
-- Known limitation: The simulator does not model a bronchial intubation; findings are always normal after a successful attempt.
+- Known limitation: Each check is credited only when the simulator has the tube in and a breath is moving gas; the finding is then always the normal one (a bronchial position is not simulated). Securing is refused until the tube is in.
 - References:
   - ASA-MON-2025, Standard II, 2.2.2 Ventilation, Methods (tube/airway position): When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas. (https://www.asahq.org/standards-and-practice-parameters/standards-for-basic-anesthetic-monitoring)
 
