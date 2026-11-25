@@ -13,10 +13,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Y
 /** Sitting, in the figure's own lying frame (head toward -Z, face +Y, left +X): degrees about the left-right axis unless named. */
 const SITTING = [['upperleg01.L', -84], ['upperleg01.R', -84], ['lowerleg01.L', 88], ['lowerleg01.R', 88], ['spine05', 10], ['spine04', 12], ['spine03', 10], ['spine02', 8], ['spine01', 6], ['neck01', 14], ['head', 10],
   ['upperarm01.L', -24], ['upperarm01.R', -24]];
-/** Depth of each layer's far side along the needle, in millimeters. The epidural space at about 50 mm is the cited mean at L3-4 in
- *  non-pregnant adults (Canturk 2019, doi:10.3906/sag-1902-115: 49.96 mm, SD 8); the split between the other layers is an
- *  engineering assumption, and the same depths are used for every patient. */
-export const LAYER_DEPTH_MM = [3, 18, 24, 40, 48, 52, 53, 58];
+export { LAYER_DEPTH_MM } from '../data/neuraxial.js';
 
 export async function createPosedBody({ world, room, table, top, layer }) {
   const gltf = await world.loadModel('people/hero/p25_lod1.glb'), meta = await fetch(new URL('../../assets/people/hero/p25.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);

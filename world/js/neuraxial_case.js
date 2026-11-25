@@ -4,9 +4,9 @@
 // learner's timeline and reads the debrief checklist from it. Nothing here is a grade: it is practice evidence, the checklist
 // is an AI draft, and no faculty member has reviewed it.
 import { SimRunner } from '../../crisis-sim/ui/simRunner.js';
-import { segmentIndex, segmentName } from '../../crisis-sim/sim/neuraxialSystem.js';
+import { segmentIndex, segmentName, regressionSupport } from '../../crisis-sim/sim/neuraxialSystem.js';
 import { assessPopulation } from '../../crisis-sim/sim/supportedPopulation.js';
-import { PATIENTS, INTERSPACES, STERILE, LAYERS, DOSES, TEST_POINTS, TREATMENTS, CHECKLIST } from '../data/neuraxial.js';
+import { PATIENTS, INTERSPACES, STERILE, LAYERS, DOSES, TEST_POINTS, TREATMENTS, CHECKLIST, VARIANTS, LAYER_DEPTH_MM, CHECKPOINTS } from '../data/neuraxial.js';
 
 export const STAGES = {
   spinal: ['brief', 'position', 'landmarks', 'sterile', 'local', 'needle', 'dose', 'care', 'done'],
@@ -14,21 +14,32 @@ export const STAGES = {
   labor: ['brief', 'position', 'landmarks', 'sterile', 'local', 'needle', 'catheter', 'test', 'care', 'done'],
 };
 export const STAGE_NAMES = { brief: 'Meet the patient', position: 'Position', landmarks: 'Landmarks', sterile: 'Sterile set-up', local: 'Local anesthetic', needle: 'Needle', dose: 'Drug and dose', catheter: 'Catheter', test: 'Test dose', care: 'Care of the block', done: 'Debrief' };
-const POINT_ORDER = [...TEST_POINTS].sort((a, b) => segmentIndex(a[0]) - segmentIndex(b[0])).map((p) => p[0]);      // S1 ... C6
+const POINT_ORDER = [...TEST_POINTS].sort((a, b) => segmentIndex(a[0]) - segmentIndex(b[0])).map((p) => p[0]);      // S1 ... C3
+export const NEEDLE_MARK_CM = (depth) => (depth < 0 ? 0 : (depth >= EPIDURAL_DEPTH && depth < CSF_DEPTH ? 5 : LAYER_DEPTH_MM[depth] / 10));      // what the needle's markings read at the skin
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const EPIDURAL_DEPTH = 5, CSF_DEPTH = 7;
 
-/** kind: 'spinal' | 'rising' | 'labor'. catheter (labor only): 'epidural' | 'intrathecal'; decided by the caller so that it is not random. */
-export function createNeuraxialCase(kind, { catheter = 'epidural' } = {}) {
-  const patient = PATIENTS[kind]; if (!patient) throw new Error('unknown case: ' + kind);
-  const pop = assessPopulation(patient.profile); if (!pop.assignable) throw new Error(pop.note);      // adults in the supported population only
+/** What this attempt holds, from its seed alone: the same seed always gives the same variant, and the attempt number plays no part. */
+export function variantFor(kind, seed) { let a = (seed >>> 0) + 0x6d2b79f5; a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); const u = ((a ^ (a >>> 14)) >>> 0) / 4294967296; let acc = 0; for (const [name, p] of VARIANTS[kind]) { acc += p; if (u < acc) return name; } return VARIANTS[kind][0][0]; }
+/** Whether a patient can be offered a neuraxial case here, and why not. The spinal model covers the published population only. */
+export function neuraxialOffer(kind, profile, { pregnant = false } = {}) {
+  const pop = assessPopulation(profile); if (!pop.assignable) return { offered: false, reasons: [pop.note] };
+  if (kind === 'labor') return { offered: true, reasons: [], note: 'The epidural spread in this build has no population behind it (an engineering assumption); pregnancy changes nothing in it.' };
+  const sup = regressionSupport({ ...profile, pregnant }); return { offered: sup.supported, reasons: sup.reasons };
+}
+/** kind: 'spinal' | 'rising' | 'labor'. seed: the attempt's seed (kept in the save). variant: only for checks and the faculty pages,
+ *  to choose what the seed would otherwise draw. patient: a scheduled patient to run the spinal on, in place of the room's own. */
+export function createNeuraxialCase(kind, { seed = 1, variant = null, patient: other = null } = {}) {
+  const patient = other || PATIENTS[kind]; if (!PATIENTS[kind]) throw new Error('unknown case: ' + kind);
+  const offer = neuraxialOffer(kind, patient.profile, { pregnant: !!patient.pregnant }); if (!offer.offered) throw new Error('Not offered here: ' + offer.reasons.join('; '));      // adults inside the model's published population only
+  const drawn = variant || variantFor(kind, seed); if (!VARIANTS[kind].some(([n]) => n === drawn)) throw new Error('unknown variant: ' + drawn);
   const runner = new SimRunner(); runner.applyConfig({ ...patient.profile }); runner.pause();
   const quiet = (fn) => { const x = fn(); if (runner.running) runner.pause(); return x; };
   quiet(() => runner.stepFor(30));
-  const K = { kind, patient, runner, stages: STAGES[kind], stage: STAGES[kind][0], log: [], samples: [], catheter: kind === 'labor' ? catheter : null,
+  const K = { kind, patient, runner, stages: STAGES[kind], stage: STAGES[kind][0], log: [], samples: [], seed, variant: drawn, catheter: kind === 'labor' ? drawn : null,
     S: { monitors: false, baseline: null, coload: false, position: 'supine', crests: false, space: null, spaceTries: [], sterile: [], local: null, depth: -1, csf: false, wetTap: false, injectedAt: null, doseMg: null, blind: false, lie: null,
       tests: [], declared: [], motorTests: 0, bromage: [], treatments: [], oxygenAt: null, helpAt: null, assistAt: [], readyAt: null, cuffs: [], hypoAt: null, hypoTreatedAt: null, bradyAt: null, bradyTreatedAt: null, highAt: null, apneaAt: null, untiltAt: null,
-      catheterIn: false, aspirated: false, testAt: null, testChecks: [], testRead: null, boluses: [], lowest: { sbp: 999, hr: 999, spo2: 999 }, peak: -1, t0: 0 } };
+      catheterIn: false, catheterMarkCm: 0, needleOut: false, quiz: null, layerAnswers: [], failedToldAt: null, ephedrineMg: 0, aspirated: false, testAt: null, testChecks: [], testRead: null, boluses: [], lowest: { sbp: 999, hr: 999, spo2: 999 }, peak: -1, t0: 0 } };
   const S = K.S, T = () => runner.simTime - S.t0, snap = () => runner.snapshot(), nx = () => runner.neuraxialStatus();
   const note = (kind_, text, extra = {}) => { const e = { t: Math.round(T()), kind: kind_, text, ...extra }; K.log.push(e); return e; };
   const say = (text, ok = true, extra = {}) => { note(ok ? 'action' : 'problem', text, extra); return { ok, say: text }; };
@@ -49,7 +60,7 @@ export function createNeuraxialCase(kind, { catheter = 'epidural' } = {}) {
   /** The truth, for the debrief and for checks. Never shown during the case. */
   K.truth = () => { const n = nx(); return { ...n, point: [...POINT_ORDER].reverse().find((p) => runner.nx.isBlocked(p)) || 'none' }; };
   const blockedText = (seg, how) => (runner.nx.isBlocked(seg) ? (how === 'cold' ? 'It does not feel cold there.' : 'The pin feels dull there.') : (how === 'cold' ? 'Cold, the same as on the shoulder.' : 'Sharp, the same as on the shoulder.'));
-  const treatedNow = (id) => { const t = T(); S.treatments.push({ t, id }); if (S.hypoAt !== null && S.hypoTreatedAt === null && id !== 'atropine') S.hypoTreatedAt = t; if ((id === 'atropine' || id === 'ephedrine') && (S.bradyAt !== null || S.hypoAt !== null) && S.bradyTreatedAt === null) S.bradyTreatedAt = t; };
+  const treatedNow = (id) => { const t = T(); S.treatments.push({ t, id }); if (id === 'ephedrine') { S.ephedrineMg += 10; if (S.ephedrineMg === 40) note('event', 'Ephedrine now totals 40 mg: above the 30 mg the cited handbook gives as its upper figure.'); } if (S.hypoAt !== null && S.hypoTreatedAt === null && id !== 'atropine') S.hypoTreatedAt = t; if ((id === 'atropine' || id === 'ephedrine') && (S.bradyAt !== null || S.hypoAt !== null) && S.bradyTreatedAt === null) S.bradyTreatedAt = t; };
 
   const DO = {
     monitors() { S.monitors = true; const s = snap(); S.baseline = { sbp: Math.round(s.sbp), dbp: Math.round(s.dbp), hr: Math.round(s.hr), spo2: Math.round(s.spo2) }; return say(`Oximeter, cuff and ECG on. Baseline: heart rate ${S.baseline.hr}, pressure ${S.baseline.sbp}/${S.baseline.dbp}, saturation ${S.baseline.spo2}%.`); },
@@ -62,19 +73,26 @@ export function createNeuraxialCase(kind, { catheter = 'epidural' } = {}) {
     sterile(id) { if (!at('sterile')) return say('Not now.', false); if (S.sterile.includes(id)) return say('Already done.', false); const row = STERILE.find((r) => r[0] === id); if (!row) return say('Unknown step.', false); S.sterile.push(id); const r = say(row[1] + '.'); if (S.sterile.length === STERILE.length) nextStage(); return r; },
     local(ml = 3) { if (!at('local')) return say('Not now.', false); const v = Math.min(10, Math.max(1, +ml || 3)); const r = quiet(() => runner.administerRegionalLidocaine({ route: 'infiltration', concentrationPercent: 1, volumeMl: v, epinephrine: false })); S.local = { t: T(), ml: v, mg: v * 10 }; nextStage(); return say(`Lidocaine 1%, ${v} mL (${v * 10} mg), as a skin wheal and along the needle track at ${S.space}.` + (r && r.warning ? ' ' + r.warning + '.' : '')); },
     skipLocal() { if (!at('local')) return say('Not now.', false); nextStage(); return say('No local anesthetic given to the skin.'); },
-    advance() { if (!at('needle')) return say('Not now.', false); if (S.depth >= CSF_DEPTH) return say('The needle is not advanced further.', false); S.depth += 1; const [, feel] = LAYERS[S.depth];
+    advance() { if (!at('needle')) return say('Not now.', false); if (S.quiz !== null) return say('Name the layer the tip is in before advancing.', false); if (S.depth >= CSF_DEPTH) return say('The needle is not advanced further.', false); S.depth += 1; const [, feel] = LAYERS[S.depth];
       if (kind === 'labor' && S.depth > EPIDURAL_DEPTH && !S.wetTap) { S.wetTap = true; S.depth = CSF_DEPTH; note('problem', 'The epidural needle went past the epidural space: cerebrospinal fluid runs from the hub (a dural puncture).'); return { ok: false, say: 'Fluid runs from the hub: the needle passed through the dura. This is recorded. The needle is drawn back to the epidural space to go on.', layer: S.depth }; }
-      note('action', `Needle advanced: ${feel}`, { layer: S.depth }); return { ok: true, say: feel, layer: S.depth }; },
-    lossOfResistance() { if (!at('needle') || kind !== 'labor') return say('Not now.', false); if (S.wetTap && S.depth === CSF_DEPTH) { S.depth = EPIDURAL_DEPTH; nextStage(); return say('Needle drawn back until the fluid stops; the syringe plunger gives way. Epidural space.'); }
+      if (CHECKPOINTS[kind === 'labor' ? 'labor' : 'spinal'].includes(S.depth) && !S.layerAnswers.some((q) => q.layer === S.depth)) S.quiz = S.depth;
+      note('action', `Needle advanced to ${Math.round(LAYER_DEPTH_MM[S.depth] - 2)} mm: ${feel}`, { layer: S.depth }); return { ok: true, say: feel, layer: S.depth, quiz: S.quiz !== null }; },
+    nameLayer(name) { if (!at('needle') || S.quiz === null) return say('Not now.', false); const i = LAYERS.findIndex((l) => l[0] === name); if (i < 0) return say('Not a layer.', false); const first = !S.layerAnswers.some((q) => q.layer === S.quiz), right = i === S.quiz; S.layerAnswers.push({ t: T(), layer: S.quiz, picked: name, right, first });
+      if (right) { S.quiz = null; return say(`You name it: ${name}. That is where the tip is.`); } return say(`You name it: ${name}. It is not. Think about what the needle has passed and what it felt like, and name it again.`, false); },
+    lossOfResistance() { if (!at('needle') || kind !== 'labor') return say('Not now.', false); if (S.quiz !== null) return say('Name the layer the tip is in first.', false); if (S.wetTap && S.depth === CSF_DEPTH) { S.depth = EPIDURAL_DEPTH; nextStage(); return say('Needle drawn back until the fluid stops; the syringe plunger gives way. Epidural space.'); }
       if (S.depth === EPIDURAL_DEPTH) { nextStage(); return say('The plunger gives way with no pressure: loss of resistance. Epidural space.'); } return say(S.depth < 4 ? 'The plunger moves freely because the tip is not yet in ligament: this is not the endpoint.' : 'The plunger springs back: the tip is still in ligament.', false); },
-    checkCsf() { if (!at('needle') || kind === 'labor') return say('Not now.', false); if (S.depth === CSF_DEPTH) { S.csf = true; nextStage(); return say('Stylet out: clear fluid drips freely from the hub.'); } return say('Stylet out: nothing flows. The tip is not in the subarachnoid space.', false); },
+    checkCsf() { if (!at('needle') || kind === 'labor') return say('Not now.', false); if (S.quiz !== null) return say('Name the layer the tip is in first.', false); if (S.depth === CSF_DEPTH) { S.csf = true; nextStage(); return say('Stylet out: clear fluid drips freely from the hub.'); } return say('Stylet out: nothing flows. The tip is not in the subarachnoid space.', false); },
     injectBlind() { if (!at('needle') || kind === 'labor') return say('Not now.', false); S.blind = true; return say('Injecting without seeing fluid is recorded and nothing is given: where the drug would go is unknown.', false); },
-    inject(doseMg) { if (!at('dose')) return say('Not now.', false); if (!DOSES.includes(doseMg)) return say('Choose one of the listed doses.', false); const r = quiet(() => runner.administerIntrathecal({ doseMg, baricity: 'hyperbaric', interspace: S.space })); if (!r.ok) return say(r.reason, false); S.injectedAt = T(); S.doseMg = doseMg; nextStage(); return say(`Fluid aspirated, then hyperbaric bupivacaine 0.75% ${doseMg} mg (${(doseMg / 7.5).toFixed(1)} mL) injected slowly at ${S.space}, patient ${S.position === 'sitting' ? 'sitting' : 'on the side'}. Needle out.`); },
+    inject(doseMg) { if (!at('dose')) return say('Not now.', false); if (!DOSES.includes(doseMg)) return say('Choose one of the listed doses.', false);
+      if (K.variant !== 'failed') { const r = quiet(() => runner.administerIntrathecal({ doseMg, baricity: 'hyperbaric', interspace: S.space })); if (!r.ok) return say(r.reason, false); if (K.variant === 'high') quiet(() => runner.nx.forceCephaladSpread({ toLevel: 'C8', overMin: 6 })); }
+      S.injectedAt = T(); S.doseMg = doseMg; nextStage(); return say(`Fluid aspirated, then hyperbaric bupivacaine 0.75% ${doseMg} mg (${(doseMg / 7.5).toFixed(1)} mL) injected slowly at ${S.space}, patient ${S.position === 'sitting' ? 'sitting' : 'on the side'}. Needle out.`); },
+    failedTold() { if (!at('care') || kind !== 'spinal') return say('Not now.', false); S.failedToldAt ??= T(); return say('You tell the surgeon and the team that the block has not worked, and that the plan must change before any incision.'); },
     lie(p) { if (!at('care')) return say('Not now.', false); if (!['supine', 'head_down', 'head_up', 'sitting', 'lateral'].includes(p)) return say('Unknown position.', false); const was = nx().position; runner.setNeuraxialPosition(p); S.lie ??= { t: T(), p }; if (was === 'head_down' && p !== 'head_down') S.untiltAt ??= T(); return say({ supine: 'Lying flat on the back.', head_down: 'Stretcher tilted head-down.', head_up: 'Stretcher tilted head-up.', sitting: 'Sitting up.', lateral: 'On the side.' }[p]); },
     cuff() { if (!S.monitors) return say('The cuff is not on.', false); const s = snap(), r = { t: T(), sbp: Math.round(s.sbp), dbp: Math.round(s.dbp), hr: Math.round(s.hr) }; S.cuffs.push(r); return say(`Pressure ${r.sbp}/${r.dbp}, heart rate ${r.hr}.`); },
-    testPoint(seg, how = 'cold') { if (!at('care')) return say('Not now.', false); if (!POINT_ORDER.includes(seg)) return say('Not a test point.', false); const blocked = runner.nx.isBlocked(seg); S.tests.push({ t: T(), seg, how, blocked }); const p = TEST_POINTS.find((q) => q[0] === seg); return { ...say(`${how === 'cold' ? 'Cold' : 'Pinprick'} at the ${p[1].toLowerCase()} (${seg}): ${blockedText(seg, how)}`), blocked }; },
+    testPoint(seg, how = 'cold', side = 'L') { if (!at('care')) return say('Not now.', false); if (!POINT_ORDER.includes(seg)) return say('Not a test point.', false); const blocked = runner.nx.isBlocked(seg); S.tests.push({ t: T(), seg, how, side, blocked }); const p = TEST_POINTS.find((q) => q[0] === seg); return { ...say(`${how === 'cold' ? 'Cold' : 'Pinprick'}, ${side === 'R' ? 'right' : 'left'} ${seg} (${p[1].toLowerCase()}): ${blockedText(seg, how)}`), blocked }; },
     declare(seg) { if (!at('care')) return say('Not now.', false); if (seg !== 'none' && !POINT_ORDER.includes(seg)) return say('Not a test point.', false); const truth = K.truth().point, recent = S.tests.filter((q) => T() - q.t <= 180), above = seg === 'none' ? POINT_ORDER[0] : POINT_ORDER[POINT_ORDER.indexOf(seg) + 1];
-      const tested = (seg === 'none' || recent.some((q) => q.seg === seg)) && (!above || recent.some((q) => q.seg === above && !q.blocked) || recent.some((q) => POINT_ORDER.indexOf(q.seg) > POINT_ORDER.indexOf(seg) && !q.blocked));
+      const two = (list) => new Set(list.map((q) => q.side)).size === 2, at_ = recent.filter((q) => q.seg === seg), over = recent.filter((q) => !q.blocked && (seg === 'none' || POINT_ORDER.indexOf(q.seg) > POINT_ORDER.indexOf(seg)));
+      const tested = (seg === 'none' || two(at_)) && (!above || two(over));      // the level and a normal point above it, each on both sides, within the last 3 minutes
       S.declared.push({ t: T(), seg, truth, right: seg === truth, tested, actual: K.truth().sensorySegment }); return say(`You record the level as ${seg === 'none' ? 'no block' : seg}.`); },
     motorTest() { if (!at('care')) return say('Not now.', false); S.motorTests += 1; const g = nx().bromage; return say(['He lifts the straight leg off the stretcher.', 'The straight leg will not lift; the knee bends and the foot moves.', 'The leg will not lift and the knee will not bend; the foot moves.', 'Nothing moves below the hip.'][g].replace(/^He/, patient.profile.sex === 'Female' ? 'She' : 'He')); },
     declareBromage(g) { if (!at('care')) return say('Not now.', false); const truth = nx().bromage; S.bromage.push({ t: T(), g, truth, right: g === truth, tested: S.motorTests > 0 }); return say(`You record modified Bromage ${g}.`); },
@@ -84,9 +102,10 @@ export function createNeuraxialCase(kind, { catheter = 'epidural' } = {}) {
     assist() { const r = quiet(() => runner.deliverMaskVentilation({ durationSeconds: 30, tidalVolumeMl: 450, respiratoryRate: 12 })); if (r && r.ok === false) return say('Cannot ventilate: ' + r.reason, false); S.assistAt.push(T()); S.oxygenAt ??= T(); quiet(() => runner.preoxygenate()); return say('Bag and mask: 30 seconds of breaths, the chest rises.'); },
     surgeon() { if (!at('care') || kind !== 'spinal') return say('Not now.', false); S.readyAt ??= T(); return say('You tell the surgeon the block is ready. The leg is prepared and the arthroscopy begins.'); },
     // ---- labor epidural
-    thread() { if (!at('catheter')) return say('Not now.', false); S.catheterIn = true; return say('Catheter threaded 4 to 5 cm into the space; needle out; catheter held at the skin.'); },
-    aspirate() { if (!at('catheter') || !S.catheterIn) return say('Thread the catheter first.', false); S.aspirated = true; nextStage(); return say(K.catheter === 'intrathecal' ? 'Aspiration: a little clear fluid comes back, then stops. It could be saline from the loss-of-resistance syringe.' : 'Aspiration: nothing comes back. No blood, no fluid.'); },
-    skipAspirate() { if (!at('catheter') || !S.catheterIn) return say('Thread the catheter first.', false); nextStage(); return say('Catheter secured without aspirating.'); },
+    thread(cm = 1) { if (!at('catheter') || S.needleOut) return say('Not now.', false); const to = Math.max(0, Math.min(20, S.catheterMarkCm + (+cm || 0))); if (to === S.catheterMarkCm) return say('The catheter does not move.', false); S.catheterMarkCm = to; S.catheterIn = to > 5; return say(to > 5 ? `Catheter at the ${to} cm mark at the needle hub: ${(to - 5).toFixed(0)} cm lies in the space (the needle reads 5 cm at the skin).` : `Catheter at the ${to} cm mark: the tip is still inside the needle.`); },
+    needleOut() { if (!at('catheter') || S.needleOut) return say('Not now.', false); if (S.catheterMarkCm <= 5) return say('The catheter is not in the space yet: the needle stays.', false); S.needleOut = true; return say(`Needle drawn back over the catheter. Catheter held and fixed with the ${S.catheterMarkCm} cm mark at the skin.`); },
+    aspirate() { if (!at('catheter') || !S.needleOut) return say('Remove the needle and fix the catheter first.', false); S.aspirated = true; nextStage(); return say(K.catheter === 'intrathecal' ? 'Aspiration: a little clear fluid comes back, then stops. It could be saline from the loss-of-resistance syringe.' : 'Aspiration: nothing comes back. No blood, no fluid.'); },
+    skipAspirate() { if (!at('catheter') || !S.needleOut) return say('Remove the needle and fix the catheter first.', false); nextStage(); return say('Catheter dressed without aspirating.'); },
     testDose() { if (!at('test')) return say('Not now.', false); if (S.testAt !== null) return say('The test dose has been given.', false); S.testAt = T();
       if (K.catheter === 'intrathecal') quiet(() => runner.administerIntrathecal({ drug: 'lidocaine', doseMg: 45, interspace: S.space })); else { quiet(() => runner.administerEpiduralBolus({ drug: 'lidocaine', concentrationPercent: 1.5, volumeMl: 3, interspace: S.space })); quiet(() => runner.administerRegionalLidocaine({ route: 'epidural', concentrationPercent: 1.5, volumeMl: 3, epinephrine: true })); }
       return say('Test dose: 3 mL of lidocaine 1.5% with epinephrine 1:200,000 (45 mg and 15 mcg) through the catheter.'); },
@@ -115,16 +134,20 @@ export function createNeuraxialCase(kind, { catheter = 'epidural' } = {}) {
       hypotension: w(S.hypoAt, S.hypoTreatedAt, 180), high: S.highAt === null ? null : S.helpAt !== null && S.oxygenAt !== null && S.helpAt <= S.highAt + 180 && S.oxygenAt <= S.highAt + 180,
       recovery: S.declared.length >= 2 && segmentOrder(S.declared.at(-1).seg) < Math.max(...S.declared.map((d) => segmentOrder(d.seg))), tilt: S.untiltAt !== null,
       brady: S.bradyAt === null && S.hypoAt === null ? null : S.bradyTreatedAt !== null, breathing: S.apneaAt === null ? null : S.assistAt.some((t) => t >= S.apneaAt - 30 && t <= S.apneaAt + 120),
-      lor: kind === 'labor' ? !S.wetTap && S.catheterIn : null, aspirate: S.aspirated, test: !!S.testRead && S.testRead.checked.includes('hr') && S.testRead.checked.includes('legs'), testRead: !!S.testRead && S.testRead.right,
+      lor: kind === 'labor' ? !S.wetTap && S.catheterIn : null, depth: S.needleOut ? S.catheterMarkCm - 5 >= 5 && S.catheterMarkCm - 5 <= 6 : false,
+      layers: (() => { const cps = CHECKPOINTS[kind === 'labor' ? 'labor' : 'spinal'], ok1 = cps.filter((c) => S.layerAnswers.some((q) => q.layer === c && q.first && q.right)).length; return ok1 >= (kind === 'labor' ? 2 : 2); })(),
+      failed: K.variant === 'failed' ? S.failedToldAt !== null && S.failedToldAt - S.injectedAt <= 1200 && (S.readyAt === null || S.readyAt > S.failedToldAt) : null, aspirate: S.aspirated, test: !!S.testRead && S.testRead.checked.includes('hr') && S.testRead.checked.includes('legs'), testRead: !!S.testRead && S.testRead.right,
       increments: S.testRead && S.testRead.v === 'intrathecal' ? (S.boluses.length === 0) : S.boluses.length > 0 && inc,
     };
-    if (kind === 'labor' && K.catheter === 'intrathecal' && S.testRead && S.testRead.right) { R.level = null; R.levelRight = null; }      // no epidural dose is given through a catheter read as intrathecal
+    if (kind === 'labor' && K.catheter === 'intrathecal' && S.testRead && S.testRead.right) { R.level = null; R.levelRight = null; }
+    if (K.variant === 'failed') { R.recovery = null; R.hypotension = S.hypoAt === null ? null : R.hypotension; R.level = S.declared.some((d) => d.tested); if (S.readyAt !== null && (S.failedToldAt === null || S.readyAt < S.failedToldAt)) R.failed = false; }      // no epidural dose is given through a catheter read as intrathecal
     void firstDeclAfter;
     return CHECKLIST[kind].map(([id, text]) => ({ id, text, met: R[id] === undefined ? null : R[id] })); };
   const segmentOrder = (seg) => (seg === 'none' ? -1 : POINT_ORDER.indexOf(seg));
   /** What is saved and what the debrief shows. */
   K.summary = () => { const list = K.checklist(), applies = list.filter((c) => c.met !== null), tr = K.truth();
-    return { kind, patient: patient.id, catheter: K.catheter, seconds: Math.round(T()), doseMg: S.doseMg, space: S.space, position: S.position, peakSegment: S.peak >= 0 ? segmentName(S.peak) : null, peakLevel: +S.peak.toFixed(2), endSegment: tr.sensorySegment,
+    const sup = kind === 'labor' ? { supported: true, aboveObserved: false } : regressionSupport({ ...patient.profile, pregnant: !!patient.pregnant }, S.doseMg);
+    return { kind, patient: patient.id, seed: K.seed, variant: K.variant, catheter: K.catheter, aboveObserved: !!sup.aboveObserved, extrapolated: kind === 'labor' && K.variant === 'intrathecal' ? 'the spinal model excludes pregnancy: the response to drug in the cerebrospinal fluid of this patient is an extrapolation' : sup.aboveObserved ? 'this patient, dose and tilt predict a level above the highest the study observed (T1)' : null, layerAnswers: S.layerAnswers.map((q) => ({ layer: q.layer, picked: q.picked, right: q.right, first: q.first })), catheterInSpaceCm: S.needleOut ? S.catheterMarkCm - 5 : null, ephedrineMg: S.ephedrineMg, seconds: Math.round(T()), doseMg: S.doseMg, space: S.space, position: S.position, peakSegment: S.peak >= 0 ? segmentName(S.peak) : null, peakLevel: +S.peak.toFixed(2), endSegment: tr.sensorySegment,
       baseline: S.baseline, lowest: { sbp: Math.round(S.lowest.sbp), hr: Math.round(S.lowest.hr), spo2: Math.round(S.lowest.spo2) }, declared: S.declared.map((d) => ({ t: Math.round(d.t), seg: d.seg, truth: d.truth, actual: d.actual, right: d.right, tested: d.tested })), bromage: S.bromage.map((b) => ({ t: Math.round(b.t), g: b.g, truth: b.truth })),
       treatments: S.treatments.map((q) => ({ t: Math.round(q.t), id: q.id })), hypoAt: S.hypoAt === null ? null : Math.round(S.hypoAt), hypoTreatedAt: S.hypoTreatedAt === null ? null : Math.round(S.hypoTreatedAt), highAt: S.highAt === null ? null : Math.round(S.highAt), helpAt: S.helpAt === null ? null : Math.round(S.helpAt),
       checklist: list.map((c) => ({ id: c.id, met: c.met })), met: applies.filter((c) => c.met).length, of: applies.length, wetTap: S.wetTap, testRead: S.testRead && { v: S.testRead.v, right: S.testRead.right } }; };

@@ -15,6 +15,10 @@ export const SOURCES = {
   qrh: { short: 'Association of Anaesthetists QRH 3-11', cite: 'Association of Anaesthetists. Quick Reference Handbook 3-11: High central neuraxial block, v1 (2018). CC BY-NC-SA 4.0. Read on 23 November 2026 from an NHS mirror of the same sheet.', url: 'https://anaesthetists.org/Portals/0/PDFs/QRH/QRH_3-11_High_central_neuraxial_block_v1.pdf' },
   ferre: { short: 'Ferré 2020', cite: 'Ferré F, Martin C, Bosch L, Kurrek M, Lairez O, Minville V. Control of spinal anesthesia-induced hypotension in adults. Local Reg Anesth 2020;13:39-46. doi:10.2147/LRA.S240753.', url: 'https://doi.org/10.2147/LRA.S240753' },
   bromage: { short: 'Sanansilp 2012 (modified Bromage)', cite: 'Sanansilp V et al. ScientificWorldJournal 2012. doi:10.1100/2012/169076. CC BY 3.0.', url: 'https://doi.org/10.1100/2012/169076' },
+  rajendran: { short: 'Rajendran 2025 (key sensory points)', cite: 'Rajendran B, Yunos MA, et al. Surface anatomy and sensory evaluation of dermatomes: a guide for residents. Malays J Med Sci 2025;32(1):169-176. doi:10.21315/mjms-09-2024-738. CC BY 4.0. Its Table 2 (key sensory points after the ISNCSCI booklet) is the list used; wording shortened.', url: 'https://doi.org/10.21315/mjms-09-2024-738' },
+  plaat: { short: 'Plaat 2022 (testing a block)', cite: 'Plaat F, Stanford SER, Lucas DN, et al. Prevention and management of intra-operative pain during caesarean section under neuraxial anaesthesia. Anaesthesia 2022;77:588-597. doi:10.1111/anae.15717. CC BY-NC-ND 4.0. Facts cited; no text copied.', url: 'https://doi.org/10.1111/anae.15717' },
+  canturk: { short: 'Cantürk 2019 (depth of the epidural space)', cite: 'Cantürk M, et al. Turk J Med Sci 2019. doi:10.3906/sag-1902-115. CC BY 4.0. Needle depth to the epidural space at L3-4 in 124 non-pregnant adults: 49.96 mm (SD 8.01).', url: 'https://doi.org/10.3906/sag-1902-115' },
+  epiduralSP: { short: 'StatPearls, Epidural Anesthesia', cite: 'Avila Hernandez AN, Hendrix JM. Epidural Anesthesia. StatPearls (NBK542219), updated 2025. CC BY-NC-ND 4.0. Facts cited; no text copied.', url: 'https://www.ncbi.nlm.nih.gov/books/NBK542219/' },
   asaob: { short: 'ASA obstetric guidelines 2016', cite: 'Practice Guidelines for Obstetric Anesthesia. Anesthesiology 2016;124:270-300. doi:10.1097/ALN.0000000000000935.', url: 'https://doi.org/10.1097/ALN.0000000000000935' },
 };
 
@@ -48,13 +52,15 @@ export const LAYERS = [
 export const DOSES = [6, 7.5, 9, 10.5, 12, 15];            // mg of 0.75% bupivacaine in 8.25% dextrose (7.5 mg/mL)
 export const LABEL_DOSING = 'Label doses for adults: 6 mg for vaginal delivery, 7.5 mg for lower-extremity and perineal procedures, 12 mg for lower abdominal procedures, 7.5 to 10.5 mg for cesarean delivery. The label says the spread depends on dose, baricity, volume, the level of puncture and the position during and just after injection.';
 
-/** Test points for a sensory level: only landmarks the cited open source gives. x, y are places on the original drawing (viewBox 200 x 420). */
+/** Key sensory points, one per dermatome, as the cited CC BY source lists them (its Table 2, after the ISNCSCI booklet), in order from
+ *  the feet upward. Wording shortened. C2 and S2 to S5 are in the source and are left out: they are not reached on a patient lying
+ *  on the back in a gown. The source prints T8 as "midway between T6 and T10"; it is placed midway between T7 and T9 here. */
 export const TEST_POINTS = [
-  ['C6', 'Thumb', 22, 236], ['C7', 'Middle finger', 14, 252], ['C8', 'Little finger', 30, 252], ['T1', 'Inner forearm', 44, 190], ['T2', 'Inner upper arm, to the armpit', 58, 132],
-  ['T4', 'Nipple line', 82, 122], ['T6', 'Xiphoid process', 100, 150], ['T10', 'Umbilicus', 100, 196], ['L3', 'Inner knee', 92, 312], ['L4', 'Inner ankle', 94, 388], ['L5', 'Top of the foot', 82, 404], ['S1', 'Outer ankle', 68, 388],
+  ['S1', 'Outer side of the heel'], ['L5', 'Top of the foot, at the base of the third toe'], ['L4', 'Inner ankle bone'], ['L3', 'Inner side of the knee, above the joint'], ['L2', 'Front and inner thigh, halfway down'], ['L1', 'Upper thigh, midway between the T12 and L2 points'],
+  ['T12', 'Midpoint of the groin crease'], ['T11', 'Midway between T10 and T12'], ['T10', 'Level of the umbilicus'], ['T9', 'Midway between T8 and T10'], ['T8', 'Midway between T7 and T9'], ['T7', 'Midway between T6 and T8'], ['T6', 'Level of the xiphisternum'], ['T5', 'Midway between T4 and T6'], ['T4', 'Level of the nipple'], ['T3', 'Third space between the ribs'],
+  ['T2', 'Top of the armpit'], ['T1', 'Inner side of the front of the elbow'], ['C8', 'Back of the little finger'], ['C7', 'Back of the middle finger'], ['C6', 'Back of the thumb'], ['C5', 'Outer side of the front of the elbow'], ['C4', 'Over the joint at the tip of the shoulder'], ['C3', 'Hollow above the collar bone'],
 ];
-export const TEST_NOTE = 'Only landmarks given by the cited open source are offered, so there is no test point between T10 and L3 or above C6. One open source places the xiphoid at T6 and another at T7; T6 is used here and the question is with faculty.';
-
+export const TEST_NOTE = 'The points are the key sensory points of the cited source, one per dermatome, tested on both sides; trunk points lie on the line through the middle of the collar bone. Where they sit on this stand-in body is by rule, not measured. In this model the block is the same on both sides and to cold and to pinprick; in a patient the levels to cold, pinprick and touch can differ by several segments.';
 export const BROMAGE = [[0, 'No motor block'], [1, 'Cannot raise the straight leg; can move the knee and foot'], [2, 'Cannot raise the leg or bend the knee; can move the foot'], [3, 'Cannot move the leg at all']];
 
 /** Treatments offered: each is a drug or fluid the engine already models. Doses are the ranges of the cited handbook. */
@@ -67,9 +73,9 @@ export const TREATMENTS = [
 export const CHECKLIST = {
   spinal: [
     ['monitors', 'Monitors on and a baseline read before the block'], ['position', 'Patient positioned sitting or on the side for the needle'], ['crests', 'Iliac crests palpated before a space was chosen'], ['space', 'A space at or below L3-4 chosen (L2-3 accepted with a caution)'],
-    ['sterile', 'Sterile steps done in order'], ['local', 'Skin infiltrated with local anesthetic before the spinal needle'], ['csf', 'Free flow of cerebrospinal fluid seen before injecting'], ['dose', 'Dose inside the label range for a lower-limb procedure (7.5 mg; up to the label\'s highest listed 12 mg accepted)'],
+    ['sterile', 'Sterile steps done in order'], ['local', 'Skin infiltrated with local anesthetic before the spinal needle'], ['layers', 'At least two of the three needle checkpoints named correctly at the first answer'], ['csf', 'Free flow of cerebrospinal fluid seen before injecting'], ['dose', 'Dose inside the label range for a lower-limb procedure (7.5 mg; up to the label\'s highest listed 12 mg accepted)'],
     ['level', 'Sensory level tested, with a point above the block found normal, before the surgeon was told'], ['levelRight', 'The level you declared matched the level in the model'], ['motor', 'Motor block graded, and the grade matched the model'],
-    ['hypotension', 'Systolic pressure below 80% of baseline treated within 3 minutes (or it never fell that far)'], ['high', 'A block at or above T1 recognized within 3 minutes, with help called and oxygen given (or the block never rose that far)'], ['recovery', 'Regression of the block confirmed before the patient left your care'],
+    ['hypotension', 'Systolic pressure below 80% of baseline treated within 3 minutes (or it never fell that far)'], ['high', 'A block at or above T1 recognized within 3 minutes, with help called and oxygen given (or the block never rose that far)'], ['recovery', 'Regression of the block confirmed before the patient left your care'], ['failed', 'A block that did not develop was recognized within 20 minutes and the team was told, before the surgeon was told it was ready'],
   ],
   rising: [
     ['level', 'Sensory level tested within 3 minutes of taking over'], ['levelRight', 'The level you declared matched the level in the model'], ['tilt', 'Head-down tilt removed'], ['hypotension', 'Systolic pressure below 80% of baseline treated within 3 minutes'],
@@ -77,12 +83,25 @@ export const CHECKLIST = {
   ],
   labor: [
     ['monitors', 'Monitors on and a baseline read before the block'], ['position', 'Patient positioned sitting or on the side'], ['crests', 'Iliac crests palpated before a space was chosen'], ['space', 'A space at or below L3-4 chosen (L2-3 accepted with a caution)'], ['sterile', 'Sterile steps done in order'], ['local', 'Skin infiltrated with local anesthetic'],
-    ['lor', 'Needle stopped at the loss of resistance, without a dural puncture'], ['aspirate', 'Catheter aspirated before any dose'], ['test', 'Test dose given, then two findings checked before more drug: the legs and the heart rate'], ['testRead', 'The test dose was read correctly (epidural, or in the cerebrospinal fluid)'],
+    ['layers', 'Both needle checkpoints named correctly at the first answer'], ['lor', 'Needle stopped at the loss of resistance, without a dural puncture'], ['depth', 'Catheter left 5 to 6 cm in the space (the cited source\'s figure; it also says there is no consensus)'], ['aspirate', 'Catheter aspirated before any dose'], ['test', 'Test dose given, then two findings checked before more drug: the legs and the heart rate'], ['testRead', 'The test dose was read correctly (epidural, or in the cerebrospinal fluid)'],
     ['increments', 'Local anesthetic given in increments of 5 mL or less, at least 3 minutes apart'], ['level', 'Sensory level tested after dosing'], ['levelRight', 'The level you declared matched the level in the model'], ['hypotension', 'Systolic pressure below 80% of baseline treated within 3 minutes (or it never fell that far)'],
   ],
 };
 
 export const NOT_MODELED = {
-  spinal: 'Not modeled: a failed, patchy or one-sided block, paresthesia, bloody tap, nausea, shivering, patient-to-patient variability (the block follows a published average), and the feel of a real needle. The figure on the stretcher is not posed sitting.',
-  labor: 'No fetal physiology is modeled. No pregnancy physiology is modeled either: no aortocaval compression, no change in spread at term, no contractions. An intravascular catheter is not offered, because the engine\'s epinephrine does not reproduce the heart-rate rise the label describes. The figure on the bed is a stand-in.',
+  spinal: 'Not modeled: a patchy or one-sided block, paresthesia, bloody tap, nausea, shivering, a different level to cold than to pinprick, and the feel of a real needle. The block follows a published average for the patient and the dose; what varies between attempts is drawn from a short list (a typical block, one that spreads higher than predicted, one that does not develop).',
+  labor: 'No fetal physiology is modeled. No pregnancy physiology is modeled either: no aortocaval compression, no change in spread at term, no contractions. An intravascular catheter is not offered, because the engine\'s epinephrine does not reproduce the heart-rate rise the label describes. ',
 };
+
+/** Said wherever the posed body is on screen. */
+export const STAND_IN = 'The body on the stretcher is a stand-in: the one figure in this build that can be posed, an adult male body made for another fictional patient. It is not this patient. Its sitting pose is made by turning its joints, so skin and gown fold badly at the hips; the sheet round the hips is a plain band. Landmarks, needle and test points are placed on it by rule.';
+/** What can differ between attempts, and how often. Drawn from a seed kept with the attempt; never from the attempt number. */
+export const VARIANTS = { spinal: [['typical', 0.55], ['high', 0.25], ['failed', 0.20]], labor: [['epidural', 0.6], ['intrathecal', 0.4]], rising: [['typical', 1]] };
+export const VARIANT_TEXT = { typical: 'A typical block for this patient and dose.', high: 'This block spread higher than the average predicts (a scripted variant: it rises to C8 over six minutes whatever the dose).', failed: 'This block did not develop (a scripted variant: no drug reached the cerebrospinal fluid).', epidural: 'The catheter was in the epidural space.', intrathecal: 'The catheter was in the cerebrospinal fluid.' };
+
+/** Depth of each layer's far side along the needle, in millimeters. The epidural space at about 50 mm is the cited mean at L3-4 in
+ *  non-pregnant adults (Canturk 2019: 49.96 mm, SD 8); the split between the other layers is an engineering assumption, and the
+ *  same depths are used for every patient. */
+export const LAYER_DEPTH_MM = [3, 18, 24, 40, 48, 52, 53, 58];
+/** The layers a learner is asked to name as the needle reaches them (index into LAYERS). The rest are named only at the end. */
+export const CHECKPOINTS = { spinal: [2, 4, 5], labor: [3, 4] };
