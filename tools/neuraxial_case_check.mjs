@@ -1,0 +1,58 @@
+// neuraxial_case_check.mjs: the spinal and labor-epidural cases run from start to debrief without a browser.
+//   node tools/neuraxial_case_check.mjs [OUT_DIR]
+// Each scripted learner is a list of actions on the same case object the room uses (world/js/neuraxial_case.js). With OUT_DIR
+// it also writes one JSON per run (timeline samples, actions, checklist) for the faculty pages (tools/neuraxial_faculty.mjs).
+import { createNeuraxialCase } from '../world/js/neuraxial_case.js';
+import { CHECKLIST, PATIENTS, TEST_POINTS } from '../world/data/neuraxial.js';
+import { assessPopulation } from '../crisis-sim/sim/supportedPopulation.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
+const OUT = process.argv[2] || null; let pass = 0, fail = 0; const RUNS = {};
+const ok = (name, cond, detail = '') => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' :: ' + detail : ''}`); };
+const met = (K, id) => K.checklist().find((c) => c.id === id).met;
+const keep = (name, title, K) => { RUNS[name] = { name, title, kind: K.kind, patient: K.patient, summary: K.summary(), samples: K.samples, log: K.log, checklist: K.checklist() }; };
+const SETUP = (K, { space = 'L3-4', pos = 'sitting' } = {}) => { K.act('monitors'); K.act('coload'); K.act('begin'); K.act('position', pos); K.act('palpate'); K.act('space', space); for (const id of ['hat', 'gloves', 'prep', 'drape', 'tray']) K.act('sterile', id); K.act('local', 3); };
+const LEVEL = (K) => { let top = 'none'; const order = ['S1', 'L5', 'L4', 'L3', 'T10', 'T6', 'T4', 'T2', 'T1', 'C8', 'C7', 'C6']; for (const seg of order) { const r = K.act('testPoint', seg, 'cold'); if (!r.blocked) break; top = seg; } K.act('declare', top); return top; };
+
+// ---- 1. a careful spinal
+{ const K = createNeuraxialCase('spinal'); ok('spinal: starts at the brief with an adult in the supported population', K.stage === 'brief' && assessPopulation(K.patient.profile).assignable);
+  ok('spinal: cannot begin before the monitors are on', K.act('begin').ok === false && K.stage === 'brief'); SETUP(K); ok('spinal: set-up reaches the needle', K.stage === 'needle');
+  ok('spinal: checking for fluid before the subarachnoid space finds none', K.act('checkCsf').ok === false); let n = 0; while (K.S.depth < 7) { K.act('advance'); n++; } ok('spinal: eight layers to the subarachnoid space', n === 8);
+  ok('spinal: fluid flows at the endpoint', K.act('checkCsf').ok && K.stage === 'dose'); ok('spinal: an unlisted dose is refused', K.act('inject', 20).ok === false); K.act('inject', 7.5); ok('spinal: the dose is on the engine\'s record', K.runner.nx.hasIntrathecalBlock && K.stage === 'care');
+  K.act('wait', 1); K.act('lie', 'supine'); K.act('wait', 9); const top = LEVEL(K); K.act('motorTest'); K.act('declareBromage', K.truth().bromage); K.act('cuff'); K.act('surgeon');
+  ok('spinal: a level is found on the body and it is the model\'s', top === K.truth().point && top !== 'none', `${top} (model ${K.truth().sensorySegment})`);
+  for (let m = 0; m < 30; m += 5) { K.act('wait', 5); K.act('cuff'); if (K.S.hypoAt !== null && K.S.hypoTreatedAt === null) K.act('treat', 'phenylephrine'); }
+  K.act('wait', 150); const later = LEVEL(K); ok('spinal: the block has regressed three hours on', TEST_POINTS.findIndex((p) => p[0] === later) !== TEST_POINTS.findIndex((p) => p[0] === top) && met(K, 'recovery') === true, `${top} -> ${later}`);
+  K.act('finish'); const s = K.summary(); ok('spinal: every applicable checklist item is met for the careful learner', s.met === s.of && s.of >= 12, `${s.met} of ${s.of}`); ok('spinal: the timeline has samples, actions and the peak', K.samples.length > 50 && K.log.length > 25 && s.peakSegment !== null, `${K.samples.length} samples, peak ${s.peakSegment}`); keep('spinal-careful', 'Spinal, 7.5 mg, sat 1 minute, careful learner', K); }
+// ---- 2. a careless spinal: high space tried, sterile out of order, no local, blind injection tried, big dose, head-down, never treated
+{ const K = createNeuraxialCase('spinal'); K.act('monitors'); K.act('begin'); ok('spinal: supine is refused for the needle', K.act('position', 'supine').ok === false); K.act('position', 'lateral');
+  ok('spinal: L1-2 is refused with the reason', K.act('space', 'L1-2').ok === false && K.stage === 'landmarks'); K.act('space', 'L2-3'); for (const id of ['prep', 'gloves', 'hat', 'drape', 'tray']) K.act('sterile', id); K.act('skipLocal');
+  K.act('advance'); K.act('advance'); ok('spinal: injecting before fluid is seen gives no drug', K.act('injectBlind').ok === false && !K.runner.nx.hasBlock); while (K.S.depth < 7) K.act('advance'); K.act('checkCsf'); K.act('inject', 15); K.act('lie', 'head_down'); K.act('wait', 25); K.act('surgeon'); K.act('wait', 20); K.act('finish');
+  const c = Object.fromEntries(K.checklist().map((q) => [q.id, q.met])); ok('spinal: the careless run fails the items it should', c.crests === false && c.space === false && c.sterile === false && c.local === false && c.csf === false && c.dose === false && c.level === false && c.hypotension === false, JSON.stringify(c));
+  ok('spinal: 15 mg head-down falls the pressure below 80% of baseline', K.S.hypoAt !== null && K.summary().lowest.sbp < 0.8 * K.S.baseline.sbp, `lowest ${K.summary().lowest.sbp} of ${K.S.baseline.sbp}`); keep('spinal-careless', 'Spinal, 15 mg, head-down, untreated', K); }
+// ---- 3. the rising block, managed
+{ const K = createNeuraxialCase('rising'); ok('rising: starts in care with a block already climbing', K.stage === 'care' && K.truth().sensoryLevel > 8 && K.now().position === 'head_down', K.truth().sensorySegment);
+  LEVEL(K); K.act('lie', 'supine'); K.act('cuff'); let helped = false;
+  for (let i = 0; i < 40; i++) { K.act('wait', 0.5); const v = K.now(); if (K.S.hypoAt !== null && (i % 4 === 0)) K.act('treat', v.hr < 60 ? 'ephedrine' : 'phenylephrine'); if (v.hr < 50) K.act('treat', 'atropine'); if (!helped && v.signs.length) { helped = true; LEVEL(K); K.act('help'); K.act('oxygen'); K.act('treat', 'fluid'); } if (v.rr < 6) K.act('assist'); }
+  K.act('finish'); const s = K.summary(), c = Object.fromEntries(K.checklist().map((q) => [q.id, q.met]));
+  ok('rising: the block reaches T1 or above and the patient reports it', K.S.highAt !== null && K.log.some((e) => e.kind === 'patient'), `peak ${s.peakSegment}`); ok('rising: recognized, treated and untilted', c.high === true && c.hypotension === true && c.tilt === true && c.level === true, JSON.stringify(c)); ok('rising: saturation never fell below 90 with support', s.lowest.spo2 >= 90, s.lowest.spo2); keep('rising-managed', 'Rising block (16 mg, head-down), managed', K); }
+// ---- 4. the rising block, left alone
+{ const K = createNeuraxialCase('rising'); K.act('wait', 25); K.act('finish'); const s = K.summary(), c = Object.fromEntries(K.checklist().map((q) => [q.id, q.met]));
+  ok('rising: untreated, the pressure and the rate fall and nothing is credited', s.lowest.sbp < 0.7 * K.S.baseline.sbp && s.lowest.hr < K.S.baseline.hr - 12 && c.high === false && c.hypotension === false && c.tilt === false, `lowest ${s.lowest.sbp}/${s.lowest.hr}`); keep('rising-untreated', 'Rising block (16 mg, head-down), untreated', K); }
+// ---- 5. labor epidural, catheter in the epidural space
+{ const K = createNeuraxialCase('labor', { catheter: 'epidural' }); SETUP(K, { space: 'L3-4' }); ok('labor: loss of resistance is refused in the superficial layers', K.act('lossOfResistance').ok === false); while (K.S.depth < 5) K.act('advance'); ok('labor: loss of resistance at the epidural space', K.act('lossOfResistance').ok && K.stage === 'catheter');
+  K.act('thread'); K.act('aspirate'); K.act('testDose'); K.act('wait', 0.5); K.act('testCheck', 'hr'); K.act('wait', 3); const legs = K.act('testCheck', 'legs'); ok('labor: an epidural catheter leaves the legs moving after the test dose', /lifts both legs/.test(legs.say), legs.say); K.act('readTest', 'epidural');
+  K.act('bolus', 0.125, 5); K.act('wait', 4); K.act('bolus', 0.125, 5); K.act('wait', 4); K.act('bolus', 0.125, 5); K.act('wait', 20); K.act('cuff'); const top = LEVEL(K); if (K.S.hypoAt !== null) K.act('treat', 'phenylephrine'); K.act('wait', 5); K.act('finish');
+  const s = K.summary(); ok('labor: 15 mL in three increments gives a level near T10 and all applicable items met', ['T10', 'T6'].includes(top) && s.met === s.of, `${top}; ${s.met} of ${s.of}; model ${s.peakSegment}`); ok('labor: no fetal value exists anywhere in the case record', !JSON.stringify(s).toLowerCase().includes('fetal')); keep('labor-epidural', 'Labor epidural, catheter epidural, 15 mL of 0.125% in three increments', K); }
+// ---- 6. labor epidural, catheter in the cerebrospinal fluid: read correctly, and read wrongly
+{ const K = createNeuraxialCase('labor', { catheter: 'intrathecal' }); SETUP(K); while (K.S.depth < 5) K.act('advance'); K.act('lossOfResistance'); K.act('thread'); K.act('aspirate'); K.act('testDose'); K.act('wait', 0.5); K.act('testCheck', 'hr'); K.act('wait', 4); const legs = K.act('testCheck', 'legs');
+  ok('labor: a catheter in the cerebrospinal fluid gives heavy legs after the test dose', /heavy/.test(legs.say), legs.say); K.act('readTest', 'intrathecal'); K.act('wait', 10); K.act('finish'); const c = Object.fromEntries(K.checklist().map((q) => [q.id, q.met])); ok('labor: reading it correctly and giving no bolus is credited', c.testRead === true && c.increments === true && c.test === true, JSON.stringify(c)); keep('labor-intrathecal-caught', 'Labor epidural, catheter in the CSF, caught at the test dose', K); }
+{ const K = createNeuraxialCase('labor', { catheter: 'intrathecal' }); SETUP(K); while (K.S.depth < 5) K.act('advance'); K.act('lossOfResistance'); K.act('thread'); K.act('skipAspirate'); K.act('testDose'); K.act('readTest', 'epidural'); K.act('bolus', 0.25, 10); K.act('wait', 20); K.act('finish'); const s = K.summary(), c = Object.fromEntries(K.checklist().map((q) => [q.id, q.met]));
+  ok('labor: missing it and giving 10 mL of 0.25% produces a high block from the model', K.S.highAt !== null && c.testRead === false && c.increments === false && c.aspirate === false, `peak ${s.peakSegment}; lowest SBP ${s.lowest.sbp}`); keep('labor-intrathecal-missed', 'Labor epidural, catheter in the CSF, missed; 10 mL of 0.25% given', K); }
+// ---- 7. a dural puncture with the epidural needle is recorded
+{ const K = createNeuraxialCase('labor'); SETUP(K); for (let i = 0; i < 7; i++) K.act('advance'); ok('labor: advancing past the epidural space is recorded as a dural puncture', K.S.wetTap === true); K.act('lossOfResistance'); K.act('thread'); ok('labor: the puncture fails its checklist item', K.checklist().find((c) => c.id === 'lor').met === false); }
+// ---- 8. content
+ok('every patient is an adult inside the supported population', Object.values(PATIENTS).every((p) => assessPopulation(p.profile).assignable && p.profile.ageYears >= 18));
+ok('every checklist id is computed', ['spinal', 'rising', 'labor'].every((k) => { const K = createNeuraxialCase(k); return K.checklist().length === CHECKLIST[k].length && K.checklist().every((c) => c.met === null || typeof c.met === 'boolean'); }));
+ok('two runs of the same script give the same summary', (() => { const go = () => { const K = createNeuraxialCase('rising'); K.act('wait', 6); K.act('treat', 'ephedrine'); K.act('wait', 6); K.act('finish'); return JSON.stringify(K.summary()); }; return go() === go(); })());
+if (OUT) { mkdirSync(OUT, { recursive: true }); writeFileSync(`${OUT}/runs.json`, JSON.stringify(RUNS)); console.log('wrote', `${OUT}/runs.json`); }
+console.log(`neuraxial_case_check: ${pass} of ${pass + fail} pass`); process.exit(fail ? 1 : 0);
