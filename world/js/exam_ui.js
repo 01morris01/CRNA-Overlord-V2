@@ -97,7 +97,7 @@ export function mountExam({ state, persist, world, onClose }) {
       <div class="rowbtns"><button class="btn" data-x="resume">Keep the sitting</button><button class="btn alt" data-x="withdraw-yes">Yes, withdraw</button></div>`); }
   async function withdraw() { const s = sitting(); if (!s) return gate(); let until = null;
     if (bank && bank.keysHeld) { show('loading', formOf(s.form), '<p>Withdrawing…</p>'); const r = await withdrawRemote(s.id); if (!r.ok && r.why !== 'no-sitting' && r.why !== 'withdrawn') return show('check', formOf(s.form), `<h1>Not withdrawn.</h1><p class="warn">${esc(r.error || 'The server could not be reached.')} Your sitting is as it was.</p><div class="rowbtns"><button class="btn" data-x="resume">Back to the questions</button><button class="btn alt" data-x="close">Close</button></div>`); until = r.until || null; }
-    voidSitting(state, 'you withdrew it', Date.now()); persist(); srv = null; notice = `Your sitting was withdrawn. Nothing was scored and no answers were shown.${until ? ` The next sitting opens ${dayTime(until)}.` : ''}`; gate(); }
+    voidSitting(state, 'you withdrew it', Date.now()); persist(); srv = until ? { maySit: false, why: 'wait', until } : null; notice = `Your sitting was withdrawn. Nothing was scored and no answers were shown.${until ? ` The next sitting opens ${dayTime(until)}.` : ''}`; gate(); }
   /** Practice review: answers shown, nothing recorded, questions that a scored sitting never asks. */
   async function practice() { show('loading', null, '<p>Opening practice review…</p>'); let rows = [], form = offer && offer.form;
     if (bank && bank.keysHeld) { const r = await practiceRemote(); rows = r.ok ? r.questions : []; } else if (bank && form) rows = practiceOf(bank, form);

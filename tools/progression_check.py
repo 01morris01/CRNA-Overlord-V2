@@ -406,7 +406,7 @@ async def scenario_c(browser):
     global SC_NOW; SC_NOW = "c"; user = "Casey" + RUN; fx = eligible_fixture()
     ok("FIXTURE: an exam-eligible account (six tasks, ten cases, clinical scrubs already unlocked and seen), never sat", [m for m, v in fx["game"]["program"]["milestones"].items() if v] == ["clinicals", "nce-eligible"] and fx["game"]["nce"]["attempts"] == [] and len(fx["game"]["program"]["unlocks"]) == 1)
     seed_account(user, fx); s = await Student(browser, "c", user).start(clock=True); pg = s.pg
-    await s.sign_in(); await s.world(); keys = await exam_keys(pg); POOL = keys["form"]["items"]; N = (keys["form"].get("draw") or {}).get("count", len(POOL)); OBJ = lambda q: keys["objectives"][q][0]; per = lambda order: {o: sum(1 for q in order if OBJ(q) == o) for o in sorted({OBJ(q) for q in POOL})}
+    await s.sign_in(); await s.world(); keys = await exam_keys(pg); POOL = [q for q in keys["form"]["items"] if q not in (keys["form"].get("practice") or [])]; N = (keys["form"].get("draw") or {}).get("count", len(POOL)); OBJ = lambda q: keys["objectives"][q][0]; per = lambda order: {o: sum(1 for q in order if OBJ(q) == o) for o in sorted({OBJ(q) for q in POOL})}
     scr = await s.open_exam(); await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=8000)
     seen, feedback = await s.answer_questions(keys["keys"], right=5, count=5); sit0 = (await pg.evaluate(SAVE))["sitting"]; await pg.wait_for_timeout(300)
     c0 = per(sit0["order"]); ok(f"the sitting asks {N} of the {len(POOL)} questions on the form: all different, every objective present, none asked more than once more than another", N == 24 and len(sit0["order"]) == N and len(set(sit0["order"])) == N and set(sit0["order"]) <= set(POOL) and min(c0.values()) >= 1 and max(c0.values()) - min(c0.values()) <= 1, json.dumps(c0))
@@ -533,7 +533,9 @@ async def scenario_e(browser):
 def new_account(tag, save="eligible"):
     """FIXTURE: an account on the server with a stored save: 'eligible' (records that meet the rule), 'claimed' (milestones set, nothing behind them) or None."""
     user = tag + RUN; st, reg = api("/api/sync/register", "POST", body={"username": user, "password": PW}); assert st == 200, reg
-    data = eligible_fixture() if save == "eligible" else {"v": 3, "game": {"program": {"v": 1, "milestones": {"clinicals": {"at": 1}, "nce-eligible": {"at": 2}}, "unlocks": [], "sitting": None, "voided": []}, "wardrobe": {"v": 1, "clinicalAt": 1, "graduateAt": None, "outfit": None, "crest": False}, "nce": {"attempts": [], "passedAt": None}}} if save == "claimed" else None
+    data = eligible_fixture() if save else None
+    if save == "claimed":      # the same save with every supporting record removed: the milestones and dates still say "eligible"
+        data["game"]["collection"] = []; data["game"]["or"]["cases"] = {}
     if data is not None: st, put = api("/api/sync/save?slot=world", "PUT", token=reg["token"], body={"baseRev": 0, "data": data}); assert st == 200, put
     return user, reg["token"]
 LEAK = lambda v: any(w in json.dumps(v) for w in ['"key"', '"rationale"', '"supports"'])
