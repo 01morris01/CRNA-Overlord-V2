@@ -159,21 +159,29 @@ try:
             except Exception as e: say(f"    could not pre-register {a['username']}: {e}")
         f = o(f"account-{made[0]:02d}.json"); json.dump(a, open(f, "w")); os.chmod(f, 0o600); return f
     ACCOUNT = '<account>'
+    # On STAGING the build is the pilot export: the pilot content set, no classic app, no legacy cases. The checks here are
+    # the ones written for (or indifferent to) that set. The checks that walk the classic content set run further down,
+    # against a server started from the candidate's own checkout; the report says which is which.
+    S3 = ["numpy", "scipy", "pillow"]
     B = [("Offline load", uv([], "tools/offline_check.py", PORT), 300),
-         ("OR case", uv([], "tools/periop_check.py", o("periop"), ACCOUNT, PORT), 1200),
-         ("Endoscopy case", uv([], "tools/endo_check.py", o("endo"), ACCOUNT, PORT), 900),
-         ("Hand-held kit", uv([], "tools/kit_check.py", o("kit"), ACCOUNT, PORT), 600),
-         ("Clinical rooms", uv([], "tools/clinical_check.py", o("clinical"), ACCOUNT, PORT), 600),
-         ("Plexus + regional journey", uv([], "tools/journey_check.py", o("journey"), ACCOUNT, PORT), 1200),
+         ("First visit (a new student's first minutes)", uv(S3, "tools/first_visit_check.py", o("first-visit"), ACCOUNT, PORT), 1200),
+         ("Every scheduled patient at a bay, every button", uv(S3, "tools/bays_check.py", o("bays"), ACCOUNT, PORT), 2400),
+         ("Two devices (pre-op work, character, record)", uv(S3, "tools/two_device_check.py", o("two-device"), ACCOUNT, PORT), 1500),
+         ("Hands", uv(S3, "tools/hands_check.py", o("hands"), ACCOUNT, PORT), 900),
          ("CT exhibit", uv([], "tools/scan_check.py", o("scan"), ACCOUNT, PORT), 600),
          ("Plexus navigation", uv([], "tools/plexus_nav_check.py", o("plexus-nav"), ACCOUNT, PORT), 600),
-         ("Sectioned figure labels", uv([], "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, PORT), 900),
          ("Phone and tablet sizes (emulated)", uv([], "tools/small_screen_check.py", o("small-screen"), ACCOUNT, PORT), 600),
          ("Twin-stick controls", uv([], "tools/twin_stick_check.py", o("twin-stick"), ACCOUNT, PORT), 600),
-         ("New rooms on foot", uv(["numpy", "scipy", "pillow"], "tools/rooms_check.py", o("rooms"), ACCOUNT, PORT), 1500),
-         ("Movement in the OR", uv(["numpy", "scipy", "pillow"], "tools/movement_check.py", o("movement"), ACCOUNT, PORT), 900),
-         ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600),
-         ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACCOUNT, PORT), 900)]
+         ("Credits on screen", uv([], "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600)]
+    LOCAL = [("OR case (classic set)", uv([], "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
+         ("Endoscopy case (classic set)", uv([], "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),
+         ("Hand-held kit (classic set)", uv([], "tools/kit_check.py", o("kit"), ACCOUNT, "8252"), 600),
+         ("Clinical rooms (classic set)", uv([], "tools/clinical_check.py", o("clinical"), ACCOUNT, "8252"), 600),
+         ("Plexus + regional journey", uv([], "tools/journey_check.py", o("journey"), ACCOUNT, "8252"), 1200),
+         ("Sectioned figure labels", uv([], "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, "8252"), 900),
+         ("New rooms on foot", uv(S3, "tools/rooms_check.py", o("rooms"), ACCOUNT, "8252"), 1500),
+         ("Movement in the OR", uv(S3, "tools/movement_check.py", o("movement"), ACCOUNT, "8252"), 900),
+         ("Frame rate, visible window (no pass/fail)", uv([], "tools/perf_check.py", o("perf.json"), ACCOUNT, "8252"), 900)]
     for name, cmd, to in B:
         if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])):
             skip = (ONLY and not any(x in name.lower() for x in ONLY)) or any(x in name.lower() for x in SKIP)
@@ -192,8 +200,29 @@ finally:
 
 # The progression check needs demonstration exam forms switched on (data/world/pilot.local.json), which staging does not
 # have and should not have. It runs against a server started here from the candidate's own files, with a scratch data folder.
+if "--staging-only" not in sys.argv:
+    import tempfile
+    scratch0 = tempfile.mkdtemp(prefix="overlord-rc-classic-")
+    srv0 = subprocess.Popen(["node", "server/overlord-server.mjs"], cwd=WT, env={**os.environ, "OVERLORD_PORT": "8252", "OVERLORD_HTTPS_PORT": "0", "OVERLORD_DATA": scratch0, "OVERLORD_TLS_CERT": "", "OVERLORD_TLS_KEY": "", "OVERLORD_ROOT": WT}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(2); n0 = [0]
+        def local_acc():
+            n0[0] += 1; a = {"username": f"rc-local-{n0[0]:02d}", "password": f"rc-local-pass-{n0[0]}"}
+            try: urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8252/api/sync/register", data=json.dumps(a).encode(), headers={"content-type": "application/json"}, method="POST"), timeout=20).read()
+            except Exception as e: say(f"    could not register {a['username']} on the local server: {e}")
+            f = os.path.join(OUT, f"local-account-{n0[0]:02d}.json"); json.dump(a, open(f, "w")); return f
+        for name, cmd, to in LOCAL:
+            if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])):
+                skip = (ONLY and not any(x in name.lower() for x in ONLY)) or any(x in name.lower() for x in SKIP)
+                run(name, [(local_acc() if c == ACCOUNT and not skip else c) for c in cmd], WT, to, "local server, candidate checkout (classic content set)")
+    finally:
+        srv0.terminate()
+        try: srv0.wait(timeout=10)
+        except Exception: srv0.kill()
+        shutil.rmtree(scratch0, ignore_errors=True)
+
 prog = os.path.join(WT, "tools", "progression_check.py")
-if os.path.exists(prog):
+if os.path.exists(prog) and "--staging-only" not in sys.argv:
     import tempfile
     local_cfg = os.path.join(WT, "data", "world", "pilot.local.json"); made = not os.path.exists(local_cfg)
     if made: open(local_cfg, "w").write('{ "allowDemoExam": true }\n')
@@ -260,13 +289,13 @@ same = all(live_before.get(k) == live_after.get(k) for k in ("commit", "branch",
 L.append(f"Live instance on 8800: `{str(live_after.get('commit'))[:7]}` on `{live_after.get('branch')}`, started {live_after.get('started')}; {'identical before and after this run (never restarted)' if same else '**CHANGED during this run: ' + json.dumps(live_before) + ' -> ' + json.dumps(live_after) + '**'}.  ")
 L.append("This report lists what ran and what is open. It is not a statement that the build is ready for students; that decision is the owner's.\n")
 for n in notes: L.append(f"- Note: {n}")
-L.append("\n## Checks\n\nBrowser checks ran in Chromium on the Mac against the staging server on the box (through an ssh tunnel to its port 8810, or directly). Timings depend on what else the Mac was doing.\n")
+L.append("\n## Checks\n\nThe 'Where' column says what each check ran against. 'staging' rows are the deployed build on the box (the pilot export), reached through an ssh tunnel to its port 8810 or directly. 'local server' rows ran against a server started on the Mac from the same commit's checkout, because they walk the classic content set, which the export does not contain. Browser: Chromium on the Mac; every phone or tablet run is emulated.\n")
 L.append("| Check | Where | Result | Exit | Time | Last line or count |\n|---|---|---|---|---|---|")
 for r in rows:
     L.append(f"| {r['name']} | {r['kind']} | {'not run' if not r['ran'] else ('ok' if r['ok'] else '**FAIL**')} | {r.get('exit', '')} | {str(r.get('seconds', '')) + ' s' if r['ran'] else ''} | {r['summary'].replace('|', '/')} |")
 ran = [r for r in rows if r["ran"]]
 L.append(f"\n{sum(1 for r in ran if r['ok'])} of {len(ran)} checks that ran ended ok; {len(rows) - len(ran)} did not run. Full output of each is beside this file.\n")
-L.append("Known before this run (docs/pilot/CHECKS.md, 22 Nov): `kit_check`, `clinical_check` and `rooms_check` carry stale expectations from before the twin-stick controls and the new rooms, and `kit_check` and `clinical_check` exit 0 even when lines fail, so read their counts, not their exit codes. The student-path check's conflict step fails on defect D1.\n")
+L.append("A check's own count decides its result here, not its exit code (some exit 0 with failed lines).\n")
 L.append("## Remaining blockers\n")
 for b in blockers: L.append(f"- {b}")
 if open_rows:
