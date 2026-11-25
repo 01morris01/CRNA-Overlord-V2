@@ -138,6 +138,27 @@ function sameContent(localRaw, serverData) {
   try { return JSON.stringify(JSON.parse(localRaw)) === JSON.stringify(serverData); } catch { return false; }
 }
 
+// ---------------------------------------------------------------- forward-only parts of a save
+
+// "Newer wins" is right for most of a save and wrong for the few parts that only ever move forward: a stage reached,
+// an exam sat, something earned. If a tab left open on one device displaces the copy another device wrote, those must
+// not go with it. A slot may register a merger, fn(kept, displaced) -> true when it changed `kept`, that folds exactly
+// those parts of the displaced copy into the copy that won. It is used only where this browser has synced the slot
+// before, so both copies are known to be the same account's; a browser's never-synced copy is still only stashed.
+const mergers = new Map();
+export function setMerger(slot, fn) { if (typeof fn === 'function') mergers.set(slot, fn); else mergers.delete(slot); }
+function fold(slot, kept, displaced) {
+  const fn = mergers.get(slot);
+  if (!fn || kept == null || displaced == null) return { data: kept, changed: false };
+  try { const copy = JSON.parse(JSON.stringify(kept)); const changed = !!fn(copy, displaced); return { data: changed ? copy : kept, changed }; }
+  catch { return { data: kept, changed: false }; }
+}
+const parse = (raw) => { try { return raw == null ? null : JSON.parse(raw); } catch { return null; } };
+/** Tell the page that the copy in localStorage is no longer the one it loaded, so it can take in what arrived. */
+function announce(slot, storageKey) {
+  try { if (typeof globalThis.dispatchEvent === 'function' && typeof CustomEvent === 'function') globalThis.dispatchEvent(new CustomEvent('overlord:save-replaced', { detail: { slot, storageKey } })); } catch { /* nobody listening */ }
+}
+
 /** Every stashed copy for a user, newest first. Nothing reads these automatically — they are a safety net
  *  to recover from by hand, and listRecoverable() is how you find out they exist. */
 export function listRecoverable(userId) {
@@ -192,18 +213,21 @@ export async function pullSlot(userId, slot, storageKey, token) {
     return { source: 'same', rev: server.rev };
   }
 
-  const takeServer = (why) => {
+  // `foldLocal`: this browser's copy is the same account's unsent work, so its forward-only parts are kept.
+  const takeServer = (why, foldLocal = false) => {
     if (server.data == null) return null;
     if (localRaw != null && why) stash(userId, slot, localRaw, why);
-    try { localStorage.setItem(storageKey, JSON.stringify(server.data)); } catch { return null; }
-    writeMeta(userId, slot, { rev: server.rev, syncedAt: Date.now(), dirtyAt: null });
-    return { source: 'server', rev: server.rev };
+    const m = foldLocal ? fold(slot, server.data, parse(localRaw)) : { data: server.data, changed: false };
+    try { localStorage.setItem(storageKey, JSON.stringify(m.data)); } catch { return null; }
+    writeMeta(userId, slot, { rev: server.rev, syncedAt: Date.now(), dirtyAt: m.changed ? Date.now() : null });
+    return { source: 'server', rev: server.rev, merged: m.changed };
   };
 
-  const pushLocal = async () => {
+  const pushLocal = async (foldServer = false) => {
     if (localRaw == null) return { source: 'same', rev: server.rev };
     let data;
     try { data = JSON.parse(localRaw); } catch { return { source: 'same', rev: server.rev }; }
+    if (foldServer) { const m = fold(slot, data, server.data); if (m.changed) { data = m.data; try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch { /* storage full: the push below still carries it */ } } }
     const r = await pushSlot(userId, slot, storageKey, token, { baseRev: server.rev, data });
     return r.ok ? { source: 'local', rev: r.rev } : { source: 'offline' };
   };
@@ -228,9 +252,11 @@ export async function pullSlot(userId, slot, storageKey, token) {
 
   // Both sides moved. Newer wins; the loser is kept either way.
   if ((server.updatedAt || 0) > meta.dirtyAt) {
-    return takeServer('a newer save arrived from another device') || { source: 'server', rev: server.rev };
+    const took = takeServer('a newer save arrived from another device', true);
+    if (took && took.merged) { const r = await pushSlot(userId, slot, storageKey, token); if (r.ok) took.rev = r.rev; }      // what was folded in goes up now
+    return took || { source: 'server', rev: server.rev };
   }
-  return pushLocal();
+  return pushLocal(true);
 }
 
 /**
@@ -269,20 +295,25 @@ export async function pushSlot(userId, slot, storageKey, token, forced = null) {
     const mine = readMeta(userId, slot) || {};
     const myTime = mine.dirtyAt || Date.now();
     if ((srv.updatedAt || 0) > myTime) {
-      // The other device is ahead. Keep ours, take theirs.
-      stash(userId, slot, localStorage.getItem(storageKey), 'overtaken by another device');
-      try { localStorage.setItem(storageKey, JSON.stringify(srv.data)); } catch { /* storage full */ }
-      writeMeta(userId, slot, { rev: srv.rev, syncedAt: Date.now(), dirtyAt: null });
-      return { ok: false, took: 'server', rev: srv.rev };
+      // The other device is ahead. Keep ours, take theirs (with the forward-only parts of ours folded in).
+      const oursRaw = localStorage.getItem(storageKey), m = fold(slot, srv.data, parse(oursRaw));
+      stash(userId, slot, oursRaw, 'overtaken by another device');
+      try { localStorage.setItem(storageKey, JSON.stringify(m.data)); } catch { /* storage full */ }
+      writeMeta(userId, slot, { rev: srv.rev, syncedAt: Date.now(), dirtyAt: m.changed ? Date.now() : null });
+      announce(slot, storageKey);
+      return { ok: false, took: 'server', rev: srv.rev, merged: m.changed };
     }
-    // Ours is newer. Write it on top of their revision — the copy we displace is already in conflicts/.
+    // Ours is newer. Write it on top of their revision — the copy we displace is already in conflicts/ — with the
+    // forward-only parts of theirs folded in, so what the other device reached is not lost with its copy.
+    const m = fold(slot, data, srv.data);
+    if (m.changed) { data = m.data; try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch { /* storage full */ } announce(slot, storageKey); }
     try {
       const again = await req(`/save?slot=${encodeURIComponent(slot)}`, {
         method: 'PUT', token, body: { baseRev: srv.rev, data },
       });
       if (again.ok && again.json?.ok) {
         writeMeta(userId, slot, { rev: again.json.rev, syncedAt: Date.now(), dirtyAt: null });
-        return { ok: true, rev: again.json.rev };
+        return { ok: true, rev: again.json.rev, merged: m.changed };
       }
     } catch { /* fall through: it stays dirty and goes again on the next save */ }
     return { ok: false, conflict: true };

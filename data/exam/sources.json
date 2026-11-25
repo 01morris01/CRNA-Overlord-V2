@@ -1,0 +1,145 @@
+{
+ "about": "Every source an item cites, once. Only primary or open sources. checkedOn is the day the text was loaded and read.",
+ "sources": [
+  {
+   "id": "ASA-MON-2025",
+   "kind": "guideline",
+   "citation": "American Society of Anesthesiologists, Committee on Practice Parameters. Standards for Basic Anesthetic Monitoring. Last amended October 15, 2025 (original approval October 21, 1986).",
+   "url": "https://www.asahq.org/standards-and-practice-parameters/standards-for-basic-anesthetic-monitoring",
+   "doi": null,
+   "access": "Free web page.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "DAS-2015",
+   "kind": "guideline",
+   "citation": "Frerk C, et al. Difficult Airway Society 2015 guidelines for management of unanticipated difficult intubation in adults. Br J Anaesth 2015;115(6):827-848.",
+   "url": "https://doi.org/10.1093/bja/aev371",
+   "doi": "10.1093/bja/aev371",
+   "access": "Open access (PMC4650961).",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "TANOUBI-2009",
+   "kind": "open-access-article",
+   "citation": "Tanoubi I, Drolet P, Donati F. Optimizing preoxygenation in adults. Can J Anesth 2009;56:449-466.",
+   "url": "https://link.springer.com/article/10.1007/s12630-009-9084-z",
+   "doi": "10.1007/s12630-009-9084-z",
+   "access": "Free full text on the publisher site.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-NMB-2023",
+   "kind": "guideline",
+   "citation": "Thilen SR, et al. 2023 American Society of Anesthesiologists Practice Guidelines for Monitoring and Antagonism of Neuromuscular Blockade. Anesthesiology 2023;138(1):13-41.",
+   "url": "https://doi.org/10.1097/ALN.0000000000004379",
+   "doi": "10.1097/ALN.0000000000004379",
+   "access": "Free full text.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-BRIDION-2026",
+   "kind": "fda-label",
+   "citation": "BRIDION (sugammadex) injection, prescribing information. Merck Sharp & Dohme LLC. Revised 3/2026. DailyMed set id 5171d883-fe8f-482c-97ab-40b00975b64a.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5171d883-fe8f-482c-97ab-40b00975b64a",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "PUMA-2022",
+   "kind": "guideline",
+   "citation": "Chrimes N, et al. Preventing unrecognised oesophageal intubation: a consensus guideline from the Project for Universal Management of Airways and international airway societies. Anaesthesia 2022;77(12):1395-1415.",
+   "url": "https://doi.org/10.1111/anae.15817",
+   "doi": "10.1111/anae.15817",
+   "access": "Open access (PMC9804892).",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "STATPEARLS-CAPNOGRAPHY",
+   "kind": "open-reference",
+   "citation": "Goldin J, Nowicki T, London S. Capnography. StatPearls. NCBI Bookshelf NBK482169. Last update August 31, 2026.",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK482169/",
+   "doi": null,
+   "access": "Open (CC BY-NC-ND 4.0). Read from the Europe PMC copy of the chapter (europepmc webservices, NBK482169 bookXML) because the NCBI page asked for a CAPTCHA.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "KODALI-2013",
+   "kind": "open-access-article",
+   "citation": "Kodali BS. Capnography outside the operating rooms. Anesthesiology 2013;118(1):192-201.",
+   "url": "https://doi.org/10.1097/ALN.0b013e318278c8b6",
+   "doi": "10.1097/ALN.0b013e318278c8b6",
+   "access": "Free full text.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "STATPEARLS-MALLAMPATI",
+   "kind": "open-reference",
+   "citation": "Jackson JS, Rondeau B. Mallampati Score. StatPearls. NCBI Bookshelf NBK585119. Last update July 7, 2025.",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK585119/",
+   "doi": null,
+   "access": "Open. Read from the Europe PMC copy of the chapter (NBK585119 bookXML).",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-DA-2022",
+   "kind": "guideline",
+   "citation": "Apfelbaum JL, Hagberg CA, Connis RT, et al. 2022 American Society of Anesthesiologists Practice Guidelines for Management of the Difficult Airway. Anesthesiology 2022;136(1):31-81.",
+   "url": "https://doi.org/10.1097/ALN.0000000000004002",
+   "doi": "10.1097/ALN.0000000000004002",
+   "access": "Free full text.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "APSF-PAC-2008",
+   "kind": "guideline-summary",
+   "citation": "Feldman JM, Olympio MA, Martin D, Striker A. New Guidelines Available for Pre-Anesthesia Checkout. APSF Newsletter 2008;23(1) (Spring 2008).",
+   "url": "https://www.apsf.org/article/new-guidelines-available-for-pre-anesthesia-checkout/",
+   "doi": null,
+   "access": "Free. Written by members of the ASA task force. The ASA document itself (Recommendations for Pre-Anesthesia Checkout Procedures, 2008) sits behind the ASA member sign-in and was NOT read; items cite this article only.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-NEUROPATHY-2018",
+   "kind": "guideline",
+   "citation": "Practice Advisory for the Prevention of Perioperative Peripheral Neuropathies 2018: An Updated Report by the American Society of Anesthesiologists Task Force on Prevention of Perioperative Peripheral Neuropathies. Anesthesiology 2018;128(1):11-26.",
+   "url": "https://doi.org/10.1097/ALN.0000000000001937",
+   "doi": "10.1097/ALN.0000000000001937",
+   "access": "Free full text.",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "STATPEARLS-BP-HN",
+   "kind": "open-reference",
+   "citation": "Polcaro L, Charlick M, Daly DT. Anatomy, Head and Neck: Brachial Plexus. StatPearls. NCBI Bookshelf NBK531473. Last update August 14, 2023.",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK531473/",
+   "doi": null,
+   "access": "Open. Read from the Europe PMC copy of the chapter (NBK531473 bookXML).",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "STATPEARLS-BP-UL",
+   "kind": "open-reference",
+   "citation": "Bayot ML, Nassereddin A, Varacallo MA. Anatomy, Shoulder and Upper Limb, Brachial Plexus. StatPearls. NCBI Bookshelf NBK500016. Last update July 24, 2023.",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK500016/",
+   "doi": null,
+   "access": "Open. Read from the Europe PMC copy of the chapter (NBK500016 bookXML).",
+   "checkedOn": "2026-11-22",
+   "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  }
+ ]
+}

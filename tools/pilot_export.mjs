@@ -38,7 +38,8 @@ export function writeExport(out, opts = {}) {
   if (existsSync(out) && readdirSync(out).length) { if (!existsSync(join(out, 'PILOT_EXPORT_MANIFEST.json'))) throw new Error(`${out} is not empty and is not an earlier export`); rmSync(out, { recursive: true, force: true }); }
   const manifest = {};
   for (const p of files) { const from = join(src, p), to = join(out, p); if (lstatSync(from).isSymbolicLink()) throw new Error(`refusing to export a symbolic link: ${p}`); mkdirSync(dirname(to), { recursive: true }); copyFileSync(from, to); manifest[p] = createHash('sha256').update(readFileSync(to)).digest('hex'); }
-  const pilot = JSON.stringify({ about: 'Written by tools/pilot_export.mjs. This build loads the independently authored pilot content set only.', contentSet: cfg.contentSet }, null, 1) + '\n';
+  const flags = JSON.parse(readFileSync(join(src, 'data/world/pilot.json'), 'utf8'));      // other flags (allowDemoExam) are carried over as the checkout sets them
+  const pilot = JSON.stringify({ ...flags, about: 'Written by tools/pilot_export.mjs. This build loads the independently authored pilot content set only. Other flags are as the source checkout set them.', contentSet: cfg.contentSet }, null, 1) + '\n';
   mkdirSync(join(out, 'data/world'), { recursive: true }); writeFileSync(join(out, 'data/world/pilot.json'), pilot); manifest['data/world/pilot.json'] = createHash('sha256').update(pilot).digest('hex');
   let commit = 'unknown', branch = 'unknown', dirty = true; try { commit = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); branch = execFileSync('git', ['-C', src, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim(); dirty = execFileSync('git', ['-C', src, 'status', '--porcelain'], { encoding: 'utf8' }).trim() !== ''; } catch (e) { /* not a checkout */ }
   writeFileSync(join(out, 'VERSION'), commit + '\n');
