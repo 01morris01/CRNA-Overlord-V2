@@ -86,7 +86,7 @@ def surface(ob, side, elbow, up):
     """Subdivide, then: nitrile glove to the cuff (offset surface, rolled bead), bare skin to the sleeve hem, scrub sleeve above."""
     me = ob.data
     glove = kit.material('nitrile_blue', rgb=(0.09, 0.20, 0.60), rough=0.36, specular=0.5, sheen=0.10, sheen_rough=0.45, sheen_tint=(0.35, 0.5, 0.95))
-    skin = kit.material('skin_arm', rgb=(0.52, 0.30, 0.20), rough=0.52, specular=0.4, sheen=0.12, sheen_rough=0.6, sheen_tint=(1.0, 0.75, 0.65))
+    skin = kit.material('skin_arm', rgb=(0.74, 0.46, 0.35), rough=0.55, specular=0.35)      # a mid skin tone (linear); the earlier hands' forearm read gray under the room's cool light
     cloth = kit.material('scrub_sleeve', rgb=(0.05, 0.25, 0.27), rough=0.86, sheen=0.4, sheen_rough=0.7)
     me.materials.clear()
     for m in (glove, skin, cloth): me.materials.append(m)
@@ -171,7 +171,10 @@ def build(texdir, outdir, blend=None, review=None, only=None):
     bpy.context.view_layer.update()
     rigs = {s_: arm_rig.from_blender(out[s_][1], out[s_][0], s_) for s_ in ('L', 'R')}
     import arm_poses
-    info.update(arm_poses.solve_all(rigs, only=only, log=print))
+    solved = arm_poses.solve_all(rigs, only=only, log=print); prev = os.path.join(outdir, 'arms.raw.json')
+    if only and os.path.exists(prev):                              # a partial run: keep the other poses as they were solved before
+        old = json.load(open(prev)).get('poses', {}); old.update(solved['poses']); solved['poses'] = old
+    info.update(solved)
     info['bones'] = rigs['L'].names; info['rest_local_quat'] = {s_: rigs[s_].local_quats() if not rigs[s_].clear() else None for s_ in ('L', 'R')}
     if blend: bpy.ops.wm.save_as_mainfile(filepath=blend)
     if review:

@@ -31,6 +31,8 @@ def prim(sh, M, name):
     if sh['type'] == 'cyl':
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=sh['r'], depth=sh['z1'] - sh['z0']); o = bpy.context.object
         o.matrix_world = M @ Matrix.Translation((sh.get('c', (0, 0))[0], sh.get('c', (0, 0))[1], (sh['z0'] + sh['z1']) / 2))
+    elif sh['type'] == 'plate':
+        bpy.ops.mesh.primitive_cube_add(size=2); o = bpy.context.object; o.matrix_world = M @ Matrix.Translation((0, 0, sh['zc'])) @ Matrix.Diagonal((sh['a'], sh['b'], sh['half'], 1))
     else:
         bpy.ops.mesh.primitive_cube_add(size=2); o = bpy.context.object; o.matrix_world = M @ Matrix.Translation(sh['c']) @ Matrix.Diagonal((*sh['half'], 1))
     o.name = name; o.data.materials.append(mat); return o
@@ -59,7 +61,8 @@ def render(out, rigs, info, outdir, names=None):
                 L = Quaternion((q[3], q[0], q[1], q[2])).to_matrix(); R0 = Matrix(rig.local[i][:3, :3].tolist()); pb.rotation_quaternion = (R0.inverted() @ L).to_quaternion()
             bpy.context.view_layer.update()
             Wm = Matrix(rig.rest[rig.at['wrist']].tolist()); G = Wm @ Matrix(np.array(K['grip'] or np.eye(4).ravel()).reshape(4, 4).tolist())
-            for j, sh in enumerate(arm_poses.shapes(P['thing'], K.get('param')) if P['thing'] else []): made.append(prim(sh, G, 'rv%d' % j))
+            for j, sh in enumerate(arm_poses.shapes(P['thing'], K.get('param')) if P['thing'] else []):
+                if not sh.get('ghost'): made.append(prim(sh, G, 'rv%d' % j))
             c = G.translation
             for vi, (d, dist) in enumerate((((0.3 * rig.s, 0.9, 0.5), 0.42), ((-0.9 * rig.s, -0.2, 0.2), 0.42), ((0.1, -0.6, -0.8), 0.42), ((0.9 * rig.s, 0.1, 0.3), 0.42))):
                 shot(os.path.join(outdir, '%s_k%02d_v%d.png' % (name, ki, vi)), tuple(c), d, dist)

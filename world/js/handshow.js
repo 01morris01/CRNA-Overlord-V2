@@ -139,7 +139,7 @@ export async function mountHandShow({ world, hands }) {
       rawAngles(A, sf, sn, sDh, ang); const ext = ang.ext * R2D, dev = ang.dev * R2D, pron = ang.pron * R2D, elbow = Math.acos(clamp(su.dot(sf), -1, 1)) * R2D;
       let c = (ext > 0 ? ext / COMFORT.ext : ext / COMFORT.flex) ** 2 + 1.2 * (dev / COMFORT.dev) ** 2 + (Math.max(0, Math.abs(pron) - COMFORT.twist) / 15) ** 2 + 0.25 * ((phi - 25 * D2R) / (60 * D2R)) ** 2 + 0.02 * ((phi - A.phi) / (20 * D2R)) ** 2;
       const over = Math.max(0, ext - LIMIT.ext, -ext - LIMIT.flex, dev - LIMIT.radial, -dev - LIMIT.ulnar, pron - LIMIT.pron, -pron - LIMIT.sup, elbow - LIMIT.elbow); c += over > 0 ? 40 + over * over : 0;
-      c += 30 * Math.max(0, sE.y - sS.y + 0.02) ** 2 * 100;      // the elbow is not carried above the shoulder
+      c += 30 * Math.max(0, sE.y - sS.y + 0.02) ** 2 * 100 + (Math.max(0, 45 - elbow) / 25) ** 2 + (out.lean / 0.04) ** 2;      // the elbow is not carried above the shoulder; an arm held out nearly straight, or a shoulder brought forward, is effort
       if (c < best) { best = c; out.phi = phi; out.ext = ext; out.dev = dev; out.pron = pron; out.elbow = elbow; out.over = over; out.ang = ang.ang; (out.E ||= V()).copy(sE); (out.u ||= V()).copy(su); (out.f ||= V()).copy(sf); (out.n ||= V()).copy(sn); } };
     for (let i = 0; i <= 9; i++) tryPhi((-20 + i * 11) * D2R); const p0 = out.phi; for (const d of [-5, -2.5, 2.5, 5]) tryPhi(p0 + d * D2R);
     (out.S ||= V()).copy(sS); out.cost = best + (out.reach ? 0 : 200); out.ok = out.reach && out.over <= 0.5; return out;
@@ -193,38 +193,52 @@ export async function mountHandShow({ world, hands }) {
   // ------------------------------------------------------------------ planning: where the things go so both arms are comfortable
   const DIRS = { draw: [], label: [], hold: [], port: [] };
   { const add = (list, az0, az1, da, el0, el1, de) => { for (let az = az0; az <= az1 + 1e-6; az += da) for (let el = el0; el <= el1 + 1e-6; el += de) list.push([az, el]); };      // degrees in the body's frame: azimuth from straight ahead (+ to the right), elevation above level
-    add(DIRS.draw, -60, 30, 15, 20, 80, 15); add(DIRS.label, -80, 0, 16, -10, 50, 15); add(DIRS.hold, -60, 20, 16, -10, 50, 15); add(DIRS.port, -80, 60, 20, -70, 20, 15); }
+    add(DIRS.draw, -75, 45, 15, 10, 85, 15); add(DIRS.label, -90, 20, 16, -25, 50, 15); add(DIRS.hold, -60, 20, 16, -10, 50, 15); add(DIRS.port, -80, 60, 20, -70, 20, 15); }
   const dirWorld = (az, el, out) => out.set(Math.sin(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R), -Math.cos(az * D2R) * Math.cos(el * D2R)).applyQuaternion(bodyQ);
-  const pm = M(), pm2 = M(), pq = Q(), pp = V(), solTmp = { L: {}, R: {} };
+  const pm = M(), pm2 = M(), pq = Q(), pp = V(), solTmp = { L: {}, R: {} }, mA = M(), mB = M(), HANDS_APART = 0.034;      // m: the least distance between a joint of one hand and a joint of the other
   /** The best turn of a hand about the thing's own Z (n steps) for one arm: fills `keep` with the wrist-bone target and returns the cost. `base`: the thing's frame; `Ginv`: the hand's grip. */
-  function bestTurn(A, base, Ginv, n, keep, flipY = false, extra = null) { let best = 1e18; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pm.copy(base).multiply(mb.makeRotationZ(a)); if (flipY) pm.multiply(mb.makeRotationY(Math.PI)); const add = extra ? extra(pm) : 0; pm2.copy(pm).multiply(Ginv).decompose(pp, pq, t1); const s = solveArm(A, shoulder[A.side], pp, pq, solTmp[A.side]); const c = s.cost + add;
+  function bestTurn(A, base, Ginv, n, keep, flipY = false, extra = null) { let best = 1e18; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pm.copy(base).multiply(mb.makeRotationZ(a)); if (flipY) pm.multiply(mb.makeRotationY(Math.PI)); pm2.copy(pm).multiply(Ginv).decompose(pp, pq, t1); const add = extra ? extra(pm, pq) : 0; const s = solveArm(A, shoulder[A.side], pp, pq, solTmp[A.side]); const c = s.cost + add;
       if (c < best) { best = c; keep.turn = a; keep.cost = c; keep.ok = s.ok; keep.thing.copy(pm); } } return best; }
   /** Choose the syringe's line and roll (and the partner's turn) for a stage. anchorZ: the point of the syringe's axis (in its flange frame) that sits at `at`. Returns a plan. */
   function plan(stage, row, at, opt = {}) {
-    const G = geo(row), key = sizeKey(row), pR = poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)), R = ARM.R, L = ARM.L, out = { stage, cost: 1e18, ok: false, syr: M(), partner: M(), R: { thing: M() }, L: { thing: M() }, dir: V(), at: at.clone() };
+    const G = geo(row), key = sizeKey(row), pR = poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)), GinvR = opt.turned ? new THREE.Matrix4().makeRotationZ(Math.PI).multiply(pR.Ginv) : pR.Ginv, R = ARM.R, L = ARM.L, out = { stage, cost: 1e18, ok: false, syr: M(), partner: M(), R: { thing: M() }, L: { thing: M() }, dir: V(), at: at.clone() };
     const keepR = { thing: M() }, keepL = { thing: M() }, a = V(), base = M(), o = V(), toCam = V();
-    for (const [az, el] of DIRS[stage]) { dirWorld(az, el, a); const anchorZ = opt.anchorZ ?? 0; o.copy(at).addScaledVector(a, -anchorZ); frameOf(o, a, YUP, base);      // the flange frame with the axis along a
+    for (const [az, el] of (opt.only ? [opt.only] : DIRS[stage])) { dirWorld(az, el, a); const anchorZ = opt.anchorZ ?? 0; o.copy(at).addScaledVector(a, -anchorZ); frameOf(o, a, YUP, base);      // the flange frame with the axis along a
       toCam.subVectors(eye, at).normalize();
-      const cR = bestTurn(R, base, pR.Ginv, 12, keepR, false, opt.face ? (m) => { const side = t5.set(0, opt.face, 0).transformDirection(m); return 0.5 * (1 - side.dot(toCam)); } : null); if (cR >= out.cost) continue;      // opt.face: which side of the syringe (+1 scale, -1 label) should be toward the eyes
+      const see = opt.see || {}, axisCost = (see.sideOn || 0) * a.dot(toCam) ** 2 + (see.up || 0) * (1 - a.y);      // seen from the side rather than end-on; tip up for drawing from a vial held stopper-down
+      const cR = axisCost + bestTurn(R, base, GinvR, 12, keepR, false, (m, q) => { let c = 0; if (see.face) c += (see.faceW || 0.5) * (1 - t5.set(0, see.face, 0).transformDirection(m).dot(toCam));      // which side of the syringe (+1 its scale, -1 its label) is toward the eyes
+        if (see.thumb) c += see.thumb * (1 - t5.set(-1, 0, 0).applyQuaternion(qd.copy(q).multiply(R.Q0WrInv)).dot(toCam)); return c; }); if (cR >= out.cost) continue;      // and the thumb's side of the hand, so the thumb on the plunger is in the picture
       let cL = 0, okL = true;
       if (opt.partner) { const tipAt = t5.set(0, 0, G.tipZ - G.flangeZ).applyMatrix4(keepR.thing); mc.copy(keepR.thing).setPosition(tipAt.addScaledVector(a, -opt.partner.seat)); mc.multiply(opt.partner.local);      // the partner's own frame, on the same line
         cL = bestTurn(L, mc, opt.partner.Ginv, 12, keepL); okL = keepL.ok; }
-      else if (opt.labelHand) { mc.copy(keepR.thing).multiply(ma.makeTranslation(0, 0, G.labelZ - G.flangeZ)); const c0 = bestTurn(L, mc, opt.labelHand, 1, keepL), k0 = { thing: keepL.thing.clone(), ok: keepL.ok, cost: keepL.cost, turn: 0 }, c1 = bestTurn(L, mc, opt.labelHand, 1, keepL, true); if (c0 <= c1) { keepL.thing.copy(k0.thing); keepL.ok = k0.ok; keepL.flip = false; cL = c0; } else { keepL.flip = true; cL = c1; } okL = keepL.ok; }
-      const c = cR + cL; if (c < out.cost) { out.cost = c; out.ok = keepR.ok && okL; out.dir.copy(a); out.R.thing.copy(keepR.thing); out.L.thing.copy(keepL.thing); out.L.flip = !!keepL.flip; } }
+      else if (opt.labelHand) { mc.copy(keepR.thing).multiply(ma.makeTranslation(0, 0, G.labelZ - G.flangeZ + G.labelL * 0.3)); /* the thumb presses the half of the label nearer the tip, clear of the hand that holds the flange */ const c0 = bestTurn(L, mc, opt.labelHand, 1, keepL), k0 = { thing: keepL.thing.clone(), ok: keepL.ok, cost: keepL.cost, turn: 0 }, c1 = bestTurn(L, mc, opt.labelHand, 1, keepL, true); if (c0 <= c1) { keepL.thing.copy(k0.thing); keepL.ok = k0.ok; keepL.flip = false; cL = c0; } else { keepL.flip = true; cL = c1; } okL = keepL.ok; }
+      let c = cR + cL; if (c >= out.cost) continue;
+      if (opt.partner || opt.labelHand) { const PL = opt.partner ? opt.partner.pose : opt.labelPose, a1 = handPts(R, pR), b1 = handPts(L, PL); mA.copy(keepR.thing).multiply(GinvR); mB.copy(keepL.thing).multiply(PL.Ginv); let dmin = 1e9; for (const u of a1) { t5.copy(u).applyMatrix4(mA); for (const w of b1) { const dd = t7.copy(w).applyMatrix4(mB).distanceToSquared(t5); if (dd < dmin) dmin = dd; } } const clash = Math.max(0, HANDS_APART - Math.sqrt(dmin)); c += (clash / 0.008) ** 2; out.apartMm = Math.round(Math.sqrt(dmin) * 1000); }      // the two hands keep clear of each other
+      out.tried = (out.tried || 0) + 1; if (keepR.ok && okL) out.okDirs = (out.okDirs || 0) + 1;
+      if (c < out.cost) { out.cost = c; out.ok = keepR.ok && okL; out.azel = [az, el]; out.costs = { R: +cR.toFixed(2), L: +cL.toFixed(2), axis: +axisCost.toFixed(2), faceDot: +t5.set(0, see.face || 1, 0).transformDirection(keepR.thing).dot(toCam).toFixed(2), axisDot: +a.dot(toCam).toFixed(2) }; out.dir.copy(a); out.R.thing.copy(keepR.thing); out.L.thing.copy(keepL.thing); out.L.flip = !!keepL.flip; } }
     out.syr.copy(out.R.thing).multiply(G.flangeInv); return out;
   }
   /** Fit a camera-relative stage into the window: place the task, measure the box of both hands and the things, move and re-plan. */
-  function planInWindow(stage, row, opt) { readWindow(); readBody(); const r = win.rect, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2; let depth = DEPTH.pref, ax = cx + (opt.offX || 0) * (r[2] - r[0]), ay = cy + (opt.offY || 0) * (r[3] - r[1]), p = null, fit = null; const at = V();
-    for (let it = 0; it < 5; it++) { viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, opt); fit = boxOfPlan(p, row, opt); const w = fit.x1 - fit.x0, h = fit.y1 - fit.y0, sw = r[2] - r[0], sh = r[3] - r[1], k = Math.max(w / sw, h / sh);
-      p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), scale: +k.toFixed(3), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; if (p.fit.inside) break;
-      if (k > 1 && depth < DEPTH.max - 1e-3) depth = Math.min(DEPTH.max, depth * Math.min(k * 1.04, 1.35)); else if (k > 1) { p.fit.needFov = k; break; }
-      ax += clamp((r[0] + r[2]) / 2 - (fit.x0 + fit.x1) / 2, -sw, sw); ay += clamp((r[1] + r[3]) / 2 - (fit.y0 + fit.y1) / 2, -sh, sh); }
-    p.depth = depth; p.cam = { syr: new THREE.Matrix4().copy(camera.matrixWorldInverse).multiply(p.syr), pitch: camPitch() }; return p; }
+  function planInWindow(stage, row, opt) { readWindow(); readBody(); const r = win.rect, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, fov0 = camera.fov, base = world.prefs.fov; let p = null; const at = V();
+    const setF = (f) => { camera.fov = f; camera.updateProjectionMatrix(); };
+    const pass = () => { let depth = DEPTH.pref, ax = cx, ay = cy, only = null, fit = null;
+      for (let it = 0; it < 6; it++) { viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, only ? { ...opt, only } : opt); only = p.azel; fit = boxOfPlan(p, row, opt); const w = fit.x1 - fit.x0, h = fit.y1 - fit.y0, sw = r[2] - r[0], sh = r[3] - r[1], k = Math.max(w / sw, h / sh);
+        p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; if (p.fit.inside) break;
+        if (k > 1 && depth < DEPTH.max - 1e-3) depth = Math.min(DEPTH.max, depth * Math.min(k * 1.04, 1.35)); else if (k > 1) { p.fit.needFov = k; break; }
+        ax += clamp((r[0] + r[2]) / 2 - (fit.x0 + fit.x1) / 2, -sw, sw); ay += clamp((r[1] + r[3]) / 2 - (fit.y0 + fit.y1) / 2, -sh, sh); }
+      for (let it = 0; it < 3 && p.fit.inside && (opt.offX || opt.offY); it++) {      // room to spare: put the task where it is wanted in the window (to one side for a thing that is only carried), still inside it
+        const pad = 10, sx = clamp(cx + (opt.offX || 0) * (r[2] - r[0]) - (fit.x0 + fit.x1) / 2, r[0] + pad - fit.x0, r[2] - pad - fit.x1), sy = clamp(cy + (opt.offY || 0) * (r[3] - r[1]) - (fit.y0 + fit.y1) / 2, r[1] + pad - fit.y0, r[3] - pad - fit.y1);
+        if (Math.hypot(sx, sy) < 4) break; ax += sx; ay += sy; viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, { ...opt, only }); fit = boxOfPlan(p, row, opt);
+        p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; }
+      p.depth = depth; };
+    setF(base + fovWant); pass();      // planned at the field of view the task already has, which the camera may still be gliding to
+    for (let grow = 0; grow < 3 && p.fit.needFov && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * p.fit.needFov * 1.04) * R2D - base, 0, FOV_MAX); setF(base + fovWant); pass(); }
+    p.cam = { syr: new THREE.Matrix4().copy(camera.matrixWorldInverse).multiply(p.syr), pitch: camPitch() }; setF(fov0); setFov(); return p; }
   const camPitch = () => Math.asin(clamp(t1.set(0, 0, -1).transformDirection(camera.matrixWorld).y, -1, 1));
   /** The box on the screen of both hands (wrist to fingertips) and the things of a plan, without skinning: joints padded by a finger's half-thickness. */
   function boxOfPlan(p, row, opt) { bb.x0 = bb.y0 = 1e9; bb.x1 = bb.y1 = -1e9; const G = geo(row), key = sizeKey(row);
-    const hand = (A, thing, P) => { ma.copy(thing).multiply(P.Ginv); for (const pt of handPts(A, P)) growBox(t5.copy(pt).applyMatrix4(ma), 0.012); };
-    hand(ARM.R, p.R.thing, poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)));
+    const hand = (A, thing, P, turned) => { ma.copy(thing); if (turned) ma.multiply(mb.makeRotationZ(Math.PI)); ma.multiply(P.Ginv); for (const pt of handPts(A, P)) growBox(t5.copy(pt).applyMatrix4(ma), 0.012); };
+    hand(ARM.R, p.R.thing, poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)), opt.turned);
     growBox(t5.set(0, 0, G.tipZ).applyMatrix4(p.syr), 0.006); growBox(t5.set(0, 0, G.flangeZ - (opt.paramMax ?? opt.param ?? pressBack(row))).applyMatrix4(p.syr), 0.013); growBox(t5.set(0, 0, G.flangeZ).applyMatrix4(p.syr), 0.02);
     if (opt.partner) { hand(ARM.L, p.L.thing, opt.partner.pose); for (const z of opt.partner.ends) growBox(t5.set(0, 0, z).applyMatrix4(p.L.thing), opt.partner.r); }
     else if (opt.labelHand) hand(ARM.L, p.L.thing, opt.labelPose);
@@ -237,10 +251,11 @@ export async function mountHandShow({ world, hands }) {
   // ------------------------------------------------------------------ the case this is shown in
   let K = null, prep = null, stage = 'none', portT = 0, cur = null, lastFit = null, engaged = null, fovWant = 0, lastPitch = 0, replanT = 0, calmNow = false;
   const isCalm = () => calmQ.matches || world.prefs.motion === false;
-  const thingNow = { syr: M(), has: false, from: M(), k: 1 };      // where the syringe is drawn now (world), travelling between plans
+  const thingNow = { syr: M(), has: false, from: M(), k: 1, roll: 0 };      // roll: how far the syringe is turned about its own axis in the right hand's grip (0, or pi while it is labeled: its two wings are alike)      // where the syringe is drawn now (world), travelling between plans
   const vialM = M(), valveM = M(), stripM = M(), fp = V(), fq = Q(), tp = V(), tq = Q();
   function lerpM(out, a, b, k) { a.decompose(fp, fq, t1); b.decompose(tp, tq, t1); return out.compose(fp.lerp(tp, k), fq.slerp(tq, k), ONE); }
-  function setFov(k) { const want = k > 1 ? clamp(2 * Math.atan(Math.tan(world.prefs.fov * D2R / 2) * k * 1.03) * R2D - world.prefs.fov, 0, FOV_MAX) : 0; fovWant = want; world.fovBias = want; if (isCalm() && Math.abs(camera.fov - (world.prefs.fov + want)) > 0.01 && !(world.cam && world.cam.glide)) { camera.fov = world.prefs.fov + want; camera.updateProjectionMatrix(); } }
+  /** Hand the wanted widening to the world (it glides the camera there); with reduced motion the change is one step. `reset`: the task is over. */
+  function setFov(reset = false) { if (reset) fovWant = 0; world.fovBias = fovWant; if (isCalm() && Math.abs(camera.fov - (world.prefs.fov + fovWant)) > 0.01 && !(world.cam && world.cam.glide)) { camera.fov = world.prefs.fov + fovWant; camera.updateProjectionMatrix(); } }
 
   function endPrep(putDown) { if (!prep) return; const row = prep.row, G = geo(row); if (G.lab) G.lab.visible = true; strip.visible = false; if (prep.vial) prep.vial.visible = false; row.v.plunger.position.z = row.v.z0 - row.v.travel(row.left ?? 0) ; if (putDown && prep.home) { row.g.position.copy(prep.home.pos); row.g.quaternion.copy(prep.home.quat); row.g.updateMatrixWorld(true); } prep = null; cur = null; }
   /** The drawing-up and labeling sequence: phases with their own lengths; p.k runs 0..1 inside each. */
@@ -286,20 +301,20 @@ export async function mountHandShow({ world, hands }) {
     if (!on) want = 'none';
     else if (prep) { row = prep.row; want = drawPhase(prep.phase) ? 'draw' : prep.phase === 'tray' ? 'tray' : 'label'; }
     else if (hr && sizeKey(hr)) { row = hr; want = 'hold'; }
-    else if (K.onPort && sizeKey(K.onPort)) { const o = K.onPort; pushing = !!K.pushing && K.pushing.row === o; const inView = portInView(o); if (pushing || inView) portT = LINGER; else portT -= dt; if (portT > 0) { row = o; want = pushing ? 'push' : 'port'; } }
+    else if (K.onPort && sizeKey(K.onPort) && K.hasLine) { const o = K.onPort; pushing = !!K.pushing && K.pushing.row === o; const inView = portInView(o); if (pushing || inView) portT = LINGER; else portT -= dt; if (portT > 0) { row = o; want = pushing ? 'push' : 'port'; } }
     if (want !== 'port' && want !== 'push' && engaged) release(calm);
     // ---- plans (made when a stage begins, when the window or the head's pitch changes, or when an arm runs out of range)
     replanT -= dt; const pitch = camPitch(), moved = Math.abs(pitch - lastPitch) > 8 * D2R;
     if (row) { const G = geo(row), key = sizeKey(row);
       if (want === 'draw' || want === 'label' || want === 'hold') { const sig = want + ':' + row.s.id + ':' + innerWidth + 'x' + innerHeight + ':' + JSON.stringify(world.insets || 0);
         const bad = cur && cur.sig === sig && replanT <= 0 && ((R.sol && R.has && R.k >= 1 && !R.sol.ok) || (L.sol && L.has && L.k >= 1 && !L.sol.ok));
-        if (!cur || cur.sig !== sig || (moved && replanT <= 0) || bad) { const opt = want === 'draw' ? { pose: 'draw', param: pressBackAt(row, 0), paramMax: pressBackAt(row, prep.vol), partner: partner('vial'), anchorZ: 0.03, face: 1, offY: 0.04 }
-            : want === 'label' ? { pose: 'push', param: pressBackAt(row, prep.vol), labelHand: poseAt('label_press_' + key).Ginv.clone(), labelPose: poseAt('label_press_' + key), anchorZ: 0.03, face: -1 }
-            : { pose: 'push', anchorZ: 0.02, face: 1, offX: 0.18, offY: 0.16 };
+        if (!cur || cur.sig !== sig || (moved && replanT <= 0) || bad) { const opt = want === 'draw' ? { pose: 'draw', param: pressBackAt(row, 0), paramMax: pressBackAt(row, prep.vol), partner: partner('vial'), anchorZ: 0.085, see: { face: 1, sideOn: 0.6, up: 1.2, thumb: 0.4 } }
+            : want === 'label' ? { pose: 'push', param: pressBackAt(row, prep.vol), labelHand: poseAt('label_press_' + key).Ginv.clone(), labelPose: poseAt('label_press_' + key), anchorZ: 0.03, turned: true, see: { face: -1, faceW: 2, sideOn: 1.5 } }
+            : { pose: 'push', anchorZ: 0.02, see: { face: 1, sideOn: 0.3, thumb: 0.3 }, offX: 0.24, offY: 0.3 };
           const p = planInWindow(want, row, opt); p.sig = sig; p.opt = opt; if (!cur || cur.stage !== want || cur.sig.split(':')[1] !== row.s.id) { thingNow.from.copy(thingNow.has ? thingNow.syr : row.g.matrixWorld); thingNow.k = calm ? 1 : 0; }
-          else { thingNow.from.copy(thingNow.syr); thingNow.k = calm ? 1 : 0; } cur = p; lastPitch = pitch; replanT = 0.6; lastFit = p.fit; setFov(p.fit.needFov || 0); } }
+          else { thingNow.from.copy(thingNow.syr); thingNow.k = calm ? 1 : 0; } cur = p; lastPitch = pitch; replanT = 0.6; lastFit = p.fit; } }
       else if (want === 'port' || want === 'push') { if (!engaged || engaged.row !== row) engage(row, calm); }
-    } else if (stage !== 'none' && want === 'none') { setFov(0); }
+    } else if (stage !== 'none' && want === 'none') { setFov(true); cur = null; }
     stage = want === 'tray' ? 'label' : want;
     // ---- the syringe's place this frame
     if (row && cur && (want === 'draw' || want === 'label' || want === 'hold')) { mc.copy(camera.matrixWorld).multiply(cur.cam.syr);      // the plan rides with the eyes; the arms are solved against the body each frame
@@ -322,7 +337,8 @@ export async function mountHandShow({ world, hands }) {
         if (cur && cur.L && cur.stage === 'label') p.labelRel = ma.copy(cur.R.thing).invert().multiply(cur.L.thing).clone();
         const onBarrel = ma.copy(thingNow.syr).multiply(G.barrelLabel).multiply(mb.makeBasis(t1.set(0, 0, 1), t2.set(-1, 0, 0), t3.set(0, -1, 0)).setPosition(0, -G.labelR, 0)).clone();      // the strip's frame when it is on: X along the barrel, Z out of the label
         const carryP = poseAt('label_carry'), pressP = poseAt('label_press_' + key);
-        if (p.phase === 'bring') { const k = ease(p.k), off = (1 - k) * 0.07 + 0.012; stripM.copy(onBarrel).multiply(ma.makeTranslation(0, 0, off)); strip.userData.shape(G.labelL, G.labelH, G.labelR, 0); strip.visible = true; strip.material.map = G.lab ? G.lab.material.map : null; leftTarget = mb.copy(stripM).multiply(carryP.Ginv); leftKey = 'label_carry'; leftPose = carryP; if (G.lab) G.lab.visible = false; }
+        if (p.phase === 'bring') { const k = ease(p.k), off = (1 - k) * 0.07 + 0.012; stripM.copy(onBarrel).multiply(ma.makeTranslation(0, 0, off)); strip.userData.shape(G.labelL, G.labelH, G.labelR, 0); strip.visible = true; strip.material.map = G.lab ? G.lab.material.map : null; if (p.carryTurn == null) { let best = 1e9; for (const turn of [0, Math.PI]) { mb.copy(onBarrel).multiply(ma.makeRotationZ(turn)).multiply(carryP.Ginv).decompose(pp, pq, t1); const c = solveArm(L, shoulder.L, pp, pq, solTmp.L).cost; if (c < best) { best = c; p.carryTurn = turn; } } }      // the label can be held from either long edge: the one that asks less of the wrist
+          leftTarget = mb.copy(stripM).multiply(ma.makeRotationZ(p.carryTurn)).multiply(carryP.Ginv).clone(); leftKey = 'label_carry'; leftPose = carryP; if (G.lab) G.lab.visible = false; }
         else if (p.phase === 'wrap') { const k = ease(p.k); stripM.copy(onBarrel).multiply(ma.makeTranslation(0, 0, (1 - k) * 0.012)); strip.userData.shape(G.labelL, G.labelH, G.labelR, k); strip.visible = true; if (G.lab) G.lab.visible = false;
           if (p.labelRel) { leftTarget = mb.copy(thingNow.syr).multiply(G.flange).multiply(p.labelRel).multiply(pressP.Ginv); leftKey = 'label_press'; leftPose = pressP; } }
         else { strip.visible = false; if (G.lab) G.lab.visible = true; if (p.phase !== 'tray' && p.labelRel) { leftTarget = mb.copy(thingNow.syr).multiply(G.flange).multiply(p.labelRel).multiply(pressP.Ginv); leftKey = 'label_press'; leftPose = pressP; } }
@@ -332,12 +348,13 @@ export async function mountHandShow({ world, hands }) {
     if (engaged && row === engaged.row) { const pt = partner('valve'); leftTarget = mb.copy(valveM).multiply(pt.Ginv); leftKey = 'valve'; leftPose = pt.pose; }
     // ---- right arm: on the syringe, the thumb where the plunger's press is
     if (row && thingNow.has !== false && want !== 'none' && (want !== 'tray' || prep.k < 0.55)) { const G = geo(row), key = sizeKey(row); if (!(calm && pushing)) R.param = pressBack(row);
-      const P = poseAt(rightPose + '_' + key, R.param); mc.copy(thingNow.syr).multiply(G.flange).multiply(P.Ginv); arm(R, 'syringe', mc, calm, dt); fingers(R, rightPose + key, P, calm, dt); R.poseName = rightPose + '_' + key; }
+      const rollTo = cur && cur.opt && cur.opt.turned && want !== 'tray' ? Math.PI : (want === 'tray' ? thingNow.roll : 0); thingNow.roll = calm || !R.has ? rollTo : thingNow.roll + clamp(rollTo - thingNow.roll, -dt * Math.PI / 0.45, dt * Math.PI / 0.45);
+      const P = poseAt(rightPose + '_' + key, R.param); mc.copy(thingNow.syr).multiply(G.flange); if (thingNow.roll) mc.multiply(ma.makeRotationZ(thingNow.roll)); mc.multiply(P.Ginv); arm(R, 'syringe', mc, calm, dt); fingers(R, rightPose + key, P, calm, dt); R.poseName = rightPose + '_' + key; }
     else { arm(R, null, null, calm, dt); if (R.has && POSE.rest_R) fingers(R, 'rest', POSE.rest_R, calm, dt); }
     if (leftTarget && leftKey) { arm(L, leftKey, leftTarget, calm, dt); fingers(L, leftKey, leftPose, calm, dt); L.poseName = leftKey; }
     else if (prep && prep.carryVial && L.has) { arm(L, null, null, calm, dt); const pt = partner('vial'); if (L.has) { L.Wr.updateWorldMatrix(true, false); prep.vial.matrix.copy(L.Wr.matrixWorld).multiply(pt.pose.G); prep.vial.matrixWorldNeedsUpdate = true; } else prep.vial.visible = false; }
     else { arm(L, null, null, calm, dt); if (L.has && POSE.rest_L) fingers(L, 'rest', POSE.rest_L, calm, dt); }
-    const show = R.has || L.has || strip.visible || (prep && prep.vial && prep.vial.visible); if (rig.visible !== show) rig.visible = show; if (!show && fovWant && !row) setFov(0);
+    const show = R.has || L.has || strip.visible || (prep && prep.vial && prep.vial.visible); if (rig.visible !== show) rig.visible = show; if (!show && fovWant && !row) setFov(true);
   }
   /** Is the syringe on the port inside the picture and within both arms' reach? */
   function portInView(o) { o.g.getWorldPosition(t1); const sR = shoulder.R.distanceTo(t1), sL = shoulder.L.distanceTo(t1); if (sR > ARM.R.L1 + ARM.R.L2 + BODY.lean + 0.06 || sL > ARM.L.L1 + ARM.L.L2 + BODY.lean + 0.10) return false; toScreen(t1, sp); const w = readWindowLight(); return sp.z < 1 && sp.z > -1 && sp.x > w[0] - 40 && sp.x < w[2] + 40 && sp.y > w[1] - 40 && sp.y < w[3] + 40; }
@@ -346,8 +363,11 @@ export async function mountHandShow({ world, hands }) {
   function engage(row, calm) { readWindow(); const rest = K.valveRest(), G = geo(row), at = V().setFromMatrixPosition(rest), want = viewPoint((win.rect[0] + win.rect[2]) / 2, (win.rect[1] + win.rect[3]) / 2, at.distanceTo(eye), V()).applyMatrix4(camera.matrixWorld);
     const lift = want.sub(at); lift.y = 0; if (lift.length() > LIFT.max * 0.6) lift.setLength(LIFT.max * 0.6); at.add(lift); at.y += LIFT.up;      // toward the middle of the window, and up off the arm, within the line's slack
     const sh = t1.addVectors(shoulder.L, shoulder.R).multiplyScalar(0.5), far = at.distanceTo(sh) - (ARM.R.L1 + ARM.R.L2) * 0.8; if (far > 0) at.addScaledVector(t2.subVectors(sh, at).normalize(), Math.min(far, LIFT.max * 0.4));      // and nearer, if it is a long reach
-    const p = plan('port', row, at, { pose: 'push', partner: partner('valve'), anchorZ: G.tipZ - G.flangeZ, face: 1 }); const f = boxOfPlan(p, row, { pose: 'push', partner: partner('valve') }); const r = win.rect;
-    p.fit = { box: [f.x0, f.y0, f.x1, f.y1].map(Math.round), window: r.map(Math.round), depth: +at.distanceTo(eye).toFixed(3), inside: f.x0 >= r[0] - 0.5 && f.x1 <= r[2] + 0.5 && f.y0 >= r[1] - 0.5 && f.y1 <= r[3] + 0.5 }; lastFit = p.fit;
+    const opt = { pose: 'push', partner: partner('valve'), anchorZ: G.tipZ - G.flangeZ, see: { face: 1, sideOn: 0.5, thumb: 0.4 } }, p = plan('port', row, at, opt), r = win.rect, fov0 = camera.fov, base = world.prefs.fov; let f = null, k = 1;
+    const box = () => { f = boxOfPlan(p, row, opt); k = Math.max((f.x1 - f.x0) / (r[2] - r[0]), (f.y1 - f.y0) / (r[3] - r[1])); };
+    camera.fov = base + fovWant; camera.updateProjectionMatrix(); box();      // here the learner chooses where to stand and look; the view is only widened when the task is larger than the window
+    for (let grow = 0; grow < 3 && k > 1 && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * k * 1.04) * R2D - base, 0, FOV_MAX); camera.fov = base + fovWant; camera.updateProjectionMatrix(); box(); }
+    p.fit = { box: [f.x0, f.y0, f.x1, f.y1].map(Math.round), window: r.map(Math.round), depth: +at.distanceTo(eye).toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: f.x0 >= r[0] - 0.5 && f.x1 <= r[2] + 0.5 && f.y0 >= r[1] - 0.5 && f.y1 <= r[3] + 0.5 }; lastFit = p.fit; camera.fov = fov0; camera.updateProjectionMatrix(); setFov();
     row.g.updateWorldMatrix(true, false); engaged = { row, plan: p, k: calm ? 1 : 0, syrFrom: row.g.matrixWorld.clone(), valveFrom: K.valveNow().clone() }; cur = null; }
   function release(calm) { const e = engaged; engaged = null; if (!e) return; K.setValve(null); if (K.rows.has(e.row.s.id) && e.row.connected) K.reseat(e.row); }
   { const base = hands.update; hands.update = (dt) => { base(dt); try { late(dt); } catch (e) { if (!late.warned) { late.warned = true; console.warn('hands: the picture of the arms stopped', e); } rig.visible = false; } }; }      // after hands.js has moved what is held: the arm and the syringe are drawn at the same place in the same frame
@@ -359,7 +379,9 @@ export async function mountHandShow({ world, hands }) {
         if (Math.max(a.x, b.x, c.x) < box.min.x || Math.min(a.x, b.x, c.x) > box.max.x || Math.max(a.y, b.y, c.y) < box.min.y || Math.min(a.y, b.y, c.y) > box.max.y || Math.max(a.z, b.z, c.z) < box.min.z || Math.min(a.z, b.z, c.z) > box.max.z) continue; out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); } }); return new Float64Array(out); }
   const tri = new THREE.Triangle(), cp = V(), nn = V();
   /** Signed distance (m) from a point to the nearest triangle of T (negative: behind that triangle's face, i.e. inside a closed part). */
-  function nearest(T, p, out) { let best = 1e9, sgn = 1; for (let i = 0; i < T.length; i += 9) { tri.a.set(T[i], T[i + 1], T[i + 2]); tri.b.set(T[i + 3], T[i + 4], T[i + 5]); tri.c.set(T[i + 6], T[i + 7], T[i + 8]); tri.closestPointToPoint(p, cp); const d = cp.distanceToSquared(p); if (d < best) { best = d; tri.getNormal(nn); sgn = nn.dot(t8.subVectors(p, cp)) >= -1e-7 ? 1 : -1; if (out) out.copy(cp); } } return Math.sqrt(best) * sgn; }
+  function nearest(T, p, out) { let best = 1e9, sgn = 1; for (let i = 0; i < T.length; i += 9) { tri.a.set(T[i], T[i + 1], T[i + 2]); tri.b.set(T[i + 3], T[i + 4], T[i + 5]); tri.c.set(T[i + 6], T[i + 7], T[i + 8]); tri.closestPointToPoint(p, cp); const d = cp.distanceToSquared(p); if (d < best) { best = d; tri.getNormal(nn); sgn = nn.dot(t8.subVectors(p, cp)) >= -1e-7 ? 1 : -1; if (out) out.copy(cp); } } const dist = Math.sqrt(best); return dist > 0.004 ? dist : dist * sgn; }      // the side of the nearest triangle only tells inside from outside close to the surface
+  /** The meshes of a syringe's barrel part (wall, flange, collar, tip, printed scale), with or without its label; never its plunger. */
+  function partsOf(row, withLabel) { const out = []; row.g.traverse((o) => { if (!o.isMesh) return; for (let q = o; q && q !== row.g; q = q.parent) if (q === row.v.plunger || (!withLabel && q.name === 'label')) return; out.push(o); }); return out; }
   function eachVert(A, names, inv, fn) { for (const nm of names) { const g = A.groups[nm]; if (!g) continue; for (let j = 0; j < g.length; j += 2) { const m = g[j]; m.getVertexPosition(g[j + 1], t1).applyMatrix4(m.matrixWorld); if (inv) t1.applyMatrix4(inv); fn(t1, nm); } } }
   const FING = (n) => ['finger' + n + '-1', 'finger' + n + '-2', 'finger' + n + '-3'], HANDALL = ['wrist', ...HAND_BONES];
   function gapsTo(A, objs, frameWorld, parts) { const inv = new THREE.Matrix4().copy(frameWorld).invert(), box = new THREE.Box3(); eachVert(A, HANDALL, inv, (p) => box.expandByPoint(p)); box.expandByScalar(0.004); const T = trisOf(objs, inv, box), out = { least: 1e9 }, q = V();
@@ -372,7 +394,7 @@ export async function mountHandShow({ world, hands }) {
     /** A case begins. `k` gives the kit's own things as they are now. */
     begin(k) { K = k; prep = null; stage = 'none'; portT = 0; cur = null; engaged = null; partnerOf.vial = partnerOf.valve = null; const at = camera.getWorldPosition(new THREE.Vector3()), room = k.ctx && k.ctx.room;
       if (!placed) { world.place(root, { at, room, envI: 0.5, shadow: false }); placed = true; root.traverse((o) => { if (o.isMesh) { o.castShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; } }); } else world.move(root, { at, room }); root.position.set(0, 0, 0); root.quaternion.identity(); root.updateMatrixWorld(true); },
-    end() { endPrep(false); if (engaged) release(true); K = null; rig.visible = false; for (const A of [ARM.L, ARM.R]) { A.has = false; A.key = null; A.node.visible = false; } strip.visible = false; stage = 'none'; setFov(0); },
+    end() { endPrep(false); if (engaged) release(true); K = null; rig.visible = false; for (const A of [ARM.L, ARM.R]) { A.has = false; A.key = null; A.node.visible = false; } strip.visible = false; stage = 'none'; setFov(true); },
     /** The kit has just put a newly drawn syringe on the tray: show it being drawn up and labeled, if you are standing at the worktop looking toward it. */
     drawn(row) { if (!K || prep || hands.held || world.prefs.hands === false || !world.firstPerson || row.s.givenMg > 0 || row.connected || !sizeKey(row) || !K.makeVial) return false;
       camera.updateMatrixWorld(); const d = t1.copy(row.g.position).distanceTo(camera.getWorldPosition(t2)); t1.project(camera); if (d > NEAR_WORKTOP || Math.abs(t1.x) > 2.6 || Math.abs(t1.y) > 1.6 || t1.z > 1) return false;
@@ -386,19 +408,19 @@ export async function mountHandShow({ world, hands }) {
     /** For checks: what is shown now. */
     state() { const a = (A) => (A.has && A.sol ? { ext: +A.sol.ext.toFixed(1), dev: +A.sol.dev.toFixed(1), pron: +A.sol.pron.toFixed(1), elbow: +A.sol.elbow.toFixed(1), swing: +(A.sol.phi * R2D).toFixed(1), reach: A.sol.reach, lean: +(A.sol.lean * 1000).toFixed(0), ok: A.sol.ok } : null);
       return { loaded: true, model: SET.kind, stage, phase: prep ? prep.phase : null, shown: { L: rig.visible && ARM.L.has, R: rig.visible && ARM.R.has }, pose: { L: ARM.L.has && ARM.L.key ? ARM.L.poseName : null, R: ARM.R.has && ARM.R.key ? ARM.R.poseName : null },
-        settled: { L: !ARM.L.has || (ARM.L.k >= 1 && ARM.L.poseK >= 1), R: !ARM.R.has || (ARM.R.k >= 1 && ARM.R.poseK >= 1 && thingNow.k >= 1 && (!engaged || engaged.k >= 1)) }, thumbAtMm: +((ARM.R.param || 0) * 1000).toFixed(2), calm: isCalm(), vial: !!(prep && prep.vial && prep.vial.visible), strip: strip.visible,
-        drawnMl: prep ? +prep.shownMl.toFixed(3) : null, arm: { L: a(ARM.L), R: a(ARM.R) }, fit: lastFit, fovBias: +fovWant.toFixed(2), fov: +camera.fov.toFixed(2), engaged: !!engaged, tris, calls, restQuatError: +restMaxErr.toExponential(2), limits: LIMIT, poses: Object.keys(POSE) }; },
+        settled: { L: !ARM.L.has || (ARM.L.k >= 1 && ARM.L.poseK >= 1), R: !ARM.R.has || (ARM.R.k >= 1 && ARM.R.poseK >= 1 && thingNow.k >= 1 && (!engaged || engaged.k >= 1) && (thingNow.roll < 1e-3 || Math.abs(thingNow.roll - Math.PI) < 1e-3)) }, thumbAtMm: +((ARM.R.param || 0) * 1000).toFixed(2), calm: isCalm(), vial: !!(prep && prep.vial && prep.vial.visible), strip: strip.visible,
+        drawnMl: prep ? +prep.shownMl.toFixed(3) : null, plan: cur ? { azel: cur.azel, ok: cur.ok, cost: +cur.cost.toFixed(2), costs: cur.costs, okDirs: cur.okDirs || 0, tried: cur.tried, apartMm: cur.apartMm } : engaged ? { azel: engaged.plan.azel, ok: engaged.plan.ok, cost: +engaged.plan.cost.toFixed(2), costs: engaged.plan.costs, okDirs: engaged.plan.okDirs || 0, tried: engaged.plan.tried, apartMm: engaged.plan.apartMm } : null, arm: { L: a(ARM.L), R: a(ARM.R) }, fit: lastFit, fovBias: +fovWant.toFixed(2), fov: +camera.fov.toFixed(2), engaged: !!engaged, tris, calls, restQuatError: +restMaxErr.toExponential(2), limits: LIMIT, poses: Object.keys(POSE) }; },
     /** For checks: distances between the gloves and the real meshes of what they hold (mm; negative = inside), the joint angles, and where everything is on the screen. */
     measure() { const out = { stage, gapsMm: {}, boxes: {}, window: null, arm: api.state().arm, lengthsM: { upperArm: +ARM.R.L1.toFixed(4), forearm: +ARM.R.L2.toFixed(4) } }, row = prep ? prep.row : (hands.held && hands.held.sid ? K && K.rows.get(hands.held.sid) : K && K.onPort); rig.updateMatrixWorld(true); readWindow(); out.window = { rect: win.rect.map(Math.round), open: win.open.map(Math.round), view: win.view, safeArea: win.safe, obstacles: win.obstacles };
-      if (row && ARM.R.has) { const G = geo(row); row.g.updateWorldMatrix(true, true); const fw = new THREE.Matrix4().multiplyMatrices(row.g.matrixWorld, G.flange), barrel = [...row.g.children].filter((o) => o !== row.v.plunger && o.name !== 'label'), ft = 0.0016, d = pressBack(row);
+      if (row && ARM.R.has) { const G = geo(row); row.g.updateWorldMatrix(true, true); const fw = new THREE.Matrix4().multiplyMatrices(row.g.matrixWorld, G.flange), barrel = partsOf(row, false), ft = 0.0012, d = pressBack(row), front = ARM.R.poseName && ARM.R.poseName.startsWith('draw');
         const b = gapsTo(ARM.R, barrel, fw, [['indexToFlange', FING(2), -ft, ft * 1.25], ['indexToBarrel', FING(2), ft * 1.25, 1], ['middleToFlange', FING(3), -ft, ft * 1.25], ['middleToBarrel', FING(3), ft * 1.25, 1]]);
-        const pl = gapsTo(ARM.R, [row.v.plunger], fw, [['thumbToPress', ['finger1-3'], -d - 0.0005, -d + 0.003], ['thumbToRod', FING(1), -d + 0.003, 1]]);
-        Object.assign(out.gapsMm, { indexToFlange: b.indexToFlange, indexToBarrel: b.indexToBarrel, middleToFlange: b.middleToFlange, middleToBarrel: b.middleToBarrel, thumbToPress: pl.thumbToPress, rightLeastToBarrel: b.least, rightLeastToPlunger: pl.least });
+        const pl = gapsTo(ARM.R, [row.v.plunger], fw, [['thumbToPress', ['finger1-3'], -d - 0.0005, -d + 0.003], ['thumbOnFace', ['finger1-3'], front ? -d + 0.0017 : -d - 0.0001, front ? -d + 0.0021 : -d + 0.00012]]);      // thumbOnFace: the nearest point is on the press's rear face (pushing) or front face (drawing), not on its rim
+        Object.assign(out.gapsMm, { indexToFlange: b.indexToFlange, indexToBarrel: b.indexToBarrel, middleToFlange: b.middleToFlange, middleToBarrel: b.middleToBarrel, thumbToPress: pl.thumbToPress, thumbOnFace: pl.thumbOnFace, rightLeastToBarrel: b.least, rightLeastToPlunger: pl.least });
         out.syringe = { sizeMl: row.v.capacity, flangeToPressMm: +(d * 1000).toFixed(2), shownMl: +((row.v.z0 - row.v.plunger.position.z) / row.v.perMl).toFixed(3) }; }
       if (ARM.L.has && ARM.L.key && row) { const G = geo(row);
         if (ARM.L.key === 'vial' && prep) { const g = gapsTo(ARM.L, [prep.vial], prep.vial.matrixWorld, [['thumb', FING(1), -1, 1], ['index', FING(2), -1, 1], ['middle', FING(3), -1, 1]]); out.gapsMm.leftToVial = g; }
         else if (ARM.L.key === 'valve' && K.valveObj) { const v = K.valveObj(); v.updateWorldMatrix(true, true); out.gapsMm.leftToValve = gapsTo(ARM.L, [v], v.matrixWorld, [['thumb', FING(1), -1, 1], ['index', FING(2), -1, 1]]); }
-        else if (ARM.L.key === 'label_press') { const fw = new THREE.Matrix4().multiplyMatrices(row.g.matrixWorld, G.flange), things = [...row.g.children].filter((o) => o !== row.v.plunger); out.gapsMm.leftToBarrel = gapsTo(ARM.L, things, fw, [['thumb', FING(1), -1, 1], ['index', FING(2), -1, 1], ['middle', FING(3), -1, 1]]); }
+        else if (ARM.L.key === 'label_press') { const fw = new THREE.Matrix4().multiplyMatrices(row.g.matrixWorld, G.flange), things = partsOf(row, true); out.gapsMm.leftToBarrel = gapsTo(ARM.L, things, fw, [['thumb', FING(1), -1, 1], ['index', FING(2), -1, 1], ['middle', FING(3), -1, 1]]); }
         else if (ARM.L.key === 'label_carry') out.gapsMm.leftToLabel = gapsTo(ARM.L, [strip], strip.matrixWorld, [['thumb', FING(1), -1, 1], ['index', FING(2), -1, 1]]); }
       // on the screen: the hand (wrist to fingertips), the whole arm, the things
       for (const s of ['L', 'R']) { const A = ARM[s]; if (!A.has || !rig.visible) { out.boxes[s] = null; continue; } const hp = [], ap = []; eachVert(A, HANDALL, null, (p) => hp.push(p.clone())); eachVert(A, ['lowerarm01', 'lowerarm02', 'upperarm01', 'upperarm02'], null, (p) => ap.push(p.clone()));
@@ -409,6 +431,10 @@ export async function mountHandShow({ world, hands }) {
       if (row) { const G = geo(row), pts = [V(0, 0, G.tipZ), V(G.r, 0, G.flangeZ), V(-G.r, 0, G.flangeZ), V(0, G.r, 0), V(0, -G.r, 0), V(0, 0, row.rear0 + row.v.plunger.position.z - row.p0)].map((p) => p.applyMatrix4(row.g.matrixWorld)); out.boxes.syringe = screenBox(pts).box; }
       if (prep && prep.vial && prep.vial.visible) { const pts = [V(0.015, 0, -0.0275), V(-0.015, 0, -0.0275), V(0, 0.015, 0.02), V(0, -0.015, 0.02), V(0, 0, 0.044)].map((p) => p.applyMatrix4(prep.vial.matrixWorld)); out.boxes.vial = screenBox(pts).box; }
       out.cameraNearMm = Math.round(camera.near * 1000); out.fit = lastFit; out.fov = +camera.fov.toFixed(2); return out; },
+    /** For authoring: per bone of the right hand, the nearest point of the syringe's barrel and plunger meshes (flange frame, mm). */
+    probe() { const row = prep ? prep.row : (hands.held && hands.held.sid ? K && K.rows.get(hands.held.sid) : K && K.onPort); if (!row) return null; const G = geo(row); row.g.updateWorldMatrix(true, true); const fw = new THREE.Matrix4().multiplyMatrices(row.g.matrixWorld, G.flange), inv = new THREE.Matrix4().copy(fw).invert(), box = new THREE.Box3(); eachVert(ARM.R, HANDALL, inv, (p) => box.expandByPoint(p)); box.expandByScalar(0.004);
+      const out = {}, q = V(); for (const [nm, objs] of [['barrel', partsOf(row, false)], ['plunger', [row.v.plunger]]]) { const T = trisOf(objs, inv, box); for (const b of HANDALL) { let best = 1e9, at = null, from = null; eachVert(ARM.R, [b], inv, (p) => { const d = nearest(T, p, q); if (d < best) { best = d; at = q.toArray().map((v) => +(v * 1000).toFixed(2)); from = p.toArray().map((v) => +(v * 1000).toFixed(2)); } }); if (best < 0.002) (out[b] ||= {})[nm] = { mm: +(best * 1000).toFixed(3), at, from }; } }
+      out.param = +(pressBack(row) * 1000).toFixed(2); return out; },
     LIMIT, BODY, ARM, POSE, tris, calls,
   };
   api.tris = tris; api.calls = calls; return api;

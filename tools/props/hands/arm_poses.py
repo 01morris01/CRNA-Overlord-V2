@@ -22,12 +22,13 @@ sys.path.append(os.path.expanduser('~/Developer/overlord-asset-sources/people/py
 from scipy.optimize import least_squares
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'airway'))
 import specs
-from arm_rig import rot, sd_cyl, sd_box, CHAIN
+from arm_rig import rot, sd_cyl, sd_box, sd_plate, CHAIN
 
 MM = 0.001
+KEY_MM = 1.75
 GAP, CLEAR = 0.30, 0.05          # mm: where a touching surface is put; the least any other vertex may be from the thing
 VIAL = dict(d=30.0, h=55.0, body_h=35.0, neck_d=20.0, cap_h=10.0)       # ISO 8362-1 20R (see SOURCES.md)
-VALVE = dict(r=4.6, collar=(10.0, 13.0), length=15.55, luer=7.5)        # the connector build_iv.py makes (mm)
+VALVE = dict(r=4.6, collar=(10.0, 13.0), length=15.55, tail=47.2)       # the connector and the Luer piece behind it, as build_iv.py makes them (mm): one rigid piece to where the line joins
 LABEL = dict(w=38.0, h=14.0, t=0.15)                                    # the user-applied label (mm)
 
 
@@ -46,9 +47,10 @@ def shapes(thing, param=None, thick=False):
     if thing.startswith('syringe_'):
         D = syringe_dims(thing[8:]); d = param / MM
         return [dict(type='cyl', name='barrel', z0=D['ft'] / 2 * MM, z1=D['barrel'] * MM, r=D['R'] * MM, mat='glass'),
-                (dict(type='box', name='flange', c=(0, 0, (D['ft'] / 2 - 5.0) * MM), half=(D['fw'] / 2 * MM, D['fd'] / 2 * MM, 5.0 * MM), rnd=0.0006) if thick else      # for the solve: a slab with the same front face, so a finger is pushed to the front of the flange and never left astride it
-                 dict(type='box', name='flange', c=(0, 0, 0), half=(D['fw'] / 2 * MM, D['fd'] / 2 * MM, D['ft'] / 2 * MM), rnd=0.0006)),
+                (dict(type='plate', name='flange', a=D['fw'] / 2 * MM, b=D['fd'] / 2 * MM, n=2.8, zc=(D['ft'] / 2 - 5.0) * MM, half=5.0 * MM) if thick else      # for the solve: a slab with the same front face and outline, so a finger is pushed to the front of the flange and never left astride it
+                 dict(type='plate', name='flange', a=D['fw'] / 2 * MM, b=D['fd'] / 2 * MM, n=2.8, zc=0.0, half=D['ft'] / 2 * MM)),
                 dict(type='cyl', name='press', z0=-d * MM, z1=(-d + D['tt']) * MM, r=D['th'] * MM),
+                dict(type='cyl', name='rodfoot', z0=(-d + D['tt']) * MM, z1=(-d + D['tt'] + 4.0) * MM, r=D['ribw'] / 2 * 0.75 * MM),
                 dict(type='box', name='rib1', c=(0, 0, (-d + D['tt']) / 2 * MM), half=(D['ribw'] / 2 * MM, D['ribt'] / 2 * MM, (d - D['tt']) / 2 * MM), rnd=0),
                 dict(type='box', name='rib2', c=(0, 0, (-d + D['tt']) / 2 * MM), half=(D['ribt'] / 2 * MM, D['ribw'] / 2 * MM, (d - D['tt']) / 2 * MM), rnd=0)]
     if thing == 'vial':
@@ -58,7 +60,7 @@ def shapes(thing, param=None, thick=False):
                 dict(type='cyl', name='neck', z0=(-h + VIAL['body_h']) * MM, z1=(h - VIAL['cap_h']) * MM, r=8.5 * MM, mat='glass'),
                 dict(type='cyl', name='cap', z0=(h - VIAL['cap_h']) * MM, z1=h * MM, r=10.4 * MM)]
     if thing == 'valve':
-        return ([dict(type='cyl', name='keepout', z0=-0.150, z1=-0.0125, r=13.5 * MM, ghost=True), dict(type='cyl', name='keepout2', z0=-0.0125, z1=0.0, r=5.6 * MM, ghost=True)] if thick else []) + [dict(type='cyl', name='collar', z0=0.0, z1=VALVE['length'] * MM, r=VALVE['r'] * MM), dict(type='cyl', name='luer', z0=VALVE['length'] * MM, z1=(VALVE['length'] + VALVE['luer']) * MM, r=2.2 * MM)]
+        return ([dict(type='cyl', name='keepout', z0=-0.150, z1=-0.0125, r=13.5 * MM, ghost=True), dict(type='cyl', name='keepout2', z0=-0.0125, z1=0.0, r=5.6 * MM, ghost=True)] if thick else []) + [dict(type='cyl', name='collar', z0=0.0, z1=VALVE['length'] * MM, r=VALVE['r'] * MM), dict(type='cyl', name='luer', z0=VALVE['length'] * MM, z1=VALVE['tail'] * MM, r=3.4 * MM)]
     if thing == 'label':
         return [dict(type='box', name='sheet', c=(0, 0, 0), half=(LABEL['w'] / 2 * MM, LABEL['h'] / 2 * MM, LABEL['t'] / 2 * MM), rnd=0, mat='label')]
     if thing.startswith('barrel_'):
@@ -67,7 +69,9 @@ def shapes(thing, param=None, thick=False):
 
 
 def sdf(sh, p):
-    return sd_cyl(p, sh['z0'], sh['z1'], sh['r'], sh.get('c', (0, 0))) if sh['type'] == 'cyl' else sd_box(p, sh['c'], sh['half'], sh.get('rnd', 0))
+    if sh['type'] == 'cyl': return sd_cyl(p, sh['z0'], sh['z1'], sh['r'], sh.get('c', (0, 0)))
+    if sh['type'] == 'plate': return sd_plate(p, sh['a'], sh['b'], sh['n'], sh['zc'], sh['half'])
+    return sd_box(p, sh['c'], sh['half'], sh.get('rnd', 0))
 
 
 def frame(o, z, y):
@@ -84,7 +88,7 @@ class Problem:
     """Unknowns with bounds; residuals from contacts (to GAP), clearance of every hand vertex from every shape, and comfort."""
     def __init__(self, rig, thing, param, T0):
         self.rig, self.thing, self.param, self.T0 = rig, thing, param, T0; self.sh = shapes(thing, param, thick=True); self.true = shapes(thing, param); self.names = [s['name'] for s in self.sh]
-        self.idx = rig.vs_hand; self.pos = {int(v): i for i, v in enumerate(self.idx)}; self.contacts = []; self.extra = []
+        self.idx = rig.vs_hand; self.pos = {int(v): i for i, v in enumerate(self.idx)}; self.contacts = []; self.extra = []; self.thumb_terms = None
 
     def sub(self, vs): return np.array([self.pos[int(v)] for v in vs if int(v) in self.pos])
 
@@ -118,6 +122,7 @@ class Problem:
     def finger_residuals(self, x, apply, n, labels, x0, reg):
         """One finger alone, exactly: its contacts at GAP and none of its vertices nearer than that to anything."""
         W, P, Po, D, T = self.measure(x, apply); r = []
+        if n == 1 and self.thumb_terms is not None: r.extend(self.thumb_terms(self, x, W, P, Po, D, T))
         for label, vs, si, w, side in self.contacts:
             if label in labels: r.append((D[si, vs].min() / MM - GAP) / 0.004)
         fv = self.sub(self.rig.vs[n]); skip = [si for label, vs, si, w, side in self.contacts if label in labels]
@@ -226,30 +231,34 @@ def solve_syringe(rig, size, mode, log):
     axis = np.array([0.0, -0.12, -1.0]); P0 = rig.m((0.0205, -0.034, -0.092)); T0 = frame(P0, axis, (0, 1, 0))      # where hands_poses.syringe_hold put it: barrel out between the index and middle fingers
     pad, palmar = pad_set(rig, 1); tip = tip_set(rig, 1); log('THUMB pad direction against cross(flex axis, bone): %s; pad verts %d' % (rig.thumb_pad_vs_flex, len(pad)))
     x = np.array([0, 0, 0, 0, 0, 0, 62, 48, 22, 9, 62, 48, 22, -9, 78, 85, 82, 85, 55, -5, 30, 15, 15], float); comfort = x.copy()
-    vols = list(np.linspace(0, D['ml'], 11)); keys = []; prev = None
-    order = sorted(range(len(vols)), key=lambda i: abs(i - 5))             # from the middle of the stroke outward: the most ordinary grip first
-    sol = {}
-    for vi in order:
+    nk = int(math.ceil(D['ml'] * D['per_ml'] / KEY_MM)) + 1; vols = list(np.linspace(0, D['ml'], nk)); keys = []; prev = None      # a key every KEY_MM of plunger travel: straight blending between keys then stays within about 0.1 mm of contact
+    order = sorted(range(len(vols)), key=lambda i: abs(i - len(vols) // 2))             # from the middle of the stroke outward: the most ordinary grip first
+    sol = {}; done = {}
+    def solve_key(vi, seed, x=x, full=False):
         v = vols[vi]; d = (D['d0'] + v * D['per_ml']) * MM; pr = Problem(rig, thing, d, T0)
-        near = min(sol, key=lambda j: abs(j - vi)) if sol else None; prev = sol[near] if near is not None else None
+        prev = seed
         if prev is not None: x = prev.copy()
         pr.contact('index_barrel', rig.vs[2], 'barrel'); pr.contact('index_flange', rig.vs[2], 'flange'); pr.contact('middle_barrel', rig.vs[3], 'barrel'); pr.contact('middle_flange', rig.vs[3], 'flange')
         pr.contact('thumb_press', pad if mode == 'push' else tip, 'press', 1.5)
         def terms(pr_, x_, W, P, Po, Dm, T, D=D, d=d):
-            out = []; fi = pr_.names.index('flange'); pi = pr_.names.index('press')
+            out = []; fi = pr_.names.index('flange')
             for n in (2, 3):                                           # each finger meets the flange on its FRONT face (the tip side)
                 vs = pr_.sub(rig.vs[n]); k = vs[Dm[fi, vs].argmin()]; out.append(max(0.0, D['ft'] / 2 * MM - Po[k, 2]) / 0.0002)
             a = Po[pr_.sub(rig.vs[2])][:, 0].mean(); b = Po[pr_.sub(rig.vs[3])][:, 0].mean(); out.append(max(0.0, 0.02 - abs(a - b)) / 0.001)       # one each side of the barrel
-            ps = pr_.sub(pad); c = Po[ps].mean(0); i3 = rig.at['finger1-3']; ax = (W[i3][:3, :3] @ rig.rest[i3][:3, :3].T) @ palmar; nz = (np.linalg.inv(T)[:3, :3] @ ax)[2]
-            if mode == 'push': out += [np.hypot(c[0], c[1]) / 0.001, (1 - nz) / 0.1, max(0.0, Po[ps][:, 2].max() + d) / 0.0002]       # the pad on the axis, facing along the push, behind the rear face
-            else:
-                ts = pr_.sub(tip); k = ts[Dm[pi, ts].argmin()]; out += [max(0.0, (-d + D['tt'] * MM) - Po[k, 2]) / 0.0002, (1 + nz) / 0.4]      # the tip meets the press on its front face
             return out
-        pr.extra.append(terms)
-        x = thumb_seed(pr, x, pad, palmar, d, D, mode)
-        reg = np.array([8, 8, 8, 0.6, 0.6, 0.6] + [0.012] * 17, float); ref = comfort.copy(); ref[:6] = x[:6] if prev is not None else 0
-        if prev is not None: ref[6:18] = prev[6:18]; reg[6:18] = 0.03                               # the fingers keep their place on the flange from key to key
-        x = pr.solve(grip_apply, np.clip(x, LO, HI), LO, HI, reg * 1.0, SC) if False else _solve(pr, x, ref, reg)
+        def thumb_terms(pr_, x_, W, P, Po, Dm, T, D=D, d=d):
+            pi = pr_.names.index('press'); ps = pr_.sub(pad); c = Po[ps].mean(0); i3 = rig.at['finger1-3']; ax = (W[i3][:3, :3] @ rig.rest[i3][:3, :3].T) @ palmar; nz = (np.linalg.inv(T)[:3, :3] @ ax)[2]
+            if mode == 'push':                                         # the pad's nearest point is ON the rear face, well inside its rim, and the pad faces along the push
+                k = ps[Dm[pi, ps].argmin()]; rk = np.hypot(Po[k, 0], Po[k, 1])
+                return [max(0.0, rk - (D['th'] - 2.5) * MM) / 0.0004, np.hypot(c[0], c[1]) / 0.004, (1 - nz) / 0.15, max(0.0, Po[ps][:, 2].max() + d) / 0.0002]
+            ts = pr_.sub(tip); k = ts[Dm[pi, ts].argmin()]; return [max(0.0, (-d + D['tt'] * MM) - Po[k, 2]) / 0.0002, (1 + nz) / 0.4]      # draw: the tip meets the press on its front face
+        pr.extra.append(terms); pr.extra.append(thumb_terms); pr.thumb_terms = thumb_terms
+        if prev is None or full:
+            x = thumb_seed(pr, x, pad, palmar, d, D, mode)
+            reg = np.array([8, 8, 8, 0.6, 0.6, 0.6] + [0.012] * 17, float); ref = comfort.copy(); ref[:6] = x[:6] if prev is not None else 0
+            if prev is not None: ref[6:18] = prev[6:18]; reg[6:18] = 0.03                               # the fingers keep their place on the flange from key to key
+            x = _solve(pr, x, ref, reg)
+        else: x = pr.polish(x, grip_apply, LO, HI, STEP, extra_w=1.0)       # from a neighboring key: everything together first, so the hand opens as the plunger comes back instead of the thumb sliding to the rim
         for rnd in range(3):
             x = pr.project(x, grip_apply, 2, ('index_barrel', 'index_flange'), (6, 7, 8, 9), LO, HI, STEP)
             x = pr.project(x, grip_apply, 3, ('middle_barrel', 'middle_flange'), (10, 11, 12, 13), LO, HI, STEP)
@@ -257,10 +266,29 @@ def solve_syringe(rig, size, mode, log):
             x = pr.project(x, grip_apply, 4, (), (14, 15), LO, HI, STEP); x = pr.project(x, grip_apply, 5, (), (16, 17), LO, HI, STEP)
             if pr.report(x, grip_apply)[0]['least_anywhere'] >= CLEAR: break
             x = pr.polish(x, grip_apply, LO, HI, STEP)
-        gaps, T, W = pr.report(x, grip_apply); sol[vi] = x.copy()
+        gaps, T, W = pr.report(x, grip_apply)
         Wr = W[rig.at['wrist']]; G = np.linalg.inv(Wr) @ T
-        keys.append({'i': vi, 'param': round(d, 6), 'mL': round(float(v), 3), 'q': {n: q for n, q in rig.local_quats().items() if n in HANDSET}, 'grip': [round(float(t), 6) for t in G.ravel()], 'gaps': gaps})
-        log('POSE %s_%s %s mL %.1f d %.1f mm gaps %s' % (mode, size, rig.side, v, d / MM, gaps)); (log('  WHY %s' % pr.why) if gaps['least_anywhere'] < CLEAR else None)
+        return x.copy(), gaps, {'i': vi, 'param': round(d, 6), 'mL': round(float(v), 3), 'q': {n: q for n, q in rig.local_quats().items() if n in HANDSET}, 'grip': [round(float(t), 6) for t in G.ravel()], 'gaps': gaps}, pr.why
+    def good(g): return g['least_anywhere'] >= CLEAR and all(0.0 <= v <= 0.8 for k_, v in g.items() if k_ != 'least_anywhere')
+    for vi in order:
+        near = min(sol, key=lambda j: abs(j - vi)) if sol else None
+        xk, gaps, key, why = solve_key(vi, sol[near] if near is not None else None)
+        if not good(gaps) and near is not None:                       # the quick continuation from the neighbor missed: the whole solve from it
+            x2, g2, k2, w2 = solve_key(vi, sol[near], full=True)
+            if g2['least_anywhere'] > gaps['least_anywhere'] or good(g2): xk, gaps, key, why = x2, g2, k2, w2
+        if not good(gaps):                                            # try again from each solved neighbor in turn, nearest first
+            for j in sorted(sol, key=lambda j: abs(j - vi))[1:4]:
+                x2, g2, k2, w2 = solve_key(vi, sol[j])
+                if g2['least_anywhere'] > gaps['least_anywhere'] or (good(g2) and not good(gaps)): xk, gaps, key, why = x2, g2, k2, w2
+                if good(gaps): break
+        sol[vi] = xk; done[vi] = key
+        log('POSE %s_%s %s mL %.1f d %.1f mm gaps %s' % (mode, size, rig.side, vols[vi], key['param'] / MM, gaps)); (log('  WHY %s' % why) if not good(gaps) else None)
+    for vi in [i for i in range(len(vols)) if not good(done[i]['gaps'])]:      # last: a key that still misses is solved from the finished keys either side of it
+        for j in [vi - 1, vi + 1]:
+            if j in sol and good(done[j]['gaps']):
+                x2, g2, k2, w2 = solve_key(vi, sol[j])
+                if g2['least_anywhere'] > done[vi]['gaps']['least_anywhere']: sol[vi] = x2; done[vi] = k2; log('POSE %s_%s %s mL %.1f AGAIN gaps %s' % (mode, size, rig.side, vols[vi], g2))
+    keys = [done[i] for i in sorted(done)]
     keys.sort(key=lambda k: k['i'])
     return {'side': rig.side, 'thing': thing, 'param_name': 'flange_to_press_m', 'keys': keys}
 
@@ -289,7 +317,7 @@ HANDSET = ['wrist'] + ['metacarpal%d' % i for i in range(1, 5)] + ['finger%d-%d'
 
 
 # ---- opposition grips on a round thing or a sheet (the holding hand) ----------------------------------------------------------
-def solve_pinch(rig, name, thing, T0, on, x0, log, fingers=(2, 3), z_at=None, thumb_dir=None, sheet=False):
+def solve_pinch(rig, name, thing, T0, on, x0, log, fingers=(2, 3), z_at=None, thumb_dir=None, sheet=False, sheet_at=None):
     """Thumb pad against finger pads on `on` (a shape of `thing`). T0: the thing's frame in arm space to start from.
     z_at: where along the thing's Z the pads should sit (m). thumb_dir: the thing-frame direction (x, y) the thumb's pad should be on."""
     pr = Problem(rig, thing, None, T0); pads = {n: pad_set(rig, n)[0] for n in (1,) + tuple(fingers)}; palm1 = pad_set(rig, 1)[1]
@@ -298,6 +326,7 @@ def solve_pinch(rig, name, thing, T0, on, x0, log, fingers=(2, 3), z_at=None, th
     def terms(pr_, x_, W, P, Po, Dm, T):
         out = []; ct = Po[pr_.sub(pads[1])].mean(0); cf = np.mean([Po[pr_.sub(pads[n])].mean(0) for n in fingers], 0)
         if sheet: out += [(ct[0] - cf[0]) / 0.002, (ct[1] - cf[1]) / 0.002, max(0.0, -ct[2]) / 0.0005, max(0.0, cf[2]) / 0.0005]            # thumb above the sheet, finger below, facing each other
+        if sheet and sheet_at is not None: out += [(ct[0] - sheet_at[0]) / 0.003, (ct[1] - sheet_at[1]) / 0.002]                                # where on the sheet it is held (m): toward one long edge, so the other edge is free to go on first
         else:
             ut = ct[:2] / (np.linalg.norm(ct[:2]) + 1e-9); uf = cf[:2] / (np.linalg.norm(cf[:2]) + 1e-9); out += list((ut + uf) / 0.25)        # opposite sides
             if thumb_dir is not None: out += list((ut - np.asarray(thumb_dir)) / 0.2)
@@ -328,6 +357,13 @@ def solve_pinch(rig, name, thing, T0, on, x0, log, fingers=(2, 3), z_at=None, th
     return {'side': rig.side, 'thing': thing, 'keys': [{'i': 0, 'q': {n: q for n, q in rig.local_quats().items() if n in HANDSET}, 'grip': [round(float(t), 6) for t in G.ravel()], 'gaps': gaps}]}
 
 
+def carry_frame(rig):
+    """Where the label is carried: its face between the thumb's and the index finger's pads (normal about along the pinch), its
+    length along the hand's side-to-side axis, the same way the barrel lies in label_press, so going from carrying to pressing
+    asks little of the wrist."""
+    z = rig.m((0.35, -0.9, 0.25)); z = z / np.linalg.norm(z); x = -rig.m((1, 0, 0)); return frame(rig.m((0.040, -0.058, -0.128)), z, np.cross(z, x))
+
+
 def rest_pose(rig):
     rig.clear()
     for n, (a, b, c) in {2: (14, 22, 12), 3: (18, 28, 14), 4: (22, 32, 16), 5: (26, 36, 18)}.items(): rig.set_finger(n, a, b, c, spread=2)
@@ -348,7 +384,7 @@ def solve_all(rigs, only=None, log=print):
         jobs.append(('label_press_' + size, lambda size=size: solve_pinch(L, 'label_press_' + size, 'barrel_' + size, lat(L, (0.030, -0.060, -0.110), False), 'barrel', pinch0, log, fingers=(2, 3), z_at=0.0, thumb_dir=(0, -1))))
     jobs += [('vial', lambda: solve_pinch(L, 'vial', 'vial', lat(L, (0.030, -0.066, -0.112), False), 'body', pinch0, log, fingers=(2, 3), z_at=-0.010)),
              ('valve', lambda: solve_pinch(L, 'valve', 'valve', lat(L, (0.034, -0.056, -0.108), False), 'collar', pinch0, log, fingers=(2,), z_at=0.0115)),
-             ('label_carry', lambda: solve_pinch(L, 'label_carry', 'label', frame(L.m((0.040, -0.058, -0.128)), L.m((0.35, -0.9, 0.25)), L.m((1, 0.2, 0))), 'sheet', pinch0, log, fingers=(2,), sheet=True)),
+             ('label_carry', lambda: solve_pinch(L, 'label_carry', 'label', carry_frame(L), 'sheet', pinch0, log, fingers=(2,), sheet=True, sheet_at=(0.0, 0.0035))),
              ('rest_L', lambda: rest_pose(L)), ('rest_R', lambda: rest_pose(R))]
     for name, fn in jobs:
         if only and name not in only: continue

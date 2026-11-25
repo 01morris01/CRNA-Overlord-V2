@@ -118,6 +118,15 @@ def sd_box(p, c, half, rnd=0.0):
     return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - rnd
 
 
+def sd_plate(p, a, b, n, zc, half):
+    """A plate whose outline is the superellipse |x/a|^n + |y/b|^n = 1 (the finger flange as build_syringes.py makes it), between
+    zc - half and zc + half. In-plane distance is first order (value / gradient), exact enough within a few mm of the edge."""
+    x = np.abs(p[:, 0]) / a; y = np.abs(p[:, 1]) / b; F = x ** n + y ** n; g = np.hypot(n * x ** (n - 1) / a, n * y ** (n - 1) / b) + 1e-9
+    inner = np.minimum(a, b) * (F ** (1.0 / n) - 1.0)                        # well inside or far outside: a scaled radius
+    dp = np.where(np.abs(F - 1.0) < 0.6, (F - 1.0) / g, inner); dz = np.abs(p[:, 2] - zc) - half
+    return np.minimum(np.maximum(dp, dz), 0) + np.hypot(np.maximum(dp, 0), np.maximum(dz, 0))
+
+
 def from_blender(ao, ob, side):
     """Read a Rig from a Blender armature object and its skinned mesh (weights limited to four and normalized here)."""
     bones = list(ao.data.bones); names = [b.name[:-2] for b in bones]; at = {b.name: i for i, b in enumerate(bones)}
