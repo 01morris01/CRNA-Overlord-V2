@@ -29,3 +29,52 @@ dataset, whose README says de-identified and "non-commercial data use agreement"
 found, so redistribution is not established and the pilot set does not offer the trainer. Files are kept. The bay shows Fig. 2 of
 Beals et al., The Ultrasound Journal 2019;11:15, doi:10.1186/s13089-019-0131-x, CC BY 4.0, cropped into its two panels
 (`assets/ultrasound/interscalene/SOURCE.json`, `assets/LICENSES.md`, `data/world/credits.json`).
+
+---
+
+# Round 2 (branch `pilot/regional2`, 24 to 25 November 2026): the procedures on a posed body
+
+Nothing here has been reviewed by faculty. New sources opened on 24 November 2026: Rajendran 2025 (key sensory points, CC BY
+4.0), Plaat 2022 (testing a block), Cantürk 2019 (depth of the epidural space, CC BY 4.0), StatPearls Epidural Anesthesia, and
+the full text of Huang and Chang 2021 (population, technique, coding).
+
+## What changed for a student
+
+| Step | Before | Now |
+|---|---|---|
+| Position | recorded; the figure stayed flat | the body sits on the stretcher or bed edge, or lies on its side; in the care step it lies flat and tilts head-down or head-up with the stretcher |
+| Landmarks | a drawing in the panel | markers on the body's back from behind: two crests to palpate (the line is then drawn at L4) and four unnamed spaces to choose from; the drawing remains as a second way |
+| Needle | a strip in the panel; layer names appeared as the needle passed | a needle in the picture at the chosen space that moves in with each advance, a depth readout in millimeters, and checkpoints where the layer must be named before the needle can go on (spinal: supraspinous ligament, ligamentum flavum, epidural space; epidural: interspinous ligament, ligamentum flavum). A name is shown only once it has been given; the rest are in the debrief |
+| Catheter | one button | threaded by centimeter marks against the needle's 5 cm; the needle cannot come out until the tip is in the space; the mark at the skin and the length in the space are shown and recorded (5 to 6 cm credited, with the source's note that there is no agreed figure) |
+| Sensory level | 12 points on a drawing, one side | 24 key sensory points (S1 to C3), both sides, as markers on the body in three views (whole body, chest and abdomen, legs) and as a list in the panel; the answer is the engine's block at that moment; a recorded level counts as tested only when it and a normal point above it were tested on both sides |
+| What an attempt holds | the second labor attempt always hid the intrathecal catheter | drawn from a seed kept with the attempt: spinal typical 55% / spreads high 25% / does not develop 20%; epidural catheter epidural 60% / intrathecal 40%; any of them on any attempt. Scored on recognition (aspiration, test dose read from the legs and the heart rate, level found on the body, telling the team) |
+| Who is offered a spinal | the room's own two patients | also the day's scheduled patients booked for a spinal (classic set: four offered, the cesarean patient not offered because the study excluded pregnancy); anyone outside the regression's published range is "not offered here" with the reason |
+
+## The body is a stand-in (said on screen)
+
+Only one figure in the build has a skeleton: `assets/people/hero/p25_lod1.glb`, an adult male body made for another fictional
+patient. `world/js/neuraxial_pose.js` poses it at run time by turning its joints from the lying pose and uses it in all three
+cases, including the labor case. Landmarks, needle and test points are placed on it by rule (shares of the hip-to-C7 line and
+the rig's joints), not from measured anatomy.
+
+## Engine
+
+- The regression's own coding is now applied (S5 = 1): every block is one segment lower than in round 1.
+- `regressionSupport` and `REGRESSION_POPULATION`: ages 20 to 99, 132 to 186 cm, 36 to 119 kg, body mass index 16.6 to 40, 2.5 to
+  16 mg, not pregnant. Inside every range a prediction above T1 (the highest level the study saw) is flagged.
+- Ephedrine: the engine adds doses in a straight line with no ceiling (10 mg: about +8 mmHg, peak at 5 minutes, half-life near
+  11 minutes). Left as it is and written up for faculty; the case flags a total above 30 mg, and the scripted learners now treat
+  only while the pressure is low.
+
+## How to try it
+
+`python3 tools/dev_server.py 8241`, sign in, walk to the procedure room (east of the court, near the entrance) or the labor room
+(far west) and press E; or `?go=procedure`, `?go=labor`, `?go=bay`. To choose what an attempt holds, in the console:
+`__ov.neuraxial.testSeed(n)` before pressing the start button, or `__ov.neuraxial.start('spinal', { variant: 'failed' })`.
+
+## Checks (25 November 2026)
+
+See the table in the worker's report; commands: `cd crisis-sim && npx vitest run test/neuraxial-system.test.js` (43),
+`node tools/neuraxial_case_check.mjs` (51),
+`uv run --with playwright==1.65.2 --with numpy --with scipy python3 tools/neuraxial_check.py OUT tools/test-account.example.json 8241 --all`,
+the same against a pilot export on the real server, and `tools/neuraxial_capture.py` for the 3840x2160 stills and clips.
