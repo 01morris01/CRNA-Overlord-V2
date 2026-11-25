@@ -20,12 +20,14 @@ import { createWaveformRenderer } from '../../ui/liveWaveformRenderer.js';
 import { readStudentSession, writeStudentSession } from '../../ui/studentChannel.js';
 import { assessPopulation, applyPopulationRuleToIndex } from '../../crisis-sim/sim/supportedPopulation.js';
 import { contentSet } from '../../core/contentSet.js';      // which patients, charts, keys, checklists and scenarios: data/world/pilot.json
+import { loadAnswerKey } from '../../core/answerKeys.js';
 
 const ROOT = new URL('../../', import.meta.url), memo = new Map();
 const J = (p, fetchImpl = globalThis.fetch) => { if (!memo.has(p)) memo.set(p, fetchImpl(new URL(p, ROOT)).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); })); return memo.get(p); };
 export const loadSchedule = (f) => contentSet(f).then((set) => J(set.index, f)).then((d) => applyPopulationRuleToIndex(d).patients);   // the population rule sits on top of the file's own flags
 export const loadChart = (id, f) => contentSet(f).then((set) => J(`${set.patients}/${id}.json`, f));
-export const loadKey = (id, f) => contentSet(f).then((set) => J(`${set.keys}/${id}.json`, f)).catch(() => null);
+const keyMemo = new Map();      // keys come through core/answerKeys.js (the seam for keys released by the server); a key that is not there yet is asked for again next time
+export const loadKey = async (id, f) => { if (keyMemo.has(id)) return keyMemo.get(id); const set = await contentSet(f), key = await loadAnswerKey(id, new URL(`${set.keys}/${id}.json`, ROOT), { fetchImpl: f || globalThis.fetch }); if (key) keyMemo.set(id, key); return key; };
 /** Where the learner's pre-op work on a patient stands, read from what the Student Workstation itself saved. */
 export function planStatus(id, storage = globalThis.localStorage) {
   try { const r = JSON.parse(storage.getItem('overlord.careplan.v1.' + id) || 'null'); return { started: !!(r && r.values), submitted: !!(r && r.submittedAt), percent: r && r.grade && Number.isFinite(r.grade.percent) ? r.grade.percent : null }; } catch (e) { return { started: false, submitted: false, percent: null }; }

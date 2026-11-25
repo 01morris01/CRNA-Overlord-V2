@@ -19,6 +19,7 @@ import {
 import {
   MOCK_OR_BASE,
   MOCK_OR_EHR,
+  CONTENT_ID,
   buildChartDigest,
   buildChartInterviewGrounding,
 } from './mockOrDay.js';
@@ -30,6 +31,7 @@ import {
   writeStudentSession,
 } from './studentChannel.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
+import { loadAnswerKey } from '../core/answerKeys.js';
 
 export const STEPS = Object.freeze(['patient', 'chart', 'interview', 'plan', 'grade', 'or']);
 export const REVIEW_ITEMS = Object.freeze(['allergies', 'meds', 'labs', 'history', 'logistics', 'notes']);
@@ -283,7 +285,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     state.patientId = id;
     [patient, answerKey] = await Promise.all([
       getJson(`${MOCK_OR_BASE}/patients/${id}.json`),
-      getJson(`${MOCK_OR_BASE}/answer-keys/${id}.json`).catch(() => null),
+      loadAnswerKey(id, `${MOCK_OR_BASE}/answer-keys/${id}.json`, { fetchImpl }),      // core/answerKeys.js: the seam for keys released by the server
     ]);
     $('student-patient-title').textContent = `${patient.label} · ${patient.age} ${patient.sex}`;
     $('student-patient-sub').textContent = `${patient.case?.procedure ?? ''} · ${patient.room} at ${patient.time}${entry.engineSupported ? '' : ' · chart only (outside the engine range)'}`;
@@ -312,6 +314,13 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
 
   function renderOr() {
     const out = $('student-or-status');
+    // A build on another content set has no instructor console and no monitor page: the case runs in the building's own operating room.
+    if (CONTENT_ID !== 'legacy') {
+      const link = $('student-open-monitor'); if (link) link.hidden = true;
+      out.dataset.state = 'ready';
+      out.textContent = 'In this build the case runs in the building, not from an instructor console. Close this window (Back to the bedside), record your decision at the bedside, and take the patient to the operating room from there. The monitor page and Booth\'s live coaching are not part of this build.';
+      return;
+    }
     const entry = index?.patients.find((row) => row.id === state.patientId);
     if (entry && !entry.engineSupported) {
       out.dataset.state = 'warn';

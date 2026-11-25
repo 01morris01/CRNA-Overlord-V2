@@ -17,6 +17,7 @@
 
 import { buildParticipants } from './interviewParticipants.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
+import { loadAnswerKey } from '../core/answerKeys.js';
 import { contentSet, abs } from '../core/contentSet.js';
 
 // Which patients and which chart page: the content set (core/contentSet.js, data/world/pilot.json). Both sets keep the same
@@ -25,6 +26,7 @@ const CONTENT = await contentSet();
 export const MOCK_OR_BASE = abs(CONTENT.index).replace(/\/index\.json$/, '');
 export const MOCK_OR_EHR = abs(CONTENT.chartViewer);
 export const CONTENT_NOTE = CONTENT.words.note;
+export const CONTENT_ID = CONTENT.id;
 
 function str(value) { return value === null || value === undefined ? '' : String(value); }
 
@@ -341,7 +343,7 @@ export function createMockOrController({
     try {
       const [patient, answerKey] = await Promise.all([
         getJson(`${MOCK_OR_BASE}/patients/${id}.json`),
-        getJson(`${MOCK_OR_BASE}/answer-keys/${id}.json`).catch(() => null),
+        loadAnswerKey(id, `${MOCK_OR_BASE}/answer-keys/${id}.json`, { fetchImpl }),      // core/answerKeys.js: the seam for keys released by the server
       ]);
       const chartDigest = buildChartDigest(patient, { maxChars: 9000 });
       const planStatus = carePlan?.load({ patient, answerKey, chartDigest }) ?? { submitted: false };
