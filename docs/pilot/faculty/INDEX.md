@@ -116,5 +116,5 @@ One page per item. To sign off an item, open its record under `signoffs/`, fill 
 
 | Item | Title | Version | Standing | Reviewer | Date |
 |---|---|---|---|---|---|
-| [demo-a](form/demo-a.md) | Demonstration form A: 64 questions, 24 per sitting | `483af5202ece` | unreviewed |  |  |
+| [demo-a](form/demo-a.md) | Demonstration form A: 64 questions, 24 per sitting | `f31d5ce5a148` | unreviewed |  |  |
 

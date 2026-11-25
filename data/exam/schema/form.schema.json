@@ -101,6 +101,13 @@
      ]
     }
    }
+  },
+  "practice": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Optional. Items of this form set aside for practice review: shown with their answers, never drawn in a scored sitting (world/js/exam.js)."
   }
  }
 }

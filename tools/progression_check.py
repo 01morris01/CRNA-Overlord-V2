@@ -406,7 +406,7 @@ async def scenario_c(browser):
     global SC_NOW; SC_NOW = "c"; user = "Casey" + RUN; fx = eligible_fixture()
     ok("FIXTURE: an exam-eligible account (six tasks, ten cases, clinical scrubs already unlocked and seen), never sat", [m for m, v in fx["game"]["program"]["milestones"].items() if v] == ["clinicals", "nce-eligible"] and fx["game"]["nce"]["attempts"] == [] and len(fx["game"]["program"]["unlocks"]) == 1)
     seed_account(user, fx); s = await Student(browser, "c", user).start(clock=True); pg = s.pg
-    await s.sign_in(); await s.world(); keys = await exam_keys(pg); POOL = keys["form"]["items"]; N = (keys["form"].get("draw") or {}).get("count", len(POOL)); OBJ = lambda q: keys["objectives"][q][0]; per = lambda order: {o: sum(1 for q in order if OBJ(q) == o) for o in sorted({OBJ(q) for q in POOL})}
+    await s.sign_in(); await s.world(); keys = await exam_keys(pg); POOL = [q for q in keys["form"]["items"] if q not in (keys["form"].get("practice") or [])]; N = (keys["form"].get("draw") or {}).get("count", len(POOL)); OBJ = lambda q: keys["objectives"][q][0]; per = lambda order: {o: sum(1 for q in order if OBJ(q) == o) for o in sorted({OBJ(q) for q in POOL})}
     scr = await s.open_exam(); await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=8000)
     seen, feedback = await s.answer_questions(keys["keys"], right=5, count=5); sit0 = (await pg.evaluate(SAVE))["sitting"]; await pg.wait_for_timeout(300)
     c0 = per(sit0["order"]); ok(f"the sitting asks {N} of the {len(POOL)} questions on the form: all different, every objective present, none asked more than once more than another", N == 24 and len(sit0["order"]) == N and len(set(sit0["order"])) == N and set(sit0["order"]) <= set(POOL) and min(c0.values()) >= 1 and max(c0.values()) - min(c0.values()) <= 1, json.dumps(c0))
@@ -419,11 +419,15 @@ async def scenario_c(browser):
     ok("first sitting: 22 of 24 answered (17 right), two left blank, no feedback along the way", scr == "intro" and len(seen) == 22 and len(set(seen)) == 22 and not feedback)
     await pg.click('#exam [data-x="next"]'); await pg.click('#exam [data-x="next"]'); await pg.click('#exam [data-x="finish"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'check'", timeout=8000); chk = await s.exam_text(); await s.shot("check-unanswered")
     ok("the check before submitting names the unanswered questions and says they count as wrong", "22 of 24 answered" in chk and "2 unanswered" in chk and "count as wrong" in chk)
-    t_fail = await pg.evaluate("Date.now()"); await pg.click('#exam [data-x="submit"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=8000); await pg.wait_for_timeout(400)
+    ok("with questions unanswered there is no plain submit: handing in unfinished is a separate, stated confirmation", await pg.query_selector('#exam [data-x="submit"]') is None and await pg.query_selector('#exam [data-x="unfinished"]') is not None)
+    await pg.click('#exam [data-x="unfinished"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'confirm-unfinished'", timeout=8000); cf = await s.exam_text(); await s.shot("confirm-unfinished")
+    ok("the confirmation says what handing in unfinished costs: wrong, answers not shown, recorded once, and that it is a game rule", "2 questions are unanswered" in cf and "counts as wrong" in cf and "will not be shown the answer" in cf and "game rule, owner to confirm" in cf, cf[:200].replace("\n", " "))
+    t_fail = await pg.evaluate("Date.now()"); await pg.click('#exam [data-x="submit-unfinished"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=8000); await pg.wait_for_timeout(400)
     res = await pg.evaluate("({ result: document.querySelector('#exam [data-result]').dataset.result, percent: +document.querySelector('#exam [data-result]').dataset.percent, next: +(document.querySelector('#exam [data-next]') || { dataset: {} }).dataset.next, text: document.getElementById('exam').innerText })"); await s.shot("failed")
     ok("17 of 24 is 70%: not passed, against the 75% mark", res["result"] == "fail" and res["percent"] == 70 and "17 of 24" in res["text"] and "Not passed" in res["text"], res["text"][:140].replace("\n", " "))
     ok("the result screen gives the time the next sitting opens: twenty hours on", abs(res["next"] - (t_fail + 20 * 3600000)) < 5000 and "20 hours between sittings" in res["text"], res["next"] - t_fail)
-    await pg.click('#exam [data-x="review"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'review'", timeout=8000); blank = await pg.evaluate("[...document.querySelectorAll('#exam .rev > li')].filter(l => l.innerText.includes('left this one unanswered')).length"); ok("review is available after a fail too, and marks the two left blank", blank == 2, blank)
+    await pg.click('#exam [data-x="review"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'review'", timeout=8000); blank = await pg.evaluate("[...document.querySelectorAll('#exam .rev > li')].filter(l => l.innerText.includes('left this one unanswered')).length"); held = await pg.evaluate("({ withheld: document.querySelectorAll('#exam .rev [data-withheld]').length, keys: document.querySelectorAll('#exam .rev li.key').length, why: document.querySelectorAll('#exam .rev .why').length })")
+    ok("review is available after a fail too; the two left blank are marked and their answers and rationales are not shown", blank == 2 and held == {"withheld": 2, "keys": 22, "why": 22}, json.dumps(held))
     await pg.click('#exam [data-x="close"]'); await pg.wait_for_timeout(1200); p = await pg.evaluate(PROGRAM); st = await pg.evaluate(SAVE); await s.shot("program-wait")
     ok("the attempt is in the history; the stage and the unlocks are unchanged", len(st["attempts"]) == 1 and not st["attempts"][0]["pass"] and st["stage"] == ["clinicals", "nce-eligible"] and len(st["unlocks"]) == 1 and st["passedAt"] is None, json.dumps(st["attempts"]))
     ok("Your program shows the wait and offers no way to sit", p["exam"] == "wait" and "20 hours between sittings" in p["examText"] and await pg.query_selector('#wPlace [data-m="exam"]') is None, p["examText"][:140])
@@ -525,11 +529,110 @@ async def scenario_e(browser):
     ok("the review of a recorded sitting can be fetched again by its owner", code2 == 200 and len(again["review"]) == 24)
     ok("no page error in scenario e", not [e for e in s.errs if "405" not in e and "401" not in e], s.errs[:3]); await s.ctx.close()
 
+# ================================================================ f, g, h: integrity of the server-run exam (same export server as e)
+def new_account(tag, save="eligible"):
+    """FIXTURE: an account on the server with a stored save: 'eligible' (records that meet the rule), 'claimed' (milestones set, nothing behind them) or None."""
+    user = tag + RUN; st, reg = api("/api/sync/register", "POST", body={"username": user, "password": PW}); assert st == 200, reg
+    data = eligible_fixture() if save else None
+    if save == "claimed":      # the same save with every supporting record removed: the milestones and dates still say "eligible"
+        data["game"]["collection"] = []; data["game"]["or"]["cases"] = {}
+    if data is not None: st, put = api("/api/sync/save?slot=world", "PUT", token=reg["token"], body={"baseRev": 0, "data": data}); assert st == 200, put
+    return user, reg["token"]
+LEAK = lambda v: any(w in json.dumps(v) for w in ['"key"', '"rationale"', '"supports"'])
+
+async def scenario_f(browser):
+    """Direct API requests, no page: what the server refuses whatever a client sends. FIXTURES: three accounts as described on each line."""
+    global SC_NOW; SC_NOW = "f"; disk = [i for f in json.loads((ROOT / "data/exam/index.json").read_text())["items"] for i in json.loads((ROOT / "data/exam" / f).read_text())["items"]]; KEYS = {i["id"]: i["key"] for i in disk}
+    _, t_none = new_account("Fnone", None); _, t_claim = new_account("Fclaim", "claimed"); ua, ta = new_account("Fann"); ub, tb = new_account("Fbo")
+    r = [api("/api/exam/start", "POST", token=t, body=b) for t, b in [(t_none, {}), (t_claim, {}), (t_claim, {"eligible": True, "stage": "nce-eligible", "form": "demo-a"})]]
+    ok("ineligible start through the API: no save, and a save that only claims eligibility, are refused 403 with no sitting", all(c == 403 and j["why"] == "not-eligible" and "sitting" not in j for c, j in r), [(c, j.get("why")) for c, j in r])
+    ok("the refusal says what the server counted in the stored records: 0 of 6 tasks, 0 of 10 cases", r[1][1]["eligibility"]["tasksDone"] == 0 and r[1][1]["eligibility"]["cases"] == 0, r[1][1]["eligibility"])
+    c, a = api("/api/exam/start", "POST", token=ta, body={"id": "smine0000001", "order": ["DEMO-MON-001"]}); sit = a["sitting"]
+    ok("an eligible account gets a sitting the server made: its id, 24 drawn questions, no answer in the response", c == 200 and sit["id"] != "smine0000001" and len(sit["order"]) == 24 and len(set(sit["order"])) == 24 and not LEAK(a), sit["id"])
+    answers = {q: KEYS[q] for q in sit["order"]}
+    forged = [api("/api/exam/submit", "POST", token=t, body=b) for t, b in [(tb, {"id": sit["id"], "answers": answers}), (tb, {"id": "s" + "a" * 24, "answers": answers}), (ta, {"id": "s" + "b" * 24, "answers": answers}), (tb, {"sitting": {"id": "sforged000001", "form": "demo-a", "order": sit["order"], "itemVersions": sit["itemVersions"], "formVersion": sit["formVersion"]}, "answers": answers})]]
+    ok("another student's sitting, a made-up id and a client-built sitting are refused the same way (404), with no answers", all(c == 404 and j["why"] == "no-sitting" and not LEAK(j) for c, j in forged), [(c, j.get("why")) for c, j in forged])
+    c, w = api("/api/exam/withdraw", "POST", token=tb, body={"id": sit["id"]}); c2, rv = api("/api/exam/review?sitting=" + sit["id"], token=ta)
+    ok("another student cannot withdraw it, and its owner cannot review it while it is open", c == 404 and c2 == 404 and not LEAK(rv))
+    wrong = {q: next(o["id"] for o in next(i for i in disk if i["id"] == q)["options"] if o["id"] != KEYS[q]) for q in sit["order"]}; first = dict(list(answers.items())[:16] + list(wrong.items())[16:])
+    c, one = api("/api/exam/submit", "POST", token=ta, body={"id": sit["id"], "answers": first}); c2, same = api("/api/exam/submit", "POST", token=ta, body={"id": sit["id"], "answers": first}); c3, diff = api("/api/exam/submit", "POST", token=ta, body={"id": sit["id"], "answers": answers})
+    ok("handed in once: 16 of 24; the same hand-in again returns the same result; a better one is refused and the first is returned", c == 200 and one["attempt"]["correct"] == 16 and c2 == 200 and same.get("repeated") and same["attempt"] == one["attempt"] and c3 == 409 and diff["why"] == "already-recorded" and diff["first"]["attempt"]["correct"] == 16, (c, c2, c3))
+    c, att = api("/api/exam/attempts", token=ta); c2, again = api("/api/exam/start", "POST", token=ta, body={})
+    ok("one attempt on the server's record, and the wait is enforced by the server", len(att["attempts"]) == 1 and att["attempts"][0]["percent"] == 66 and c2 == 409 and again["why"] == "wait", again.get("why"))
+    api("/api/sync/logout", "POST", token=ta); c, out = api("/api/exam/review?sitting=" + sit["id"], token=ta); ok("the token replayed after sign-out is refused", c == 401 and not LEAK(out), c)
+
+async def to_check(pg):
+    """From wherever the sitting stands, walk to the check screen with the page's own Next button."""
+    for _ in range(40):
+        if await pg.get_attribute("#exam", "data-screen") == "check": return
+        if await pg.query_selector('#exam [data-x="finish"]'): await pg.click('#exam [data-x="finish"]')
+        elif await pg.query_selector('#exam [data-x="next"]'): await pg.click('#exam [data-x="next"]')
+        await pg.wait_for_timeout(120)
+
+async def scenario_g(browser):
+    """Two tabs, then two devices, handing in the same sitting at the same moment. FIXTURE: two eligible accounts."""
+    global SC_NOW; SC_NOW = "g"; disk = [i for f in json.loads((ROOT / "data/exam/index.json").read_text())["items"] for i in json.loads((ROOT / "data/exam" / f).read_text())["items"]]; KEYS = {i["id"]: i["key"] for i in disk}
+    RES = "({ result: document.querySelector('#exam [data-result]').dataset.result, percent: +document.querySelector('#exam [data-result]').dataset.percent, attempt: document.querySelector('#exam [data-result]').dataset.attempt, notice: !!document.querySelector('#exam [data-notice]'), unlocked: (document.querySelector('#exam [data-unlocked]') || { dataset: {} }).dataset.unlocked || '' })"
+    # ---- two tabs of one browser, the same answers
+    user, tok = new_account("Gtabs"); s = await Student(browser, "g-tab", user).start(); pg = s.pg; await s.sign_in(); await s.world(); await s.open_exam(); await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=15000)
+    await s.answer_questions(KEYS, right=18); await s.synced(); pg2 = await s.ctx.new_page(); await pg2.goto(B); await pg2.wait_for_function(WORLD, timeout=180000); await pg2.wait_for_timeout(1500)
+    await pg2.evaluate("__ov.program.exam.open()"); await pg2.wait_for_function("document.getElementById('exam').dataset.screen === 'intro'", timeout=20000); t2 = await pg2.inner_text("#exam"); await pg2.click('#exam [data-x="resume"]'); await to_check(pg2); await to_check(pg)
+    ok("the second tab finds the same sitting waiting, all 24 answered", "24 of 24 answered" in t2 and "24 of 24 answered" in await pg2.inner_text("#exam"), t2[:80].replace("\n", " "))
+    await asyncio.gather(pg.click('#exam [data-x="submit"]'), pg2.click('#exam [data-x="submit"]'))
+    for q in (pg, pg2): await q.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=20000)
+    a, b = await pg.evaluate(RES), await pg2.evaluate(RES); c, att = api("/api/exam/attempts", token=tok); await pg.screenshot(path=f"{OUT}/g-tab-1.jpg", type="jpeg", quality=80); await pg2.screenshot(path=f"{OUT}/g-tab-2.jpg", type="jpeg", quality=80)
+    ok("two tabs submit together: both show the same result (18 of 24, passed) for the same sitting, and the server has exactly one attempt", a["percent"] == b["percent"] == 75 and a["attempt"] == b["attempt"] and a["result"] == b["result"] == "pass" and len(att["attempts"]) == 1 and att["attempts"][0]["id"] == a["attempt"], json.dumps([a, b]))
+    for q in (pg, pg2): await q.click('#exam [data-x="close"]')
+    await pg.wait_for_timeout(2500); await s.synced(); sv = server_save(user)["data"]["game"]
+    ok("the reward is given once: one attempt in the saved progress, the full selection unlocked exactly once", len(sv["nce"]["attempts"]) == 1 and [u["id"] for u in sv["program"]["unlocks"]].count("full-scrubs") == 1, [u["id"] for u in sv["program"]["unlocks"]]); await s.ctx.close()
+    # ---- two devices, different answers on each
+    user, tok = new_account("Gdev"); A = await Student(browser, "g-devA", user).start(); await A.sign_in(); await A.world(); await A.open_exam(); await A.pg.click('#exam [data-x="begin"]'); await A.pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=15000)
+    await A.answer_questions(KEYS, right=20); await A.synced(); Bd = await Student(browser, "g-devB", user).start(); await Bd.sign_in(); await Bd.world(); await Bd.pg.evaluate("__ov.program.exam.open()"); await Bd.pg.wait_for_function("document.getElementById('exam').dataset.screen === 'intro'", timeout=20000); await Bd.pg.click('#exam [data-x="resume"]')
+    first_item = await Bd.pg.get_attribute("#exam .stem", "data-item"); cur = await Bd.pg.evaluate("(document.querySelector('#exam .opt.on') || { dataset: {} }).dataset.opt || null"); other = next(o for o in await Bd.pg.evaluate("[...document.querySelectorAll('#exam [data-opt]')].map(b => b.dataset.opt)") if o != cur); await Bd.pg.click(f'#exam [data-opt="{other}"]')      # device B changes one answer
+    await to_check(Bd.pg); await to_check(A.pg); await asyncio.gather(A.pg.click('#exam [data-x="submit"]'), Bd.pg.click('#exam [data-x="submit"]'))
+    for q in (A.pg, Bd.pg): await q.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=20000)
+    a, b = await A.pg.evaluate(RES), await Bd.pg.evaluate(RES); c, att = api("/api/exam/attempts", token=tok); await A.shot("race"); await Bd.shot("race")
+    ok("two devices race with different answers: one result is recorded, both devices show that same score, and the one that lost is told", a["percent"] == b["percent"] == att["attempts"][0]["percent"] and a["attempt"] == b["attempt"] and len(att["attempts"]) == 1 and (a["notice"] or b["notice"]) and not (a["notice"] and b["notice"]), json.dumps([a, b, att["attempts"][0]["percent"]]))
+    for q in (A.pg, Bd.pg): await q.click('#exam [data-x="close"]')
+    await A.pg.wait_for_timeout(2500); await A.synced(); await Bd.synced(); sv = server_save(user)["data"]["game"]
+    ok("after both devices have saved, the progress holds that sitting once, with the recorded score", len(sv["nce"]["attempts"]) == 1 and sv["nce"]["attempts"][0]["percent"] == att["attempts"][0]["percent"], [(x["id"], x["percent"]) for x in sv["nce"]["attempts"]])
+    ok("no page error in scenario g", not [e for e in A.errs + Bd.errs + s.errs if "401" not in e and "405" not in e], (A.errs + Bd.errs + s.errs)[:3]); await A.ctx.close(); await Bd.ctx.close()
+
+async def scenario_h(browser):
+    """Through the interface: an ineligible account, a blank hand-in, a withdrawal, practice review. FIXTURES: one claimed-only account, two eligible accounts."""
+    global SC_NOW; SC_NOW = "h"
+    # ---- a save that claims eligibility: the page's own sheet believes it, the server does not
+    user, tok = new_account("Hclaim", "claimed"); s = await Student(browser, "h-claim", user).start(); pg = s.pg; await s.sign_in(); await s.world()
+    scr = await pg.evaluate("__ov.program.exam.open().then(() => document.getElementById('exam').dataset.screen)"); txt = await s.exam_text(); await s.shot("refused-by-server")
+    ok("a save that only claims eligibility is refused by the server, which says what its records show", scr == "closed" and await pg.query_selector('#exam [data-by="server"][data-closed="not-eligible"]') is not None and "0 of 6 tasks" in txt and "0 of 10 cases" in txt and await pg.query_selector('#exam [data-x="begin"]') is None, txt[:200].replace("\n", " "))
+    await pg.click('#exam [data-x="practice"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'practice'", timeout=15000); pr = await pg.evaluate("({ n: document.querySelectorAll('#exam .rev > li').length, keys: document.querySelectorAll('#exam .rev li.key').length, why: document.querySelectorAll('#exam .rev .why').length, text: document.querySelector('#exam [data-practice]').innerText, items: [...document.querySelectorAll('#exam .rev > li')].map(l => l.dataset.item) })"); await s.shot("practice-review")
+    forms = json.loads((ROOT / "data/exam/forms.json").read_text())["forms"][0]; c, att = api("/api/exam/attempts", token=tok)
+    ok("practice review is open to anyone signed in: the set-aside questions with answers and rationales, labeled as not a sitting, nothing recorded", pr["n"] == len(forms["practice"]) and pr["keys"] == pr["n"] and pr["why"] == pr["n"] and sorted(pr["items"]) == sorted(forms["practice"]) and "Not a sitting" in pr["text"] and "nothing is recorded" in pr["text"] and "game rule, owner to confirm" in pr["text"] and att == {"ok": True, "attempts": [], "closed": [], "open": None}, json.dumps({k: v for k, v in pr.items() if k != "items"})[:200])
+    await s.ctx.close()
+    # ---- a blank hand-in
+    user, tok = new_account("Hblank"); s = await Student(browser, "h-blank", user).start(); pg = s.pg; await s.sign_in(); await s.world(); await s.open_exam(); await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=15000)
+    order = (await pg.evaluate(SAVE))["sitting"]["order"]; ok("no question of the sitting is a practice-review question", not set(order) & set(forms["practice"]) and len(order) == 24)
+    await to_check(pg); chk = await s.exam_text(); ok("nothing answered: the check screen offers only 'hand in unfinished'", "0 of 24 answered" in chk and await pg.query_selector('#exam [data-x="submit"]') is None)
+    await pg.click('#exam [data-x="unfinished"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'confirm-unfinished'", timeout=8000); await pg.click('#exam [data-x="submit-unfinished"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'result'", timeout=20000)
+    res = await pg.evaluate("({ result: document.querySelector('#exam [data-result]').dataset.result, percent: +document.querySelector('#exam [data-result]').dataset.percent })"); await pg.click('#exam [data-x="review"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'review' && document.querySelectorAll('#exam .rev > li').length > 0", timeout=15000)
+    rev = await pg.evaluate("({ n: document.querySelectorAll('#exam .rev > li').length, withheld: document.querySelectorAll('#exam .rev [data-withheld]').length, keys: document.querySelectorAll('#exam .rev li.key').length, why: document.querySelectorAll('#exam .rev .why').length, refs: document.querySelectorAll('#exam .rev .refs a').length, text: document.getElementById('exam').innerText })"); await s.shot("blank-review")
+    ok("a blank hand-in: scored 0, not passed, and the review shows no answer, rationale or reference for any of the 24", res == {"result": "fail", "percent": 0} and rev["n"] == 24 and rev["withheld"] == 24 and rev["keys"] == 0 and rev["why"] == 0 and rev["refs"] == 0 and "correct answer" not in rev["text"], json.dumps({k: v for k, v in rev.items() if k != "text"}))
+    c, rv = api("/api/exam/review?sitting=" + (await pg.evaluate(SAVE))["attempts"][0]["id"], token=tok); ok("asked directly, the server's review of that sitting holds no answers either", c == 200 and not LEAK(rv))
+    await pg.click('#exam [data-x="close"]'); await pg.wait_for_timeout(800); scr = await pg.evaluate("__ov.program.exam.open().then(() => document.getElementById('exam').dataset.screen)"); ok("and the wait applies", scr == "closed" and await pg.query_selector('#exam [data-closed="wait"]') is not None); await s.ctx.close()
+    # ---- withdrawing
+    user, tok = new_account("Hwith"); s = await Student(browser, "h-with", user).start(); pg = s.pg; await s.sign_in(); await s.world(); await s.open_exam(); await pg.click('#exam [data-x="begin"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'question'", timeout=15000); sid = (await pg.evaluate(SAVE))["sitting"]["id"]
+    await pg.click('#exam [data-opt="a"]'); await pg.click('#exam [data-x="withdraw"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'confirm-withdraw'", timeout=8000); cw = await s.exam_text(); await s.shot("confirm-withdraw")
+    ok("withdrawing is confirmed on its own screen, which states the rule: no score, no answers, the wait applies, 72 hours left open is the same", "closed without a score" in cw and "No answers are shown" in cw and "20-hour wait" in cw and "72 hours" in cw and "game rule, owner to confirm" in cw, cw[:160].replace("\n", " "))
+    await pg.click('#exam [data-x="withdraw-yes"]'); await pg.wait_for_function("document.getElementById('exam').dataset.screen === 'closed'", timeout=20000); after = await s.exam_text(); st = await pg.evaluate(SAVE); c, att = api("/api/exam/attempts", token=tok); c2, late = api("/api/exam/submit", "POST", token=tok, body={"id": sid, "answers": {}, "unfinished": True}); await s.shot("withdrawn")
+    ok("withdrawn: no sitting left, no attempt recorded, nothing shown, the server lists it as withdrawn, and the wait is on screen", st["sitting"] is None and st["attempts"] == [] and att["attempts"] == [] and [x["how"] for x in att["closed"]] == ["withdrawn"] and "withdrawn" in after.lower() and "correct answer" not in after and await pg.query_selector('#exam [data-closed="wait"]') is not None, after[:160].replace("\n", " "))
+    ok("a hand-in sent for the withdrawn sitting afterwards is refused, with no answers", c2 == 409 and late["why"] == "withdrawn" and not LEAK(late))
+    ok("no page error in scenario h", not [e for e in s.errs if "401" not in e and "405" not in e and "403" not in e], s.errs[:3]); await s.ctx.close()
+
 async def main():
     st, h = api("/api/sync/health"); assert st == 200 and h.get("sync"), "the sync server is not answering on " + ORIGIN
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
-        for name, fn in [("a", scenario_a), ("b", scenario_b), ("c", scenario_c), ("d", scenario_d), ("e", scenario_e)]:
+        for name, fn in [("a", scenario_a), ("b", scenario_b), ("c", scenario_c), ("d", scenario_d), ("e", scenario_e), ("f", scenario_f), ("g", scenario_g), ("h", scenario_h)]:
             if name not in ONLY: continue
             t = time.time()
             try: await fn(browser)
