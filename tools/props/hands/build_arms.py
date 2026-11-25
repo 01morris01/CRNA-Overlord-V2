@@ -135,6 +135,17 @@ def skin_map(ob, side, path, px=512):
 
 
 def limit_weights(ob):
+    # a finger's skin answers only to the hand's own bones: the source carries a few stray weights from the arm on finger
+    # vertices (thousandths to a few hundredths), which would let a fingertip drift up to a millimeter as the elbow moves
+    armb = {g.index for g in ob.vertex_groups if g.name[:-2] in ('upperarm01', 'upperarm02', 'lowerarm01', 'lowerarm02')}; names = {g.index: g.name[:-2] for g in ob.vertex_groups}; fixed = 0
+    for v in ob.data.vertices:
+        ws = [(g.weight, g.group) for g in v.groups if g.weight > 0]
+        if not ws: continue
+        top = names[max(ws)[1]]
+        if (top.startswith('finger') or top.startswith('metacarpal')) and any(g in armb for _, g in ws):
+            for _, g in ws:
+                if g in armb: ob.vertex_groups[g].remove([v.index]); fixed += 1
+    print('WEIGHTS', ob.name, 'arm weights removed from finger and palm vertices:', fixed)
     bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
     ob.select_set(False)

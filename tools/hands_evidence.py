@@ -50,13 +50,15 @@ DIAG = """(what) => { const kit = __ov.periop.kits.find(q => q.name === 'drugs')
   const mix = (a, b, c) => new V().addScaledVector(right, a).addScaledVector(up, b).addScaledVector(back, c);
   let syr = null; w.scene.traverse(o => { if (!syr && /^syringe_s/.test(o.name) && o.visible) syr = o; });
   const fl = syr && syr.getObjectByName('flange') ? P(syr.getObjectByName('flange')) : P(A.R.Wr), th = syr && syr.getObjectByName('thumb') ? P(syr.getObjectByName('thumb')) : fl;
-  const shots = { fingers: [fl, mix(0.55, 0.45, 0.7), 0.17, 30], thumb: [th, mix(0.2, -0.35, 0.9), 0.15, 30], wristR: [P(A.R.Wr), mix(0.9, 0.35, 0.3), 0.26, 32], wristL: [P(A.L.Wr), mix(-0.9, 0.35, 0.3), 0.26, 32],
-    elbowR: [P(A.R.F1), mix(0.85, 0.3, -0.1), 0.5, 40], elbowL: [P(A.L.F1), mix(-0.85, 0.3, -0.1), 0.5, 40], behind: [P(A.R.Wr).add(A.L.has ? P(A.L.Wr) : P(A.R.Wr)).multiplyScalar(0.5), null, 0, 62] };
+  const ax = (i) => syr ? new V().setFromMatrixColumn(syr.matrixWorld, i).normalize() : new V(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0), sx = ax(0), sy = ax(1), sz = ax(2), dir = (a, b, c) => new V().addScaledVector(sx, a).addScaledVector(sy, b).addScaledVector(sz, c);      // the syringe's own axes: X along the flange wings, Y its scale side, Z to its tip
+  const shots = { fingers: [fl, dir(0.15, 0.9, 0.45), 0.2, 30], fingersB: [fl, dir(-0.15, -0.9, 0.45), 0.2, 30], thumb: [th, dir(0.3, 0.85, -0.45), 0.17, 30], thumbB: [th, dir(-0.3, -0.85, -0.45), 0.17, 30], wristR: [P(A.R.Wr), mix(0.9, 0.5, 0.45), 0.34, 32], wristL: [P(A.L.Wr), mix(-0.9, 0.5, 0.45), 0.34, 32],
+    elbowR: [P(A.R.F1), mix(0.85, 0.35, 0.1), 0.6, 40], elbowL: [P(A.L.F1), mix(-0.85, 0.35, 0.1), 0.6, 40], behind: [P(A.R.Wr).add(A.L.has ? P(A.L.Wr) : P(A.R.Wr)).multiplyScalar(0.5), null, 0, 62] };
   const s = shots[what]; if (!s || (what.endsWith('L') && !A.L.has)) return null; const cam = new cam0.constructor(s[3], r.domElement.width / r.domElement.height, 0.01, 30);
   if (what === 'behind') cam.position.copy(eye).addScaledVector(back, 0.55).addScaledVector(up, 0.42); else cam.position.copy(s[0]).addScaledVector(s[1].normalize(), s[2]);
   cam.up.set(0, 1, 0); cam.lookAt(s[0]); cam.updateMatrixWorld(); r.render(w.scene, cam); return r.domElement.toDataURL('image/png'); }"""
 
 def stage_shot(s, tag, n, stage, w, h, dpr, close=False):
+    s.ev(SHOW + ".freeze(true)"); s.wait(120)      # the arms' own motion is held still while this instant is captured from several cameras
     st = s.st(); m = s.ms(); raw = f"{OUT}/raw/{tag}-{n}-{stage}.png"; s.shot(raw); note(raw, "raw screen", device=tag, stage=stage)
     arms = m["arm"]; cap = [f"right arm: wrist {'extension' if arms['R']['ext'] >= 0 else 'flexion'} {abs(arms['R']['ext'])} deg, deviation {arms['R']['dev']} deg (+ radial), forearm {'pronation' if arms['R']['pron'] >= 0 else 'supination'} {abs(arms['R']['pron'])} deg, elbow {arms['R']['elbow']} deg" if arms.get("R") else "right arm not shown"]
     if arms.get("L"): cap.append(f"left arm: wrist {'extension' if arms['L']['ext'] >= 0 else 'flexion'} {abs(arms['L']['ext'])} deg, deviation {arms['L']['dev']} deg, forearm {'pronation' if arms['L']['pron'] >= 0 else 'supination'} {abs(arms['L']['pron'])} deg, elbow {arms['L']['elbow']} deg")
@@ -71,10 +73,11 @@ def stage_shot(s, tag, n, stage, w, h, dpr, close=False):
     assert tuple(size) == (3840, 2160), (still, size)
     MAN["stages"][f"{tag}-{n}-{stage}"] = {"state": {k: st[k] for k in ("stage", "phase", "pose", "fov", "fovBias")}, "arm": arms, "gapsMm": g, "window": m["window"], "boxes": m["boxes"], "syringe": m.get("syringe"), "caption": cap}
     if close:
-        for what in ("fingers", "thumb", "wristR", "wristL", "elbowR", "elbowL", "behind"):
+        for what in ("fingers", "fingersB", "thumb", "thumbB", "wristR", "wristL", "elbowR", "elbowL", "behind"):
             data = s.ev(DIAG, what)
             if not data: continue
             p = f"{OUT}/closeups/{tag}-{n}-{stage}-{what}.png"; open(p, "wb").write(base64.b64decode(data.split(",", 1)[1])); note(p, "close-up from a diagnostic camera (not the learner's view)", device=tag, stage=stage, what=what)
+    s.ev(SHOW + ".freeze(false)")
 
 def run(p, tag, video=False):
     w, h, dpr, mob = DEV[tag]; vs = None

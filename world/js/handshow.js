@@ -195,19 +195,22 @@ export async function mountHandShow({ world, hands }) {
   { const add = (list, az0, az1, da, el0, el1, de) => { for (let az = az0; az <= az1 + 1e-6; az += da) for (let el = el0; el <= el1 + 1e-6; el += de) list.push([az, el]); };      // degrees in the body's frame: azimuth from straight ahead (+ to the right), elevation above level
     add(DIRS.draw, -75, 45, 15, 10, 85, 15); add(DIRS.label, -90, 20, 16, -25, 50, 15); add(DIRS.hold, -60, 20, 16, -10, 50, 15); add(DIRS.port, -80, 60, 20, -70, 20, 15); }
   const dirWorld = (az, el, out) => out.set(Math.sin(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R), -Math.cos(az * D2R) * Math.cos(el * D2R)).applyQuaternion(bodyQ);
+  const mFar = M(), pFar = V(), qFar = Q();
   const pm = M(), pm2 = M(), pq = Q(), pp = V(), solTmp = { L: {}, R: {} }, mA = M(), mB = M(), HANDS_APART = 0.012;      // m: the least distance between the glove of one hand and the glove of the other (sampled points)
   /** The best turn of a hand about the thing's own Z (n steps) for one arm: fills `keep` with the wrist-bone target and returns the cost. `base`: the thing's frame; `Ginv`: the hand's grip. */
   function bestTurn(A, base, Ginv, n, keep, flipY = false, extra = null) { let best = 1e18; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pm.copy(base).multiply(mb.makeRotationZ(a)); if (flipY) pm.multiply(mb.makeRotationY(Math.PI)); pm2.copy(pm).multiply(Ginv).decompose(pp, pq, t1); const add = extra ? extra(pm, pq) : 0; const s = solveArm(A, shoulder[A.side], pp, pq, solTmp[A.side]); const c = s.cost + add;
       if (c < best) { best = c; keep.turn = a; keep.cost = c; keep.ok = s.ok; keep.thing.copy(pm); } } return best; }
   /** Choose the syringe's line and roll (and the partner's turn) for a stage. anchorZ: the point of the syringe's axis (in its flange frame) that sits at `at`. Returns a plan. */
   function plan(stage, row, at, opt = {}) {
-    const G = geo(row), key = sizeKey(row), pR = poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)), GinvR = opt.turned ? new THREE.Matrix4().makeRotationZ(Math.PI).multiply(pR.Ginv) : pR.Ginv, R = ARM.R, L = ARM.L, out = { stage, cost: 1e18, ok: false, syr: M(), partner: M(), R: { thing: M() }, L: { thing: M() }, dir: V(), at: at.clone() };
+    const G = geo(row), key = sizeKey(row), pR = poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)), GinvR = opt.turned ? new THREE.Matrix4().makeRotationZ(Math.PI).multiply(pR.Ginv) : pR.Ginv.clone(), GinvFar = opt.paramMax != null ? poseAt((opt.pose || 'push') + '_' + key, opt.paramMax).Ginv.clone() : null, farSol = {}, R = ARM.R, L = ARM.L, out = { stage, cost: 1e18, ok: false, syr: M(), partner: M(), R: { thing: M() }, L: { thing: M() }, dir: V(), at: at.clone() };
     const keepR = { thing: M() }, keepL = { thing: M() }, a = V(), base = M(), o = V(), toCam = V();
     for (const [az, el] of (opt.only ? [opt.only] : DIRS[stage])) { dirWorld(az, el, a); const anchorZ = opt.anchorZ ?? 0; o.copy(at).addScaledVector(a, -anchorZ); frameOf(o, a, YUP, base);      // the flange frame with the axis along a
       toCam.subVectors(eye, at).normalize();
       const see = opt.see || {}, axisCost = (see.sideOn || 0) * a.dot(toCam) ** 2 + (see.up || 0) * (1 - a.y);      // seen from the side rather than end-on; tip up for drawing from a vial held stopper-down
       const cR = axisCost + bestTurn(R, base, GinvR, 12, keepR, false, (m, q) => { let c = 0; if (see.face) c += (see.faceW || 0.5) * (1 - t5.set(0, see.face, 0).transformDirection(m).dot(toCam));      // which side of the syringe (+1 its scale, -1 its label) is toward the eyes
-        if (see.thumb) c += see.thumb * (1 - t5.set(-1, 0, 0).applyQuaternion(qd.copy(q).multiply(R.Q0WrInv)).dot(toCam)); return c; }); if (cR >= out.cost) continue;      // and the thumb's side of the hand, so the thumb on the plunger is in the picture
+        if (see.thumb) c += see.thumb * (1 - t5.set(-1, 0, 0).applyQuaternion(qd.copy(q).multiply(R.Q0WrInv)).dot(toCam));
+        if (GinvFar) { mFar.copy(m).multiply(GinvFar).decompose(pFar, qFar, t1); const f = solveArm(R, shoulder.R, pFar, qFar, farSol); c += f.cost + (f.ok ? 0 : 40); }      // the arm must also be in range when the plunger is all the way back: the hand's place on the syringe changes over the stroke
+        return c; }); if (cR >= out.cost) continue;      // and the thumb's side of the hand, so the thumb on the plunger is in the picture
       let cL = 0, okL = true;
       if (opt.partner) { const tipAt = t5.set(0, 0, G.tipZ - G.flangeZ).applyMatrix4(keepR.thing); mc.copy(keepR.thing).setPosition(tipAt.addScaledVector(a, -opt.partner.seat)); mc.multiply(opt.partner.local);      // the partner's own frame, on the same line
         cL = bestTurn(L, mc, opt.partner.Ginv, 12, keepL); okL = keepL.ok; }
@@ -221,19 +224,20 @@ export async function mountHandShow({ world, hands }) {
   /** Fit a camera-relative stage into the window: place the task, measure the box of both hands and the things, move and re-plan. */
   function planInWindow(stage, row, opt) { readWindow(); readBody(); const r = [win.rect[0] + 5, win.rect[1] + 5, win.rect[2] - 5, win.rect[3] - 5], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, fov0 = camera.fov, base = world.prefs.fov; let p = null; const at = V();
     const setF = (f) => { camera.fov = f; camera.updateProjectionMatrix(); };
-    const pass = () => { let depth = DEPTH.pref, ax = cx, ay = cy, only = null, fit = null;
+    const pass = (far = DEPTH.max) => { let depth = Math.min(DEPTH.pref, far), ax = cx, ay = cy, only = null, fit = null;
       for (let it = 0; it < 6; it++) { viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, only ? { ...opt, only } : opt); only = p.azel; fit = boxOfPlan(p, row, opt); const w = fit.x1 - fit.x0, h = fit.y1 - fit.y0, sw = r[2] - r[0], sh = r[3] - r[1], k = Math.max(w / sw, h / sh);
         p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; if (p.fit.inside) break;
-        if (k > 1 && depth < DEPTH.max - 1e-3) depth = Math.min(DEPTH.max, depth * Math.min(k * 1.04, 1.35)); else if (k > 1) { p.fit.needFov = k; break; }
+        if (k > 1 && depth < far - 1e-3) depth = Math.min(far, depth * Math.min(k * 1.04, 1.35)); else if (k > 1) { p.fit.needFov = k; break; }
         ax += clamp((r[0] + r[2]) / 2 - (fit.x0 + fit.x1) / 2, -sw, sw); ay += clamp((r[1] + r[3]) / 2 - (fit.y0 + fit.y1) / 2, -sh, sh); }
       for (let it = 0; it < 3 && p.fit.inside && (opt.offX || opt.offY); it++) {      // room to spare: put the task where it is wanted in the window (to one side for a thing that is only carried), still inside it
         const pad = 10, sx = clamp(cx + (opt.offX || 0) * (r[2] - r[0]) - (fit.x0 + fit.x1) / 2, r[0] + pad - fit.x0, r[2] - pad - fit.x1), sy = clamp(cy + (opt.offY || 0) * (r[3] - r[1]) - (fit.y0 + fit.y1) / 2, r[1] + pad - fit.y0, r[3] - pad - fit.y1);
         if (Math.hypot(sx, sy) < 4) break; ax += sx; ay += sy; viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, { ...opt, only }); fit = boxOfPlan(p, row, opt);
         p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; }
       p.depth = depth; };
-    setF(base + fovWant); pass();      // planned at the field of view the task already has, which the camera may still be gliding to
-    if (p.fit.needFov && opt.see && !opt.partner && !opt.labelHand) { const keep = opt.see; opt.see = { ...keep, sideOn: -0.8 }; pass(); if (p.fit.needFov) { opt.see = keep; pass(); } }      // a thing only carried may point away from you when the window is too small to show it side-on
-    for (let grow = 0; grow < 3 && p.fit.needFov && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * p.fit.needFov * 1.04) * R2D - base, 0, FOV_MAX); setF(base + fovWant); pass(); }
+    const whole = (far) => { setF(base + fovWant); pass(far);      // planned at the field of view the task already has, which the camera may still be gliding to
+      if (p.fit.needFov && opt.see && !opt.partner && !opt.labelHand) { const keep = opt.see; opt.see = { ...keep, sideOn: -0.8 }; pass(far); if (p.fit.needFov) { opt.see = keep; pass(far); } }      // a thing only carried may point away from you when the window is too small to show it side-on
+      for (let grow = 0; grow < 3 && p.fit.needFov && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * p.fit.needFov * 1.04) * R2D - base, 0, FOV_MAX); setF(base + fovWant); pass(far); } };
+    const fov1 = fovWant; for (const far of [DEPTH.max, 0.45, DEPTH.pref]) { fovWant = fov1; whole(far); if (p.ok) break; }      // moving the task back must not cost the arms their range: if it does, it stays nearer and the view is widened instead
     p.cam = { syr: new THREE.Matrix4().copy(camera.matrixWorldInverse).multiply(p.syr), pitch: camPitch() }; setF(fov0); setFov(); return p; }
   const camPitch = () => Math.asin(clamp(t1.set(0, 0, -1).transformDirection(camera.matrixWorld).y, -1, 1));
   /** The box on the screen of both hands (wrist to fingertips) and the things of a plan, without skinning: joints padded by a finger's half-thickness. */
@@ -250,7 +254,7 @@ export async function mountHandShow({ world, hands }) {
     A.handBones.forEach((b, i) => b.quaternion.copy(save[i])); A.node.updateMatrixWorld(true); P._pts = pts; P._tag = tag; P._side = A.side; return pts; }
 
   // ------------------------------------------------------------------ the case this is shown in
-  let idleT = 0; const FOV_HOLD = 4;
+  let idleT = 0, frozen = false; const FOV_HOLD = 4;
   let K = null, prep = null, stage = 'none', portT = 0, cur = null, lastFit = null, engaged = null, fovWant = 0, lastPitch = 0, replanT = 0, calmNow = false;
   const isCalm = () => calmQ.matches || world.prefs.motion === false;
   const thingNow = { syr: M(), has: false, from: M(), k: 1, roll: 0 };      // roll: how far the syringe is turned about its own axis in the right hand's grip (0, or pi while it is labeled: its two wings are alike)      // where the syringe is drawn now (world), travelling between plans
@@ -295,6 +299,7 @@ export async function mountHandShow({ world, hands }) {
 
   function late(dt) {
     if (!K) { if (rig.visible) rig.visible = false; return; }
+    if (frozen) dt = 0;
     const calm = isCalm(), on = world.prefs.hands !== false && world.firstPerson, R = ARM.R, L = ARM.L, held = hands.held, hr = held && held.sid ? K.rows.get(held.sid) : null; calmNow = calm;
     readBody();
     if (prep && (hr === prep.row || !on || !K.rows.has(prep.row.s.id) || prep.row.connected)) endPrep(hr !== prep.row && !prep.row.connected);
@@ -406,6 +411,8 @@ export async function mountHandShow({ world, hands }) {
       const vol = row.s.volMl || 10, vial = K.makeVial(row.s); if (!vial) return false; vial.matrixAutoUpdate = false; vial.visible = false; rig.add(vial);
       prep = { row, phase: 'reach', t: 0, k: 0, vol, drawS: clamp(vol / DRAW_ML_S, DRAW_MIN_S, DRAW_MAX_S), vial, shownMl: 0, home: { pos: row.g.position.clone(), quat: row.g.quaternion.clone() }, from: M() }; cur = null; thingNow.has = false;
       const G = geo(row); if (G.lab) G.lab.visible = false; row.v.plunger.position.z = row.v.z0; return true; },
+    /** For taking pictures: hold the arms' own motion still (the drawing-up and labeling sequence, travel and crossfades). The case and the plunger are not stopped. */
+    freeze(v) { frozen = !!v; return frozen; },
     /** Is this syringe being prepared (so it cannot be picked up yet)? */
     busy(row) { return !!prep && prep.row === row; },
     /** What the syringe shows while it is being drawn (mL), or null. */
