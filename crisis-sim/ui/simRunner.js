@@ -16,6 +16,7 @@ import {
 import { CaseSession } from '../sim/scenario/caseSession.js';
 import { SedationModel, SEDATION_PARAMS, SEDATION_MODEL_VERSION } from '../sim/sedationExperimental.js';
 import { applyCasePhysiologyInput } from '../sim/scenario/casePhysiologyInputs.js';
+import { ANAPHYLAXIS_PILOT_PROFILE } from '../sim/scenario/scenarioManager.js';
 
 const SEED = 12345;
 const MAX_ENGINE_SEED = 0x7fffffff;
@@ -523,6 +524,7 @@ export class SimRunner {
     this._doseSequence = 0;
     this.fluids = { lines: [], totalMl: 0, byType: {}, used: false };
     this._fluidSequence = 0;
+    this._epiDepots = []; this._epiInfusionMcgKgMin = 0; this._epiInfusedMg = 0;
     this.rubricSession = null;
     this.caseSession = null;
     this.activeSeed = seed;
@@ -1020,6 +1022,7 @@ export class SimRunner {
     this.core.stepOnce(step);
     if (this._recentDoses?.length) this._tickDoseShadows(step);
     if (this.fluids?.used) this._tickFluids(step);
+    if (this._epiInfusionMcgKgMin > 0 || this._epiDepots?.length) this._tickEpinephrine(step);
     this.processCaseFlowAfterStep();
     this.sampleRubricTraceAfterStep();
   }
@@ -1324,7 +1327,7 @@ export class SimRunner {
       // physiologic drivers (truth-boundary inputs) + drug context for the advisor
       svr: p.svrFactor, vol: p.bloodVolumeFraction, airwayRes: p.airwayResistanceFactor,
       shunt: p.shuntFraction, hrOffset: p.hrComplicationOffset, respDrive: p.respiratoryDriveFactor,
-      heat: p.heatLoadC, vco2: p.vco2MlMin, paco2: p.paCO2, pao2: p.paO2,
+      heat: p.heatLoadC, vco2: p.vco2MlMin, paco2: p.paCO2, pao2: p.paO2, dantroleneCe: p.dantroleneCe, epinephrineCe: p.epinephrineCe,
       arrest: p.circulatoryArrest === true, pulseSignal: p.pulseSignal !== false,
       propofolCe: p.propofolCe, fentanylCe: p.fentanylCe, midazolamCe: p.midazolamCe,
       etomidateCe: p.etomidateCe, ketamineCe: p.ketamineCe, pancuroniumCe: p.pancuroniumCe, vecuroniumCe: p.vecuroniumCe,
@@ -1843,11 +1846,12 @@ export class SimRunner {
     if (!LIVE_COMPLICATIONS.includes(type)) {
       throw new RangeError(`Unsupported complication: ${type}`);
     }
-    if (profile && type !== 'MalignantHyperthermia') throw new RangeError('Only MalignantHyperthermia takes a profile');
+    if (profile && type !== 'MalignantHyperthermia' && type !== 'Anaphylaxis') throw new RangeError('Only MalignantHyperthermia and Anaphylaxis take a profile');
     const instant = onset === 'instant' || !GRADUAL_COMPLICATIONS.includes(type);
     this.s.applyComplication({ complicationType: type, description: type, onset: instant ? 'instant' : 'gradual', ...(profile ? { profile } : {}) });
     const effectiveOnset = GRADUAL_COMPLICATIONS.includes(type) ? (instant ? 'instant' : 'realistic') : 'instant';
-    this.logEvent('Complication', `${type}${effectiveOnset === 'instant' && GRADUAL_COMPLICATIONS.includes(type) ? ' (instant)' : ''}`, { action: 'complication', type, onset: effectiveOnset });
+    this.logEvent('Complication', `${type}${effectiveOnset === 'instant' && GRADUAL_COMPLICATIONS.includes(type) ? ' (instant)' : ''}`, { action: 'complication', type, onset: effectiveOnset, rule: profile ? 'timed, dose-dependent (pilot profile)' : 'original',
+      ...(type === 'MalignantHyperthermia' && !profile ? { ruleNote: 'Original MH rule: any dose of dantrolene reverses the crisis, at full speed with the vaporizer off. It does not teach a dose. The 3D room\'s drill uses the timed rule (crisis-sim/docs/crisis-recovery.md).' } : {}) });
     return { ok: true, type, onset: effectiveOnset };
   }
 
@@ -1868,6 +1872,32 @@ export class SimRunner {
     if (!was) this.logEvent('Allergen', `Stopped: ${what}`, { action: 'allergen_stopped' });
     this.emit();
     return { ok: true, already: was };
+  }
+
+  /** Intramuscular epinephrine. The dose sits in a depot and reaches the plasma over minutes (peak about 8 min at a normal
+   *  pressure; slower when the pressure is low). The engine's own bolus call is intravenous and immediate. */
+  giveEpinephrineIM(doseMg) {
+    if (!Number.isFinite(doseMg) || doseMg <= 0 || doseMg > 1) return { ok: false, reason: 'intramuscular epinephrine must be more than 0 and no more than 1 mg' };
+    this._epiDepots.push({ mg: doseMg, givenAt: this.simTime });
+    this.logEvent('Drug', `Epinephrine ${Math.round(doseMg * 1000)} mcg IM`, { action: 'epinephrine_im', doseMg, room: 'drug', drug: 'Epinephrine', route: 'IM' });
+    this.emit(); return { ok: true, doseMg };
+  }
+
+  /** Epinephrine by continuous intravenous infusion, in mcg/kg/min; 0 stops it. */
+  setEpinephrineInfusion(mcgPerKgMin) {
+    if (!Number.isFinite(mcgPerKgMin) || mcgPerKgMin < 0 || mcgPerKgMin > 2) return { ok: false, reason: 'an epinephrine infusion is 0 to 2 mcg/kg/min' };
+    const was = this._epiInfusionMcgKgMin; this._epiInfusionMcgKgMin = mcgPerKgMin;
+    if (was !== mcgPerKgMin) this.logEvent('Drug', mcgPerKgMin > 0 ? `Epinephrine infusion ${mcgPerKgMin} mcg/kg/min` : 'Epinephrine infusion stopped', { action: 'epinephrine_infusion', mcgPerKgMin, room: 'drug', drug: 'Epinephrine' });
+    this.emit(); return { ok: true, mcgPerKgMin };
+  }
+
+  epinephrineStatus() { return { infusionMcgKgMin: this._epiInfusionMcgKgMin, infusedMg: this._epiInfusedMg, depotMg: this._epiDepots.reduce((a, q) => a + q.mg, 0), plasma: this.p.epinephrinePlasma ?? 0 }; }
+
+  _tickEpinephrine(dt) {
+    let mg = this._epiInfusionMcgKgMin * this.p.weightKg * (dt / 60) / 1000; this._epiInfusedMg += mg;
+    if (this._epiDepots.length) { const P = ANAPHYLAXIS_PILOT_PROFILE, perf = Math.min(1, Math.max(P.imPerfusionFloor, (this.p.meanArterialPressure || 70) / 70)), k = P.imAbsorbPerMin * perf * (dt / 60);
+      for (const d of this._epiDepots) { const part = d.mg * Math.min(1, k); d.mg -= part; mg += part * P.imEffectFraction; } this._epiDepots = this._epiDepots.filter((d) => d.mg > 1e-7); }
+    if (mg > 0) this.d.administerBolus('Epinephrine', mg);
   }
 
   /** Read only: where each crisis state machine stands. */

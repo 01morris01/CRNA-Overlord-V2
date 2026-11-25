@@ -23,11 +23,14 @@ export async function loadDrill(id, fetchImpl) { const index = await loadDrillIn
 
 export const REVIEW_LABEL = 'AI-drafted, awaiting faculty review';
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100, r4 = (v) => Math.round(v * 1e4) / 1e4;
 /** Actions of the ordinary case that stay available in a drill: looking at the patient and the monitor. */
 export const DRILL_BASE_ACTIONS = ['reassess2', 'agentcheck', 'tof'];
 const STATE_KEY = { MalignantHyperthermia: 'mh', Anaphylaxis: 'anaphylaxis' };
-const JUDGES = ['action', 'volatileOff', 'machine', 'ventilation', 'drugDose', 'toEffect', 'cooling', 'noTrigger', 'fluid', 'allergen'];
+const JUDGES = ['action', 'volatileOff', 'machine', 'ventilation', 'drugDose', 'regimen', 'drugAfter', 'toEffect', 'cooling', 'noTrigger', 'fluid', 'allergen', 'infusion', 'maxDose'];
+export const DECISION_LABEL = 'awaiting faculty decision';
+/** The bodies of guidance (families) whose passages an item quotes. An item may be critical only if it quotes all of them. */
+export function familiesOf(def, c) { const fam = (def.families && def.families.list) || []; return fam.filter(([, , keys]) => (c.sources || []).some(([k]) => keys.includes(k))).map(([id]) => id); }
 const LABELS = ['sourced', 'engineering assumption', 'needs faculty judgement'];
 
 /** Everything a case file must have before it is offered. Returns a list of problems; empty means it can run. */
@@ -61,6 +64,12 @@ export function validateDrill(def) {
     need(c.observed, `criterion ${c.id}: say how the room observes it`);
   }
   need((def.checklist || []).length >= 5, 'a checklist');
+  const fams = ((def.families && def.families.list) || []).map(([id]) => id); need(fams.length >= 2, 'the families of sources the drill cites');
+  for (const c of def.checklist || []) if (c.critical) need(familiesOf(def, c).length === fams.length, `criterion ${c.id}: marked critical but not every cited source family is quoted for it`);
+  need(def.protocol && def.protocol.teaches && fams.includes(def.protocol.teaches) && def.protocol.why && def.protocol.briefing && def.protocol.status === DECISION_LABEL, 'which protocol the drill teaches, why, and that the choice awaits a faculty decision');
+  need(def.scoring && def.scoring.status === DECISION_LABEL && Array.isArray(def.scoring.options) && def.scoring.options.length >= 2 && def.scoring.options.some((o) => o.id === def.scoring.current), 'the scoring options, with the choice marked as awaiting a faculty decision');
+  need(def.targets && def.targets.kind === 'drill convention' && /not a clinical standard/.test(def.targets.label || ''), 'time figures labelled as drill conventions, not clinical standards');
+  for (const c of def.checklist || []) if (c.judge && c.judge.type === 'regimen') { need(Array.isArray(c.judge.regimens) && c.judge.regimens.length > 0 && c.judge.regimens.every((r) => r.name && r.says && Number.isFinite(r.firstMin ?? r.firstMinMgPerKg) && fams.includes(r.family) && (c.sources || []).some(([k]) => k === r.source)), `criterion ${c.id}: every regimen needs a name, what it says, a family, and its passage among the item's sources`); need(c.judge.regimens.some((r) => r.family === def.protocol.teaches), `criterion ${c.id}: the taught protocol's regimen is missing`); }
   for (const a of def.assumptions || []) need(a.what && a.label && LABELS.some((l) => a.label.includes(l)), `assumption "${String(a.what).slice(0, 40)}": a label (sourced / engineering assumption / needs faculty judgement)`);
   need((def.assumptions || []).length > 0, 'the list of assumptions');
   need(Array.isArray(def.notSimulated) && def.notSimulated.length > 0, 'the list of what is not simulated');
@@ -105,7 +114,7 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
   const s0 = snap();
   const D = C.drill = { def, t0, onsetAt: null, base: null, cues: {}, acted: {}, events: [], series: [], outcome: null, endedAt: null, resolvedAt: null, arrestAt: null,
     agentOffAt: null, agentRestartedAt: null, o2HighAt: null, mvRaisedAt: null, mvPeakFactor: 1, coolOnAt: null, coolOnTemp: null, coolOffAt: null, coolOffTemp: null, coolingOn: false, coolLeftOnBelow: null,
-    peak: { etco2: s0.etco2, temp: s0.temp, hr: s0.hr, ppeak: s0.ppeak, severity: 0 }, low: { spo2: s0.spo2, map: s0.map }, labs: [], lastSample: -1e9 };
+    peak: { etco2: s0.etco2, temp: s0.temp, hr: s0.hr, ppeak: s0.ppeak, severity: 0 }, low: { spo2: s0.spo2, map: s0.map }, labs: [], im: [], infusionAt: null, infusionOffAt: null, fluidAtOnset: 0, lastSample: -1e9 };
   const event = (id, what, effect, extra = {}) => { D.events.push({ t: T(), id, what, effect, ...extra }); return D.events.at(-1); };
   const say = (text, ok = true) => { C.lastSay = text; C.said.push({ t: T(), text, ok }); if (C.said.length > 200) C.said.shift(); return { ok, say: text }; };
   C.tick(1e-4); C.said.length = 0;      /* the case layer announces the off-stage intubation on its first look; that happened before the learner arrived */
@@ -125,12 +134,15 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
     if (!a) { if (id === 'reassess') id = 'reassess2'; if (!DRILL_BASE_ACTIONS.includes(id)) return { ok: false, say: 'That is not part of this drill.' }; const r = act0(id, how); if (r.ok) event(id, C.label(id), ACTION_EFFECT[id] || 'reads', { said: r.say }); return r; }
     let text = a.say || a.label + '.', ok = true;
     if (a.does) {
+      if (a.does.epiIM != null || a.does.epiInfusion != null || a.does.fluid || a.does.allergen) C.settle();
       if (a.does.volatileOff) { const r = C.volatile(snap().vaporizerAgent || 'Sevoflurane', 0); text = r.say; ok = r.ok; }
       if (a.does.machine) { const r = C.vent(a.does.machine); ok = r.ok || /Nothing on the machine/.test(r.say); if (!r.ok && ok) text = 'Already set: ' + (a.say || a.label); }
       if (a.does.cooling != null) { const r = runner.setActiveCooling(!!a.does.cooling); text = a.does.cooling ? `Active cooling started: cold intravenous saline and ice packs. Core temperature ${r.tempC.toFixed(1)} C.` : `Cooling stopped. Core temperature ${r.tempC.toFixed(1)} C.`; }
       if (a.does.labs) text = labs();
       if (a.does.allergen) { runner.stopSuspectedAllergen(a.does.allergen === true ? 'suspected trigger' : a.does.allergen); }
       if (a.does.fluid) { const r = runner.giveFluid(a.does.fluid); if (r && r.ok === false) { ok = false; text = r.reason; } }
+      if (a.does.epiIM) { const r = runner.giveEpinephrineIM(a.does.epiIM); if (r.ok) D.im.push({ t: T(), mg: a.does.epiIM }); else { ok = false; text = r.reason; } }
+      if (a.does.epiInfusion != null) { const r = runner.setEpinephrineInfusion(a.does.epiInfusion); if (!r.ok) { ok = false; text = r.reason; } else if (a.does.epiInfusion > 0) D.infusionAt ??= T(); else D.infusionOffAt = T(); }
     }
     if (a.effect === 'recorded') text += ` (${RECORDED_LABEL})`;
     const r = say(text, ok); if (!ok) return r;
@@ -152,22 +164,22 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
   const observe = () => { const s = snap(), t = T(), st = runner.crisisState(), me = st[key] || {};
     if (D.onsetAt == null && t - t0 >= def.trigger.atSeconds) {
       D.base = { etco2: s.etco2, hr: s.hr, temp: s.temp, ppeak: s.ppeak, mv: s.mv, map: s.map, sbp: s.sbp, spo2: s.spo2, vco2: s.vco2 };
-      runner.injectComplication(def.trigger.complication, def.trigger.profile ? { profile: def.trigger.profile } : {}); D.onsetAt = t; event('onset', 'The crisis begins (not announced in the room)', 'engine'); }
+      runner.injectComplication(def.trigger.complication, def.trigger.profile ? { profile: def.trigger.profile } : {}); D.onsetAt = t; D.fluidAtOnset = Math.round((s.fluids && s.fluids.totalMl) || 0); event('onset', 'The crisis begins (not announced in the room)', 'engine'); }
     if (D.onsetAt != null && !D.outcome) {
       for (const c of def.cues) if (D.cues[c.id] == null) { const v = s[c.metric], hit = c.riseBy != null ? v >= D.base[c.metric] + c.riseBy : c.fallBy != null ? v <= D.base[c.metric] - c.fallBy : c.atLeast != null ? v >= c.atLeast : c.atMost != null ? v <= c.atMost : false; if (hit) { D.cues[c.id] = t; event('cue:' + c.id, 'On the monitor: ' + c.label, 'engine', { value: r1(v) }); } }
       if (s.vaporizer <= 0.01) { if (D.agentOffAt == null) D.agentOffAt = t; } else if (D.agentOffAt != null && D.agentRestartedAt == null) D.agentRestartedAt = t;
-      if (D.o2HighAt == null && s.o2Flow >= 10 && s.fio2 >= 0.98) D.o2HighAt = t;
+      if (D.o2HighAt == null && s.o2Flow >= 10 && s.fio2 >= 0.98) D.o2HighAt = t; if (D.fio2HighAt == null && s.fio2 >= 0.98) D.fio2HighAt = t; if (s.fio2 >= 0.98) D.o2FlowPeak = Math.max(D.o2FlowPeak || 0, s.o2Flow);
       if (D.base.mv > 0) { const f = s.mv / D.base.mv; D.mvPeakFactor = Math.max(D.mvPeakFactor, f); for (const q of (D.mvMarks ||= {}, [1.5, 2])) if (D.mvMarks[q] == null && f >= q) D.mvMarks[q] = t; }
       if (st.cooling && !D.coolingOn) { D.coolingOn = true; D.coolOnAt ??= t; D.coolOnTemp ??= s.temp; } else if (!st.cooling && D.coolingOn) { D.coolingOn = false; D.coolOffAt = t; D.coolOffTemp = s.temp; }
       if (D.coolingOn && D.coolBelow != null && s.temp < D.coolBelow - 0.5 && D.coolLeftOnBelow == null) D.coolLeftOnBelow = t;
-      D.peak.etco2 = Math.max(D.peak.etco2, s.etco2); D.peak.temp = Math.max(D.peak.temp, s.temp); D.peak.hr = Math.max(D.peak.hr, s.hr); D.peak.ppeak = Math.max(D.peak.ppeak, s.ppeak); D.peak.severity = Math.max(D.peak.severity, me.severity || 0);
+      D.peak.etco2 = Math.max(D.peak.etco2, s.etco2); D.peak.temp = Math.max(D.peak.temp, s.temp); D.peak.hr = Math.max(D.peak.hr, s.hr); D.peak.sbp = Math.max(D.peak.sbp || 0, s.sbp); D.peak.ppeak = Math.max(D.peak.ppeak, s.ppeak); D.peak.severity = Math.max(D.peak.severity, me.severity || 0);
       if (!s.arrest) { D.low.spo2 = Math.min(D.low.spo2, s.spo2); D.low.map = Math.min(D.low.map, s.map); }
-      if (D.resolvedAt == null && !me.active && !st.arrested && D.peak.severity >= 0.2) { D.resolvedAt = t; event('resolved', 'The crisis is controlled: the engine reports it resolved', 'engine'); }
+      if (D.resolvedAt == null && !me.active && !st.arrested && t > D.onsetAt + 1) { D.resolvedAt = t; event('resolved', 'The crisis is controlled: the engine reports it resolved', 'engine'); }
       if (s.arrest && D.arrestAt == null) { D.arrestAt = t; say(def.end.arrestText, false); }
       if (D.arrestAt != null) { if (def.end.arrestEnds && t - D.arrestAt >= 12) end('arrest'); }      /* the arrest stays on the monitor for twelve seconds, then the drill ends */
       else if (t - t0 >= def.end.maxSeconds) end('time');
     }
-    if (t - D.lastSample >= 5) { D.lastSample = t; D.series.push({ t: r1(t), etco2: r1(s.etco2), paco2: r1(s.paco2), hr: r1(s.hr), sbp: r1(s.sbp), map: r1(s.map), spo2: s.pulseSignal === false ? null : r1(s.spo2), temp: r2(s.temp), ppeak: r1(s.ppeak), mv: r2(s.mv), vco2: r1(s.vco2), severity: r2(me.severity || 0), heat: r2(s.heat), fio2: r2(s.fio2), vapor: r2(s.vaporizer), etAgent: r2(s.etAgent), cooling: st.cooling ? 1 : 0, o2Flow: r1(s.o2Flow) }); if (D.series.length > 2000) D.series.shift(); }
+    if (t - D.lastSample >= 5) { D.lastSample = t; D.series.push({ t: r1(t), etco2: r1(s.etco2), paco2: r1(s.paco2), hr: r1(s.hr), sbp: r1(s.sbp), map: r1(s.map), spo2: s.pulseSignal === false ? null : r1(s.spo2), temp: r2(s.temp), ppeak: r1(s.ppeak), mv: r2(s.mv), vco2: r1(s.vco2), severity: r2(me.severity || 0), heat: r2(s.heat), fio2: r2(s.fio2), vapor: r2(s.vaporizer), etAgent: r2(s.etAgent), cooling: st.cooling ? 1 : 0, o2Flow: r1(s.o2Flow), vol: r2(s.vol), epi: r2(runner.epinephrineStatus().plasma), exposure: me.exposure != null ? r2(me.exposure) : null }); if (D.series.length > 2000) D.series.shift(); }
     return s; };
   { const cool = (def.checklist.find((c) => c.judge.type === 'cooling') || {}).judge; D.coolBelow = cool ? cool.stopBelowC : null; }
   C.tick = (dt) => { const r = tick0(dt); observe(); return r; };
@@ -179,21 +191,39 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
   const since = (t, from) => (t == null || from == null ? null : Math.round(t - from));
   const span = (sec) => (sec == null ? 'not done' : sec < 0 ? `${mmss(-sec)} before` : mmss(sec));
   const recognitionAt = () => { const ts = (def.recognition || []).map((k) => (k.startsWith('drug:') ? (doses(k.slice(5))[0] || {}).t : k === 'agentoff' ? D.agentOffAt : (D.acted[k] || {}).t)).filter((t) => t != null && D.onsetAt != null && t >= D.onsetAt); return ts.length ? Math.min(...ts) : null; };
-  function judge(c) { const j = c.judge, fc = firstCueAt(), target = j.targetKey ? def.targets[j.targetKey] : null, when = (t) => (t == null ? '' : ` at ${mmss(t)}` + (fc != null ? ` (${span(since(t, fc))} after the first monitor cue)` : '')), late = (t) => target != null && fc != null && t != null && t - fc > target;
-    const out = (status, detail) => ({ status, detail });
+  function judge(c) { const j = c.judge, fc = firstCueAt(), target = j.targetKey ? def.targets[j.targetKey] : null, when = (t) => (t == null ? '' : ` at ${mmss(t)}` + (fc != null ? ` (${span(since(t, fc))} after the first monitor cue)` : ''));
+    /* a time figure is a convention of the drill: it is reported beside the item and never changes whether the item is met */
+    const timing = (t) => (target == null || fc == null || t == null ? null : { conventionSec: target, sec: Math.round(t - fc), within: t - fc <= target });
+    const out = (status, detail, extra = {}) => ({ status, detail, timing: null, ...extra });
     if (D.onsetAt == null) return out('not reached', 'The drill ended before the crisis began.');
     switch (j.type) {
       case 'action': { const a = D.acted[j.action]; return a ? out('met', `Done${when(a.t)}.`) : out('not met', 'Not done.'); }
-      case 'volatileOff': if (D.agentOffAt == null) return out('not met', 'The vaporizer was never turned off.'); return out(late(D.agentOffAt) ? 'met late' : 'met', `Vaporizer off${when(D.agentOffAt)}.` + (late(D.agentOffAt) ? ` Drill target: within ${mmss(target)}.` : ''));
-      case 'machine': return D.o2HighAt != null ? out('met', `Oxygen at ${j.o2FlowAtLeast} L/min or more with nothing else flowing${when(D.o2HighAt)}.`) : out('not met', 'Fresh gas never reached 100% oxygen at 10 L/min.');
+      case 'volatileOff': if (D.agentOffAt == null) return out('not met', 'The vaporizer was never turned off.'); return out('met', `Vaporizer off${when(D.agentOffAt)}.`, { timing: timing(D.agentOffAt) });
+      case 'machine': { const at = j.o2FlowAtLeast ? D.o2HighAt : D.fio2HighAt; return at != null ? out('met', `100% oxygen${j.o2FlowAtLeast ? ` at ${j.o2FlowAtLeast} L/min or more` : ''}${when(at)}; fresh gas flow reached ${r1(D.o2FlowPeak || 0)} L/min.`) : out('not met', j.o2FlowAtLeast ? `Fresh gas never reached 100% oxygen at ${j.o2FlowAtLeast} L/min.` : 'Inspired oxygen never reached 100%.'); }
+      case 'regimen': { const tol = j.tolerance || 0, mcg = j.unit === 'mcg', iv = doses(j.drug), im = j.altAction ? D.im.slice() : [], lowest = [...j.regimens].sort((a, b) => min(a) - min(b))[0], taught = j.regimens.find((r) => r.family === def.protocol.teaches);
+        function min(r) { return r.firstMin ?? r.firstMinMgPerKg; }
+        const useIm = !iv.length && im.length > 0 || (iv.length && im.length && im[0].t < iv[0].t), first = useIm ? { t: im[0].t, mg: im[0].mg, perKg: im[0].mg / p.weightKg } : iv[0];
+        if (!first) return out('not met', `No ${j.drug.toLowerCase()} was given.`, { regimen: null, below: true });
+        const val = mcg ? first.mg * 1000 : first.perKg, route = useIm ? 'IM' : 'IV', shown = mcg ? `${r1(val)} mcg ${route}` : `${r1(first.mg)} mg (${first.perKg.toFixed(2)} mg/kg)`, total = iv.reduce((a, q) => a + q.mg, 0) / p.weightKg;
+        const pool = j.regimens.filter((r) => (r.route || 'IV') === route), fits = pool.filter((r) => val >= min(r) - tol && (r.firstMax == null || val <= r.firstMax + tol)).sort((a, b) => (b.family === def.protocol.teaches) - (a.family === def.protocol.teaches) || min(b) - min(a)), m = fits[0];
+        const over = j.maxCumulativeMgPerKg && total > j.maxCumulativeMgPerKg ? ` The total, ${total.toFixed(1)} mg/kg, is above the labels' maximum cumulative dose of ${j.maxCumulativeMgPerKg} mg/kg; MHAUS says to consider other diagnoses at that point.` : '';
+        if (!m) { const high = pool.length && pool.every((r) => r.firstMax != null && val > r.firstMax + tol), none = !pool.length;
+          return out('not met', `First dose ${shown}${when(first.t)}: ${none ? `no cited source gives a first dose by this route` : high ? `above every cited first dose${j.aboveText ? ' (' + j.aboveText + ')' : ''}` : `below every cited source (the lowest, ${lowest.name}, says ${lowest.says})${j.belowText ? '. ' + j.belowText : ''}`}.`.replace('..', '.'), { regimen: null, below: !high && !none, above: high, timing: timing(first.t) }); }
+        const others = fits.filter((r) => r.id !== m.id).map((r) => r.name), isTaught = m.family === def.protocol.teaches, tail = isTaught ? ' This is the protocol the drill teaches.' : ` The protocol this drill teaches (${taught.name}) says ${taught.says}.`;
+        if (m.continued) { const repeated = iv.length > 1, done = D.resolvedAt != null; if (!repeated && !done) return out('not met', `First dose ${shown}${when(first.t)}: the starting dose of ${m.name}, but it was not continued. Those say ${m.says}; one dose was given and the signs had not subsided.${tail}`, { regimen: m.id, below: false, timing: timing(first.t) }); }
+        return out('met', `First dose ${shown}${when(first.t)}: matches ${m.name}${others.length ? ' and ' + others.join(' and ') : ''} (${m.says}).${tail}${over}`, { regimen: m.id, taught: isTaught, below: false, timing: timing(first.t) }); }
+      case 'infusion': { const n = doses(j.drug).length; if (D.infusionAt != null) return out('met', `Infusion started${when(D.infusionAt)}, after ${doses(j.drug).filter((q) => q.t <= D.infusionAt).length} bolus${doses(j.drug).filter((q) => q.t <= D.infusionAt).length === 1 ? '' : 'es'}.`); return n > j.afterBoluses ? out('not met', `${n} boluses were given and no infusion was started.`) : out('not required', `${n} bolus${n === 1 ? ' was' : 'es were'} given, so the line of more than ${j.afterBoluses} was not crossed.`); }
+      case 'maxDose': { const big = doses(j.drug).filter((q) => q.mg * 1000 > j.maxMcg + 0.5 && (D.arrestAt == null || q.t < D.arrestAt)); return big.length ? out('not met', `A single bolus of ${r1(big[0].mg * 1000)} mcg was given at ${mmss(big[0].t)} with a pulse present. Highest systolic pressure afterward ${Math.round(D.peak.sbp || 0)} mmHg, heart rate ${Math.round(D.peak.hr)}.`) : out('met', doses(j.drug).length ? `Largest single bolus ${r1(Math.max(...doses(j.drug).map((q) => q.mg * 1000)))} mcg.` : 'No intravenous bolus was given.'); }
+      case 'drugAfter': { const from = j.after === 'agentOff' ? D.agentOffAt : D.onsetAt; if (from == null) return out('not met', 'The vaporizer was never turned off, so there was nothing to replace.'); const g = (j.drugs || []).flatMap((n) => doses(n).filter((q) => q.t >= from).map((q) => ({ ...q, drug: n }))).sort((a, b) => a.t - b.t)[0];
+        return g ? out('met', `${g.drug} ${r1(g.mg)} mg given${when(g.t)}, after the vaporizer was turned off. The dose is not judged.`) : out('not met', 'No intravenous hypnotic was given after the vaporizer was turned off.'); }
       case 'ventilation': { const at = (D.mvMarks || {})[j.factorAtLeast]; return at != null ? out('met', `Minute ventilation reached ${j.factorAtLeast} times the starting value${when(at)}; the most it reached was ${D.mvPeakFactor.toFixed(1)} times.`) : out('not met', `Minute ventilation reached at most ${D.mvPeakFactor.toFixed(1)} times the starting value.`); }
       case 'drugDose': { const d = doses(j.drug), first = j.which === 'total' ? (d.length ? { t: d[0].t, mg: d.reduce((a, q) => a + q.mg, 0) } : null) : d[0]; if (!first) return out('not met', `No ${j.drug.toLowerCase()} was given.`);
         const amount = j.unit === 'mcg' ? first.mg * 1000 : first.mg, perKg = first.mg / p.weightKg, shown = j.minMgPerKg != null || j.maxMgPerKg != null ? `${r1(first.mg)} mg (${perKg.toFixed(2)} mg/kg)` : `${r1(amount)} ${j.unit || 'mg'}`;
         const lowKg = j.minMgPerKg != null && perKg < j.minMgPerKg - (j.tolerance || 0), highKg = j.maxMgPerKg != null && perKg > j.maxMgPerKg + (j.tolerance || 0), low = j.min != null && amount < j.min - 1e-9, high = j.max != null && amount > j.max + 1e-9;
         if (lowKg || low) return out('not met', `First dose ${shown}${when(first.t)}: below ${j.minMgPerKg != null ? j.minMgPerKg + ' mg/kg' : j.min + ' ' + (j.unit || 'mg')}.`);
         if (highKg || high) return out('not met', `First dose ${shown}${when(first.t)}: above ${j.maxMgPerKg != null ? j.maxMgPerKg + ' mg/kg' : j.max + ' ' + (j.unit || 'mg')}.`);
-        return out(late(first.t) ? 'met late' : 'met', `First dose ${shown}${when(first.t)}.` + (late(first.t) ? ` Drill target: within ${mmss(target)}.` : '')); }
-      case 'toEffect': { const d = doses(j.drug), total = d.reduce((a, q) => a + q.mg, 0); if (!d.length) return out('not met', `No ${j.drug.toLowerCase()} was given.`); const sum = `${d.length} dose${d.length === 1 ? '' : 's'}, ${r1(total)} mg in all (${(total / p.weightKg).toFixed(2)} mg/kg)`;
+        return out('met', `First dose ${shown}${when(first.t)}.`, { timing: timing(first.t) }); }
+      case 'toEffect': { const d = doses(j.drug), total = d.reduce((a, q) => a + q.mg, 0), extra = (D.im.length ? `, ${D.im.length} intramuscular` : '') + (D.infusionAt != null ? ', and an infusion' : ''); if (!d.length && !D.im.length && D.infusionAt == null) return out('not met', `No ${j.drug.toLowerCase()} was given.`); const sum = j.unit === 'mcg' ? `${d.length} intravenous bolus${d.length === 1 ? '' : 'es'}, ${r1(total * 1000)} mcg in all${extra}` : `${d.length} dose${d.length === 1 ? '' : 's'}, ${r1(total)} mg in all (${(total / p.weightKg).toFixed(2)} mg/kg)`;
         return D.resolvedAt != null ? out('met', `${sum}; the crisis was controlled${when(D.resolvedAt)}.`) : out('not met', `${sum}; the crisis was still active when the drill ended.`); }
       case 'cooling': { const hot = D.peak.temp >= j.startAboveC; if (!hot && D.coolOnAt == null) return out('not required', `Core temperature peaked at ${D.peak.temp.toFixed(1)} C, below ${j.startAboveC} C, and cooling was not started.`);
         if (hot && D.coolOnAt == null) return out('not met', `Core temperature reached ${D.peak.temp.toFixed(1)} C and cooling was never started.`);
@@ -204,26 +234,33 @@ export async function createDrill(def, { fetchImpl, co2 = 'stores' } = {}) {
       default: return out('not judged', 'This room has no way to observe it.');
     }
   }
-  C.drillDebrief = () => { const s = snap(), fc = firstCueAt(), rec = recognitionAt(), dz = doses((def.checklist.find((c) => c.judge.type === 'drugDose') || { judge: {} }).judge.drug || ''), dTotal = dz.reduce((a, q) => a + q.mg, 0);
-    const checklist = def.checklist.map((c) => ({ id: c.id, text: c.text, critical: !!c.critical, observed: c.observed, note: c.note || '', ...judge(c), sources: c.sources.map(([k, quote]) => ({ key: k, cite: def.sources[k].cite, url: def.sources[k].url, accessed: def.sources[k].accessed, quote })) }));
-    const rows = [...D.events.map((e) => ({ t: e.t, what: e.what, effect: e.effect, said: e.said || '' })), ...C.given.filter((g) => g.t >= t0).flatMap((g) => g.pushes.length > 1 ? [{ t: g.t, what: `Drug: ${g.label} (${r1(g.totalMg)} mg, ${(g.totalMg / p.weightKg).toFixed(2)} mg/kg, in ${g.pushes.length} pushes, the last at ${mmss(g.tLast)})`, effect: g.tier === 'recorded' ? 'recorded' : 'simulated' }] : [{ t: g.t, what: `Drug: ${g.label} (${r1(g.totalMg)} mg, ${(g.totalMg / p.weightKg).toFixed(2)} mg/kg)`, effect: g.tier === 'recorded' ? 'recorded' : 'simulated' }])]
+  C.drillDebrief = () => { const s = snap(), fc = firstCueAt(), rec = recognitionAt(), dz = doses((def.checklist.find((c) => c.judge.type === 'drugDose' || c.judge.type === 'regimen') || { judge: {} }).judge.drug || ''), dTotal = dz.reduce((a, q) => a + q.mg, 0);
+    const fam = Object.fromEntries(((def.families && def.families.list) || []).map(([id, name]) => [id, name])), checklist = def.checklist.map((c) => ({ id: c.id, text: c.text, critical: !!c.critical, observed: c.observed, note: c.note || '', statedBy: familiesOf(def, c).map((id) => fam[id]), ...judge(c), sources: c.sources.map(([k, quote]) => ({ key: k, cite: def.sources[k].cite, url: def.sources[k].url, accessed: def.sources[k].accessed, quote })) }));
+    const rows = [...D.events.map((e) => ({ t: e.t, what: e.what, effect: e.effect, said: e.said || '' })), ...C.given.filter((g) => g.t >= t0).flatMap((g) => g.pushes.length > 1 ? [{ t: g.t, what: `Drug: ${g.label} (${g.totalMg < 2 ? Math.round(g.totalMg * 1000) + ' mcg' : r1(g.totalMg) + ' mg, ' + (g.totalMg / p.weightKg).toFixed(2) + ' mg/kg'}, in ${g.pushes.length} pushes, the last at ${mmss(g.tLast)})`, effect: g.tier === 'recorded' ? 'recorded' : 'simulated' }] : [{ t: g.t, what: `Drug: ${g.label} (${g.totalMg < 2 ? Math.round(g.totalMg * 1000) + ' mcg' : r1(g.totalMg) + ' mg, ' + (g.totalMg / p.weightKg).toFixed(2) + ' mg/kg'})`, effect: g.tier === 'recorded' ? 'recorded' : 'simulated' }])]
       .sort((a, b) => a.t - b.t).map((e) => ({ ...e, at: mmss(e.t), sinceOnset: D.onsetAt == null ? null : Math.round(e.t - D.onsetAt), label: e.effect === 'engine' ? 'from the simulation' : EFFECT_TEXT[e.effect] || e.effect }));
-    const crit = checklist.filter((c) => c.critical), met = (c) => c.status === 'met' || c.status === 'met late';
+    const crit = checklist.filter((c) => c.critical), met = (c) => c.status === 'met', counted = checklist.filter((c) => c.status === 'met' || c.status === 'not met'), reg = checklist.find((c) => 'regimen' in c) || null, regDef = reg && def.checklist.find((c) => c.id === reg.id).judge.regimens.find((r) => r.id === reg.regimen);
     const outcomeText = { handover: D.resolvedAt != null ? 'Handed over with the crisis controlled.' : 'Handed over with the crisis still active.', arrest: 'The simulated patient arrested.', time: 'The drill reached its time limit' + (D.resolvedAt != null ? ' with the crisis controlled.' : ' with the crisis still active.'), stopped: 'Stopped before the end' + (D.resolvedAt != null ? ', with the crisis controlled.' : '.') }[D.outcome] || 'Still running.';
     return { id: def.id, title: def.title, version: def.version, review: def.review, objective: def.objective, patient: `${p.name}, ${p.age}, ${p.sex.toLowerCase()}, ${p.weightKg} kg`, weightKg: p.weightKg, co2: C.co2,
       outcome: D.outcome, outcomeText, recovered: D.resolvedAt != null && D.outcome !== 'arrest', startedAt: mmss(t0), endedAt: D.endedAt != null ? mmss(D.endedAt) : null, minutes: r1((T() - t0) / 60),
       times: { onsetAt: D.onsetAt, firstCueAt: fc, recognitionAt: rec, agentOffAt: D.agentOffAt, o2HighAt: D.o2HighAt, firstDoseAt: dz.length ? dz[0].t : null, coolOnAt: D.coolOnAt, resolvedAt: D.resolvedAt, arrestAt: D.arrestAt,
         recognitionFromOnsetSec: since(rec, D.onsetAt), recognitionFromFirstCueSec: since(rec, fc), agentOffFromFirstCueSec: since(D.agentOffAt, fc), firstDoseFromFirstCueSec: since(dz.length ? dz[0].t : null, fc), firstDoseFromOnsetSec: since(dz.length ? dz[0].t : null, D.onsetAt), resolvedFromOnsetSec: since(D.resolvedAt, D.onsetAt) },
-      dose: { drug: dz.length ? (def.checklist.find((c) => c.judge.type === 'drugDose') || { judge: {} }).judge.drug : null, firstMg: dz.length ? r1(dz[0].mg) : null, firstMgPerKg: dz.length ? r2(dz[0].perKg) : null, totalMg: r1(dTotal), totalMgPerKg: r2(dTotal / p.weightKg), doses: dz.map((q) => ({ at: mmss(q.t), mg: r1(q.mg), mgPerKg: r2(q.perKg) })) },
-      peak: { etco2: Math.round(D.peak.etco2), temp: r1(D.peak.temp), hr: Math.round(D.peak.hr), ppeak: Math.round(D.peak.ppeak), mvFactor: r1(D.mvPeakFactor) }, low: { spo2: Math.round(D.low.spo2), map: Math.round(D.low.map) },
+      dose: { drug: (def.checklist.find((c) => c.judge.type === 'drugDose' || c.judge.type === 'regimen') || { judge: {} }).judge.drug || null, firstMg: dz.length ? r4(dz[0].mg) : null, firstMgPerKg: dz.length ? r2(dz[0].perKg) : null, totalMg: r4(dTotal), totalMgPerKg: r2(dTotal / p.weightKg), doses: dz.map((q) => ({ at: mmss(q.t), mg: r4(q.mg), mgPerKg: r2(q.perKg) })) },
+      peak: { etco2: Math.round(D.peak.etco2), temp: r1(D.peak.temp), hr: Math.round(D.peak.hr), sbp: Math.round(D.peak.sbp || 0), ppeak: Math.round(D.peak.ppeak), mvFactor: r1(D.mvPeakFactor) }, low: { spo2: Math.round(D.low.spo2), map: Math.round(D.low.map) }, im: D.im.map((q) => ({ at: mmss(q.t), mcg: Math.round(q.mg * 1000) })), infusionAt: D.infusionAt != null ? mmss(D.infusionAt) : null, fluidMl: Math.round((s.fluids && s.fluids.totalMl) || 0) - D.fluidAtOnset,
       atEnd: { etco2: Math.round(s.etco2), temp: r1(s.temp), hr: Math.round(s.hr), vco2: Math.round(s.vco2), restingVco2: D.base ? Math.round(D.base.vco2) : null, arrest: !!s.arrest },
-      baseline: D.base ? { etco2: Math.round(D.base.etco2), hr: Math.round(D.base.hr), temp: r1(D.base.temp), mv: r1(D.base.mv) } : null,
+      baseline: D.base ? { etco2: Math.round(D.base.etco2), hr: Math.round(D.base.hr), temp: r1(D.base.temp), mv: r1(D.base.mv), map: Math.round(D.base.map), sbp: Math.round(D.base.sbp), ppeak: Math.round(D.base.ppeak) } : null,
+      atEndMore: { map: Math.round(s.map), sbp: Math.round(s.sbp), spo2: Math.round(s.spo2), vol: r2(s.vol) }, doseUnit: (def.checklist.find((c) => c.judge.type === 'regimen') || { judge: {} }).judge.unit || 'mg/kg',
+      keyTimes: (def.keyTimes || []).map((k) => { const t = k.from === 'agentOff' ? D.agentOffAt : k.from === 'infusion' ? D.infusionAt : k.from === 'cooling' ? D.coolOnAt : (D.acted[k.action] || {}).t ?? null; return { label: k.label, none: k.none || 'Not done.', at: t != null ? mmss(t) : null, sinceFirstCueSec: since(t, fc), conventionSec: k.targetKey ? def.targets[k.targetKey] : null }; }),
+      firstDoseConventionSec: (() => { const j = (def.checklist.find((c) => c.judge.type === 'regimen' || c.judge.type === 'drugDose') || { judge: {} }).judge; return j.targetKey ? def.targets[j.targetKey] : null; })(),
       cues: def.cues.map((c) => ({ id: c.id, label: c.label, at: D.cues[c.id] != null ? mmss(D.cues[c.id]) : null, sinceOnset: since(D.cues[c.id], D.onsetAt) })),
-      timeline: rows, checklist, criticalMet: crit.filter(met).length, criticalTotal: crit.length, pass: D.onsetAt != null && crit.every(met), passRule: def.passRule, targets: def.targets,
+      timeline: rows, checklist, criticalMet: crit.filter(met).length, criticalTotal: crit.length, targets: def.targets,
+      /* two separate reports. Neither is derived from the other, and no single mark combines them. */
+      clinicalOutcome: { what: 'what happened to the simulated patient', result: D.outcome === 'arrest' ? 'arrest' : D.resolvedAt != null ? 'controlled' : D.onsetAt == null ? 'not reached' : 'still active', text: outcomeText, dependsOn: 'the physiology model, which faculty have not reviewed' },
+      adherence: { what: 'how the actions compare with the protocol', protocol: def.protocol.name, criticalMet: crit.filter(met).length, criticalTotal: crit.length, itemsMet: counted.filter(met).length, itemsCounted: counted.length, criticalRule: 'critical items are those every cited source states', regimen: reg ? { id: reg.regimen, name: regDef ? regDef.name : null, taught: !!reg.taught, below: !!reg.below } : null, afterConvention: checklist.filter((c) => c.timing && !c.timing.within).map((c) => c.id) },
+      protocol: def.protocol, scoring: def.scoring, families: (def.families && def.families.list.map(([id, name]) => ({ id, name }))) || [],
       recordedOnly: rows.filter((q) => q.effect === 'recorded').map((q) => ({ at: q.at, what: q.what })), labs: D.labs.slice(), notSimulated: def.notSimulated, assumptions: def.assumptions, teaching: def.teaching || null, series: D.series.slice(),
       mmss: { recognition: span(since(rec, fc)), agentOff: span(since(D.agentOffAt, fc)), firstDose: span(since(dz.length ? dz[0].t : null, fc)), resolved: span(since(D.resolvedAt, D.onsetAt)) } }; };
   /** What is kept in the save for one attempt: small, and enough to show progress across attempts. */
-  C.drillResult = () => { const d = C.drillDebrief(); return { t: Date.now(), id: d.id, version: d.version, outcome: d.outcome, recovered: d.recovered, minutes: d.minutes, co2: d.co2, pass: d.pass, criticalMet: d.criticalMet, criticalTotal: d.criticalTotal,
+  C.drillResult = () => { const d = C.drillDebrief(); return { t: Date.now(), id: d.id, version: d.version, outcome: d.outcome, recovered: d.recovered, minutes: d.minutes, co2: d.co2, clinicalOutcome: d.clinicalOutcome.result, adherence: { criticalMet: d.adherence.criticalMet, criticalTotal: d.adherence.criticalTotal, itemsMet: d.adherence.itemsMet, itemsCounted: d.adherence.itemsCounted, regimen: d.adherence.regimen && d.adherence.regimen.id, afterConvention: d.adherence.afterConvention }, scoring: d.scoring.status, criticalMet: d.criticalMet, criticalTotal: d.criticalTotal,
     times: { recognition: d.times.recognitionFromFirstCueSec, agentOff: d.times.agentOffFromFirstCueSec, firstDose: d.times.firstDoseFromFirstCueSec, resolved: d.times.resolvedFromOnsetSec }, dose: { firstMgPerKg: d.dose.firstMgPerKg, totalMgPerKg: d.dose.totalMgPerKg },
     peak: d.peak, checklist: Object.fromEntries(d.checklist.map((c) => [c.id, c.status])), review: d.review }; };
   C.debrief = () => ({ ...debrief0(), drill: C.drillDebrief() });

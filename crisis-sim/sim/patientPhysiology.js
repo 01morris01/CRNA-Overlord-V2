@@ -584,11 +584,20 @@ export class PatientPhysiology {
 
   updateTemperature(dt) {
     let targetTemp = f(this.baselineTemp + this.heatLoadC);
-    // heatAddsToAnesthesia (set with the timed MH profile): the heat load is added to the anesthetized temperature. Without
-    // it the anesthetic offset vanishes the moment any heat load appears, which shows as a half-degree jump in two minutes.
-    if (this.heatLoadC < f(0.05) || this.heatAddsToAnesthesia) {
-      if (this.status >= Status.LightAnesthesia) targetTemp = f(targetTemp - 0.5);
-      if (this.status >= Status.DeepAnesthesia) targetTemp = f(targetTemp - f(0.8));
+    const depthOffset = (this.status >= Status.DeepAnesthesia ? f(0.5 + f(0.8)) : this.status >= Status.LightAnesthesia ? 0.5 : 0);
+    if (this.heatAddsToAnesthesia) {
+      // Timed MH profile: the heat load is added to the temperature the patient had under anesthesia when the crisis began,
+      // and that anesthetic offset is then held. Otherwise the offset vanished the moment any heat load appeared (a
+      // half-degree jump in two minutes), and changed again whenever the depth of anesthesia changed, so that turning the
+      // vaporizer off made the simulated patient hotter than leaving it on.
+      if (this._heldDepthOffset == null) this._heldDepthOffset = depthOffset;
+      targetTemp = f(targetTemp - this._heldDepthOffset);
+    } else {
+      this._heldDepthOffset = null;
+      if (this.heatLoadC < f(0.05)) {
+        if (this.status >= Status.LightAnesthesia) targetTemp = f(targetTemp - 0.5);
+        if (this.status >= Status.DeepAnesthesia) targetTemp = f(targetTemp - f(0.8));
+      }
     }
     const rate = this.heatLoadC > f(0.05) ? f(0.03) : f(0.01);
     this.temperature = Lerp(this.temperature, targetTemp, dt * rate);

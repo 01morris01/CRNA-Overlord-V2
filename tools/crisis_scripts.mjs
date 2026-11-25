@@ -28,9 +28,9 @@ export const SCRIPTS = {
     // nothing is done: the crisis runs its course
     untreated: [[3000, 'until:3000']],
     // recognized about 2 min after the first monitor cue; everything on the checklist, in order
-    treated: [[360, 'act:declare'], [365, 'act:help'], [370, 'act:agentoff'], [376, 'act:o2high'], [385, HYPER], [395, 'act:surgeon'], [410, 'act:charcoal'], [480, 'drug:Dantrolene:2.5:mg/kg'], [510, 'act:abg'], [540, 'act:hyperk'], [570, 'act:urine'], ['etco2<34', NORMAL], [1500, 'act:handoff']],
+    treated: [[360, 'act:declare'], [365, 'act:help'], [370, 'act:agentoff'], [376, 'act:o2high'], [385, HYPER], [390, 'drug:Propofol:1:mg/kg'], [395, 'act:surgeon'], [410, 'act:charcoal'], [480, 'drug:Dantrolene:2.5:mg/kg'], [510, 'act:abg'], [540, 'act:hyperk'], [570, 'act:urine'], ['etco2<34', NORMAL], [1500, 'act:handoff']],
     // the same, recognized late: temperature passes 39 C, so cooling is needed and is started and stopped on the lines
-    'treated-late': [[840, 'act:declare'], [845, 'act:help'], [850, 'act:agentoff'], [856, 'act:o2high'], [865, HYPER], [900, 'act:surgeon'], [960, 'drug:Dantrolene:2.5:mg/kg'], [990, 'act:abg'], [1000, 'act:cool'], [1020, 'act:hyperk'], [1040, 'act:urine'], ['etco2<34', NORMAL], ['temp<38', 'act:coolstop'], [2900, 'act:handoff']],
+    'treated-late': [[840, 'act:declare'], [845, 'act:help'], [850, 'act:agentoff'], [856, 'act:o2high'], [865, HYPER], [870, 'drug:Propofol:1:mg/kg'], [900, 'act:surgeon'], [960, 'drug:Dantrolene:2.5:mg/kg'], [990, 'act:abg'], [1000, 'act:cool'], [1020, 'act:hyperk'], [1040, 'act:urine'], ['etco2<34', NORMAL], ['temp<38', 'act:coolstop'], [2900, 'act:handoff']],
     // supportive care only: agent off, oxygen, hyperventilation, cooling. No dantrolene.
     'no-dantrolene': [[420, 'act:declare'], [425, 'act:help'], [430, 'act:agentoff'], [436, 'act:o2high'], [445, HYPER], [600, 'act:cool'], [3000, 'until:3000']],
     // one dose at the label minimum (1 mg/kg), never repeated
@@ -42,4 +42,27 @@ export const SCRIPTS = {
     // hyperventilation alone: the number is chased and the cause is not treated
     'ventilation-only': [[420, HYPER], [3000, 'until:3000']],
   },
+};
+const EPI = (mcg) => `drug:Epinephrine:${mcg}:mcg`;
+SCRIPTS.anaphylaxis = {
+  untreated: [[1500, 'until:1500']],
+  // recognized within a minute of the first cue: help, trigger stopped, 100 mcg IV, oxygen, a liter of fluid. The pressure answers within two minutes, so no second bolus is given.
+  treated: [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(100)], [172, 'act:o2high'], [178, 'act:fluid'], [190, 'act:surgeon'], [320, 'act:legs'], [500, 'act:tryptase'], [520, 'act:secondline'], [1200, 'act:handoff']],
+  // the United Kingdom algorithm dose, 50 mcg, repeated every two minutes, then an infusion after the fourth bolus
+  'rcuk-50': [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(50)], [172, 'act:o2high'], [178, 'act:fluid'], [285, EPI(50)], [405, EPI(50)], [525, EPI(50)], [530, 'act:infusion'], [1500, 'act:handoff']],
+  // the grade 2 dose in a grade 3 reaction, never escalated
+  underdose: [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, EPI(20)], [178, 'act:fluid'], [1500, 'until:1500']],
+  // one adequate bolus, then nothing more
+  'one-bolus': [[150, 'act:declare'], [165, EPI(50)], [1500, 'until:1500']],
+  // everything except epinephrine
+  'no-epinephrine': [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [172, 'act:o2high'], [178, 'act:fluid'], [1500, 'until:1500']],
+  // intramuscular only
+  'im-only': [[150, 'act:declare'], [154, 'act:help'], [158, 'act:stoptrigger'], [165, 'act:epiim'], [178, 'act:fluid'], [1500, 'act:handoff']],
+  // the trigger left running: boluses hold it, then an infusion is needed
+  'trigger-left-on': [[150, 'act:declare'], [165, EPI(100)], [178, 'act:fluid'], [285, EPI(100)], [405, EPI(100)], [525, EPI(100)], [1500, 'until:1500']],
+  'trigger-left-on-infusion': [[150, 'act:declare'], [165, EPI(100)], [178, 'act:fluid'], [285, EPI(100)], [405, EPI(100)], [525, EPI(100)], [530, 'act:infusion'], [1500, 'act:handoff']],
+  // the arrest dose given to a patient with a pulse
+  overdose: [[150, 'act:declare'], [158, 'act:stoptrigger'], [165, EPI(1000)], [178, 'act:fluid'], [1200, 'act:handoff']],
+  // treated late: epinephrine six minutes after the first cue
+  'treated-late': [[440, 'act:declare'], [444, 'act:help'], [448, 'act:stoptrigger'], [455, EPI(100)], [462, 'act:o2high'], [468, 'act:fluid'], [575, EPI(100)], [700, 'act:fluid'], [1500, 'act:handoff']],
 };

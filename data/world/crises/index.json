@@ -10,9 +10,10 @@
   },
   {
    "id": "anaphylaxis",
+   "file": "anaphylaxis.json",
    "title": "Perioperative anaphylaxis",
-   "status": "not built",
-   "blurb": "Not built yet. The simulator has an anaphylaxis state that responds to epinephrine, but any dose of epinephrine reverses it and it reaches arrest in under four minutes, so a drill on it would teach a false dose and a false clock. It needs the same timed, dose-dependent rule malignant hyperthermia was given, and faculty review of that rule."
+   "blurb": "A ventilated adult shortly after an antibiotic was started. Pressure and airway change; what you do and when is the drill.",
+   "status": "playable"
   }
  ]
 }
