@@ -100,7 +100,7 @@ def main():
             w.writeInterview(localStorage, id, [{ role: 'trainee', content: 'When did you last eat?' }, { role: 'patient', content: 'Last night.' }]); }""", pid)
         A.wait_for_timeout(4500); pre = srv("preop"); ok("J3: a care plan submitted on device A reaches the server", bool((((pre.get("data") or {}).get("plans") or {}).get(pid) or {}).get("submittedAt")), f"preop rev {pre.get('rev')}")
         look(Bp); n = Bp.evaluate("(id) => __ov.periop.bays.indexOf(id) + 1", pid); Bp.evaluate("(n) => __ov.periop.open['bay' + n]()", n); Bp.wait_for_timeout(900)
-        st = Bp.evaluate("""async (id) => { const m = await import('/ui/carePlanSheet.js'), w = await import('/ui/studentWorkflow.js'); const r = m.loadStoredPlan(localStorage, id), go = document.querySelector('#wPlace [data-m="go"]');
+        st = Bp.evaluate("""async (id) => { const m = await import('/ui/carePlanSheet.js'), w = await import('/ui/studentWorkflow.js'); const r = m.loadStoredPlan(localStorage, id), go = document.querySelector('#wPlace [data-m="go"]') || document.querySelector('#wPlace [data-dec="proceed"]');
             return { plan: !!(r && r.submittedAt), percent: r && r.grade && r.grade.percent, turns: w.readInterview(localStorage, id).length, goDisabled: go ? go.disabled : null, text: document.getElementById('wPlace').innerText.slice(0, 400) }; }""", pid)
         ok("J3: device B shows that plan as submitted, with the interview, and offers the operating room", st["plan"] and st["percent"] == 71 and st["turns"] == 2 and st["goDisabled"] is False, json.dumps(st)[:400]); Bp.screenshot(path=f"{OUT}/two-device-02-B-has-A-plan.png")
         Bp.keyboard.press("Escape")
@@ -111,7 +111,7 @@ def main():
         ok("J2: signing out clears the pre-op work from this browser (the server holds it)", left == [], f"keys left: {left}")
         secs, err = sign_in(A, B, ACC2, create=True, name="Second student"); ok("J2: a second account is created in the same browser", secs is not None, err); ready(A)
         A.evaluate("(n) => __ov.periop.open['bay' + n]()", 1); A.wait_for_timeout(900); first = A.evaluate("__ov.periop.bays[0]")
-        st2 = A.evaluate("""async (ids) => { const m = await import('/ui/carePlanSheet.js'), c = await import('/ui/studentChannel.js'); const go = document.querySelector('#wPlace [data-m="go"]');
+        st2 = A.evaluate("""async (ids) => { const m = await import('/ui/carePlanSheet.js'), c = await import('/ui/studentChannel.js'); const go = document.querySelector('#wPlace [data-m="go"]') || document.querySelector('#wPlace [data-dec="proceed"]');
             return { plans: ids.filter((id) => m.loadStoredPlan(localStorage, id)), session: c.readStudentSession(localStorage), goDisabled: go ? go.disabled : null, cases: Object.keys(__ov.state.game.or.cases || {}), text: document.getElementById('wPlace').innerText.slice(0, 300) }; }""", sched)
         ok("J2: the second account starts with no care plan, no session, no recorded case and a locked operating room", st2["plans"] == [] and st2["session"] is None and st2["cases"] == [] and st2["goDisabled"] in (True, None), json.dumps(st2)[:400]); A.screenshot(path=f"{OUT}/two-device-03-second-account.png")
         if st2["goDisabled"] is None: print(f"NOTE bay 1 holds {first}, which this room does not run: no 'Take to the operating room' button is shown at all.")

@@ -68,7 +68,7 @@ check("API: no review of a sitting before it is handed in", st != 200, f"status 
 opts = {}
 for it in items:
     if isinstance(it, dict) and it.get("id"): opts[it["id"]] = it.get("options") or []
-answers = {qid: 0 for qid in order}
+answers = {qid: "a" for qid in order}      # the server takes letters a-e (server/exam.mjs clean)
 bodies = [{"sitting": sid, "answers": answers}, {"id": sid, "answers": answers}, {"sitting": {"id": sid, "answers": answers}}]
 res = None
 for b in bodies:
@@ -79,7 +79,7 @@ if st == 200:
     st3, res3, raw3 = api("/api/exam/submit", "POST", token=t2, body=sent)
     same = lambda a, b: all(a.get(k) == b.get(k) for k in ("percent", "pass", "score", "correct"))
     check("API: the same hand-in sent again returns the recorded result, nothing new", st3 == 200 and same(res, res3), f"status {st3}")
-    other = json.loads(json.dumps(sent)); (other["sitting"]["answers"] if isinstance(other.get("sitting"), dict) else other["answers"]).update({order[0]: 1, order[1]: 1})
+    other = json.loads(json.dumps(sent)); (other["sitting"]["answers"] if isinstance(other.get("sitting"), dict) else other["answers"]).update({order[0]: "b", order[1]: "b"})
     st4, res4, _ = api("/api/exam/submit", "POST", token=t2, body=other)
     check("API: a different hand-in for the recorded sitting is refused or answered with the first result", st4 >= 400 or same(res, res4), f"status {st4} {res4.get('why') or ''}")
     st5, rev, raw5 = api(f"/api/exam/review?sitting={sid}", token=t2)
