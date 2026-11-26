@@ -97,7 +97,7 @@ def run(p, tag, video=False):
     s.wait_gone(20000); s.wait(600); s.face("syr:s1"); s.press_at("syr:s1"); s.pg.wait_for_function(SHOW + ".state().settled.R", timeout=6000); s.wait(500 if video else 200); shot("in-hand")
     if video: s.wait(900)
     s.to_arm(); s.press_at("ivport"); s.pg.wait_for_function(SHOW + ".state().stage === 'port' && " + SHOW + ".state().settled.R && " + SHOW + ".state().settled.L", timeout=9000); s.wait(900 if video else 250); shot("at-the-port")
-    q = s.where("push:s1"); s.pg.mouse.move(q["x"], q["y"]); s.wait(400); s.pg.mouse.down(); s.wait(6000 if video else 4000); shot("pushing"); s.pg.mouse.up(); s.wait(1500 if video else 500)
+    q = s.where("push:s1"); s.hold_down(q); s.wait(6000 if video else 4000); shot("pushing"); s.hold_up();      # phone and tablet: a touch press-and-hold s.wait(1500 if video else 500)
     if video: s.ev("(() => { const w = __ov.world, P = w.P; w.standLook(P.x, P.z, [P.x - 3, 1.5, P.z - 0.2]); })()"); s.wait(2500)
     rec = s.rec("s1"); errs = list(s.errs); path = s.close()
     if video and path:

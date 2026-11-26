@@ -52,6 +52,18 @@ class Session:
         else: self.pg.mouse.click(q["x"], q["y"])
         self.wait(settle); return q
 
+    def hold_down(self, q):
+        """Begin a press-and-hold at a screen point. Desktop: the mouse (moved there first, so the pointer is seen). Phone and
+        tablet: a TOUCH (CDP Input.dispatchTouchEvent touchStart) with no hover before it, as on a real touch screen."""
+        if self.mobile:
+            if not getattr(self, "cdp", None): self.cdp = self.ctx.new_cdp_session(self.pg)
+            self.cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": q["x"], "y": q["y"]}]})
+        else: self.pg.mouse.move(q["x"], q["y"]); self.wait(300); self.pg.mouse.down()
+
+    def hold_up(self):
+        if self.mobile: self.cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        else: self.pg.mouse.up()
+
     def open_case(self):
         """Test setup: the throwaway account, a fresh save, a character, sound off. Then the app's own direct route to a running
         case in the operating room: ?go=bay1, "Go without a plan, as practice", "With the step list"."""

@@ -81,4 +81,19 @@ with sync_playwright() as p:
     ok("second syringe pushed whole: agreement at every sample; engine = record = its whole dose; the first drug's total in the engine is unchanged", worst < 1e-4 and abs(c1["shown"]["shownMl"]) < 1e-4 and abs(c1["engineMg"] - sy["totalMg"]) < 1e-9 and abs(c1["recordMg"] - sy["totalMg"]) < 1e-9 and abs(prop - 200) < 1e-6,
        json.dumps({"worst difference mg": worst, "engine mg (fentanyl)": c1["engineMg"], "record mg": c1["recordMg"], "dose mg": sy["totalMg"], "engine mg (propofol)": prop}))
     ok("no console errors", not s.errs, json.dumps(s.errs[:4])); s.close()
+    # ---------------------------------------------------------------- 5. the push on an upright phone, by TOUCH (added 26 Nov 2026 after RC 20261124-2252: on
+    # integration's earlier hands a 390x844 run gave hover null at the port and 0 mg). EMULATED: Chrome at 390x844, pixel ratio 3, touch.
+    # The hold is a real touch (CDP Input.dispatchTouchEvent: touchStart, held, touchEnd), not a mouse button.
+    s = Session(p, PORT, ACC, "truth-phone", 390, 844, dpr=3, mobile=True); s.open_case(); both = lambda sid: s.ev(BOTH, sid); cdp = s.ctx.new_cdp_session(s.pg)
+    s.worktop(); s.draw("Propofol", 200, "mg"); s.wait_stage("draw", 12000); s.wait_gone(30000); s.wait(400); s.face("syr:s1"); s.press_at("syr:s1"); s.to_arm(); s.press_at("ivport"); s.wait(900)
+    q = s.where("push:s1"); top = s.panel_top(); k0 = s.ev(KIT + ".state()"); b0 = both("s1")
+    ok("phone (emulated): connected at the port, the plunger's press point is inside the open picture (above the case panel) and usable", k0["onPort"] == "s1" and q and q.get("usable") and 0 < q["x"] < 390 and 0 < q["y"] < top, json.dumps({"plunger at px": [q and q["x"], q and q["y"]], "panel top": top, "usable": q and q.get("usable"), "on port": k0["onPort"]}))
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": q["x"], "y": q["y"]}]}); seq = []
+    for i in range(18): s.wait(160); seq.append(both("s1"))
+    grab = s.ev("__ov.hands.busy"); cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); s.wait(700); b1 = both("s1"); s.shot(f"{OUT}/truth-5-phone-touch-push.jpg")
+    diffs = [agree(x) for x in seq]; worst = max(abs(d[0]) for d in diffs); given = b1["syringe"]["givenMg"]; k1 = s.ev(KIT + ".state()")
+    ok("phone (emulated): a 3 s touch on the plunger keeps the syringe on the port and gives drug in parts; at every sample (drawn - shown) = engine + pending to 0.01 mg; after the touch ends engine = record = syringe.givenMg and the stopper shows what is left",
+       b0["engineMg"] == 0 and k1["onPort"] == "s1" and 8 < given < 22 and b1["syringe"]["pushes"] >= 3 and worst < 0.01 and abs(b1["engineMg"] - given) < 1e-9 and abs(b1["recordMg"] - given) < 1e-9 and abs(b1["shown"]["shownMl"] - (20 - given / 10)) < 1e-4,
+       json.dumps({"given mg": given, "engine mg": b1["engineMg"], "record mg": b1["recordMg"], "shown mL": b1["shown"]["shownMl"], "parts": b1["syringe"]["pushes"], "worst difference mg": round(worst, 5), "on port": k1["onPort"], "busy while held": grab}))
+    ok("phone (emulated): no console errors", not s.errs, json.dumps(s.errs[:4])); s.close()
 sys.exit(0 if results(R, OUT + "/syringe-truth-results.json", "syringe truth checks") else 1)

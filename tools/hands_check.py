@@ -90,10 +90,10 @@ def run(p, tag, w, h, dpr=1, mobile=False, reduced=False, prefs=None, full=False
     # ---- 2. label
     if calm: s.pg.wait_for_function(SHOW + ".state().phase === 'calmLabel'", timeout=8000); s.wait(200)
     else:
-        s.pg.wait_for_function(SHOW + ".state().phase === 'bring'", timeout=14000); s.wait(250); b1 = s.st(); shot("2a-label-coming")
+        s.pg.wait_for_function(SHOW + ".state().phase === 'bring' && " + SHOW + ".state().pose.L === 'label_carry'", timeout=14000); s.ev(SHOW + ".freeze(true)"); b1 = s.st(); shot("2a-label-coming"); s.ev(SHOW + ".freeze(false)")      # held still while read: a slow frame (a plan) can otherwise carry a short phase past the reading
         ok(f"{tag}: labeling: the left hand brings the label (label_carry) while the right keeps the syringe with its thumb now behind the press", b1["pose"]["L"] == "label_carry" and b1["pose"]["R"] == "push_20ml" and b1["strip"] and not b1["vial"], json.dumps({"pose": b1["pose"], "strip": b1["strip"], "vial": b1["vial"]}))
-        s.pg.wait_for_function(SHOW + ".state().phase === 'press'", timeout=8000); settle(s, "t.phase === 'press'", 3000) if False else s.wait(260)
-    d = s.st(); m = s.ms(); shot("2-labeling"); lab = s.ev(KIT + ".read('s1').labelOn")
+        s.pg.wait_for_function(SHOW + ".state().phase === 'press'", timeout=8000); s.ev(SHOW + ".freeze(true)")
+    d = s.st(); m = s.ms(); shot("2-labeling"); lab = s.ev(KIT + ".read('s1').labelOn"); s.ev(SHOW + ".freeze(false)")
     ok(f"{tag}: labeling: the left thumb presses the label on the barrel (label_press), and the label is on the syringe", d["stage"] == "label" and d["pose"]["L"] == "label_press" and d["pose"]["R"] == "push_20ml" and lab is True, json.dumps({"stage": d["stage"], "phase": d["phase"], "pose": d["pose"], "label on": lab}))
     stage_checks(s, tag, "labeling", m, d, left=("leftToBarrel", ("thumb", "index"), "syringe"))
     s.wait_gone(); s.wait(500); e = s.st(); k0 = s.kit(); w0 = s.where("syr:s1")
@@ -108,7 +108,7 @@ def run(p, tag, w, h, dpr=1, mobile=False, reduced=False, prefs=None, full=False
     ok(f"{tag}: connected to the IV port: the left hand has the valve up off the arm on its line, the right holds the syringe on it", k1["onPort"] == "s1" and k1["valveLifted"] and h1["stage"] == "port" and h1["pose"] == {"L": "valve", "R": "push_20ml"} and h1["engaged"], json.dumps({"kit": {k: k1[k] for k in ("onPort", "valveLifted")}, "pose": h1["pose"]}))
     stage_checks(s, tag, "at the port", m1, h1, left=("leftToValve", ("thumb", "index"), "valve"), need_fit=True)
     # ---- 5. push: a real press on the plunger, 3 s
-    q = s.where("push:s1"); s.pg.mouse.move(q["x"], q["y"]); s.wait(500); hov = s.ev("__ov.hands.hover && __ov.hands.hover.id"); r0 = s.rec("s1"); s.pg.mouse.down(); s.wait(1500); h2 = s.st(); s.wait(1500); h3 = s.st(); m3 = s.ms(); k3 = s.kit(); shot("5-pushing"); s.pg.mouse.up(); s.wait(700); r1 = s.rec("s1"); h4 = s.st(); m4 = s.ms(); k4 = s.kit()
+    q = s.where("push:s1"); r0 = s.rec("s1"); s.hold_down(q); s.wait(200); hov = s.ev("__ov.hands.hover && __ov.hands.hover.id"); s.wait(1300); h2 = s.st(); s.wait(1500); h3 = s.st(); m3 = s.ms(); k3 = s.kit(); shot("5-pushing"); s.hold_up(); s.wait(700); r1 = s.rec("s1"); h4 = s.st(); m4 = s.ms(); k4 = s.kit()      # phone and tablet: a touch press-and-hold, no hover before it (26 Nov)
     ok(f"{tag}: pressing the plunger keeps the syringe on the port and gives drug: the syringe, the case's record and the engine's log agree", hov == "push:s1" and k4["onPort"] == "s1" and 8 <= r1["givenMg"] <= 22 and r1["pushes"] >= 3 and abs(r1["recordMg"] - r1["givenMg"]) < 1e-6 and abs(r1["engineMg"] - r1["givenMg"]) < 1e-6 and r0["givenMg"] == 0 and "pushed" in r1["say"], json.dumps({k: r1[k] for k in ("givenMg", "pushes", "recordMg", "engineMg", "say")}))
     ml = 20 - k4["rows"][0]["left"]; travel = 3.4792 * ml; moved = h1["thumbAtMm"] - h4["thumbAtMm"]
     ok(f"{tag}: after the press the thumb has moved as far as the plunger did (3.479 mm per mL on the 20 mL syringe)", h3["stage"] == "push" and abs(moved - travel) < 0.05 and travel > 2, json.dumps({"mL given": round(ml, 3), "plunger travel mm": round(travel, 3), "thumb moved mm": round(moved, 3)}))
