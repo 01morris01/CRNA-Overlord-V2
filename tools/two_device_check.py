@@ -31,7 +31,9 @@ def main():
     from playwright.sync_api import sync_playwright
     OUT = sys.argv[1]; ACC = dict(json.load(open(sys.argv[2]))); PORT = sys.argv[3] if len(sys.argv) > 3 else "8201"
     ORIGIN = f"http://127.0.0.1:{PORT}"; B = ORIGIN + "/world/"; os.makedirs(OUT, exist_ok=True); R = []
-    stamp = time.strftime("%m%d%H%M%S"); ACC["username"] = ACC["username"] + "-" + stamp; ACC2 = dict(ACC, username=ACC["username"] + "-b")
+    # Where registration is closed the account (and a second one, "second") was issued on the server beforehand (tools/ops/release_candidate.py); use them as they are.
+    if ACC.get("issued"): ACC2 = dict(ACC["second"])
+    else: stamp = time.strftime("%m%d%H%M%S"); ACC["username"] = ACC["username"] + "-" + stamp; ACC2 = dict(ACC, username=ACC["username"] + "-b")
     def ok(name, cond, detail=""):
         R.append({"pass": bool(cond), "check": name, "detail": str(detail)[:500]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:400] if detail else ""), flush=True); return bool(cond)
     code, health = api(ORIGIN, "/api/sync/health")
