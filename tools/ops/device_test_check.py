@@ -55,7 +55,10 @@ with sync_playwright() as p:
         if fr.locator('#wWelcome [data-w="close"]').count(): fr.locator('#wWelcome [data-w="close"]').first.click(); g.wait_for_timeout(400)
         check(f"{label}: the first-visit card can be closed and leaves the picture clear", fr.locator("#wWelcome").count() == 0)
         # walk: keyboard W in the frame (the touch sticks are checked for fit, not driven here)
-        fr.locator("#worldStage").click(position={"x": dev["viewport"]["width"] // 2, "y": dev["viewport"]["height"] // 3}); g.wait_for_timeout(300)
+        # Click the picture where nothing lies over it (the goal line, #wGoal, sits across the upper middle on a phone), to give the frame the keyboard.
+        spot = g.evaluate("""() => { const s = document.getElementById('worldStage'); for (const fy of [0.33, 0.5, 0.6, 0.7, 0.25, 0.4]) for (const fx of [0.5, 0.35, 0.65]) { const x = Math.round(innerWidth * fx), y = Math.round(innerHeight * fy), e = document.elementFromPoint(x, y); if (e && (e === s || s.contains(e))) { const r = s.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; } } return null; }""")
+        check(f"{label}: an open part of the picture can be clicked to walk (nothing covers all of it)", spot is not None, spot)
+        fr.locator("#worldStage").click(position=spot or {"x": dev["viewport"]["width"] // 2, "y": dev["viewport"]["height"] // 3}, force=spot is None); g.wait_for_timeout(300)
         for key in ("KeyW", "KeyS", "KeyW"):
             pg.keyboard.down(key); pg.wait_for_timeout(2200); pg.keyboard.up(key)
         pg.wait_for_timeout(8000)                                           # frames to measure, and time for the save to reach the server

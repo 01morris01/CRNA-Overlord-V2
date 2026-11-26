@@ -201,6 +201,30 @@ Costs and limits: Funnel is rate-limited by Tailscale (not a CDN; the first load
 connection must be up; the house's public IP is not revealed (traffic goes through Tailscale's relays).
 Rollback: `-Disable` runs `tailscale funnel --https=443 off` and confirms nothing is published.
 
+### Preconditions re-checked against the release candidate (26 November 2026, `55896e6`)
+`65-overlord-offlan-funnel.ps1` (status only) on the RC build: content set `pilot-export` yes; registration closed yes;
+**deployed with -TrustProxy: no**; **demonstration exam off: no** (the RC is deployed with `-DemoExam on` for the exam
+sitting check); funnel attribute **not granted**; Funnel now: no serve config. The enable step refuses in each of those
+three states, so nothing can be published by accident. The owner's steps, in order:
+1. On the Mac, from the integration worktree:
+   `tools/ops/staging_deploy.sh -ContentSet export -Registration closed -DemoExam off -TrustProxy`
+2. `box 67-staging-create-accounts.ps1 -Count <n> -Prefix student`; hand out the passwords and delete the file.
+3. `ssh -i ~/.ssh/id_ed25519 "User 11@192.168.1.78" 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\3080-hub\win\65-overlord-offlan-funnel.ps1 -Enable -IUnderstandThisIsPublic'`.
+   The first time, it prints a login.tailscale.com link. Approving it needs the owner's Tailscale sign-in. Then run the command again.
+4. Undo: the same script with `-Disable`.
+
+What becomes public at `https://3080-hub.tail9eadeb.ts.net/` (Funnel forwards only `http://127.0.0.1:8810`):
+- **Files:** the pilot export's 1,394 files (manifest sha256 `c04d0443...` for `55896e6`), and nothing outside it. Held-back
+  paths, answer keys and the manifest answer 404 (exposure check 28 of 28).
+- **Sign-in and saves:** `/api/sync/*` (sign-in only, since registration is closed; the saves of a signed-in student),
+  with the per-address limits that `-TrustProxy` makes count real addresses.
+- **Keys:** `/api/pilot/plan|key|released` (a key only after that student's plan).
+- **Exam:** `/api/exam/*`. With the demonstration form off there is no form to sit: status answers, start refuses.
+- **Device tests:** `POST /api/device-test/result`, which needs a signed-in student.
+
+Nothing else on the box is published: not live 8800/8801, JARVIS, Ollama, Prowlarr, Sunshine or ssh. The box name is already
+in certificate-transparency logs.
+
 ### Option B: tailnet only (nothing public)
 
     box 66-overlord-offlan-tailnet.ps1      # status, a local test of the tailnet path, and the owner's steps; changes nothing
@@ -225,6 +249,13 @@ admin console; restore the previous policy text.
 The choice is the owner's (roadmap D2). Neither replaces a hosted server if the pilot must run while the house is offline.
 
 ## 9. Device test (roadmap D1)
+
+**Owner, three lines (26 November 2026, staging at `55896e6`).** Accounts `owner-ipad` and `owner-phone` were issued on
+staging; their passwords are only in `~/Developer/crna-builds/overlord-pilot/ops/owner-device-test-accounts.txt` on the Mac
+(mode 600).
+1. On the iPad, then on the phone, both on the home Wi-Fi, open `http://192.168.1.78:8810/world/device-test.html`.
+2. Tap "Hide panel", sign in with that device's account, choose a character, walk in. Then tap the "Test" pill and answer each step: Worked, Did not work or Not tried.
+3. Tap **Send results**. The result is stored on the box, marked as a real device rather than emulated; tell Claude it is there.
 
 `/world/device-test.html` on staging runs the game in a frame and walks a tester through ten steps (sign in, walk in,
 move, turn the device, one clinical interaction, narration, 30 seconds in the operating room, debrief, save, resume). For
@@ -330,6 +361,23 @@ same. Nothing to run. `OVERLORD_EXPORT_SW=off` exists only for `cache_check.py` 
     box 68-unreal-firewall-scope.ps1 -Apply -Lan    # editor and trace server reachable from the local subnet (Multi-User, Live Link, remote Insights)
     box 68-unreal-firewall-scope.ps1 -Revert    # back to "any address"
 Whole-policy restore: `netsh advfirewall import C:\hub\firewall-backup-<stamp>.wfw` on the box.
+
+**Applied 26 November 2026 13:24 with `-Apply -Lan`.** The 10 inbound allow rules (TCP and UDP each for EpicGamesLauncher,
+EpicWebHelper, zenserver: remote address = the box's own 192.168.1.78; UnrealEditor, UnrealTraceServer: LocalSubnet) now
+also have edge traversal **Block**: Windows had made them "Defer to user", which it refuses to combine with an address
+scope. Profiles (Private, Public), programs and ports are unchanged; outbound is untouched; loopback is never filtered.
+Policy exported first: `C:\hub\firewall-backup-20261126-132237.wfw` (taken before a first attempt that changed nothing)
+and `C:\hub\firewall-backup-20261126-132415.wfw`. Undo: `68-unreal-firewall-scope.ps1 -Revert` (remote Any, edge
+DeferToUser) or `netsh advfirewall import` of either file. Verified after: `UnrealEditor-Cmd.exe -nullrhi -unattended`
+starts, initialises and exits in 25 s (`LogExit: Exiting`; probe commandlet name deliberately unknown so nothing is
+written); the Epic launcher keeps running and responding; the editor session open since 23 November is untouched; port
+scan from the Mac: 20 open ports, all expected (the Mac is on the local subnet, so the editor and trace ports still answer
+it; addresses outside the subnet, the tailnet's 100.x included, no longer reach them).
+
+**Never use `-run=ResavePackages` as a start test**: it ignores `-help` and rewrites engine content. It was run once by
+mistake on 26 November (3 minutes, 92 files under `Engine\Content`, list in the ops notes folder); the 92 were restored from
+the Mac's identical install (`/Users/Shared/Epic Games/UE_5.8`, same changelist 58902052) and all match it by sha256. The
+resaved versions are in `C:\hub\ue-resaved-20261126\`. The Epic launcher's Verify on UE 5.8 would also restore them.
 
 ### The mirror refresh
 `refresh-box-mirror.sh --all` no longer stops on "Refusing to create empty bundle": a bundle is made only when some ref

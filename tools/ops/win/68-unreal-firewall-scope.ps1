@@ -44,8 +44,13 @@ if ($Apply -or $Revert) {
 foreach ($r in $rules) {
   $af = $r.Rule | Get-NetFirewallAddressFilter; $pf = $r.Rule | Get-NetFirewallPortFilter
   $now = ($af.RemoteAddress -join ','); $want = if ($Revert) { 'Any' } else { ($plan[$r.Key] -join ',') }
-  if ($Apply -or $Revert) { Set-NetFirewallRule -Name $r.Rule.Name -RemoteAddress $(if ($Revert) { 'Any' } else { $plan[$r.Key] }) }
+  # Windows made these rules with edge traversal 'Defer to user', which it refuses to combine with an address scope. Narrowing
+  # therefore also sets edge traversal to Block (no unsolicited traffic from the internet through NAT traversal); -Revert
+  # puts both back as Windows made them.
+  if ($Apply) { Set-NetFirewallRule -Name $r.Rule.Name -EdgeTraversalPolicy Block -RemoteAddress $plan[$r.Key] }
+  if ($Revert) { Set-NetFirewallRule -Name $r.Rule.Name -RemoteAddress Any -EdgeTraversalPolicy DeferToUser }
   $after = (($r.Rule | Get-NetFirewallAddressFilter).RemoteAddress -join ',')
-  "{0,-18} {1} ports={2} profiles={3} enabled={4} | remote: {5}{6}" -f (Split-Path $r.Program -Leaf), $pf.Protocol, $pf.LocalPort, $r.Rule.Profile, $r.Rule.Enabled, $now, $(if ($Apply -or $Revert) { " -> $after" } else { "  (would become $want)" })
+  $edge = (Get-NetFirewallRule -Name $r.Rule.Name).EdgeTraversalPolicy
+  "{0,-18} {1} ports={2} profiles={3} enabled={4} edge={7} | remote: {5}{6}" -f (Split-Path $r.Program -Leaf), $pf.Protocol, $pf.LocalPort, $r.Rule.Profile, $r.Rule.Enabled, $now, $(if ($Apply -or $Revert) { " -> $after" } else { "  (would become $want)" }), $edge
 }
 if ($Apply -or $Revert) { "RESULT=PASS ($(@($rules).Count) rules set)" } else { 'RESULT=NOTHING CHANGED (list only; -Apply to narrow)' }
