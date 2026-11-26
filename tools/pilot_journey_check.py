@@ -198,7 +198,14 @@ def main():
         ok("walk from the forecourt to bay 1 of pre-op holding with W A S D and Q", okw and here["room"] == "preop", f"{s1} s, {round(W.metres, 1)} m walked, room {here['room']}, prompt {prompt!r}, snags {W.snags}"); shot(A, "03-preop-bay1")
         A.keyboard.press("KeyE"); A.wait_for_function("!document.getElementById('wPlace').hidden", timeout=8000); A.wait_for_timeout(1300); txt = A.inner_text("#wPlace"); pid = bays[0]; who = by[pid]["label"].replace("CN Rubric · ", "")
         ok("E opens the bay and names the patient", who.lower() in txt.lower(), txt.replace("\n", " ")[:200]); shot(A, "04-bay-panel")
-        go_dis = A.get_attribute('#wPlace [data-m="go"]', "disabled"); ok("without a care plan 'Take ... to the operating room' is held back", go_dis is not None)
+        # The pilot content set asks for a decision at the bedside (proceed / postpone / consult, world/js/periop.js pilotChoices) in place of
+        # the classic set's single "Take ... to the operating room" button. Either way nothing that starts a case may be live before a plan is in.
+        PILOT_BAY = A.query_selector('#wPlace [data-dec]') is not None
+        if PILOT_BAY:
+            held = A.evaluate("[...document.querySelectorAll('#wPlace [data-dec]')].map((b) => [b.dataset.dec, b.disabled])")
+            ok("without a care plan the bedside decisions (proceed, postpone, consult) are held back", held and all(d for _, d in held), json.dumps(held))
+        else:
+            go_dis = A.get_attribute('#wPlace [data-m="go"]', "disabled"); ok("without a care plan 'Take ... to the operating room' is held back", go_dis is not None)
         # ------------------------------------------------------------ 3. the Student Workstation: chart, interview, care plan
         t0 = time.time(); A.click('#wPlace [data-m="desk"]'); A.wait_for_function("!document.getElementById('desk').hidden", timeout=8000); F = A.frame_locator("#deskFrame")
         F.locator("#student-patient-title").wait_for(timeout=20000); A.wait_for_function("(n) => { const d = document.getElementById('deskFrame').contentDocument; return d && d.getElementById('student-patient-title') && d.getElementById('student-patient-title').textContent.toLowerCase().includes(n); }", arg=who.split(". ")[-1].lower(), timeout=20000)
@@ -246,9 +253,19 @@ def main():
         calls = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in A.net if "/api/" in u and "/api/sync" not in u and "/api/world" not in u})
         note(f"Routes outside sync that the Student Workstation called: {calls} (it asks /api/features once and does not call what this server says it lacks).")
         # ------------------------------------------------------------ 4. to the operating room
-        go_btn = A.is_visible("#deskGo"); ok("with the plan in, the workstation's bar offers 'Take to the operating room'", go_btn)
-        t_or = time.time(); A.click("#deskGo") if go_btn else A.click("#deskBack")
-        if not go_btn: A.wait_for_timeout(900); A.click('#wPlace [data-m="go"]')
+        go_btn = A.is_visible("#deskGo")
+        if PILOT_BAY:
+            ok("with the plan in, the workstation's bar offers 'Back to the bedside to decide'", go_btn and "decide" in A.inner_text("#deskGo").lower(), A.inner_text("#deskGo") if go_btn else "no #deskGo")
+            A.click("#deskGo") if go_btn else A.click("#deskBack"); A.wait_for_timeout(1200)
+            if A.is_hidden("#wPlace"): A.keyboard.press("KeyE"); A.wait_for_timeout(1200)
+            A.fill("#wPlace [data-reasons]", "Fasted, airway assessed, plan in for the obesity and reflux risk."); A.click('#wPlace [data-dec="proceed"]')
+            A.wait_for_selector('#wPlace [data-m="go"]', timeout=20000); shot(A, "10b-decided-proceed")
+            ok("deciding 'Proceed today' with reasons records it and then offers the operating room", A.get_attribute('#wPlace [data-m="go"]', "disabled") is None, A.inner_text("#wPlace").replace("\n", " ")[:200])
+            t_or = time.time(); A.click('#wPlace [data-m="go"]')
+        else:
+            ok("with the plan in, the workstation's bar offers 'Take to the operating room'", go_btn)
+            t_or = time.time(); A.click("#deskGo") if go_btn else A.click("#deskBack")
+            if not go_btn: A.wait_for_timeout(900); A.click('#wPlace [data-m="go"]')
         A.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=40000); T["'Take to the operating room' to the brief s"] = round(time.time() - t_or, 1); A.wait_for_timeout(1500); shot(A, "11-or-brief")
         st = A.evaluate("({ room: __ov.world.room, kind: __ov.periop.case.kind, unplanned: __ov.periop.run.unplanned, started: __ov.periop.run.started })")
         ok("the patient is on the table in the operating room and the brief is up (you are placed there; the walk is skipped)", st["room"] == "or" and not st["unplanned"] and not st["started"], json.dumps(st))

@@ -17,7 +17,7 @@ Requires the dev server running:
 
 Prints PASS or FAIL for each check and a summary PASS / FAIL at the end.
 Exit code 0 = all pass, 1 = any failure."""
-import sys, time
+import json, sys, time, urllib.request, urllib.error
 from playwright.sync_api import sync_playwright
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "8098"
@@ -25,6 +25,23 @@ BASE = f"http://127.0.0.1:{PORT}"
 URL  = BASE + "/world/"
 
 results = []
+
+# A pilot export (the staging build) carries the pilot content set only: no classic app, no mock-OR-day chart page, and a
+# schedule of the pilot patients (data/pilot-original/index.json), not the classic 56. On an export those two pages must
+# answer 404, and the workstation must list exactly the pilot schedule.
+def _get(path):
+    try:
+        with urllib.request.urlopen(BASE + path, timeout=10) as r: return r.status, r.read()
+    except urllib.error.HTTPError as e: return e.code, b""
+    except Exception: return None, b""
+_c, _h = _get("/api/sync/health")
+try: EXPORT = (json.loads(_h or b"{}").get("content") or {}).get("set") == "pilot-export"
+except Exception: EXPORT = False
+SCHEDULE = 56
+if EXPORT:
+    _c, _i = _get("/data/pilot-original/index.json")
+    try: SCHEDULE = len(json.loads(_i)["patients"])
+    except Exception: SCHEDULE = -1
 
 def ok(name, cond, detail=""):
     status = "PASS" if cond else "FAIL"
@@ -102,11 +119,14 @@ with sync_playwright() as p:
     FONT = lambda fams: "{" + ", ".join(f"'the {f} font is loaded from this server': document.fonts.check('16px \"{f}\"') && [...document.fonts].some((x) => x.family.replace(/[\"\']/g, '') === '{f}' && x.status === 'loaded')" for f in fams) + "}"
     visit("student workstation", "/student.html",
           "document.querySelectorAll('#student-schedule [data-patient]').length > 0",
-          "(async () => { for (const f of ['Antonio', 'Inter', 'JetBrains Mono']) await document.fonts.load('600 16px \"' + f + '\"'); return Object.assign({ 'the schedule lists 56 patients': document.querySelectorAll('#student-schedule [data-patient]').length === 56 }, " + FONT(["Antonio", "Inter", "JetBrains Mono"]) + "); })()")
-    visit("patient chart", "/mock-or-day/ehr.html",
+          "(async () => { for (const f of ['Antonio', 'Inter', 'JetBrains Mono']) await document.fonts.load('600 16px \"' + f + '\"'); return Object.assign({ 'the schedule lists %d patients%s': document.querySelectorAll('#student-schedule [data-patient]').length === %d }, " % (SCHEDULE, " (the pilot set)" if EXPORT else "", SCHEDULE) + FONT(["Antonio", "Inter", "JetBrains Mono"]) + "); })()")
+    if EXPORT:
+        for name, path in (("patient chart", "/mock-or-day/ehr.html"), ("classic app", "/index.html")):
+            code, _ = _get(path); ok(f"{name}: not in the pilot export ({path} answers 404, by design)", code == 404, f"answered {code}")
+    if not EXPORT: visit("patient chart", "/mock-or-day/ehr.html",
           "document.body && document.body.innerText.length > 400",
           "(async () => { for (const f of ['Source Sans 3', 'IBM Plex Mono']) await document.fonts.load('400 16px \"' + f + '\"'); return " + FONT(["Source Sans 3", "IBM Plex Mono"]) + "; })()")
-    visit("classic app", "/index.html",
+    if not EXPORT: visit("classic app", "/index.html",
           "window.THREE && window.L && document.readyState === 'complete'",
           "(async () => { for (const f of ['Antonio', 'Bebas Neue', 'Inter', 'JetBrains Mono']) await document.fonts.load('400 16px \"' + f + '\"').catch(() => {}); return Object.assign({ 'three.js r128 is loaded from this server': window.THREE && String(THREE.REVISION) === '128', 'Leaflet 1.9.4 is loaded from this server': window.L && L.version === '1.9.4', 'the sign-in form or the app is shown': !!document.querySelector('input, button') }, " + FONT(["Antonio", "Bebas Neue", "Inter"]) + "); })()")
 

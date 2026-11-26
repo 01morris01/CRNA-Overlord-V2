@@ -38,7 +38,8 @@ def main():
     from playwright.sync_api import sync_playwright
     OUT = sys.argv[1]; ACC = dict(json.load(open(sys.argv[2]))); PORT = sys.argv[3] if len(sys.argv) > 3 else "8201"; ONLY = sys.argv[4].split(",") if len(sys.argv) > 4 else None
     ORIGIN = f"http://127.0.0.1:{PORT}"; B = ORIGIN + "/world/"; os.makedirs(OUT, exist_ok=True); R = []; rows = []
-    ACC["username"] = ACC["username"] + "-bays-" + time.strftime("%m%d%H%M%S")
+    # Where registration is closed the account (and a second one, "second") was issued on the server beforehand (tools/ops/release_candidate.py); use them as they are.
+    if not ACC.get("issued"): ACC["username"] = ACC["username"] + "-bays-" + time.strftime("%m%d%H%M%S")
     def ok(name, cond, detail=""):
         R.append({"pass": bool(cond), "check": name, "detail": str(detail)[:500]})
         if not cond: print("FAIL " + name + (" :: " + str(detail)[:400] if detail else ""), flush=True)

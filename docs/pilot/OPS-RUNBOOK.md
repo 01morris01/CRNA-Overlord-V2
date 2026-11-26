@@ -290,17 +290,39 @@ with `--account-a` and `--account-b`.
 A pilot export answers `/sw.js` with a worker that deletes the origin's caches and unregisters; the sign-in page does the
 same. Nothing to run. `OVERLORD_EXPORT_SW=off` exists only for `cache_check.py` to show the problem.
 
-### Off-box copy of the backups
+### Off-box copy of the backups (nightly on the Mac since 26 November 2026)
     tools/ops/offbox_backup.sh pull        # newest verified set of each instance -> one encrypted file each
-    tools/ops/offbox_backup.sh list
-    tools/ops/offbox_backup.sh drill       # decrypt the newest staging set, send it to the box, restore into a scratch folder, compare
-    tools/ops/offbox_backup.sh install     # nightly at 04:20 by a launchd agent (NOT installed: see below)
-Destination: `~/Desktop/Desktop - Shawn’s MacBook Pro/overlord-backups/<instance>/<date_time>.tar.age` (an iCloud-synced
-folder). Encrypted with `age` (installed with Homebrew) to a key that is only at `~/.config/overlord-backup/age-key.txt`
-on the Mac, outside iCloud, mode 600. **That key file has no second copy; without it the copies cannot be opened.** The
-Mac pulls over the existing ssh key; the box never connects to the Mac. 14 newest sets per instance are kept.
-The nightly agent was not installed: the step was refused by a safeguard in the session that wrote this and was not
-retried. Until someone runs `install`, the pull happens only when run by hand.
+    tools/ops/offbox_backup.sh list        # what is on the Mac
+    tools/ops/offbox_backup.sh status      # the launchd agent's state, last exit code, last log lines
+    tools/ops/offbox_backup.sh drill       # decrypt the newest staging set ON THE MAC, send it to the box, restore into a scratch folder, compare
+    tools/ops/offbox_backup.sh install     # (done) copy the script to ~/.config/overlord-backup/bin/ and run "pull" from there nightly at 04:20
+    tools/ops/offbox_backup.sh uninstall   # remove the agent; the copies and the key stay
+
+- **What runs:** launchd agent `com.overlord.offbox-backup` (`~/Library/LaunchAgents/com.overlord.offbox-backup.plist`),
+  04:20 every night, 40 minutes after the box's 03:40 backup. A Mac that is asleep at 04:20 runs it at the next wake. It
+  runs `~/.config/overlord-backup/bin/offbox_backup.sh pull` (a copy, so moving or deleting a worktree does not break it;
+  run `install` again after changing the script). Log: `~/.config/overlord-backup/pull.log` (plus `launchd.out`/`.err`).
+- **What it pulls:** for `live` and `staging`, the newest folder under `D:\backups\overlord-data\<instance>` on the box, over
+  the Mac's existing ssh key (the box never connects to the Mac). It is checked against its own `MANIFEST.json` (sha256 of
+  every file) on the Mac before it is encrypted, and the encrypted file is decrypted again and compared byte for byte
+  before the run reports `RESULT=PASS`. A set already on the Mac is not pulled again.
+- **Where:** `~/OverlordBackups/offbox/<instance>/<date_time>.tar.age`. Not the iCloud Desktop folder used on 24 November:
+  macOS privacy protection refuses a launchd job access to `~/Desktop` and iCloud Drive unless `/bin/bash` is given Full
+  Disk Access by hand, so a nightly job writing there fails. **Owner option (a copy that also leaves the house):** System
+  Settings > Privacy & Security > Full Disk Access > add `/bin/bash`; then
+  `OVERLORD_OFFBOX_DEST="$HOME/Desktop/Desktop - Shawn’s MacBook Pro/overlord-backups" tools/ops/offbox_backup.sh install`.
+  The copies are encrypted, so iCloud holds only ciphertext.
+- **Encryption:** `age` (Homebrew) to the key `~/.config/overlord-backup/age-key.txt` (mode 600, folder 700, outside iCloud;
+  the script refuses a key path inside iCloud or the Desktop). **That key has no second copy. Without it the copies cannot be
+  opened.** Owner: put a copy of that file in a password manager.
+- **Retention:** 14 newest sets per instance (`KEEP=14`); older ones are deleted after a successful new pull. Checked on
+  26 November with 15 dummy older files: after one pull, 14 remained and the two oldest were pruned.
+- **Verified 26 November 2026:** pull of live `2026-11-26_034011` (5 files) and staging `2026-11-26_034011` (272 files),
+  both read back and compared; `drill staging` from the Mac copy: decrypts and matches its manifest on the Mac, restored on
+  the box by `63-overlord-restore.ps1` into an empty scratch folder (272 files match), byte-identical to the box's own set,
+  scratch folders removed. A second drill on the Mac: the decrypted staging set served by `server/overlord-server.mjs` on
+  127.0.0.1 reported 71 accounts and signed one in with its password and returned its world save. The agent was then run
+  once under launchd (`launchctl kickstart`): exit code 0, `HAVE=` for both sets.
 
 ### Unreal and Epic firewall rules
     box 68-unreal-firewall-scope.ps1            # list; changes nothing

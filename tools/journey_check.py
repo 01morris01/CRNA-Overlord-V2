@@ -78,6 +78,10 @@ async def main():
             ok("functional", f"{tag}: the camera starts from a different angle on different items", len(set(cams)) >= max(3, n // 2), f"{len(set(cams))} distinct starting views in {n} items")
             return fb
         async def to_world():
+            # A new account is sent to the character screen first (world/js/main.js); choose the default character and walk in.
+            try: await pg.wait_for_function("document.body.dataset.screen === 'character' || document.body.dataset.screen === 'world'", timeout=60000)
+            except Exception: pass
+            if await pg.evaluate("document.body.dataset.screen") == "character": await pg.wait_for_timeout(1500); await pg.click("#charGo")
             try: await pg.wait_for_function(WORLD, timeout=120000)
             except Exception as e:
                 print("NOT READY:", json.dumps(await pg.evaluate("({ov: !!window.__ov, keys: window.__ov ? Object.keys(window.__ov).filter(k => window.__ov[k]) : [], screen: document.body.dataset.screen, veil: document.getElementById('veil').className, text: document.getElementById('veilText').textContent, wipe: document.getElementById('wipe').className})")), errs[:5], flush=True); raise
