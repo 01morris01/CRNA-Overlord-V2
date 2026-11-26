@@ -158,9 +158,9 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
     recordAttempt(state, { objective: `neuraxial.${K.kind}.checklist`, item: K.patient.id, evidence: 'applied', correct: s.met === s.of, picked: `${s.met}/${s.of}`, where: room });
     if (s.declared.length) recordAttempt(state, { objective: 'neuraxial.sensory-level', item: K.patient.id + ':level', evidence: 'applied', correct: s.declared.some((d) => d.right && d.tested), picked: s.declared.map((d) => d.seg).join(','), where: room });
     (state.game.progress ||= {})[K.kind === 'labor' ? 'laborEpiduralDone' : 'spinalDone'] = true; persist(); return s; }
-  function endCase() { if (spot) spot.set(null); spot = null; if (body) { body.resetNeedle(); body.setCrestLine(false); body.setWrap(false); body.setTilt(0, stretcher(api.room)); body.set('supine', -1); } body = null; setMarks([]); sceneKey = ''; world.inset(0, 0, 0, 0); K = null; api.case = null; api.room = null; sheet = null; api.speed = 1; delete G.current; }
+  function endCase() { loading = false; if (spot) spot.set(null); spot = null; if (body) { body.resetNeedle(); body.setCrestLine(false); body.setWrap(false); body.setTilt(0, stretcher(api.room)); body.set('supine', -1); } body = null; setMarks([]); sceneKey = ''; world.inset(0, 0, 0, 0); K = null; api.case = null; api.room = null; sheet = null; api.speed = 1; delete G.current; }
 
-  let testSeed = null;
+  let testSeed = null, startToken = 0, loading = false;
   /** Start a case. The seed is drawn here, kept in the save with the attempt, and decides what this attempt holds. `opts.seed` or
    *  `opts.variant` choose it instead: that is for checks and for an instructor at the console (__ov.neuraxial.start), not a control on screen. */
   async function start(kind, opts = {}) { if (busyElsewhere()) return world.toast('A case is under way in another room. Finish it first.', 5); if (K) endCase(); room = opts.room || room || Object.keys(ROOMS).find((k) => ROOMS[k].kinds.includes(kind));
@@ -168,7 +168,11 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
     const seed = Number.isInteger(opts.seed) ? opts.seed >>> 0 : (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
     try { K = api.case = createNeuraxialCase(kind, { seed, variant: opts.variant || null, patient: opts.patient || null }); } catch (e) { world.toast(esc(e.message), 8); return null; }
     api.room = room; sheet = null; api.speed = 1; how = 'cold'; G.current = { kind, seed, t: Date.now(), chosen: !!(opts.variant || Number.isInteger(opts.seed)) }; persist();
-    body = await ensureBody(room); if (!body) await figure(room, kind); if (body) { if (api.figure[room]) { world.unplace(api.figure[room].root); delete api.figure[room]; } body.show(true); body.set('supine', -1); } spot = nearestSpot(room); if (!body) stand(room); sceneKey = ''; paint(); syncScene(true); return K; }
+    // The case's panel is painted now, before the body has loaded: a slow connection must never leave the room's door panel (and
+    // its start buttons) on screen under a case that has begun. The patient's clock waits for the body (api.update reads `loading`).
+    const mine = K, token = ++startToken; loading = true; paint();
+    body = await ensureBody(room); if (!body) await figure(room, kind); if (token !== startToken || K !== mine) return K;      /* ended, or another case started, while this one loaded */
+    loading = false; if (body) { if (api.figure[room]) { world.unplace(api.figure[room].root); delete api.figure[room]; } body.show(true); body.set('supine', -1); } spot = nearestSpot(room); if (!body) stand(room); sceneKey = ''; paint(); syncScene(true); return K; }
   api.testSeed = (n) => { testSeed = Number.isInteger(n) ? n >>> 0 : null; }; api.start = start; api.end = () => endCase(); api.body = () => body; api.bodies = BODIES; api.marks = () => marks.map((m) => m.id); api.view = () => viewName;
 
   // ---- today's scheduled patients who are booked for a spinal: offered only inside the population the spinal model was fitted on
@@ -212,7 +216,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
   // ---- every frame: the patient's clock runs only while this room's panel is open on a case
   api.update = (dt) => { if (bayInset && !document.body.dataset.bay) { bayInset = false; world.inset(0, 0, 0, 0); }
     if (K && marks.length) placeMarks(); fitT += dt; if (K && fitT > 0.25) { fitT = 0; fit(); }
-    if (!K || K.stage === 'done') return; const E = document.getElementById('wPlace'); if (E.hidden || !E.querySelector('#nxClock')) return;
+    if (!K || K.stage === 'done' || loading) return; const E = document.getElementById('wPlace'); if (E.hidden || !E.querySelector('#nxClock')) return;
     const n0 = K.log.length; clockAcc += Math.min(dt, 0.25) * api.speed; if (clockAcc >= 0.1) { const d = Math.floor(clockAcc * 10) / 10; clockAcc -= d; K.step(d); } paintT += dt; const v = K.now();
     if (spot) spot.set(K.S.monitors ? { hr: v.hr, sbp: v.sbp, dbp: v.dbp, spo2: v.spo2, temp: v.temp, rr: v.rr, live: true, when: `${K.patient.name} · ${v.clock}` } : null);
     if (paintT > 0.4) { paintT = 0; const set = (id, t) => { const e = document.getElementById(id); if (e && e.textContent !== String(t)) e.textContent = t; }; set('nxClock', v.clock); if (K.S.monitors) { set('nxHr', v.hr); set('nxBp', `${v.sbp}/${v.dbp}`); set('nxSp', v.spo2); set('nxRr', v.rr); const box = document.getElementById('nxVitals'); if (box && K.S.baseline) box.classList.toggle('low', v.sbp < 0.8 * K.S.baseline.sbp || v.hr < 50 || v.spo2 < 90); } }
