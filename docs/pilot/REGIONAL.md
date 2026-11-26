@@ -84,3 +84,30 @@ See the table in the worker's report; commands: `cd crisis-sim && npx vitest run
 `node tools/neuraxial_case_check.mjs` (51),
 `uv run --with playwright==1.65.2 --with numpy --with scipy python3 tools/neuraxial_check.py OUT tools/test-account.example.json 8241 --all`,
 the same against a pilot export on the real server, and `tools/neuraxial_capture.py` for the 3840x2160 stills and clips.
+
+## Round 2, resumed 26 November 2026 (Opus worker)
+
+### Ultrasound still (S7): rechecked against the source
+
+- Licence: CC BY 4.0, read in the publisher-supplied article XML (Europe PMC, PMC6638603) and in the PubMed Central open-access
+  record (`license_code: CC BY`). The file in the build is byte-identical to the record's figure (md5 4079407b...07dc4, rechecked).
+- Attribution: on the panel (source link, licence link, credits), on the unit's 3D screen ("Beals et al., Ultrasound J 2019, Fig. 2
+  · CC BY 4.0 · cropped"), in `assets/LICENSES.md` and `data/world/credits.json`, with the change stated (cropped into its panels).
+- Orientation and labels: shown as published, not mirrored. The authors' labels (SCM, AS, C5, C6, C7, MS, CA) are burned into
+  their lower panel and are the only labels shown. The machine's orientation mark ("m") is at the upper left of the picture; CA lies
+  lower left and MS right. The source states no side of the neck, no medial/lateral edge, no probe position, no level and no depth
+  unit (ticks 0, 1, 2 have no unit). The screen says so; nothing in the build calls an edge medial or lateral.
+- Laterality: unknown from the source. Not claimed.
+- What one still supports: (1) naming the structures the authors labelled on one published interscalene picture (sternocleidomastoid,
+  anterior and middle scalene, the C5 to C7 roots in the groove, carotid artery); (2) recognising that the roots lie between the two
+  scalenes. It does not support: probe placement or orientation by the probe marker, scanning technique, the needle path or the
+  spread (the caption asks for these but they are not drawn), side or level, or any skill with a probe. None of these is assessed.
+- Interactive imaging (probe pose on the neck drives the image, marker agreement, in-plane and out-of-plane needle, spread) is
+  NOT built and stays on the roadmap (row S7) as unfinished.
+
+### Sensory test points
+
+All 24 key sensory points from S1 to C3 are on the body, both sides (Rajendran 2025, CC BY 4.0: the ISNCSCI key points). Every
+dermatome from T10 to L3 and from C6 up to C3 has its own point, so a level is read to the segment, which is the resolution of the
+engine's level; points finer than one per dermatome would claim a precision the model does not have. Repeat checks over time
+(regression three hours on) and the modified Bromage score are tested in both check suites.

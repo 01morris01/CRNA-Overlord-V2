@@ -56,7 +56,7 @@ def run(tag, w, h, dpr, mobile, walk):
                 el.scrollIntoView({ block: 'center', inline: 'nearest' }); const r = el.getBoundingClientRect();
                 if (r.width < 1 || r.height < 1) { out.push(id + ' has no size'); continue; }
                 if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) { out.push(`${id} outside the screen (${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)})`); continue; }
-                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!hit || !(hit === el || el.contains(hit) || hit.contains(el) && hit.tagName === 'LABEL')) out.push(id + ' covered by ' + (hit ? hit.tagName + '.' + hit.className : 'nothing')); }
+                const q = el.getClientRects()[0], hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);      /* first box: a link that wraps has a hole in the middle of its whole rectangle */ if (!hit || !(hit === el || el.contains(hit) || hit.contains(el) && hit.tagName === 'LABEL')) out.push(id + ' covered by ' + (hit ? hit.tagName + '.' + hit.className : 'nothing')); }
               for (const g of E.querySelectorAll('svg, canvas, img')) { const r = g.getBoundingClientRect(), pr = E.getBoundingClientRect(); if (r.width && (r.left < pr.left - 1 || r.right > pr.right + 1)) out.push('picture wider than the panel: ' + (g.id || g.className.baseVal || g.className || g.tagName)); }
               E.scrollTop = 0; return out; })()""")
             reached[0] += 1; unreachable.extend(f"{name}: {b}" for b in bad)
