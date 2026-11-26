@@ -49,7 +49,7 @@ if (import.meta.url === 'file://' + process.argv[1] || process.argv[1].endsWith(
   const dir = resolve(process.argv[2] || join(ROOT, 'data/exam')), { errors, bank } = await checkDir(dir);
   if (bank) { const by = (s) => bank.raw.items.filter((i) => i.reviewStatus === s).length;
     console.log(`${bank.raw.items.length} items (${by('faculty-approved')} faculty-approved, ${by('draft-unreviewed')} draft-unreviewed, ${by('changes-requested')} changes-requested, ${by('retired')} retired), ${bank.raw.objectives.length} objectives, ${bank.raw.sources.length} sources`);
-    for (const f of bank.forms) console.log(`form ${f.id} v${f.version}: ${f.status}, ${f.items.length} questions`); }
+    for (const f of bank.forms) console.log(`form ${f.id} v${f.version}: ${f.status}, ${f.items.length} questions${f.draw ? `, ${f.draw.count} per sitting` : ''}`); }
   for (const e of errors) console.log('FAIL ' + e);
   console.log(errors.length ? `${errors.length} problem${errors.length === 1 ? '' : 's'}` : 'The bank is sound.'); process.exit(errors.length ? 1 : 0);
 }

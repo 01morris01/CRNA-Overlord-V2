@@ -74,3 +74,64 @@ Runbook: `docs/pilot/OPS-RUNBOOK.md`. Staging is `http://192.168.1.78:8810` / `h
 
 The isolation check, the restore drill and the rollback drill create and remove throwaway accounts on staging and refuse a
 server that does not report `instance: staging`.
+
+## Checks on `pilot/journey-fixes` (run 24 Nov 2026, after merging `pilot/integration` at `05f03f5`)
+
+Servers from the worktree: `OVERLORD_PORT=8201` and `8203` (accounts and sync; 8203 started with an empty data folder for the
+student-path check), `python3 tools/dev_server.py 8202` (static, started without the speech key), `OVERLORD_PORT=8204` (sync, for
+the progression check, with `data/world/pilot.local.json` allowing the demonstration exam for that run only).
+`…` = `uv run --with playwright==1.65.2 --with numpy --with scipy --with pillow python3`; ACC = `tools/test-account.example.json`.
+Every script below exits non-zero when any of its checks fails. `perf_check.py` reports numbers and has no pass or fail.
+
+| Check | Command | Result | Exit code | Time | Failures |
+|---|---|---|---|---|---|
+| Case layer | `node tools/cases_check.mjs` | 62 of 62 | 0 | 1 s | none |
+| Credits | `node tools/credits_check.mjs` | 157 of 157 | 0 | 0 s | none |
+| Server, features, save shape, merge, offer, exam, program, wardrobe | `node --test server/world.test.mjs server/features.test.mjs tools/save_look.test.mjs tools/merge.test.mjs tools/offer.test.mjs tools/exam.test.mjs tools/program.test.mjs tools/wardrobe.test.mjs` | 141 pass, 0 fail | 0 | 4 s | none |
+| Recorded-only actions | `node tools/effects_check.mjs` | 13 of 13 | 0 | 8 s | none |
+| Exam bank | `node tools/exam_check.mjs` | The bank is sound. | 0 | 0 s | none |
+| Offline load: building, workstation, chart, classic app | `… tools/offline_check.py 8202` | 24 of 24 | 0 | 2 s | none |
+| Hand-held kit | `… tools/kit_check.py OUT ACC 8202` | 15 of 15 | 0 | 31 s | none |
+| Clinical rooms | `… tools/clinical_check.py OUT ACC 8202` | 18 of 18 | 0 | 36 s | none |
+| Twin-stick controls | `… tools/twin_stick_check.py OUT ACC 8202` | 46 of 46 | 0 | 64 s | none |
+| Phone and tablet sizes (emulated) | `… tools/small_screen_check.py OUT ACC 8202` | 30 of 30 | 0 | 88 s | none |
+| CT exhibit | `… tools/scan_check.py OUT ACC 8202` | 36 of 36 | 0 | 78 s | none |
+| Plexus navigation | `… tools/plexus_nav_check.py OUT ACC 8202` | 75 of 75 | 0 | 64 s | none |
+| Movement in the OR | `… tools/movement_check.py OUT ACC 8202` | 55 of 55 | 0 | 122 s | none |
+| OR case | `… tools/periop_check.py OUT ACC 8202` | 53 of 53 | 0 | 317 s | none |
+| Endoscopy case | `… tools/endo_check.py OUT ACC 8202` | 18 of 18 | 0 | 237 s | none |
+| Sectioned figure labels | `… tools/figure_labels_check.py OUT ACC 8202` | 28 of 28 | 0 | 182 s | none |
+| Credits on screen | `… tools/credits_view_check.py OUT ACC 8202` | 12 of 12 | 0 | 6 s | none |
+| New rooms on foot | `… tools/rooms_check.py OUT ACC 8202` | 65 of 65 | 0 | 198 s | none |
+| Two devices, every save order (new) | `… tools/two_device_check.py OUT ACC 8201` | 30 of 30 | 0 | 184 s | none |
+| First visit, D12, D14, D16 (new) | `… tools/first_visit_check.py OUT ACC 8201` | 15 of 15 | 0 | 130 s | none |
+| Student path, two devices | `… tools/pilot_journey_check.py OUT ACC 8203 DATA` | 28 of 28 | 0 | 351 s | none |
+| Crisis drill | `… tools/crisis_check.py OUT ACC 8202` | 45 of 45 | 0 | 390 s | none |
+| School progression | `… tools/progression_check.py OUT 8204` | 105 of 105 (a 48, b 13, c 20, d 24) | 0 | 2560 s | none |
+| Frame rate (no pass/fail) | `… tools/perf_check.py OUT.json ACC 8202` | ran; numbers in perf.json | 0 | 222 s | none |
+| Engine and app suite | `cd crisis-sim && npx vitest run` | 1378 passed (1378) | 0 | 28 s | none |
+| Plexus + regional journey | `… tools/journey_check.py OUT ACC 8202` | 100 of 100 | 0 | 356 s | none |
+| All 56 bays (new) | `… tools/bays_check.py OUT ACC 8201` | 626 of 626 | 0 | 248 s | none |
+
+
+Notes on the table.
+- Every row is from the merged branch. The order of running was: everything once (bays 570 of 626 and the plexus journey stopped at its first step), two fixes, then the engine suite, the bays walk and the plexus journey again. The two fixes: a line I had added to Booth's panel said "instructor console", which my own bays check forbids on that screen, so I reworded it; and `journey_check.py` picked a scrub color that `pilot/integration` now locks until it is earned, so the check now picks one that is not locked. Checks that ran before those two edits were not run again; the edits touch one sentence in the workstation and one check script.
+- Before the merge, on my branch alone, the same checks had passed, with one change of mine to an old check each time it mattered: `small_screen_check` (the first-visit card covers the upper part of a phone screen until it is closed, so the check now closes it as a student would, and checks that it fits) and `periop_check` (it wrote its test care plan under the old key with no user in it).
+- `figure_labels_check` passed 28 of 28 this time; on 22 November it failed one timing threshold on a shared GPU. Nothing in it was changed.
+- Frame rate (High quality, visible window not used: this run was headless): court 8.4 ms median, 17.2 ms p95; no pass/fail is defined. Numbers are in `checks/perf.json` and are indicative only.
+- `rooms_check` now takes 198 s (it took 772 s and crashed when its walker steered with keys that no longer turn).
+
+What changed in the checks themselves, and why:
+
+| Check | Change |
+|---|---|
+| `walk_common.py` | The walker turns with Q and R and walks with W (the arrow keys no longer turn). New `Pointer` / `AsyncPointer`: one click captures the mouse, moving it brings a thing under the dot in the middle of the view, a click acts on it. |
+| `kit_check.py` | Uses the pointer as it works today; two more checks (the plunger is what a press acts on; the push is under way while held); exits non-zero. 5 of 13 on 22 Nov, 15 of 15 now. |
+| `rooms_check.py` | Uses the walker and pointer above; "the arrows turn you" became "Q and R turn you" plus "the arrow keys step sideways and do not turn". |
+| `clinical_check.py` | Looks by moving the captured mouse; counts pieces in all six clinical rooms and the stretchers standing in pre-op holding; exits non-zero. |
+| `journey_check.py`, `scan_check.py`, `small_screen_check.py` | Exit non-zero on failure. `small_screen_check` closes the first-visit card; `journey_check` picks a scrub color that is not locked. |
+| `periop_check.py` | One more check: the debrief does not contradict itself and the induction rows add up to its total. Writes its test plan under the user's own key. |
+| `pilot_journey_check.py` | Still 28 steps. The steps that were only reported are now checked: pre-op work on the server and on device B, the missing-items line beside the button, a debrief that does not contradict itself, the stale device told it was behind, and no console error, failed request or outside host on either device. |
+| `offline_check.py` | Also the Student Workstation, the chart and the classic app (3 checks became 24). |
+| new | `two_device_check.py`, `bays_check.py`, `first_visit_check.py`, `tools/merge.test.mjs`, `tools/offer.test.mjs`, `server/features.test.mjs`, `crisis-sim/test/preop-scope.test.js`, `crisis-sim/test/pilot-journey-fixes.test.js`. |
+

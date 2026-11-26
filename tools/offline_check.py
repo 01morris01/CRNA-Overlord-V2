@@ -1,10 +1,13 @@
-"""offline_check.py: verify that world/index.html reaches the sign-in screen with every CDN
-dependency served locally — no non-localhost network requests, no console errors.
+"""offline_check.py: the pages a student uses load with every outside host blocked: no request leaves this server, the
+fonts and libraries they name are really there, and nothing is logged as an error.
 
-Blocks all requests to hostnames other than 127.0.0.1 / localhost using page.route and asserts:
-  1. The sign-in screen (#gate section, visible) is shown.
-  2. No requests were aborted/failed as external.
-  3. No console errors were logged.
+Blocks all requests to hostnames other than 127.0.0.1 / localhost using page.route, then opens:
+  1. world/index.html        the building: the sign-in screen is shown
+  2. student.html            the Student Workstation: the schedule of 56 loads and its three font families are usable
+  3. mock-or-day/ehr.html    the chart the workstation shows: it renders a patient and its two font families are usable
+  4. index.html              the classic app: its sign-in form is shown, and three.js r128 and Leaflet 1.9.4 are loaded
+For each: no outside request was attempted, and no console error. (2 to 4 were added on 2026-11-23, when their fonts and
+libraries were copied into vendor/: docs/pilot/JOURNEY.md D15.)
 
 Usage:
   uv run --with playwright python3 tools/offline_check.py [PORT]
@@ -76,6 +79,37 @@ with sync_playwright() as p:
     ok("no external requests were attempted", not blocked_external, blocked_external[:5])
     ok("no console errors", not console_errors, console_errors[:3])
 
+    # ---- the classic pages (student.html, the chart, the classic app), each in a fresh page with the same block
+    def visit(name, path, ready, facts, timeout=30000):
+        """Open one page with outside hosts blocked. `ready` is a page expression to wait for; `facts` a page expression that returns
+        { label: true/false } for what must be true once it is ready."""
+        ext, errs = [], []
+        pg = ctx.new_page()
+        pg.route("**/*", lambda route: route.continue_() if ("127.0.0.1" in route.request.url or route.request.url.startswith("http://localhost")) else (ext.append(route.request.url), route.abort()))
+        pg.on("console", lambda msg: errs.append(msg.text) if msg.type == "error" else None)
+        pg.on("pageerror", lambda err: errs.append(str(err)))
+        pg.goto(BASE + path, timeout=timeout)
+        try: pg.wait_for_function(ready, timeout=timeout); up = True
+        except Exception as e: up = False; errs.append(f"Timeout waiting for {name}: {str(e)[:120]}")
+        ok(f"{name}: the page comes up", up)
+        try: pg.evaluate("document.fonts.ready.then(() => true)"); got = pg.evaluate(facts) if up else {}
+        except Exception as e: got = {"the page could be asked": False}; errs.append(str(e)[:200])
+        for label, val in got.items(): ok(f"{name}: {label}", val)
+        ok(f"{name}: no external requests were attempted", not ext, sorted(set(ext))[:5])
+        ok(f"{name}: no console errors", not errs, errs[:3])
+        pg.close()
+
+    FONT = lambda fams: "{" + ", ".join(f"'the {f} font is loaded from this server': document.fonts.check('16px \"{f}\"') && [...document.fonts].some((x) => x.family.replace(/[\"\']/g, '') === '{f}' && x.status === 'loaded')" for f in fams) + "}"
+    visit("student workstation", "/student.html",
+          "document.querySelectorAll('#student-schedule [data-patient]').length > 0",
+          "(async () => { for (const f of ['Antonio', 'Inter', 'JetBrains Mono']) await document.fonts.load('600 16px \"' + f + '\"'); return Object.assign({ 'the schedule lists 56 patients': document.querySelectorAll('#student-schedule [data-patient]').length === 56 }, " + FONT(["Antonio", "Inter", "JetBrains Mono"]) + "); })()")
+    visit("patient chart", "/mock-or-day/ehr.html",
+          "document.body && document.body.innerText.length > 400",
+          "(async () => { for (const f of ['Source Sans 3', 'IBM Plex Mono']) await document.fonts.load('400 16px \"' + f + '\"'); return " + FONT(["Source Sans 3", "IBM Plex Mono"]) + "; })()")
+    visit("classic app", "/index.html",
+          "window.THREE && window.L && document.readyState === 'complete'",
+          "(async () => { for (const f of ['Antonio', 'Bebas Neue', 'Inter', 'JetBrains Mono']) await document.fonts.load('400 16px \"' + f + '\"').catch(() => {}); return Object.assign({ 'three.js r128 is loaded from this server': window.THREE && String(THREE.REVISION) === '128', 'Leaflet 1.9.4 is loaded from this server': window.L && L.version === '1.9.4', 'the sign-in form or the app is shown': !!document.querySelector('input, button') }, " + FONT(["Antonio", "Bebas Neue", "Inter"]) + "); })()")
+
     ctx.close()
     browser.close()
 
@@ -83,7 +117,7 @@ passed = sum(1 for r in results if r["pass"])
 total  = len(results)
 print()
 if passed == total:
-    print(f"PASS  {passed}/{total} checks passed — world loads without internet")
+    print(f"PASS  {passed}/{total} checks passed: the building, the workstation, the chart and the classic app load without internet")
     sys.exit(0)
 else:
     print(f"FAIL  {passed}/{total} checks passed")

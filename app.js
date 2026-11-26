@@ -2,7 +2,7 @@ import { loadState, saveState } from './core/state.js';
 import { showMap , createSimpleCourseMap } from './ui/menus.js';
 import { updateHUD, renderCurrentQuestion } from './ui/gameUI.js';
 import { getOpioidsQuestions, getQuestionsForNode } from './core/questionEngine.js';
-import { getSession, loginUser, registerUser, logout, syncSession, flushSaves, isSynced } from './core/auth.js';
+import { getSession, loginUser, registerUser, signOut, syncSession, flushSaves, isSynced } from './core/auth.js';
 import { renderMissionCard } from './core/dailyMission.js';
 import { initLiveSimView } from './ui/liveSimView.js';
 import { initUltrasoundTrainerView } from './ui/ultrasoundTrainerView.js';
@@ -224,8 +224,9 @@ window.handleAuth = async function() {
   _initGameUI();
 };
 
-window.handleLogout = function() {
-  logout();
+window.handleLogout = async function() {
+  // Sends anything unsent and waits for the answer, then clears this user's pre-op work from the browser (core/auth.js).
+  try { await signOut(); } catch (e) { console.warn('[AUTH] sign-out did not finish cleanly:', e); }
   _showAuthForm();
   // Clear UI
   const nameInput = document.getElementById('name-input');

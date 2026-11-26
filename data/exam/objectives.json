@@ -263,6 +263,192 @@
      "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
     }
    ]
+  },
+  {
+   "id": "OBJ-RSI",
+   "area": "Airway and ventilation",
+   "title": "Rapid sequence induction, aspiration risk and the failed first attempt",
+   "statement": "Apply the cricoid pressure forces and release rule of a rapid sequence induction, the labeled rocuronium dose range for rapid sequence intubation, and the limits on laryngoscopy and supraglottic airway attempts when the first attempt fails.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "cricoid: ['Apply cricoid pressure'",
+     "what": "Operating-room case, induction phase: cricoid pressure is applied in the rapid sequence case before the induction drug."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "uncricoid: ['Release cricoid pressure'",
+     "what": "Operating-room case, airway phase: cricoid pressure is released after the tube is confirmed."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "'+under3': 'intubated in fewer than three attempts'",
+     "what": "Operating-room case: the rubric observation that counts intubation attempts."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-EMERGE",
+   "area": "Emergence",
+   "title": "Emergence and readiness for extubation",
+   "statement": "State how recovery from neuromuscular blockade is judged before extubation, why clinical signs alone are not relied on, and what an extubation plan includes.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "commands: ['Ask the patient to open their eyes and squeeze your hand'",
+     "what": "Operating-room case, emergence phase: the patient is asked to follow commands before the cuff is deflated."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "extubate: ['Extubate'",
+     "what": "Operating-room case, emergence phase: extubation is the last step, after breathing, strength and stability are checked."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-INDUCT",
+   "area": "Pharmacology",
+   "title": "Induction drug and relaxant dosing from the FDA label",
+   "statement": "Calculate a weight-based induction dose of propofol, etomidate or succinylcholine from the range in the FDA label, and adjust it for the elderly or ASA-PS III or IV patient.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "'+induction': 'an induction agent given'",
+     "what": "Operating-room case, induction phase: the learner draws up and gives an induction agent, and the rubric observes that one was given."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "'+relaxant': 'a relaxant given'",
+     "what": "Operating-room case, induction phase: a relaxant is given before laryngoscopy."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-REVERSAL",
+   "area": "Neuromuscular blockade",
+   "title": "Reversal agent dosing from the FDA label",
+   "statement": "Choose and calculate a labeled dose of sugammadex or neostigmine from the depth of block and body weight, and state how the anticholinergic is given with neostigmine.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "tof: ['Check the train of four'",
+     "what": "Operating-room case: the train of four is checked after the relaxant and again at emergence."
+    },
+    {
+     "kind": "case",
+     "path": "world/js/cases.js",
+     "anchor": "'+tof90': 'train of four ratio at least 0.9'",
+     "what": "Operating-room case, emergence phase: the rubric observes a train-of-four ratio of at least 0.9 before extubation."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-NPO",
+   "area": "Pre-operative assessment",
+   "title": "Pre-operative fasting",
+   "statement": "Apply the minimum fasting periods for clear liquids and a light meal to a scheduled start time, and state what to do about chewing gum.",
+   "taughtBy": [
+    {
+     "kind": "workstation",
+     "path": "ui/carePlanSheet.js",
+     "anchor": "n('npoHours', 'NPO hours (clears)')",
+     "what": "Pre-op holding, the Student Workstation's care plan: the fasting hours field."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
+  },
+  {
+   "id": "OBJ-MH",
+   "area": "Emergencies",
+   "title": "Malignant hyperthermia: recognition and first steps",
+   "statement": "Recognize a malignant hyperthermia crisis under a volatile agent, name the first actions, calculate the first dantrolene dose and its vials, and state how it is reconstituted and when cooling stops.",
+   "taughtBy": [
+    {
+     "kind": "case",
+     "path": "crisis-sim/sim/scenarios/malignant_hyperthermia_001.json",
+     "anchor": "Malignant Hyperthermia Under Volatile Anesthesia",
+     "what": "The engine's malignant hyperthermia scenario: rising end-tidal CO2 under sevoflurane after succinylcholine, with the expected actions scored."
+    }
+   ],
+   "version": 1,
+   "reviewStatus": "draft-unreviewed",
+   "reviewer": null,
+   "reviewedAt": null,
+   "changelog": [
+    {
+     "version": 1,
+     "date": "2026-11-23",
+     "by": "AI-drafted",
+     "note": "First draft of the objective and its map to the game. Not faculty-reviewed."
+    }
+   ]
   }
  ]
 }

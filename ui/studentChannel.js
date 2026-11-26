@@ -20,6 +20,9 @@
 
 export const STUDENT_CHANNEL = 'crna-overlord-student-v1';
 export const STUDENT_PROTOCOL = 1;
+import { studentSessionKey } from '../core/userScope.js';
+
+// The key with nobody signed in. Signed in, the session is kept under the user's own key (core/userScope.js).
 export const STUDENT_SESSION_KEY = 'overlord.student.session.v1';
 export const MAX_TEXT = 500;
 
@@ -120,14 +123,14 @@ export function createStudentChannel({
 
 export function readStudentSession(storage) {
   try {
-    const raw = storage?.getItem?.(STUDENT_SESSION_KEY);
+    const raw = storage?.getItem?.(studentSessionKey(storage));
     const data = raw ? JSON.parse(raw) : null;
     return data && PATIENT_ID.test(data.patientId ?? '') ? data : null;
   } catch { return null; }
 }
 
 export function writeStudentSession(storage, session) {
-  try { storage?.setItem?.(STUDENT_SESSION_KEY, JSON.stringify(session)); return true; } catch { return false; }
+  try { storage?.setItem?.(studentSessionKey(storage), JSON.stringify(session)); return true; } catch { return false; }
 }
 
 /* Opens (or brings back) a named window. On a laptop with a second screen,

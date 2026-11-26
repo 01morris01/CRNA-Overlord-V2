@@ -52,6 +52,11 @@ param(
   [ValidateSet('open','closed')][string]$Registration = 'open',
   # Set when a local reverse proxy (Tailscale Funnel or Serve) is in front, so sign-in limits use the forwarded address.
   [switch]$TrustProxy,
+  # on: offer the DEMONSTRATION exam form (questions not yet faculty-reviewed) on this instance, so the owner can review the
+  # practice exam before any student is invited. Set through the launcher for this instance only; the export's own
+  # data\world\pilot.json is not changed. The form keeps its on-screen label. Refused together with -TrustProxy (the
+  # public-address deploy): external access needs the demonstration form off unless the owner decides otherwise.
+  [ValidateSet('on','off')][string]$DemoExam = 'off',
   # Remove the staging service (task, firewall rules, launcher). Leaves checkout and data.
   [switch]$Remove,
   # Exact commit to serve. Default: the branch tip from the chosen source,
@@ -66,6 +71,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($DemoExam -eq 'on' -and $TrustProxy) { throw 'DEPLOY REFUSED: -DemoExam on is for the review by the owner on the home network. It cannot be combined with -TrustProxy (the deploy for a public address). Deploy with -DemoExam off for external access.' }
 
 # git writes progress to stderr. With ErrorActionPreference 'Stop' PowerShell
 # turns that into a thrown NativeCommandError even on success, so git runs
@@ -79,6 +85,8 @@ $branch    = $Branch
 $dest      = 'C:\overlord-staging'
 $data      = 'C:\overlord-staging-data'
 $exportDir = 'C:\overlord-staging-export'
+$protectedDir = 'C:\overlord-staging-protected'
+$protected = ''
 $launcher  = 'C:\hub\overlord-staging-launch.mjs'
 $mirror    = 'C:\backups\overlord-next\mirror.git'
 $name      = 'OverlordStaging'
@@ -88,7 +96,7 @@ $fwPrefix  = 'overlord-staging'
 
 # ---- this script must never be able to touch the live instance ----
 $liveNames = @('C:\overlord-next','C:\overlord-data','OverlordWorld','8800','8801')
-foreach ($v in @($dest,$data,$exportDir,$name,"$port","$httpsPort")) {
+foreach ($v in @($dest,$data,$exportDir,$protectedDir,$name,"$port","$httpsPort")) {
     if ($liveNames -contains $v) { throw "DEPLOY REFUSED: '$v' belongs to the live instance. This script is for staging only." }
 }
 
@@ -292,7 +300,11 @@ if ($ContentSet -ne 'checkout') {
         $env:PILOT_EXPORT_OUT = $new
         $ErrorActionPreference = 'Continue'
         Push-Location $dest
-        $exportLog = & $node $exportTool $new --with-narration 2>&1 | Out-String
+        # Answer keys and the full manifest are written OUTSIDE the served folder (the server releases keys through
+        # /api/pilot/key only). An export tool that predates --protected ignores it and leaves nothing there.
+        $protNew = "$protectedDir.new"
+        Remove-Item $protNew -Recurse -Force -ErrorAction SilentlyContinue
+        $exportLog = & $node $exportTool $new --with-narration --protected $protNew 2>&1 | Out-String
         $exportCode = $LASTEXITCODE
         Pop-Location
         $ErrorActionPreference = 'Stop'
@@ -307,6 +319,15 @@ if ($ContentSet -ne 'checkout') {
             Remove-Item $exportDir -Recurse -Force -ErrorAction SilentlyContinue
             Rename-Item $new (Split-Path $exportDir -Leaf)
             $root = $exportDir; $served = 'pilot-export'
+            Remove-Item $protectedDir -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path $protNew) {
+                Rename-Item $protNew (Split-Path $protectedDir -Leaf)
+                icacls $protectedDir /inheritance:r /grant 'SYSTEM:(OI)(CI)F' /grant 'Administrators:(OI)(CI)F' | Out-Null
+                $protected = $protectedDir
+                "PROTECTED=$protectedDir ($((Get-ChildItem (Join-Path $protectedDir 'answer-keys') -File -ErrorAction SilentlyContinue | Measure-Object).Count) answer keys and the manifest; not served, SYSTEM and Administrators only)"
+            } else { "WARN=this commit's export tool keeps answer keys inside the served folder (it predates --protected)" }
+            $leak = @(Get-ChildItem $exportDir -Recurse -File | Where-Object { $_.FullName -match '\\answer-keys\\' -or $_.Name -eq 'PILOT_EXPORT_MANIFEST.json' })
+            if ($leak.Count -gt 0) { "WARN=$($leak.Count) answer key or manifest file(s) are inside the served folder; the server refuses them only from the commit that has server\pilot.mjs" }
             "EXPORT=built $exportDir ($((Get-ChildItem $exportDir -Recurse -File | Measure-Object).Count) files)"
         } else {
             "EXPORT_LOG=$($exportLog.Trim())"
@@ -336,6 +357,8 @@ $cfg = [ordered]@{
     OVERLORD_DEVICE_TESTS = '1'
 }
 if ($TrustProxy) { $cfg.OVERLORD_TRUST_PROXY = '1' }
+if ($DemoExam -eq 'on') { $cfg.OVERLORD_ALLOW_DEMO_EXAM = '1' }
+if ($protected) { $cfg.OVERLORD_PROTECTED = $protected }
 if ((Test-Path $lanCert) -and (Test-Path $lanKey)) {
     $cfg.OVERLORD_TLS_CERT = $lanCert; $cfg.OVERLORD_TLS_KEY = $lanKey
     "TLS=self-signed certificate for the LAN address (default; browser warns unless trusted)"
@@ -440,6 +463,8 @@ if ($null -eq $runtime.instance) {
   "RUNTIME_INSTANCE=$($runtime.instance)"
   "RUNTIME_CONTENT=$($runtime.content.set) ($($runtime.content.root))"
   "RUNTIME_REGISTRATION=$($runtime.registration)"
+  "RUNTIME_DEMO_EXAM=$($runtime.demoExam) (asked for: $DemoExam)"
+  if (($null -ne $runtime.demoExam) -and ([bool]$runtime.demoExam -ne ($DemoExam -eq 'on'))) { "RUNTIME=MISMATCH: demonstration exam is $($runtime.demoExam), asked for $DemoExam"; Note "VERIFY FAIL: demoExam $($runtime.demoExam) != $DemoExam"; "RESULT=FAIL"; exit 1 }
   if ($runtime.instance -ne 'staging') { "RUNTIME=MISMATCH: instance is $($runtime.instance), expected staging"; Note "VERIFY FAIL: instance $($runtime.instance)"; "RESULT=FAIL"; exit 1 }
   if ($runtime.content.set -ne $served) { "RUNTIME=MISMATCH: content set is $($runtime.content.set), expected $served"; Note "VERIFY FAIL: content set $($runtime.content.set) != $served"; "RESULT=FAIL"; exit 1 }
 }

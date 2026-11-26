@@ -12,6 +12,8 @@ param([string[]]$Names = @(), [int]$Count = 0, [string]$Prefix = 'student')
 $ErrorActionPreference = 'Stop'
 $data = 'C:\overlord-staging-data'; $checkout = 'C:\overlord-staging'; $task = 'OverlordStaging'; $port = 8810
 $node = 'C:\Program Files\nodejs\node.exe'
+# powershell -File hands 'a,b' over as ONE string; split it so -Names a,b means two accounts.
+$Names = @($Names | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($Count -gt 0) { $Names += 1..$Count | ForEach-Object { '{0}-{1:d2}' -f $Prefix, $_ } }
 if (-not $Names.Count) { 'usage: -Names a,b  or  -Count 12 -Prefix student'; exit 1 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

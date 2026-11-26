@@ -21,6 +21,9 @@
 //   OVERLORD_TRUST_PROXY   "1" when a local reverse proxy (Tailscale Funnel/Serve) is in front, so limits use the forwarded address
 //   OVERLORD_DEVICE_TESTS  "1" to accept device-test results (POST /api/device-test/result, signed in) into <data>/device-tests
 //   OVERLORD_STATIC_DENY   "off" to serve server/, tools/, docs/ and the rest of the deny list in ops.mjs (default: denied)
+//   OVERLORD_PATIENT_MODEL  set to "ollama" to turn on the local AI patient (server/features.mjs). Off by default.
+//   OVERLORD_OLLAMA_URL     where Ollama listens           (default: http://192.168.1.78:11434)
+//   OVERLORD_OLLAMA_MODEL   the model it is asked for      (default: qwen2.5:7b)
 //
 // A password crossing a LAN in clear text is a password anyone on that LAN can read, so point
 // OVERLORD_TLS_* at a real certificate wherever one exists. Over Tailscale the tunnel is already
@@ -32,7 +35,12 @@ import { createReadStream, statSync, existsSync, realpathSync, readFileSync } fr
 import { join, extname, normalize, sep, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
+import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
+import { isPrivate, bannerText, cookieToken, sessionCookie, clearCookie, isLanAddress, signInPage, htmlWithBanner } from './private.mjs';
+import { openExam } from './exam.mjs';
+import { pilotFlagsFor } from './ops.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
+import { createFeatures, featuresFromEnv } from './features.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -125,7 +133,8 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, env = process.env } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env, features = null } = {}) {
+  const feature = createFeatures(features || {});
   const info = instanceInfo(root, env);
   // Per-address limits. The per-username lockout in store.mjs stops guessing one account; these stop one client
   // walking through many usernames, or filling the disk with accounts.
@@ -163,13 +172,19 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
   };
 
   async function api(req, res, path, url) {
+    // ---- what this server has and has not: the AI patient, the AI reviewer, the cast voices (server/features.mjs) ----
+    if (path === '/api/features' || path === '/api/tts' || path === '/api/sim-operator' || path === '/api/patient-chat') {
+      if (await feature(req, res, path, { who: store.whoIs(bearer(req)), readBody, send })) return;
+    }
+    // Nothing else lives under /api/ on this server. (The files in the checkout's api/ folder are the hosted deployment's functions; they are not served.)
+    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam')) { res.writeHead(404); return res.end('not found'); }
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
                              commit: VERSION.commit, branch: VERSION.branch,
                              started: VERSION.started,
                              instance: info.instance, content: info.content,
-                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests) });
+                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests), demoExam: info.demoExam });
     }
 
     if ((path === '/api/sync/register' || path === '/api/sync/login') && req.method === 'POST') {
@@ -192,6 +207,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
         return send(res, r.code, { ok: false, error: r.error });
       }
       if (isRegister) registrations.note(from);
+      if (isPrivate(env)) res.setHeader('set-cookie', sessionCookie(r.token));      // pages and models are fetched without a bearer token; the cookie carries the session for those
       return send(res, 200, { ok: true, token: r.token, displayName: r.displayName });
     }
 
@@ -214,6 +230,10 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
 
       if (req.method === 'GET') {
         const cur = store.read(who.userId, slot);
+        // ?have=N: the caller already holds revision N and only wants to know whether anything moved (asked on every
+        // return to the tab, so it must be cheap). The blob is left out when it has not.
+        const have = url.searchParams.get('have');
+        if (have !== null && Number(have) === cur.rev) return send(res, 200, { ok: true, slot, rev: cur.rev, updatedAt: cur.updatedAt, unchanged: true });
         return send(res, 200, { ok: true, slot, rev: cur.rev, updatedAt: cur.updatedAt, data: cur.data });
       }
       if (req.method === 'PUT') {
@@ -225,14 +245,54 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
         }
         const r = store.write(who.userId, slot, body.baseRev, body.data);
         if (!r.ok) return send(res, r.code, { ok: false, error: r.error, server: r.server });
-        // Recompute standing from the world save every time it is written successfully.
+        // Recompute standing from the world save every time it is written successfully (from the merged copy, when the
+        // write was behind and was merged: that is what is stored).
         if (slot === 'world' && worldStore) {
-          try { worldStore.standingRecompute(who.userId, who.displayName, body.data); }
+          try { worldStore.standingRecompute(who.userId, who.displayName, r.merged ? r.data : body.data); }
           catch (e) { console.error('[overlord] standing recompute failed', e.message); }   // never fail a save that was stored
         }
+        if (r.merged) return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt, merged: true, behind: r.behind, data: r.data });
         return send(res, 200, { ok: true, slot, rev: r.rev, updatedAt: r.updatedAt });
       }
       return send(res, 405, { ok: false, error: 'Method not allowed.' });
+    }
+
+    // ---- /api/pilot/* — answer keys, released per student and per patient after a plan is on record ----
+    if (path.startsWith('/api/pilot')) {
+      if (!pilot || !pilot.keysAvailable) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      const patient = url.searchParams.get('patient');
+      if (path === '/api/pilot/plan' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = pilot.recordPlan(who, patient, body);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error });
+        return send(res, 200, { ok: true, released: true, first: r.first, firstAt: r.firstAt });
+      }
+      if (path === '/api/pilot/key' && req.method === 'GET') {
+        const r = pilot.key(who, patient);
+        if (!r.ok) return send(res, r.code, { ok: false, error: r.error, released: false });
+        return send(res, 200, { ok: true, released: true, releasedAt: r.releasedAt, key: r.key });
+      }
+      if (path === '/api/pilot/released' && req.method === 'GET') return send(res, 200, { ok: true, patients: pilot.released(who) });
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
+    }
+
+    // ---- /api/exam/* — the in-game practice exam is scored here; keys and rationales leave only for a submitted sitting (exam.mjs) ----
+    if (path.startsWith('/api/exam')) {
+      if (!exam || !exam.available) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      const out = (r) => send(res, r.ok ? 200 : r.code, r.ok ? r : (({ code, ...rest }) => rest)(r));
+      if (req.method === 'POST' && ['/api/exam/start', '/api/exam/submit', '/api/exam/withdraw'].includes(path)) {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        return out(await (path.endsWith('start') ? exam.start(who, body || {}) : path.endsWith('submit') ? exam.submit(who, body) : exam.withdraw(who, body)));
+      }
+      if (req.method === 'GET' && path === '/api/exam/status') return out(await exam.status(who));
+      if (req.method === 'GET' && path === '/api/exam/review') return out(await exam.review(who, url.searchParams.get('sitting')));
+      if (req.method === 'GET' && path === '/api/exam/practice') return out(await exam.practice(who));
+      if (req.method === 'GET' && path === '/api/exam/attempts') return send(res, 200, exam.attempts(who));
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
     }
 
     // ---- /api/device-test/* — only where the operator switched it on (staging) ----
@@ -320,7 +380,21 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     try { p = decodeURIComponent(url.pathname); }
     catch { res.writeHead(400); return res.end('bad path'); }
 
-    if (p.startsWith('/api/sync') || p.startsWith('/api/world') || p.startsWith('/api/device-test')) {
+    // ---- an owner-only instance (private.mjs): no session, nothing ----
+    if (isPrivate(env)) {
+      if (env.OVERLORD_LAN_ONLY === '1' && !isLanAddress(req.socket && req.socket.remoteAddress)) { res.writeHead(403, { 'cache-control': 'no-store' }); return res.end('not from this network'); }
+      const h = req.headers.authorization || '';
+      const who = store.whoIs(h.startsWith('Bearer ') ? h.slice(7).trim() : null) || store.whoIs(cookieToken(req));
+      const openApi = (p === '/api/sync/login' && req.method === 'POST');
+      if (!who && !openApi) {
+        if (p === '/api/sync/health') { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ ok: true, sync: true, private: true, registration: 'closed' })); }
+        const wantsPage = req.method === 'GET' && !p.startsWith('/api/') && (p === '/' || p.endsWith('/') || p.endsWith('.html')) && String(req.headers.accept || '').includes('text/html');
+        if (wantsPage) { res.writeHead(401, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': clearCookie() }); return res.end(signInPage(env)); }
+        res.writeHead(401, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ ok: false, error: 'Sign in first.' }));
+      }
+    }
+
+    if (p.startsWith('/api/')) {
       return api(req, res, p, url).catch((e) => {
         console.error('[overlord] api error', e);
         if (!res.headersSent) { res.writeHead(500, { 'content-type': 'application/json' }); }
@@ -329,6 +403,13 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end('method not allowed'); }
+    // A pilot export has no offline worker. A browser that met an older build may still run that build's worker and hold
+    // its cache, so /sw.js answers with one that removes them (see TOMBSTONE_SW). Clear-Site-Data "cache" also empties
+    // the HTTP cache where the browser honors it (secure contexts); it does not touch localStorage.
+    if (p === '/sw.js' && info.content.set === 'pilot-export' && env.OVERLORD_EXPORT_SW !== 'off' && !existsSync(join(root, 'sw.js'))) {      // 'off' exists only so tools/ops/cache_check.py can show the problem this solves
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'clear-site-data': '"cache"', 'service-worker-allowed': '/' });
+      return res.end(req.method === 'HEAD' ? undefined : TOMBSTONE_SW);
+    }
     if (p === '/') p = '/world/index.html';
 
     // Resolve, then confirm the result is still inside the root. normalize() alone is not enough on
@@ -345,8 +426,8 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     }
     // Server code, build tools and working notes are inside the root but are not part of what a browser needs.
     // 404, not 403: the answer should not say whether the file exists.
-    if (staticDenied(p, env)) { res.writeHead(404); return res.end('not found'); }
-    if (!existsSync(target)) { res.writeHead(404); return res.end('not found'); }
+    if (staticDenied(p, env)) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found'); }
+    if (!existsSync(target)) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found'); }
 
     let real, st;
     try { real = realpathSync(target); st = statSync(real); }
@@ -354,17 +435,27 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     if (real !== root && !real.startsWith(root + sep)) {
       res.writeHead(403); return res.end('outside root');
     }
+    // The pilot flags file, as this instance is configured: the operator may switch demonstration exam forms on for the
+    // instance (ops.mjs pilotFlagsFor). The file on disk, and so the build, is not changed.
+    if (p.toLowerCase() === '/data/world/pilot.json') {
+      const over = pilotFlagsFor(readFileSync(real, 'utf8'), env);
+      if (over) { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(req.method === 'HEAD' ? undefined : over); }
+    }
     if (st.isDirectory()) {
       const idx = join(real, 'index.html');
       if (!existsSync(idx)) { res.writeHead(403); return res.end('no index'); }
-      return sendFile(idx, res, req);
+      return sendFile(idx, res, req, env);
     }
-    sendFile(real, res, req);
+    sendFile(real, res, req, env);
   };
 }
 
-function sendFile(file, res, req) {
+function sendFile(file, res, req, env = process.env) {
   const t = TYPES[extname(file).toLowerCase()] || 'application/octet-stream';
+  if (bannerText(env) && extname(file).toLowerCase() === '.html') {          // a labelled build says what it is on every page
+    res.writeHead(200, { 'content-type': t, 'cache-control': isPrivate(env) ? 'no-store' : 'no-cache' });
+    return res.end(req && req.method === 'HEAD' ? undefined : htmlWithBanner(file, env));
+  }
   res.writeHead(200, { 'content-type': t, 'cache-control': 'no-cache' });
   if (req && req.method === 'HEAD') return res.end();
   createReadStream(file).on('error', () => { if (!res.headersSent) res.writeHead(500); res.end(); }).pipe(res);
@@ -372,11 +463,14 @@ function sendFile(file, res, req) {
 
 /** Start the server(s). Exported so the tests can run one on an ephemeral port. */
 export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root = ROOT,
-  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY, env = process.env } = {}) {
+  cert = process.env.OVERLORD_TLS_CERT, key = process.env.OVERLORD_TLS_KEY, env = process.env, features = featuresFromEnv(env) } = {}) {
   const store = openStore(data);
   const worldStore = openWorldStore(data);
   const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
-  const handle = createHandler(store, { root, worldStore, deviceTests, env });
+  const pilot = openPilot(data, { root, env });
+  const exam = openExam(data, { root, env, readSave: (userId) => store.read(userId, 'world').data });      // eligibility is judged from the save the server holds
+  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env, features });
+  if (features && features.patientModel) console.log(`[overlord]   AI patient: local model ${features.patientModel.model} at ${features.patientModel.url}`);
   const servers = [];
 
   const plain = http.createServer(handle);

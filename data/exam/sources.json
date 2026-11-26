@@ -140,6 +140,96 @@
    "access": "Open. Read from the Europe PMC copy of the chapter (NBK500016 bookXML).",
    "checkedOn": "2026-11-22",
    "checkedHow": "Text loaded and read on 2026-11-22 by an AI verification pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-FASTING-2017",
+   "kind": "guideline",
+   "citation": "Practice Guidelines for Preoperative Fasting and the Use of Pharmacologic Agents to Reduce the Risk of Pulmonary Aspiration: Application to Healthy Patients Undergoing Elective Procedures: An Updated Report by the American Society of Anesthesiologists Task Force. Anesthesiology 2017;126(3):376-393.",
+   "url": "https://doi.org/10.1097/ALN.0000000000001452",
+   "doi": "10.1097/ALN.0000000000001452",
+   "access": "Free full text on the publisher site (journals.lww.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "ASA-FASTING-2023",
+   "kind": "guideline",
+   "citation": "Joshi GP, et al. 2023 American Society of Anesthesiologists Practice Guidelines for Preoperative Fasting: Carbohydrate-containing Clear Liquids with or without Protein, Chewing Gum, and Pediatric Fasting Duration. A Modular Update of the 2017 Practice Guidelines for Preoperative Fasting. Anesthesiology 2023;138(2):132-151.",
+   "url": "https://doi.org/10.1097/ALN.0000000000004381",
+   "doi": "10.1097/ALN.0000000000004381",
+   "access": "Free full text on the publisher site (journals.lww.com), read from the page the DOI link resolves to.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-DIPRIVAN-2025",
+   "kind": "fda-label",
+   "citation": "DIPRIVAN (propofol) injectable emulsion, prescribing information. Fresenius Kabi USA, LLC. DailyMed set id e3105799-a4b6-f3f4-e6e2-b2b29bbdb538, label version effective September 11, 2025.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e3105799-a4b6-f3f4-e6e2-b2b29bbdb538",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-AMIDATE-2022",
+   "kind": "fda-label",
+   "citation": "AMIDATE (etomidate) injection, prescribing information. Hospira, Inc. Revised 04/2022. DailyMed set id b7ed5bf8-ba75-44dc-8f81-96b4ad5766be.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b7ed5bf8-ba75-44dc-8f81-96b4ad5766be",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-ANECTINE-2023",
+   "kind": "fda-label",
+   "citation": "ANECTINE (succinylcholine chloride) injection, prescribing information. Sandoz Inc. DailyMed set id 04a4e6f5-6fa1-42e1-a3f9-21fca7786b15, label version effective November 29, 2023.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04a4e6f5-6fa1-42e1-a3f9-21fca7786b15",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-ROCURONIUM-FK-2026",
+   "kind": "fda-label",
+   "citation": "Rocuronium Bromide Injection, prescribing information. Fresenius Kabi USA, LLC. DailyMed set id 04c9812d-5aa3-4949-ad02-c618028f1bb0, label version effective August 2, 2026.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04c9812d-5aa3-4949-ad02-c618028f1bb0",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-BLOXIVERZ-2023",
+   "kind": "fda-label",
+   "citation": "BLOXIVERZ (neostigmine methylsulfate) injection, prescribing information. Exela Pharma Sciences, LLC. DailyMed set id d2f55643-2b0d-4ef9-a9d8-b7138b314372, label version effective December 31, 2023.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d2f55643-2b0d-4ef9-a9d8-b7138b314372",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "FDA-DANTRIUM-IV-2025",
+   "kind": "fda-label",
+   "citation": "DANTRIUM Intravenous (dantrolene sodium for injection), prescribing information. Par Health USA, LLC. Revised 12/2025. DailyMed set id 4df35098-8702-46be-ac67-30cfdf1aa570.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4df35098-8702-46be-ac67-30cfdf1aa570",
+   "doi": null,
+   "access": "Open (FDA labeling on DailyMed).",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
+  },
+  {
+   "id": "MHAUS-CRISIS",
+   "kind": "guideline",
+   "citation": "Malignant Hyperthermia Association of the United States. Managing a Crisis: Emergency Treatment for an Acute MH Event. Web page, undated.",
+   "url": "https://www.mhaus.org/healthcare-professionals/managing-a-crisis/",
+   "doi": null,
+   "access": "Free web page.",
+   "checkedOn": "2026-11-23",
+   "checkedHow": "Text loaded and read on 2026-11-23 by an AI drafting pass; not checked by faculty."
   }
  ]
 }
