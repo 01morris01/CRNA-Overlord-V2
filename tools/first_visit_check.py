@@ -22,7 +22,9 @@ def main():
     from playwright.sync_api import sync_playwright
     OUT = sys.argv[1]; ACC = dict(json.load(open(sys.argv[2]))); PORT = sys.argv[3] if len(sys.argv) > 3 else "8201"
     ORIGIN = f"http://127.0.0.1:{PORT}"; B = ORIGIN + "/world/"; os.makedirs(OUT, exist_ok=True); R = []
-    ACC["username"] = ACC["username"] + "-first-" + time.strftime("%m%d%H%M%S"); ACC2 = dict(ACC, username=ACC["username"] + "-t")
+    # Where registration is closed the account (and a second one, "second") was issued on the server beforehand (tools/ops/release_candidate.py); use them as they are.
+    if ACC.get("issued"): ACC2 = dict(ACC.get("second") or ACC)
+    else: ACC["username"] = ACC["username"] + "-first-" + time.strftime("%m%d%H%M%S"); ACC2 = dict(ACC, username=ACC["username"] + "-t")
     def ok(name, cond, detail=""):
         R.append({"pass": bool(cond), "check": name, "detail": str(detail)[:500]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:360] if detail else ""), flush=True); return bool(cond)
     synced = api(ORIGIN, "/api/sync/health")[1].get("sync") is True
@@ -34,7 +36,7 @@ def main():
         if not ok("a new account walks in", secs is not None, err): sys.exit(1)
         pg.wait_for_function("__ov.periop", timeout=120000); pg.evaluate("__ov.periop.ready"); pg.wait_for_timeout(1200)
         # ---- J7
-        card = pg.evaluate("(() => { const c = document.getElementById('wWelcome'); if (!c) return null; const r = c.getBoundingClientRect(); return { text: c.textContent.replace(/\s+/g, ' '), inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, routes: [...c.querySelectorAll('[data-w]')].map((x) => x.dataset.w) }; })()"); pg.screenshot(path=f"{OUT}/first-visit-01-card.png")
+        card = pg.evaluate("(() => { const c = document.getElementById('wWelcome'); if (!c) return null; const r = c.getBoundingClientRect(); return { text: c.textContent.replace(/\\s+/g, ' '), inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, routes: [...c.querySelectorAll('[data-w]')].map((x) => x.dataset.w) }; })()"); pg.screenshot(path=f"{OUT}/first-visit-01-card.png")
         t = (card or {}).get("text", "")
         ok("J7: on first arrival a card is on screen, whole, with the keyboard and mouse controls", bool(card) and card["inView"] and all(k in t for k in ["W A S D", "Mouse", "click the picture once", "Q and R", "open what you are standing at", "Esc"]), t.replace("\n", " ")[:300])
         ok("J7: the card also holds the touch controls, and offers 'See a patient' first", "Left thumb" in t and "Right thumb" in t and (card or {}).get("routes", [None, None])[1] == "patient" and "See a patient" in t, (card or {}).get("routes"))

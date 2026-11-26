@@ -32,6 +32,11 @@ export async function status(base, id) {
   const t = token();
   if (t) {
     try {
+      // Ask which patients are unlocked first (always 200). Asking for a key that is not released yet answers 403 by design,
+      // and a browser logs every 403 as a console error; a student opening a bay before submitting a plan is not an error.
+      const rl = await fetch('/api/pilot/released', { headers: { authorization: `Bearer ${t}` }, cache: 'no-store' });
+      const jl = rl.ok ? await rl.json().catch(() => null) : null;
+      if (jl && jl.ok && Array.isArray(jl.patients) && !jl.patients.includes(String(id))) return { key: null, released: false, why: 'not-yet' };
       const r = await fetch(`/api/pilot/key?patient=${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${t}` }, cache: 'no-store' });
       const j = await r.json().catch(() => null);
       if (r.ok && j && j.ok) return { key: j.key, released: true, why: 'released', releasedAt: j.releasedAt };
