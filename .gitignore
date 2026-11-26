@@ -18,3 +18,9 @@ world/local/
 assets/level/_lightmap_preview.png
 __pycache__/
 data/world/pilot.local.json
+
+# secrets: never tracked
+.env*
+!.env.example
+**/.env*
+!**/.env.example
