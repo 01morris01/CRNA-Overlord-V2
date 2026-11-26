@@ -91,7 +91,8 @@ if not os.path.exists(nm): os.symlink(os.path.join(REPO, "crisis-sim", "node_mod
 if sh(["git", "rev-parse", "HEAD"], cwd=WT)[1].strip() != commit: sys.exit("the scratch worktree is not at the candidate")
 ACC = os.path.join(WT, "tools", "test-account.example.json")
 
-def run(name, cmd, cwd, timeout, kind, expect=None, env=None):
+TIMING = ("sectioned figure labels", "frame rate", "engine suite")      # checks with a time budget: a failure is re-run once, and both results and the load average are reported
+def run(name, cmd, cwd, timeout, kind, expect=None, env=None, _again=False):
     """Run one check; keep its whole output; pull its own count out of what it printed."""
     if (ONLY and not any(x in name.lower() for x in ONLY)) or any(x in name.lower() for x in SKIP):
         rows.append({"name": name, "kind": kind, "ran": False, "summary": "not run in this pass", "ok": None}); return
@@ -111,6 +112,12 @@ def run(name, cmd, cwd, timeout, kind, expect=None, env=None):
     # Some checks exit 0 with failed lines (kit_check, clinical_check). Their own count decides, not the exit code.
     mc = re.search(r"(\d+) (?:of|/) (\d+)", summary)
     if expect is None and mc and int(mc.group(1)) < int(mc.group(2)): ok = False
+    load = "load average %.1f" % os.getloadavg()[0]
+    if not ok and not _again and any(t in name.lower() for t in TIMING):
+        say(f"    FAIL exit {code}, {secs} s ({load}): {summary} -- timing-sensitive: running it once more, alone")
+        os.rename(log, log[:-4] + "-first.log"); first = summary; run(name, cmd, cwd, timeout, kind, expect, env, _again=True)
+        rows[-1]["summary"] = f"{rows[-1]['summary']} (first run, {load}: {first})"[:400]; return
+    if any(t in name.lower() for t in TIMING): summary = f"{summary} [{load}]"
     rows.append({"name": name, "kind": kind, "ran": True, "exit": code, "seconds": secs, "summary": summary, "failLines": fails, "ok": ok, "log": os.path.basename(log)})
     say(f"    {'ok  ' if ok else 'FAIL'} exit {code}, {secs} s: {summary}")
 
