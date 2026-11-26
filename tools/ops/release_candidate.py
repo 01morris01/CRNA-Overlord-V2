@@ -197,7 +197,8 @@ try:
          ("Plexus navigation", uv(S3, "tools/plexus_nav_check.py", o("plexus-nav"), ACCOUNT, PORT), 600),
          ("Phone and tablet sizes (emulated)", uv(S3, "tools/small_screen_check.py", o("small-screen"), ACCOUNT, PORT), 600),
          ("Twin-stick controls", uv(S3, "tools/twin_stick_check.py", o("twin-stick"), ACCOUNT, PORT), 600),
-         ("Credits on screen", uv(S3, "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600)]
+         ("Credits on screen", uv(S3, "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600),
+         ("Goal line does not block look-drag (emulated touch)", uv(S3, "tools/goal_touch_check.py", o("goal-touch"), PORT), 600)]
     LOCAL = [("OR case (classic set)", uv(S3, "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
          ("Endoscopy case (classic set)", uv(S3, "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),
          ("Hand-held kit (classic set)", uv(S3, "tools/kit_check.py", o("kit"), ACCOUNT, "8252"), 600),
@@ -218,6 +219,10 @@ try:
     else: json.dump({"username": f"rc-{stamp}", "password": f"rc-pass-{int(time.time()) % 1000000}"}, open(jacc, "w"))
     if os.path.exists(os.path.join(WT, "tools", "crisis_check.py")): run("Malignant hyperthermia drill", uv(S3, "tools/crisis_check.py", o("crisis"), acc(), PORT), WT, 1500, "staging via tunnel")
     if os.path.exists(os.path.join(WT, "tools", "neuraxial_check.py")): run("Spinal and epidural cases", uv(["numpy", "scipy", "pillow"], "tools/neuraxial_check.py", o("neuraxial"), acc(), PORT), WT, 1500, "staging via tunnel")
+    # Gated asset folders: checked when the staging server says the gate is on; otherwise recorded as off (an owner decision).
+    if os.path.exists(os.path.join(WT, "tools", "ops", "gated_check.mjs")):
+        if health(f"http://{BOX}:8810").get("gatedAssets"): run("Gated asset folders (signed out 401, signed in 200)", ["node", "tools/ops/gated_check.mjs", f"http://127.0.0.1:{PORT}", acc()], WT, 300, "staging via tunnel")
+        else: rows.append({"name": "Gated asset folders", "kind": "staging via tunnel", "ran": False, "summary": "gate is off on this staging build (OVERLORD_GATED_ASSETS not set); asset files are served to the LAN without sign-in", "ok": None})
     run("Student path, two devices, conflict", uv(["numpy", "scipy"], "tools/pilot_journey_check.py", o("pilot-journey"), jacc, PORT), WT, 2400, "staging via tunnel")
 finally:
     tunnel.send_signal(signal.SIGTERM)
