@@ -62,9 +62,15 @@ the rig's joints), not from measured anatomy.
 - The regression's own coding is now applied (S5 = 1): every block is one segment lower than in round 1.
 - `regressionSupport` and `REGRESSION_POPULATION`: ages 20 to 99, 132 to 186 cm, 36 to 119 kg, body mass index 16.6 to 40, 2.5 to
   16 mg, not pregnant. Inside every range a prediction above T1 (the highest level the study saw) is flagged.
-- Ephedrine: the engine adds doses in a straight line with no ceiling (10 mg: about +8 mmHg, peak at 5 minutes, half-life near
-  11 minutes). Left as it is and written up for faculty; the case flags a total above 30 mg, and the scripted learners now treat
-  only while the pressure is low.
+- Ephedrine (round 2, resumed 26 November): the engine added doses in a straight line with no ceiling, so eight 10 mg doses a minute
+  apart took a blocked patient's mean pressure to 130. That is an engine defect against the label, which says repeated doses can
+  produce tachyphylaxis (Akovaz, ephedrine sulfate injection, section 5.2, DailyMed setid e92f3eda-33eb-4b34-9e8b-db8d32a5dbd9).
+  `sim/drugSystem.js` now fades each dose once more than 20 mg were given recently (60-minute half-life, scale 15 mg; the
+  amounts are engineering assumptions for faculty). The first 20 mg act as before, so the frozen C# parity fixtures still match.
+  Tests: `crisis-sim/test/ephedrine-tachyphylaxis.test.js` (5) and one case check (80 mg now peaks near MAP 111). The case still
+  flags a total above 30 mg. Found on the way, not changed: `scenarioManager.recordDrugAction('Ephedrine', 10)` reaches the drug
+  system twice (once directly, once through `GiveEphedrine`), 20 mg for one order; the C# fixtures freeze that, so it is a question
+  for the lead, not fixed here.
 
 ## How to try it
 
