@@ -236,6 +236,18 @@ for r in R:
     if r['id'] in U: r.update(U[r['id']])
 UPDATED = '2026-11-26'
 
+# ---- Owner review, 26 November 2026 (evening): the owner's own words are the evidence; these rows are reopened ----
+OWNER_26 = 'Owner review 26 Nov: only the MetaHuman older man (Walter) is at the detail wanted. '
+U2 = {
+ 'C1': dict(visual='rejected (all but Walter)', evidence=OWNER_26 + 'Every other figure (NR, Natasha, the OB patient, the regional stand-in) is below that bar', next='Bring each cast member to Walter\'s level (his Unreal project on the 3080 is the reference), one at a time, with matched stills beside Walter'),
+ 'C2': dict(visual='rejected', evidence=OWNER_26 + 'Round 6 garments and motion are not accepted', next='Re-review against Walter\'s detail; fix the side-panel stretch and heel'),
+ 'C3': dict(visual='rejected', evidence=OWNER_26 + 'The student figures\' arms twitch, and the woman\'s scrub top is not correct', next='Find the arm twitch (retarget: twist bones, frame-to-frame joint flips, or the 64-bone rig mapping) and fix it at its cause; rebuild the women\'s scrub top against a real top (V-neck, set-in sleeves, chest pocket, side vents) and show it beside a reference photo'),
+ 'C7': dict(visual='rejected', evidence=OWNER_26 + 'The woman\'s scrub top is not correct', next='See C3'),
+ 'S4': dict(visual='rejected', evidence=OWNER_26 + 'The African American OB patient\'s arms are not correct; the spinal gown is not correct: a hospital gown has visible seams and two ties at the top of the back, which are untied for a spinal so the back is open. The owner notes that a spinal comes in a prepared kit and is not sure the steps are correct', next='(1) Rebuild the gown: seams, back opening with two neck ties, tied and untied states, open for the block. (2) Fix the OB patient\'s arms. (3) Rewrite the sterile set-up around opening the spinal kit; the full step list goes to faculty to confirm before students see it (docs/pilot/README.md lists the current steps)', faculty='awaiting: step sequence'),
+}
+for r in R:
+    if r['id'] in U2: r.update(U2[r['id']])
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 rooms_path = os.path.join(HERE, 'rooms.json')
 ROOMS = json.load(open(rooms_path)) if os.path.exists(rooms_path) else []
@@ -243,7 +255,7 @@ json.dump({'updated': UPDATED, 'rows': R, 'rooms': ROOMS}, open(os.path.join(HER
 
 def esc(s): return str(s).replace('|', '\\|').replace('\n', ' ')
 out = ['# Pilot roadmap', '',
-       'Generated from `docs/pilot/roadmap.py` (edit that file, then run it). Updated 26 November 2026 (release candidate pilot-rc/20261126-1414, commit 55896e6).',
+       'Generated from `docs/pilot/roadmap.py` (edit that file, then run it). Updated 26 November 2026 (release candidate pilot-rc/20261126-1414, commit 55896e6; the owner\'s visual review of that evening is applied).',
        'Goal: a build that can be handed to a small group of students for a supervised pilot, on the current web platform, with the JavaScript physiology engine kept.',
        '', 'The five states are separate and are never combined: **built** (runs on the Mac), **hardware** (where it has really been run), **visual** (the owner\'s judgement), **faculty** (independent clinical review), **blocked**.',
        'Effort is a rough range in working days and excludes waiting for people. Two acceptance decisions belong to the owner alone: visual quality and readiness for student use.', '']
