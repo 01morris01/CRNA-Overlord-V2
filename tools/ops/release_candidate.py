@@ -69,7 +69,7 @@ if "--no-deploy" not in sys.argv:
     say("    mirror: " + out.strip().splitlines()[-1])
     for f in sorted(os.listdir(os.path.join(HUB, "win"))):
         if re.match(r"6[1-9]-.*\.ps1$", f): sh(["scp", "-q", "-i", KEY, os.path.join(HUB, "win", f), f"User 11@{BOX}:C:/3080-hub/win/{f}"])
-    args = ["-Branch", REF if sh(["git", "show-ref", "--verify", "-q", f"refs/heads/{REF}"], cwd=REPO)[0] == 0 else "pilot/integration", "-Commit", target, "-ContentSet", CONTENT, "-Registration", REGISTRATION, "-DemoExam", DEMO]
+    args = ["-Branch", REF if sh(["git", "show-ref", "--verify", "-q", f"refs/heads/{REF}"], cwd=REPO)[0] == 0 else "pilot/integration", "-Commit", target, "-ContentSet", CONTENT, "-Registration", REGISTRATION, "-DemoExam", DEMO, "-GatedAssets", opt("--gated-assets", "off")]
     cur = stg_before.get("commit")
     if cur and cur != commit and sh(["git", "merge-base", "--is-ancestor", cur, commit], cwd=REPO)[0] != 0:
         args.append("-AllowRollback"); notes.append(f"Staging was serving {cur[:7]} ({stg_before.get('branch')}), which the candidate does not descend from, so the deploy was run with -AllowRollback. That commit is still in the mirror.")
