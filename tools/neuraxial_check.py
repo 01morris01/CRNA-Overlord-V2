@@ -116,12 +116,11 @@ def run(tag, w, h, dpr, mobile, walk):
         if cset == "legacy": ok(f"{tag}: the scheduled cesarean patient is not offered the spinal model, and the reason names pregnancy", any("pregnancy" in t for t in off), (off or [""])[0][-160:])
         # --- an unseeded start: the app draws the seed and keeps it. The body's data is held back 4 s (a slow connection): the case's
         # panel must replace the door panel at once, and the patient's clock must not run until the body is there.
-        import time as _t
-        def _slow(route): _t.sleep(4); route.continue_()
-        pg.route("**/people/hero/p25.json", _slow); a("start", "spinal"); pg.wait_for_timeout(600)
+        pg.evaluate("(() => { const f = window.fetch; window.__nxSlow = f; window.fetch = (u, o) => (String(u).includes('/people/hero/p25.json') ? new Promise((r) => setTimeout(r, 4000)).then(() => f(u, o)) : f(u, o)); })()")
+        a("start", "spinal"); pg.wait_for_timeout(600)
         early = pg.evaluate(f"({{starts: document.querySelectorAll('{P} [data-a=start]').length, clock: !!document.querySelector('{P} #nxClock'), stage: document.getElementById('wPlace').dataset.nxStage || null, body: !!{NX}.body(), t: {K} && {K}.runner ? {K}.now().t : null}})")
-        pg.wait_for_timeout(1500); t2 = pg.evaluate(f"({{body: !!{NX}.body(), t: {K}.now().t}})"); pg.unroute("**/people/hero/p25.json")
-        ok(f"{tag}: while the body is still loading the case's own panel is already up (no start buttons left) and the patient's clock waits", early["starts"] == 0 and early["clock"] and early["stage"] == "brief" and (early["body"] or (not t2["body"] and t2["t"] == early["t"])), json.dumps({**early, "later": t2}))
+        pg.wait_for_timeout(1500); t2 = pg.evaluate(f"({{body: !!{NX}.body(), t: {K}.now().t}})"); pg.evaluate("window.fetch = window.__nxSlow")
+        ok(f"{tag}: while the body is still loading the case's own panel is already up (no start buttons left) and the patient's clock waits", early["starts"] == 0 and early["clock"] and early["stage"] == "brief" and not early["body"] and not t2["body"] and t2["t"] == early["t"], json.dumps({**early, "later": t2}))
         pg.wait_for_function(f"{K} && {NX}.body()", timeout=60000); pg.wait_for_timeout(1500); cur = saved()["current"]; drawn = pg.evaluate(f"({{seed: {K}.seed, variant: {K}.variant}})")
         ok(f"{tag}: starting from the room's own button draws a seed, keeps it in the save, and the variant follows from it alone", cur and cur["seed"] == drawn["seed"] and cur["chosen"] is False and pg.evaluate(f"(async () => (await import('/world/js/neuraxial_case.js')).variantFor('spinal', {drawn['seed']}))()") == drawn["variant"], json.dumps(drawn))
         ok(f"{tag}: nothing on the panel says which variant was drawn", not any(wd in pg.inner_text(P).lower() for wd in ["variant", "failed", "spreads high", "typical block"]))
