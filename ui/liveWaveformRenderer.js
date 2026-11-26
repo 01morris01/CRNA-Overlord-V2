@@ -102,6 +102,18 @@ export function createWaveformRenderer(options = {}) {
     Number(options.maxFrameGapSeconds) || 0.25,
   );
   const histories = { ecg: [], pleth: [], co2: [], paw: [], flow: [] };
+  // The capnogram's full-scale value in mmHg. The default [50] is the original fixed scale (a trace above 50 is drawn at the
+  // top, as before). A caller may give steps, e.g. [50, 75, 100]: the scale is the smallest step that holds EtCO2 and comes
+  // back down only once EtCO2 is under 90 % of the step below, so the trace is not clipped and the scale does not flicker.
+  // The caller labels the scale (snapshot().co2ScaleMax). A display choice, not physiology.
+  const co2Scales = (Array.isArray(options.co2Scales) && options.co2Scales.length ? options.co2Scales : [50]).map(Number).filter((v) => v > 0).sort((a, b) => a - b);
+  let co2ScaleMax = co2Scales[0];
+  function pickCo2Scale(etco2) {
+    const need = co2Scales.find((v) => etco2 <= v) ?? co2Scales[co2Scales.length - 1];
+    if (need > co2ScaleMax) co2ScaleMax = need;
+    else if (need < co2ScaleMax) { const below = co2Scales[co2Scales.indexOf(co2ScaleMax) - 1]; if (below !== undefined && etco2 < below * 0.9) co2ScaleMax = need; }
+    return co2ScaleMax;
+  }
   let cardiacPhase = 0;
   let respiratoryPhase = 0;
   let ventPhase = 0;
@@ -131,7 +143,7 @@ export function createWaveformRenderer(options = {}) {
     const heartRate = hasHeartRate ? Math.max(0, receivedSignals.hr) : 0;
     const respiratoryRate = hasRespiratoryRate ? Math.max(0, receivedSignals.rr) : 0;
     const oxygenScale = hasSpo2 ? clamp(receivedSignals.spo2 / 100, 0, 1) : 0;
-    const co2Scale = hasEtco2 ? clamp(receivedSignals.etco2 / 50, 0, 1) : 0;
+    const co2Scale = hasEtco2 ? clamp(receivedSignals.etco2 / pickCo2Scale(receivedSignals.etco2), 0, 1) : 0;
 
     const kind = ventilatorMode(receivedSignals);
     const mechanical = kind === 'vcv' || kind === 'pcv';
@@ -185,6 +197,7 @@ export function createWaveformRenderer(options = {}) {
       ventPhase,
       capacity,
       sampleRate,
+      co2ScaleMax,
     };
   }
 

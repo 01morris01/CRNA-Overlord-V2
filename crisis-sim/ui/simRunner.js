@@ -1247,6 +1247,10 @@ export class SimRunner {
       // MAP falls back to the derived value before the first tick computes it
       map: p.meanArterialPressure > 0 ? p.meanArterialPressure : p.diastolicBP + (p.systolicBP - p.diastolicBP) / 3,
       spo2: p.spO2, rr: p.respiratoryRate, etco2: p.etCO2, eto2: p.endTidalO2Percent, temp: p.temperature,
+      // The model's one CO2 tension (mmHg; docs/pilot/CO2.md): the engine integrates it and derives EtCO2 from it (PaCO2 - 3).
+      // Published so the debrief and plots can show it; not a blood-gas result. va: alveolar ventilation (L/min) and
+      // deadSpace (mL) as the CO2 step last used them; co2Rule: which CO2 rule ran ('legacy' or 'stores').
+      paco2: p.paCO2, va: v.lastAlveolarVentLMin ?? null, deadSpace: v.lastDeadSpaceMl ?? null, co2Rule: v.co2Kinetics,
       bis: p.bisIndex, mac: p.macMultiple, etAgent: p.endTidalAgent, agent: p.currentAgent,
       tof: p.trainOfFourCount, tofRatio: p.trainOfFourRatio,
       ppeak: v.measuredPeakPressure, mv: v.measuredMinuteVent, tv: v.measuredTidalVolume,
