@@ -178,3 +178,6 @@ and a local sync server, `node server/overlord-server.mjs`, the same kind the RC
 | Goal line on touch (EMULATED 390x844 and 820x1180) | `uv run --with playwright python3 tools/goal_touch_check.py OUT PORT` | 8 of 12: a drag starting on the goal text did not turn the view (yaw 3.072 to 3.072), and the text was the hit target | 12 of 12: the drag turns the view (0.86 rad phone, 1.81 rad tablet), the control drag on open picture turns it too, and a tap on "Go there" opens the station it names |
 | Gated asset folders (unit) | `node --test server/gated.test.mjs` | new | 6 of 6 |
 | Gated asset folders (a running instance) | `node tools/ops/gated_check.mjs BASE ACCOUNT.json` | new | 12 of 12 with the flag on; exits 1 with it off |
+| CO2 exposure and capnogram scale | `cd crisis-sim && npx vitest run test/co2-exposure.test.js` | new | 6 of 6 (vitest whole suite 1,516 of 1,516) |
+| CO2 debrief record | `node --test tools/co2_record.test.mjs` | new | 2 of 2 |
+| Re-runs after these changes (sync server) | kit_check 17/17, journey_check 105/105 (static server too), periop_check 53/53 (the debrief shows the CO2 section), device_test_check 35/35 (EMULATED) | | |
