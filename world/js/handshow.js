@@ -224,7 +224,7 @@ export async function mountHandShow({ world, hands }) {
   /** Fit a camera-relative stage into the window: place the task, measure the box of both hands and the things, move and re-plan. */
   function planInWindow(stage, row, opt) { readWindow(); readBody(); const r = [win.rect[0] + 5, win.rect[1] + 5, win.rect[2] - 5, win.rect[3] - 5], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, fov0 = camera.fov, base = world.prefs.fov; let p = null; const at = V();
     const setF = (f) => { camera.fov = f; camera.updateProjectionMatrix(); };
-    const pass = (far = DEPTH.max) => { let depth = Math.min(DEPTH.pref, far), ax = cx, ay = cy, only = null, fit = null;
+    const pass = (far = DEPTH.max, dir = null) => { let depth = Math.min(DEPTH.pref, far), ax = cx, ay = cy, only = dir, fit = null;
       for (let it = 0; it < 6; it++) { viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, only ? { ...opt, only } : opt); only = p.azel; fit = boxOfPlan(p, row, opt); const w = fit.x1 - fit.x0, h = fit.y1 - fit.y0, sw = r[2] - r[0], sh = r[3] - r[1], k = Math.max(w / sw, h / sh);
         p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; if (p.fit.inside) break;
         const offC = Math.hypot((r[0] + r[2]) / 2 - (fit.x0 + fit.x1) / 2, (r[1] + r[3]) / 2 - (fit.y0 + fit.y1) / 2);
@@ -238,7 +238,13 @@ export async function mountHandShow({ world, hands }) {
     const whole = (far) => { setF(base + fovWant); pass(far);      // planned at the field of view the task already has, which the camera may still be gliding to
       if (p.fit.needFov && opt.see && !opt.partner && !opt.labelHand) { const keep = opt.see; opt.see = { ...keep, sideOn: -0.8 }; pass(far); if (p.fit.needFov) { opt.see = keep; pass(far); } }      // a thing only carried may point away from you when the window is too small to show it side-on
       for (let grow = 0; grow < 3 && p.fit.needFov && fovWant < FOV_MAX - 0.05; grow++) { fovWant = clamp(2 * Math.atan(Math.tan(camera.fov * D2R / 2) * p.fit.needFov * 1.04) * R2D - base, 0, FOV_MAX); setF(base + fovWant); pass(far); } };
-    const fov1 = fovWant; for (const far of [DEPTH.max, 0.45, DEPTH.pref]) { fovWant = fov1; whole(far); if (p.ok) break; }      // moving the task back must not cost the arms their range: if it does, it stays nearer and the view is widened instead
+    const fov1 = fovWant; for (const far of [DEPTH.max, 0.45, DEPTH.pref]) { fovWant = fov1; whole(far); if (p.ok) break; }
+    if (p.ok && !p.fit.inside && p.fit.needFov && fovWant >= FOV_MAX - 0.05) {      // still too big at the widest view allowed (an upright phone, a short learner): another line for the task may be narrower on the screen. One plan a line at the same place, then the two best are placed properly
+      const far = p.depth, at0 = p.at.clone(), first = p, cands = [];
+      for (const d of DIRS[stage]) { if ((first.azel && d[0] === first.azel[0] && d[1] === first.azel[1]) || (stage === 'draw' && d[1] < 40)) continue;      /* drawing up: the syringe stays tipped up under a vial held stopper-down */ const q = plan(stage, row, at0, { ...opt, only: d }); if (!q.ok) continue; const f = boxOfPlan(q, row, opt); cands.push([Math.max((f.x1 - f.x0) / (r[2] - r[0]), (f.y1 - f.y0) / (r[3] - r[1])) + q.cost * 0.002, d]); }
+      cands.sort((x, y) => x[0] - y[0]); let best = first;
+      for (const [, d] of cands.slice(0, 2)) { pass(far, d); if (p.ok && (p.fit.inside || (p.fit.needFov || p.fit.scale || 9) < (best.fit.needFov || best.fit.scale || 9))) best = p; if (best.fit.inside) break; }
+      p = best; }      // moving the task back must not cost the arms their range: if it does, it stays nearer and the view is widened instead
     p.cam = { syr: new THREE.Matrix4().copy(camera.matrixWorldInverse).multiply(p.syr), pitch: camPitch() }; setF(fov0); setFov(); return p; }
   const camPitch = () => Math.asin(clamp(t1.set(0, 0, -1).transformDirection(camera.matrixWorld).y, -1, 1));
   /** The box on the screen of both hands (wrist to fingertips) and the things of a plan, without skinning: joints padded by a finger's half-thickness. */

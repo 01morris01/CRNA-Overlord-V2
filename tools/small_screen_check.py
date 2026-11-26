@@ -7,7 +7,7 @@ import sys, json, os
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []; os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
-    R.append({"group": "small-screen emulation", "pass": bool(cond), "check": name, "detail": str(detail)[:200]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:160] if detail else ""), flush=True)
+    R.append({"group": "small-screen emulation", "pass": bool(cond), "check": name, "detail": str(detail)[:1200]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:160] if detail else ""), flush=True)
 FITS = "(sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }"
 # where your own hands and what they hold are on the screen, against the window they must stay in and the touch targets
 HANDS_ON_SCREEN = """(() => { const m = %s.measure(), W = m.window.rect, inside = (b) => b && b[0] >= W[0] - 1 && b[1] >= W[1] - 1 && b[2] <= W[2] + 1 && b[3] <= W[3] + 1;
