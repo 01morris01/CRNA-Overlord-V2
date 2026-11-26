@@ -331,6 +331,23 @@ same. Nothing to run. `OVERLORD_EXPORT_SW=off` exists only for `cache_check.py` 
     box 68-unreal-firewall-scope.ps1 -Revert    # back to "any address"
 Whole-policy restore: `netsh advfirewall import C:\hub\firewall-backup-<stamp>.wfw` on the box.
 
+**Applied 26 November 2026 13:24 with `-Apply -Lan`.** The 10 inbound allow rules (TCP and UDP each for EpicGamesLauncher,
+EpicWebHelper, zenserver: remote address = the box's own 192.168.1.78; UnrealEditor, UnrealTraceServer: LocalSubnet) now
+also have edge traversal **Block**: Windows had made them "Defer to user", which it refuses to combine with an address
+scope. Profiles (Private, Public), programs and ports are unchanged; outbound is untouched; loopback is never filtered.
+Policy exported first: `C:\hub\firewall-backup-20261126-132237.wfw` (taken before a first attempt that changed nothing)
+and `C:\hub\firewall-backup-20261126-132415.wfw`. Undo: `68-unreal-firewall-scope.ps1 -Revert` (remote Any, edge
+DeferToUser) or `netsh advfirewall import` of either file. Verified after: `UnrealEditor-Cmd.exe -nullrhi -unattended`
+starts, initialises and exits in 25 s (`LogExit: Exiting`; probe commandlet name deliberately unknown so nothing is
+written); the Epic launcher keeps running and responding; the editor session open since 23 November is untouched; port
+scan from the Mac: 20 open ports, all expected (the Mac is on the local subnet, so the editor and trace ports still answer
+it; addresses outside the subnet, the tailnet's 100.x included, no longer reach them).
+
+**Never use `-run=ResavePackages` as a start test**: it ignores `-help` and rewrites engine content. It was run once by
+mistake on 26 November (3 minutes, 92 files under `Engine\Content`, list in the ops notes folder); the 92 were restored from
+the Mac's identical install (`/Users/Shared/Epic Games/UE_5.8`, same changelist 58902052) and all match it by sha256. The
+resaved versions are in `C:\hub\ue-resaved-20261126\`. The Epic launcher's Verify on UE 5.8 would also restore them.
+
 ### The mirror refresh
 `refresh-box-mirror.sh --all` no longer stops on "Refusing to create empty bundle": a bundle is made only when some ref
 brings new commits, and every ref whose commit the mirror holds is set there directly. The comparison of the two listings
