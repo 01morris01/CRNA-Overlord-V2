@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 # offbox_backup.sh: keep a copy of the box's account-and-save backups OFF the box, encrypted, on this Mac.
 #
-#   tools/ops/offbox_backup.sh pull            newest verified backup of each instance -> encrypted file in the iCloud folder
+#   tools/ops/offbox_backup.sh pull            newest verified backup of each instance -> encrypted file in ~/OverlordBackups/offbox
 #   tools/ops/offbox_backup.sh list            what is there
 #   tools/ops/offbox_backup.sh drill           restore drill FROM the off-box copy into a staging scratch folder on the box
-#   tools/ops/offbox_backup.sh install         run "pull" every night at 04:20 (launchd agent; runs at the next wake if asleep)
+#   tools/ops/offbox_backup.sh install         copy this script to ~/.config/overlord-backup/bin/ and run "pull" from there every
+#                                              night at 04:20 (launchd agent; runs at the next wake if the Mac was asleep)
 #   tools/ops/offbox_backup.sh uninstall       remove that agent (copies already made stay)
 #
 # Why: D:\backups\overlord-data is a second disk in the same machine as the originals. Fire, theft or a power fault takes
 # both. This pulls from the box over the ssh key the Mac already has (nothing new is opened on the box; the box never
 # connects to the Mac), so no account, sign-in or new service is involved.
 #
-# Where: ~/Desktop/Desktop - Shawn's MacBook Pro/overlord-backups/ (an iCloud-synced folder, so the copy also leaves the
-# house). Each file is one backup set, encrypted with age to a key that exists ONLY on this Mac, outside iCloud:
+# Where: ~/OverlordBackups/offbox/<live|staging>/<set>.tar.age on this Mac (not iCloud). Chosen 2026-11-26 over the iCloud
+# Desktop folder used before: macOS privacy protection (TCC) refuses a launchd job access to ~/Desktop and iCloud Drive
+# unless /bin/bash is given Full Disk Access by hand, so a nightly job writing there fails silently. Owner option, for a copy
+# that also leaves the house: grant that access and set OVERLORD_OFFBOX_DEST to the iCloud folder (runbook).
+# Each file is one backup set, encrypted with age to a key that exists ONLY on this Mac, outside iCloud:
 #     ~/.config/overlord-backup/age-key.txt        (mode 600; created on first run)
 # Lose that file and the copies cannot be read. It is the one thing to copy somewhere safe by hand (a password manager).
 # Password hashes and saves are inside; nothing is ever written unencrypted into the iCloud folder, and the plain copy
@@ -22,7 +26,7 @@
 # and the encrypted file is decrypted again and compared before the run reports success. 14 newest sets per instance kept.
 set -euo pipefail
 BOX_IP="${BOX_IP:-192.168.1.78}"; BOX_HOST="User 11@$BOX_IP"; BOX_KEY="${BOX_KEY:-$HOME/.ssh/id_ed25519}"
-DEST="${OVERLORD_OFFBOX_DEST:-$HOME/Desktop/Desktop - Shawn’s MacBook Pro/overlord-backups}"
+DEST="${OVERLORD_OFFBOX_DEST:-$HOME/OverlordBackups/offbox}"
 KEYDIR="$HOME/.config/overlord-backup"; KEYFILE="$KEYDIR/age-key.txt"; KEEP="${KEEP:-14}"
 LABEL="com.overlord.offbox-backup"; PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"; LOG="$KEYDIR/pull.log"
 AGE="$(command -v age || echo /opt/homebrew/bin/age)"; AGEKEYGEN="$(command -v age-keygen || echo /opt/homebrew/bin/age-keygen)"
@@ -70,6 +74,9 @@ case "${1:-}" in
     [ -f "$DEST/READ-ME.txt" ] || printf '%s\n' "Encrypted copies of the Overlord account-and-save backups from the 3080 (one file per nightly backup set)." "Made by tools/ops/offbox_backup.sh in the overlord-next repository. They open only with the age key kept on the MacBook at ~/.config/overlord-backup/age-key.txt (not in iCloud)." > "$DEST/READ-ME.txt"
     for inst in live staging; do pull_one "$inst" || fail=1; done
     if [ $fail -eq 0 ]; then say "RESULT=PASS"; else say "RESULT=FAIL"; exit 1; fi ;;
+  status)
+    launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E 'state|last exit|runs' || echo "agent $LABEL is not loaded"
+    echo "destination: $DEST"; echo "key: $KEYFILE"; tail -5 "$LOG" 2>/dev/null ;;
   list)
     for inst in live staging; do echo "$inst:"; ls -l "$DEST/$inst" 2>/dev/null | grep '\.tar\.age' | awk '{print "  " $NF "  " $5 " bytes"}'; done; tail -3 "$LOG" 2>/dev/null ;;
   drill)
@@ -90,7 +97,8 @@ case "${1:-}" in
     ssh_box "powershell -NoProfile -Command \"Remove-Item C:\\hub\\offbox-drill-$stamp, C:\\hub\\offbox-drill-$stamp-scratch -Recurse -Force\"" >/dev/null || true
     echo "  tidy: scratch folders removed on the box; plain copy removed on the Mac"; exit $ok ;;
   install)
-    need_key; mkdir -p "$(dirname "$PLIST")"; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+    # The agent runs a copy kept beside the key, not the repository's file: a worktree can be moved or removed.
+    need_key; mkdir -p "$(dirname "$PLIST")" "$KEYDIR/bin"; cp "$0" "$KEYDIR/bin/offbox_backup.sh"; chmod 700 "$KEYDIR/bin/offbox_backup.sh"; self="$KEYDIR/bin/offbox_backup.sh"
     cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -98,7 +106,7 @@ case "${1:-}" in
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>/bin/bash</string><string>$self</string><string>pull</string></array>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>20</integer></dict>
-  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string><key>OVERLORD_OFFBOX_DEST</key><string>$DEST</string></dict>
   <key>StandardOutPath</key><string>$KEYDIR/launchd.out</string><key>StandardErrorPath</key><string>$KEYDIR/launchd.err</string>
 </dict></plist>
 PL

@@ -51,6 +51,9 @@ with sync_playwright() as p:
         g.wait_for_function("window.__ov && __ov.world && __ov.places && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className", timeout=240000)
         check(f"{label}: the game reaches the walking world inside the frame", True, f"{time.time() - t0:.0f} s after the character screen")
         pg.wait_for_timeout(2500)
+        # A new account gets the first-visit card (world/js/welcome.js) over the middle of the picture; a person closes it first, so does this check.
+        if fr.locator('#wWelcome [data-w="close"]').count(): fr.locator('#wWelcome [data-w="close"]').first.click(); g.wait_for_timeout(400)
+        check(f"{label}: the first-visit card can be closed and leaves the picture clear", fr.locator("#wWelcome").count() == 0)
         # walk: keyboard W in the frame (the touch sticks are checked for fit, not driven here)
         fr.locator("#worldStage").click(position={"x": dev["viewport"]["width"] // 2, "y": dev["viewport"]["height"] // 3}); g.wait_for_timeout(300)
         for key in ("KeyW", "KeyS", "KeyW"):
