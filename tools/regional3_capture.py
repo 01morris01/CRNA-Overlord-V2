@@ -42,5 +42,16 @@ with sync_playwright() as p:
             pg.evaluate("""([room, eye, at, fov]) => { const st = __ov.world.stations.find(s => s.key === room); __ov.world.inset(0, 0, 0, 0);
               __ov.world.view([st.table[0] + eye[0], eye[1], st.table[1] + eye[2]], [st.table[0] + at[0], at[1], st.table[1] + at[2]], fov, 0); }""", [ROOM, eye, at, fov])
             pg.wait_for_timeout(1400); pg.screenshot(path=f"{OUT}/{ROOM}-{pose}-{gown}-{v}-4k.png")
+    # the stretcher: head-down 12 degrees (care of a high block), and the rail beside the legs while sitting
+    pg.evaluate("""([room]) => { const b = __ov.neuraxial.body(), st = __ov.world.stations.find((s) => s.key === room); let piece = null, d = 9;
+      __ov.world.scene.traverse((o) => { if (/^eq_stretcher/.test(o.name) && !/^eq_stretcher/.test(o.parent.name)) { const q = Math.hypot(o.position.x - st.table[0], o.position.z - st.table[1]); if (q < d) { d = q; piece = o; } } });
+      window.__piece = piece; b.resetNeedle(); b.set('supine', -1); if (b.setGown) b.setGown('tied'); else b.setWrap(false); b.setTilt(12, piece); }""", [ROOM])
+    for v, eye, at, fov in [("tilt-side", [-1.9, 1.0, 0.15], [0.0, 0.55, -0.2], 50), ("tilt-base", [-1.4, 0.55, 0.9], [0.0, 0.35, 0.0], 50)]:
+        pg.evaluate("""([room, eye, at, fov]) => { const st = __ov.world.stations.find(s => s.key === room); __ov.world.inset(0, 0, 0, 0); __ov.world.view([st.table[0] + eye[0], eye[1], st.table[1] + eye[2]], [st.table[0] + at[0], at[1], st.table[1] + at[2]], fov, 0); }""", [ROOM, eye, at, fov])
+        pg.wait_for_timeout(1400); pg.screenshot(path=f"{OUT}/{ROOM}-supine-headdown12-{v}-4k.png")
+    pg.evaluate("""() => { const b = __ov.neuraxial.body(); b.setTilt(0, window.__piece); b.set('sitting', -1); if (b.setGown) b.setGown('open'); else b.setWrap(true); if (b.setRail) b.setRail(window.__piece, true); }""")
+    for v, eye, at, fov in [("rail-legs", [1.5, 0.95, 0.9], [0.0, 0.75, 0.0], 44)]:
+        pg.evaluate("""([room, eye, at, fov]) => { const st = __ov.world.stations.find(s => s.key === room); __ov.world.inset(0, 0, 0, 0); __ov.world.view([st.table[0] + eye[0], eye[1], st.table[1] + eye[2]], [st.table[0] + at[0], at[1], st.table[1] + at[2]], fov, 0); }""", [ROOM, eye, at, fov])
+        pg.wait_for_timeout(1600); pg.screenshot(path=f"{OUT}/{ROOM}-sitting-{v}-4k.png")
     print(json.dumps({"hasGown": hasGown, "errors": errs}))
     b.close()

@@ -61,6 +61,14 @@ T_MOVE, T_HOLD = 48, 30
 def body(pose):
     Vb, Vh = frames(pose, 'skin_body'), frames(pose, 'skin_head'); Fb, Fh = faces('skin_body'), faces('skin_head') + len(Vb[0])
     V = [np.vstack([a, b]) for a, b in zip(Vb, Vh)]; F = np.vstack([Fb, Fh])
+    # the forearms and hands are left out of the collider: the gown lies on the lap and the side under them, and the arms rest on
+    # it (they come out of the sleeves), instead of the cloth being pushed up over them (26 Nov, first run)
+    J = {k: C(v) for k, v in D['poses'][pose]['joints'].items()}
+    if 'wrist.L' in J and pose == 'sitting':      # lateral: the arms lie on the side and the mattress; leaving them in kept that run tidier
+        fin = V[-1]; arm = np.zeros(len(fin), bool)
+        for sd in ('L', 'R'):
+            e, w = J['lowerarm01.' + sd], J['wrist.' + sd]; w2 = w + (w - e) * 0.45; d = w2 - e; t = np.clip(((fin - e) @ d) / (d @ d), 0, 1); arm |= np.linalg.norm(fin - (e + t[:, None] * d), axis=1) < 0.075
+        F = F[~np.all(arm[F], axis=1)]; log(pose, 'forearm and hand faces left out of the collider:', int(arm.sum()), 'vertices')
     o = mesh_obj('body', V[0], F); o.shape_key_add(name='k0', from_mix=False)
     for k in range(1, len(V)):
         sk = o.shape_key_add(name=f'k{k}', from_mix=False); sk.data.foreach_set('co', V[k].astype(np.float32).ravel())
@@ -380,7 +388,7 @@ for job in WANT:
         lips = J.get('head', neck) - neck
         if front.dot(lips) < 0: front = -front
         Q = P.copy(); pinw = np.zeros(len(P)); rel = P - hip; along = rel @ up; x = rel @ acr; z = rel @ front
-        behind = (z < 0) & (along > -0.12) & (along < (neck - hip) @ up + 0.02)
+        behind = (z < 0) & (along > 0.0) & (along < (neck - hip) @ up + 0.02)
         for i in np.where(behind)[0]:
             if abs(x[i]) < 0.11:
                 r = math.hypot(x[i], z[i]); ang = math.atan2(x[i], -z[i]); new = math.copysign(min(math.pi * 0.62, abs(ang) + 0.85), ang if abs(ang) > 1e-3 else (1 if UVs[i, 0] > 0.5 else -1))
@@ -388,6 +396,10 @@ for job in WANT:
                 pinw[i] = 1.0 if abs(x[i]) < 0.07 else 0.5
         Q, _ = push_out(Q, bodyo, 0.006)
         P = settle_static(Q, Ftri, UVs, bodyo, pose, np.maximum(pinw, pin0), 30); P, moved = push_out(P, bodyo); log(job, 'open run done; pushed out', moved)
+    # single points thrown out by the last push leave spikes: a light smoothing (Taubin, 4 passes) and one more push
+    for _ in range(4):
+        L1 = np.array([P[nb].mean(0) for nb in NB]) - P; P = P + 0.5 * L1; L2 = np.array([P[nb].mean(0) for nb in NB]) - P; P = P - 0.53 * L2
+    P, moved = push_out(P, bodyo, 0.003); log(job, 'smoothed; pushed out', moved)
     # strips on the settled cloth, bound on the lying sheet
     seams = [sample(p) for p in seam_paths(Pflat)]; hems = [sample(p, 0.01) for p in hem_paths(Pflat, Ftri)]
     paths = []

@@ -101,10 +101,10 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     if (piece) { if (!piece.userData.nxTop) { const cut = api.mattressTop - 0.16; piece.userData.nxTop = splitPiece(piece, (c) => c.y > cut, 'top'); piece.userData.nxTop.userData.home = piece.userData.nxTop.children.map((k) => [k, k.position.clone(), k.quaternion.clone()]); }
       const grp = piece.userData.nxTop, q = new THREE.Quaternion().setFromAxisAngle(X, -deg * RAD); grp.position.copy(tilt.position).sub(V().copy(tilt.position).applyQuaternion(q)); grp.quaternion.copy(q); grp.updateMatrixWorld(true); }
     settle(); };
-  /** Lower the side rail the patient's legs hang over when sitting (it is drawn 0.30 m lower, below the mattress); raise it otherwise. */
+  /** Lower the side rail the patient's legs hang over when sitting (it is drawn 0.42 m lower, its top below the mattress); raise it otherwise. */
   api.setRail = (piece, lowered) => { if (!piece) return; if (!piece.userData.nxTop) api.setTilt(api.tiltDeg, piece); const top = piece.userData.nxTop;
-    if (!top.userData.rail) { top.updateMatrixWorld(true); const half = 0.2, sx = -api.side; top.userData.rail = splitPiece(top, (c) => c.y > api.mattressTop + 0.02 && (c.x - mid.x) * sx > half, 'rail'); top.add(top.userData.rail); top.userData.rail.position.set(0, 0, 0); }
-    const r = top.userData.rail; r.position.y = lowered ? -0.30 : 0; r.updateMatrixWorld(true); api.railLowered = !!lowered; };
+    if (!top.userData.rail) { top.updateMatrixWorld(true); const half = 0.2, sx = -api.side; top.userData.rail = splitPiece(top, (c) => c.y > api.mattressTop + 0.08 && (c.x - mid.x) * sx > half, 'rail'); top.add(top.userData.rail); top.userData.rail.position.set(0, 0, 0); }
+    const r = top.userData.rail; r.position.y = lowered ? -0.42 : 0; r.updateMatrixWorld(true); api.railLowered = !!lowered; };
   api.show = (on) => { tilt.visible = on; };
   // ---- points on the body's surface, found by a ray from outside toward a point inside (so they sit on skin or gown)
   const ray = new THREE.Raycaster();
@@ -153,7 +153,7 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     // looking down on the patient: on a wide picture the body runs across it, on a tall one it runs up it (head at the top)
     const down = (c, h, fov) => (tall ? { eye: [c.x, c.y + h, c.z + 0.02 * h + 0.18], look: [c.x, c.y, c.z], fov } : { eye: [c.x + s * 0.12 * h, c.y + h, c.z + 0.03], look: [c.x, c.y, c.z], fov });
     const X_ = T ? { exam: down(T.at(0.1).setY(top + 0.15), tall ? 2.35 : 2.05, tall ? 46 : 50), examTrunk: down(T.at(0.42).setY(top + 0.2), tall ? 1.15 : 1.0, 46), examLegs: down(T.at(-0.75).setY(top + 0.1), tall ? 1.55 : 1.35, 46) } : {};
-    return { back: B && { eye: B.center.clone().addScaledVector(B.out, 0.95).addScaledVector(B.up, 0.12).toArray(), look: B.center.clone().addScaledVector(B.up, 0.06).toArray(), fov: 40 },
+    return { back: B && { eye: B.center.clone().addScaledVector(B.out, api.pose === 'lateral' ? 1.3 : 0.95).addScaledVector(B.up, 0.12).toArray(), look: B.center.clone().addScaledVector(B.up, 0.06).toArray(), fov: 40 },
       needle: B && { eye: B.center.clone().addScaledVector(B.out, 0.42).addScaledVector(B.across, 0.3).addScaledVector(B.up, 0.1).toArray(), look: B.center.toArray(), fov: 36 },
       whole: { eye: [mid.x + s * 1.9, 1.75, mid.z + 0.9], look: [mid.x, top + 0.35, mid.z], fov: 50 },
       ...X_,
