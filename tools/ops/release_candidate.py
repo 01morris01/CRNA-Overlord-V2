@@ -118,6 +118,10 @@ run("Engine suite (vitest)", ["npx", "vitest", "run"], os.path.join(WT, "crisis-
 import glob
 NAMES = {"cases_check.mjs": "Case layer", "credits_check.mjs": "Credits and licences", "exam_check.mjs": "Practice-exam bank"}
 for f in sorted(glob.glob(os.path.join(WT, "tools", "*_check.mjs"))):          # every validator the candidate carries
+    if os.path.basename(f) == "pilot_export_check.mjs":      # needs an export to check: build one from the candidate in a scratch folder
+        import tempfile; ex = os.path.join(os.path.realpath(tempfile.mkdtemp(prefix="overlord-rc-export-")), "site")
+        run("Pilot export: built from the candidate, no excluded file on disk or served", f"node tools/pilot_export.mjs '{ex}' --with-narration >/dev/null && node tools/pilot_export_check.mjs '{ex}' 8253", WT, 900, "local")
+        shutil.rmtree(os.path.dirname(ex), ignore_errors=True); continue
     run(NAMES.get(os.path.basename(f), os.path.basename(f)), ["node", os.path.relpath(f, WT)], WT, 300, "local")
 tests = sorted(os.path.relpath(f, WT) for pat in ("server/*.test.mjs", "tools/*.test.mjs", "tools/ops/*.test.mjs") for f in glob.glob(os.path.join(WT, pat)))
 run(f"Node unit tests ({len(tests)} files: server, save shape, program, exam, wardrobe, ops)", ["node", "--test"] + tests, WT, 900, "local")
