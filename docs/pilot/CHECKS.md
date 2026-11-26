@@ -135,3 +135,29 @@ What changed in the checks themselves, and why:
 | `offline_check.py` | Also the Student Workstation, the chart and the classic app (3 checks became 24). |
 | new | `two_device_check.py`, `bays_check.py`, `first_visit_check.py`, `tools/merge.test.mjs`, `tools/offer.test.mjs`, `server/features.test.mjs`, `crisis-sim/test/preop-scope.test.js`, `crisis-sim/test/pilot-journey-fixes.test.js`. |
 
+
+## Checks on `pilot/hands` (run 26 Nov 2026, after merging `pilot/integration` at `ad8f094`)
+
+Dev server `python3 tools/dev_server.py 8291`, Chrome on an M4 Pro Mac. Phone and tablet sizes are Chrome EMULATION, not devices.
+
+| Check | Command | Result | Exit code |
+|---|---|---|---|
+| Arms on the syringe task | `uv run --with playwright python3 tools/hands_check.py OUT ACC 8291` | 353 of 353 | 0 |
+| Syringe shown vs engine | `… tools/syringe_truth_check.py OUT ACC 8291` | 15 of 15 | 0 |
+| Hand-held kit (captured pointer) | `uv run --with playwright --with numpy --with scipy --with pillow python3 tools/kit_check.py OUT ACC 8291` | 15 of 15 | 0 |
+| Hand-held kit (Drugs form, free pointer) | `… tools/kit_form_check.py OUT ACC 8291` | 14 of 14 | 0 |
+| Phone and tablet sizes (emulated) | `… tools/small_screen_check.py OUT ACC 8291` | 34 of 34 | 0 |
+| Pre-op and a whole case | `… tools/periop_check.py OUT ACC 8291` | 53 of 53 | 0 |
+| Arms assets | `node tools/arms_assets_check.mjs` | 20 of 20 | 0 |
+| Engine | `cd crisis-sim && npx vitest run` | 1,502 of 1,502 | 0 |
+| Case layer | `node tools/cases_check.mjs` | 62 of 62 | 0 |
+| Credits | `node tools/credits_check.mjs` | 163 of 163 | 0 |
+
+| Check | Change |
+|---|---|
+| `hands_check.py` | Rewritten for the arms (contact on the real meshes, joint limits, framing in the measured window, the arm leaving the picture). 26 Nov: framing at the end of the draw stroke; labeling read with the arms held still; phone and tablet pushes by touch press-and-hold (no hover first). |
+| `syringe_truth_check.py` | New: the volume the syringe model shows against the case record and the engine's drug log at every step; 26 Nov adds the push on an emulated phone by touch. |
+| `kit_form_check.py` | pilot/hands' rewrite of `kit_check.py`, renamed at the merge (integration's `kit_check.py` kept as is). |
+| `small_screen_check.py` | Arms on the draw at phone and tablet size: inside the window and clear of every touch target; reports the plan. |
+| `arms_assets_check.mjs` | New, no browser: every pose the game asks for is in arms.json with its contacts within 1 mm and nothing inside; syringe keys at most 1.3 mm apart over the whole stroke; the model has its bones and meshes; each syringe's travel per mL is its own bore's; vial and port nodes exist. |
+| `hands_drive.py` | Shared driver; `hold_down`/`hold_up` use a touch on phone and tablet sizes. |

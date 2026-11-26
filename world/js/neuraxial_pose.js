@@ -1,0 +1,105 @@
+// neuraxial_pose.js: a body that can sit, lie on its side, lie flat and be tilted with the stretcher, for the spinal and epidural
+// procedures; the landmarks, needle, catheter and sensory test points that sit on that body; and the camera views for each step.
+//
+// THE BODY IS A STAND-IN. Only one figure in this build has a skeleton (assets/people/hero/p25_lod1.glb, an adult male body built
+// for another fictional patient). It is posed here at run time by turning its bones: the sitting pose was not sculpted or
+// corrected by an artist, so skin and gown fold badly at the hips and knees. The panel says this. Every marker is placed from
+// that body's bones by rule (schematic), not from measured anatomy: the interspaces are spaced evenly between two joints of
+// the rig, and the line between the iliac crests is drawn at L4 by construction (where imaging puts it in most adults).
+import * as THREE from 'three';
+import { makePoser } from './positions.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), RAD = Math.PI / 180;
+/** Sitting, in the figure's own lying frame (head toward -Z, face +Y, left +X): degrees about the left-right axis unless named. */
+const SITTING = [['upperleg01.L', -84], ['upperleg01.R', -84], ['lowerleg01.L', 88], ['lowerleg01.R', 88], ['spine05', 10], ['spine04', 12], ['spine03', 10], ['spine02', 8], ['spine01', 6], ['neck01', 14], ['head', 10],
+  ['upperarm01.L', -24], ['upperarm01.R', -24]];
+export { LAYER_DEPTH_MM } from '../data/neuraxial.js';
+
+export async function createPosedBody({ world, room, table, top, layer }) {
+  const gltf = await world.loadModel('people/hero/p25_lod1.glb'), meta = await fetch(new URL('../../assets/people/hero/p25.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const scene = gltf.scene, poser = makePoser(gltf, meta), root = new THREE.Group(), tilt = new THREE.Group(), skins = [], props = [];
+  scene.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; skins.push(o); } if (/__[a-z_]+\d*$/.test(o.name || '')) props.push(o); if (o.isMesh) { o.material = o.material.clone(); const m = o.material, n = m.name + ' ' + o.name; if (/hair|lash|brow/i.test(n) && m.map) { m.transparent = false; m.alphaTest = Math.max(m.alphaTest, 0.3); m.side = THREE.DoubleSide; m.depthWrite = true; } } });
+  root.add(scene); tilt.add(root); tilt.position.set(table[0], 0.42, table[1]);      // the pivot of a tilt: under the middle of the mattress
+  const bone = (n) => poser.bones.get(n) || scene.getObjectByName(n.replace(/\./g, '')), rest = new Map(); for (const b of poser.bones.values()) rest.set(b, b.quaternion.clone());
+  const restAll = () => { for (const [b, q] of rest) b.quaternion.copy(q); };
+  /** Turn a bone about an axis given in the figure's lying frame (not the bone's own), on top of its present orientation. */
+  function turn(name, axis, deg) { const b = bone(name); if (!b) return; scene.updateMatrixWorld(true); const pq = new THREE.Quaternion(), sq = new THREE.Quaternion(); b.parent.getWorldQuaternion(pq); scene.getWorldQuaternion(sq);
+    const local = sq.clone().invert().multiply(pq), q = new THREE.Quaternion().setFromAxisAngle(axis, deg * RAD); b.quaternion.copy(local.clone().invert().multiply(q).multiply(local).multiply(b.quaternion.clone())); }      /* on top of whatever pose the bone is in */
+  const api = { root, tilt, poser, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false };
+  const mid = V(table[0], top, table[1]);
+  function settle() { tilt.updateMatrixWorld(true); for (const s of skins) { s.skeleton.update(); s.computeBoundingBox(); s.computeBoundingSphere(); } }
+  /** side: which side of the stretcher the learner stands on (-1 = the low-x side). The patient sits with the back toward it. */
+  api.set = (pose, side = api.side) => { api.side = side; restAll(); for (const p of props) p.visible = false; root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1);
+    if (pose === 'sitting') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg] of SITTING) turn(n, X, deg);      /* from lying flat with the arms at the sides: hips and knees bent, back curved */
+      // lying frame -> upright, facing away from the learner: head up, face toward +x when the learner is on the -x side
+      root.quaternion.setFromAxisAngle(Y, (side < 0 ? 90 : -90) * RAD).multiply(new THREE.Quaternion().setFromAxisAngle(X, 90 * RAD));
+      tilt.updateMatrixWorld(true); const hip = bone('upperleg01.L').getWorldPosition(V()).add(bone('upperleg01.R').getWorldPosition(V())).multiplyScalar(0.5);
+      root.position.add(V(mid.x + side * 0.02 - hip.x, top + 0.17 - hip.y, mid.z - hip.z).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()).invert())); }
+    else if (pose === 'lateral') { poser.set('lateral_left', 0); for (const p of props) p.visible = /__lateral_left\d*$/.test(p.name) && !/blanket/.test(p.name); root.position.set(0, top - tilt.position.y, 0); root.rotation.y = side < 0 ? 0 : Math.PI; for (const [n, deg] of [['spine04', 8], ['spine03', 8], ['neck01', 10]]) { const b = bone(n); if (b) b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, 0)); void deg; } }
+    else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat\d*$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
+    api.pose = pose; settle(); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
+  /** Tilt the stretcher top and the body together: positive is head-down. The stretcher piece is turned about the same pivot. */
+  api.setTilt = (deg, piece = null) => { api.tiltDeg = deg; tilt.rotation.x = -deg * RAD; if (piece) { piece.userData.nxHome ||= { p: piece.position.clone(), q: piece.quaternion.clone() }; const h = piece.userData.nxHome, q = new THREE.Quaternion().setFromAxisAngle(X, -deg * RAD); piece.position.copy(h.p).sub(tilt.position).applyQuaternion(q).add(tilt.position); piece.quaternion.copy(q).multiply(h.q); piece.updateMatrixWorld(true); } settle(); };
+  api.show = (on) => { tilt.visible = on; };
+  // ---- points on the body's surface, found by a ray from outside toward a point inside (so they sit on skin or gown)
+  const ray = new THREE.Raycaster();
+  function surface(inside, outward) { const from = inside.clone().addScaledVector(outward, 0.6); ray.set(from, outward.clone().negate()); ray.far = 1.2; const hits = ray.intersectObjects(skins, false); return hits.length ? hits[0].point.clone() : inside.clone().addScaledVector(outward, 0.12); }
+  const W = (n) => bone(n).getWorldPosition(V());
+  /** The lower back: five spinous processes, four interspaces, the two iliac crests, and the outward (posterior) direction. */
+  // Where things lie along the trunk, as shares of the straight line from the middle of the two hip joints to the base of the neck
+  // (C7). From standing proportions of an adult (hip joint 0.52, iliac crest and L4 0.59, nipple 0.72, C7 0.85 of stature; lumbar
+  // interspaces 0.02 of stature apart). These shares are an engineering placement on a stand-in body, not measured anatomy.
+  const SHARE = { L5: 0.15, L4: 0.21, L3: 0.27, L2: 0.33, L1: 0.39, T12f: -0.04, T10f: 0.24, T6f: 0.45, T4f: 0.61, T3f: 0.70 };
+  function trunk() { settle(); const hipL = W('upperleg01.L'), hipR = W('upperleg01.R'), a = hipL.clone().add(hipR).multiplyScalar(0.5), c7 = W('neck01'), up = c7.clone().sub(a), len = up.length(); up.normalize(); const across = hipL.clone().sub(hipR).normalize(), front = new THREE.Vector3().crossVectors(across, up).normalize();
+    const lips = bone('oris05') || bone('jaw'), face = lips.getWorldPosition(V()).sub(W('head')); if (front.dot(face) < 0) front.negate();      /* the lips lie in front of the head joint in every pose */ return { a, up, len, across, front, out: front.clone().negate(), hipL, hipR, at: (k) => a.clone().addScaledVector(up, len * k) }; }
+  api.back = () => { const T = trunk(), sp = {}, gaps = {}, deep = (k) => T.at(k).addScaledVector(T.out, 0.02);
+    for (const n of ['L5', 'L4', 'L3', 'L2', 'L1']) sp[n] = surface(deep(SHARE[n]), T.out); for (const [n, lo, hi] of [['L4-5', 'L5', 'L4'], ['L3-4', 'L4', 'L3'], ['L2-3', 'L3', 'L2'], ['L1-2', 'L2', 'L1']]) gaps[n] = surface(deep((SHARE[lo] + SHARE[hi]) / 2), T.out);
+    const half = T.hipL.distanceTo(T.hipR) / 2, crest = (s) => surface(deep(SHARE.L4).addScaledVector(T.across, s * half * 1.25), T.out.clone().addScaledVector(T.across, s * 0.5).normalize());
+    return { sp, gaps, crestL: crest(1), crestR: crest(-1), out: T.out, up: T.up, across: T.across, center: surface(deep(SHARE.L3), T.out) }; };
+  /** Sensory test points, both sides, from the rig's joints by rule. key -> { L: Vector3, R: Vector3 } in world space. */
+  api.testPoints = (list) => { const T = trunk(), out = {}, up = T.up, acr = T.across, front = T.front, hip = { L: T.hipL, R: T.hipR }, S = { L: 1, R: -1 }, mcl = T.hipL.distanceTo(T.hipR) * 0.55, sh = T.a;
+    const H = { T3: SHARE.T3f, T4: SHARE.T4f, T6: SHARE.T6f, T10: SHARE.T10f, T12: SHARE.T12f }; H.T5 = (H.T4 + H.T6) / 2; H.T8 = (H.T6 + H.T10) / 2; H.T7 = (H.T6 + H.T8) / 2; H.T9 = (H.T8 + H.T10) / 2; H.T11 = (H.T10 + H.T12) / 2; for (const k of Object.keys(H)) H[k] *= T.len;
+    for (const side of ['L', 'R']) { const s = S[side], P = {}, on = (p, dir) => surface(p, dir), trunkPt = (h) => on(sh.clone().addScaledVector(up, h).addScaledVector(acr, s * mcl).addScaledVector(front, 0.03), front);
+      for (const k of ['T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12']) P[k] = trunkPt(H[k]);
+      const knee = W('lowerleg01.' + side), ankle = W('foot.' + side), toe = W('toe1-1.' + side), thigh = knee.clone().sub(hip[side]), shin = ankle.clone().sub(knee), med = acr.clone().multiplyScalar(-s);
+      const legFront = new THREE.Vector3().crossVectors(thigh.clone().normalize(), acr).multiplyScalar(-1); if (legFront.dot(front) < 0 && api.pose !== 'sitting') legFront.negate();
+      const condyle = knee.clone().addScaledVector(thigh.clone().normalize(), -0.03); P.L3 = on(condyle, med.clone().addScaledVector(front, 0.6).normalize()); P.L2 = on(P.T12.clone().lerp(condyle, 0.5).addScaledVector(front, -0.05), front.clone().addScaledVector(med, 0.35).normalize()); P.L1 = on(P.T12.clone().lerp(P.L2, 0.5).addScaledVector(front, -0.05), front);
+      P.L4 = on(ankle.clone(), med.clone().addScaledVector(front, 0.3).normalize()); P.L5 = on(ankle.clone().lerp(toe, 0.75), front.clone().addScaledVector(shin.clone().normalize(), -0.6).normalize()); P.S1 = on(ankle.clone().addScaledVector(shin.clone().normalize(), 0.03), med.clone().negate());
+      const elbow = W('lowerarm01.' + side), wrist = W('wrist.' + side), shoulder = W('upperarm01.' + side), arm = elbow.clone().sub(shoulder).normalize(), fore = wrist.clone().sub(elbow).normalize(), lat = acr.clone().multiplyScalar(s);
+      P.C4 = on(W('clavicle.' + side).lerp(shoulder, 0.9), up.clone().addScaledVector(front, 0.4).normalize()); P.C3 = on(W('clavicle.' + side).lerp(shoulder, 0.45).addScaledVector(up, 0.02), up.clone().addScaledVector(front, 0.7).normalize());
+      P.C5 = on(elbow.clone().addScaledVector(arm, -0.03), front.clone().addScaledVector(lat, 0.8).normalize()); P.T1 = on(elbow.clone().addScaledVector(arm, -0.03), front.clone().addScaledVector(lat, -0.8).normalize()); P.T2 = on(shoulder.clone().addScaledVector(arm, 0.07), lat.clone().negate().addScaledVector(front, 0.5).normalize());
+      const tip = (n) => { const b = bone(`${n}.${side}`); return b ? b.getWorldPosition(V()) : wrist.clone(); }; P.C6 = on(tip('finger1-2'), front); P.C7 = on(tip('finger3-1'), front); P.C8 = on(tip('finger5-1'), front);
+      for (const [k] of list) if (P[k]) (out[k] ||= {})[side] = P[k]; }
+    return out; };
+  // ---- the needle and the catheter: thin cylinders on the chosen interspace, pushed in along the inward direction
+  const steel = new THREE.MeshStandardMaterial({ color: 0xcfd6da, metalness: 0.9, roughness: 0.25 }), hubM = new THREE.MeshStandardMaterial({ color: 0xf2a23a, roughness: 0.5 }), cathM = new THREE.MeshStandardMaterial({ color: 0xf4f0d8, roughness: 0.6 }), markM = new THREE.MeshBasicMaterial({ color: 0x1f6fb2 });
+  const needle = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.09, 8), steel), hub = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.003, 0.022, 12), hubM), cath = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 1, 8), cathM), line = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.27, 8), markM);
+  shaft.rotation.x = hub.rotation.x = cath.rotation.x = Math.PI / 2; shaft.position.z = 0.045; hub.position.z = -0.011; needle.add(shaft, hub, cath); needle.visible = false; cath.visible = false; line.visible = false; world.scene.add(needle, line); api.needle = needle;
+  /** Put the needle at an interspace with its tip `mm` under the skin. kind: 'spinal' (thin, orange hub) or 'epidural' (thicker, blue hub). */
+  api.setNeedle = (gapName, mm, kind = 'spinal') => { if (!gapName) { needle.visible = false; return; } const B = api.back(), p = B.gaps[gapName]; if (!p) return; shaft.scale.set(kind === 'epidural' ? 1.7 : 1, 1, kind === 'epidural' ? 1.7 : 1); hubM.color.set(kind === 'epidural' ? 0x3f8fd6 : 0xf2a23a);
+    needle.position.copy(p).addScaledVector(B.out, 0.09 - mm / 1000); needle.lookAt(needle.position.clone().addScaledVector(B.out, -1)); needle.visible = true; api.needleAt = { gapName, mm, kind }; };
+  /** The catheter: `outCm` of it showing beyond the hub (or, with the needle gone, lying on the skin from the entry point). */
+  api.setCatheter = (gapName, outCm, needleIn = true) => { if (!gapName || outCm <= 0) { cath.visible = false; return; } cath.visible = true; cath.scale.set(1, outCm / 100, 1); cath.position.z = needleIn ? -0.022 - outCm / 200 : 0.09 - outCm / 200; if (!needleIn) { shaft.visible = false; hub.visible = false; needle.visible = true; } else { shaft.visible = hub.visible = true; } };
+  api.resetNeedle = () => { needle.visible = false; cath.visible = false; shaft.visible = hub.visible = true; api.needleAt = null; };
+  /** The line between the crests, drawn across the back once they have been palpated. */
+  api.setCrestLine = (on) => { line.visible = !!on; if (!on) return; const B = api.back(), m = B.crestL.clone().add(B.crestR).multiplyScalar(0.5).addScaledVector(B.out, 0.012); line.position.copy(m); line.quaternion.setFromUnitVectors(Y, B.crestL.clone().sub(B.crestR).normalize()); line.scale.set(0.35, B.crestL.distanceTo(B.crestR) / 0.27, 0.35); };
+  // ---- camera views, each framed for the step it serves. `side`: the learner's side of the stretcher.
+  api.views = (tall = false) => { const B = api.pose === 'sitting' || api.pose === 'lateral' ? api.back() : null, s = api.side, T = api.pose === 'supine' ? trunk() : null;
+    // looking down on the patient: on a wide picture the body runs across it, on a tall one it runs up it (head at the top)
+    const down = (c, h, fov) => (tall ? { eye: [c.x, c.y + h, c.z + 0.02 * h + 0.18], look: [c.x, c.y, c.z], fov } : { eye: [c.x + s * 0.12 * h, c.y + h, c.z + 0.03], look: [c.x, c.y, c.z], fov });
+    const X_ = T ? { exam: down(T.at(0.1).setY(top + 0.15), tall ? 2.35 : 2.05, tall ? 46 : 50), examTrunk: down(T.at(0.42).setY(top + 0.2), tall ? 1.15 : 1.0, 46), examLegs: down(T.at(-0.75).setY(top + 0.1), tall ? 1.55 : 1.35, 46) } : {};
+    return { back: B && { eye: B.center.clone().addScaledVector(B.out, 0.95).addScaledVector(B.up, 0.12).toArray(), look: B.center.clone().addScaledVector(B.up, 0.06).toArray(), fov: 40 },
+      needle: B && { eye: B.center.clone().addScaledVector(B.out, 0.42).addScaledVector(B.across, 0.3).addScaledVector(B.up, 0.1).toArray(), look: B.center.toArray(), fov: 36 },
+      whole: { eye: [mid.x + s * 1.9, 1.75, mid.z + 0.9], look: [mid.x, top + 0.35, mid.z], fov: 50 },
+      ...X_,
+      tilt: { eye: [mid.x + s * 1.75, 1.2, mid.z + 0.15], look: [mid.x, top + 0.12, mid.z + 0.05], fov: 58 } }; };
+  // a folded sheet round the hips for the sitting and side-lying poses: the gown is open at the back
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.06, 1, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xbcd6de, roughness: 0.9, side: THREE.DoubleSide })); wrap.visible = false; world.scene.add(wrap);
+  api.setWrap = (on) => { wrap.visible = !!on; if (!on) return; const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; const k = api.pose === 'lateral' ? 2.5 : 3.1; wrap.position.copy(T.at(api.pose === 'lateral' ? -0.05 : 0)).addScaledVector(T.front, -0.04); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * k, T.len * (api.pose === 'lateral' ? 0.2 : 0.26), half * k); };
+  /** Small spheres at named points, for checks and for looking at where the rules put things. */
+  const dots = new THREE.Group(); world.scene.add(dots); api.debug = (pts) => { dots.clear(); for (const p of pts || []) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3b6b, depthTest: false })); m.position.copy(p); m.renderOrder = 9; dots.add(m); } };
+  api.update = (dt) => { void dt; };
+  api.dispose = () => { if (api.placed) world.unplace(tilt); world.scene.remove(needle, line, wrap, dots); };
+  void layer; void Z;
+  return api;
+}

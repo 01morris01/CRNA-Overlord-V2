@@ -29,3 +29,104 @@ dataset, whose README says de-identified and "non-commercial data use agreement"
 found, so redistribution is not established and the pilot set does not offer the trainer. Files are kept. The bay shows Fig. 2 of
 Beals et al., The Ultrasound Journal 2019;11:15, doi:10.1186/s13089-019-0131-x, CC BY 4.0, cropped into its two panels
 (`assets/ultrasound/interscalene/SOURCE.json`, `assets/LICENSES.md`, `data/world/credits.json`).
+
+---
+
+# Round 2 (branch `pilot/regional2`, 24 to 25 November 2026): the procedures on a posed body
+
+Nothing here has been reviewed by faculty. New sources opened on 24 November 2026: Rajendran 2025 (key sensory points, CC BY
+4.0), Plaat 2022 (testing a block), Cantürk 2019 (depth of the epidural space, CC BY 4.0), StatPearls Epidural Anesthesia, and
+the full text of Huang and Chang 2021 (population, technique, coding).
+
+## What changed for a student
+
+| Step | Before | Now |
+|---|---|---|
+| Position | recorded; the figure stayed flat | the body sits on the stretcher or bed edge, or lies on its side; in the care step it lies flat and tilts head-down or head-up with the stretcher |
+| Landmarks | a drawing in the panel | markers on the body's back from behind: two crests to palpate (the line is then drawn at L4) and four unnamed spaces to choose from; the drawing remains as a second way |
+| Needle | a strip in the panel; layer names appeared as the needle passed | a needle in the picture at the chosen space that moves in with each advance, a depth readout in millimeters, and checkpoints where the layer must be named before the needle can go on (spinal: supraspinous ligament, ligamentum flavum, epidural space; epidural: interspinous ligament, ligamentum flavum). A name is shown only once it has been given; the rest are in the debrief |
+| Catheter | one button | threaded by centimeter marks against the needle's 5 cm; the needle cannot come out until the tip is in the space; the mark at the skin and the length in the space are shown and recorded (5 to 6 cm credited, with the source's note that there is no agreed figure) |
+| Sensory level | 12 points on a drawing, one side | 24 key sensory points (S1 to C3), both sides, as markers on the body in three views (whole body, chest and abdomen, legs) and as a list in the panel; the answer is the engine's block at that moment; a recorded level counts as tested only when it and a normal point above it were tested on both sides |
+| What an attempt holds | the second labor attempt always hid the intrathecal catheter | drawn from a seed kept with the attempt: spinal typical 55% / spreads high 25% / does not develop 20%; epidural catheter epidural 60% / intrathecal 40%; any of them on any attempt. Scored on recognition (aspiration, test dose read from the legs and the heart rate, level found on the body, telling the team) |
+| Who is offered a spinal | the room's own two patients | also the day's scheduled patients booked for a spinal (classic set: four offered, the cesarean patient not offered because the study excluded pregnancy); anyone outside the regression's published range is "not offered here" with the reason |
+
+## The body is a stand-in (said on screen)
+
+Only one figure in the build has a skeleton: `assets/people/hero/p25_lod1.glb`, an adult male body made for another fictional
+patient. `world/js/neuraxial_pose.js` poses it at run time by turning its joints from the lying pose and uses it in all three
+cases, including the labor case. Landmarks, needle and test points are placed on it by rule (shares of the hip-to-C7 line and
+the rig's joints), not from measured anatomy.
+
+## Engine
+
+- The regression's own coding is now applied (S5 = 1): every block is one segment lower than in round 1.
+- `regressionSupport` and `REGRESSION_POPULATION`: ages 20 to 99, 132 to 186 cm, 36 to 119 kg, body mass index 16.6 to 40, 2.5 to
+  16 mg, not pregnant. Inside every range a prediction above T1 (the highest level the study saw) is flagged.
+- Ephedrine (round 2, resumed 26 November): the engine added doses in a straight line with no ceiling, so eight 10 mg doses a minute
+  apart took a blocked patient's mean pressure to 130. That is an engine defect against the label, which says repeated doses can
+  produce tachyphylaxis (Akovaz, ephedrine sulfate injection, section 5.2, DailyMed setid e92f3eda-33eb-4b34-9e8b-db8d32a5dbd9).
+  `sim/drugSystem.js` now fades each dose once more than 20 mg were given recently (60-minute half-life, scale 15 mg; the
+  amounts are engineering assumptions for faculty). The first 20 mg act as before, so the frozen C# parity fixtures still match.
+  Tests: `crisis-sim/test/ephedrine-tachyphylaxis.test.js` (5) and one case check (80 mg now peaks near MAP 111). The case still
+  flags a total above 30 mg. Found on the way, not changed: `scenarioManager.recordDrugAction('Ephedrine', 10)` reaches the drug
+  system twice (once directly, once through `GiveEphedrine`), 20 mg for one order; the C# fixtures freeze that, so it is a question
+  for the lead, not fixed here.
+
+## How to try it
+
+`python3 tools/dev_server.py 8241`, sign in, walk to the procedure room (east of the court, near the entrance) or the labor room
+(far west) and press E; or `?go=procedure`, `?go=labor`, `?go=bay`. To choose what an attempt holds, in the console:
+`__ov.neuraxial.testSeed(n)` before pressing the start button, or `__ov.neuraxial.start('spinal', { variant: 'failed' })`.
+
+## Checks (25 November 2026)
+
+See the table in the worker's report; commands: `cd crisis-sim && npx vitest run test/neuraxial-system.test.js` (43),
+`node tools/neuraxial_case_check.mjs` (51),
+`uv run --with playwright==1.65.2 --with numpy --with scipy python3 tools/neuraxial_check.py OUT tools/test-account.example.json 8241 --all`,
+the same against a pilot export on the real server, and `tools/neuraxial_capture.py` for the 3840x2160 stills and clips.
+
+## Round 2, resumed 26 November 2026 (Opus worker)
+
+### Ultrasound still (S7): rechecked against the source
+
+- Licence: CC BY 4.0, read in the publisher-supplied article XML (Europe PMC, PMC6638603) and in the PubMed Central open-access
+  record (`license_code: CC BY`). The file in the build is byte-identical to the record's figure (md5 4079407b...07dc4, rechecked).
+- Attribution: on the panel (source link, licence link, credits), on the unit's 3D screen ("Beals et al., Ultrasound J 2019, Fig. 2
+  · CC BY 4.0 · cropped"), in `assets/LICENSES.md` and `data/world/credits.json`, with the change stated (cropped into its panels).
+- Orientation and labels: shown as published, not mirrored. The authors' labels (SCM, AS, C5, C6, C7, MS, CA) are burned into
+  their lower panel and are the only labels shown. The machine's orientation mark ("m") is at the upper left of the picture; CA lies
+  lower left and MS right. The source states no side of the neck, no medial/lateral edge, no probe position, no level and no depth
+  unit (ticks 0, 1, 2 have no unit). The screen says so; nothing in the build calls an edge medial or lateral.
+- Laterality: unknown from the source. Not claimed.
+- What one still supports: (1) naming the structures the authors labelled on one published interscalene picture (sternocleidomastoid,
+  anterior and middle scalene, the C5 to C7 roots in the groove, carotid artery); (2) recognising that the roots lie between the two
+  scalenes. It does not support: probe placement or orientation by the probe marker, scanning technique, the needle path or the
+  spread (the caption asks for these but they are not drawn), side or level, or any skill with a probe. None of these is assessed.
+- Interactive imaging (probe pose on the neck drives the image, marker agreement, in-plane and out-of-plane needle, spread) is
+  NOT built and stays on the roadmap (row S7) as unfinished.
+
+### Sensory test points
+
+All 24 key sensory points from S1 to C3 are on the body, both sides (Rajendran 2025, CC BY 4.0: the ISNCSCI key points). Every
+dermatome from T10 to L3 and from C6 up to C3 has its own point, so a level is read to the segment, which is the resolution of the
+engine's level; points finer than one per dermatome would claim a precision the model does not have. Repeat checks over time
+(regression three hours on) and the modified Bromage score are tested in both check suites.
+
+### Starting a case on a slow connection (found on staging, fixed)
+
+`start()` in `world/js/neuraxial.js` awaited the posed body (GLB + rig data) before painting the case's panel, so on a slow link the
+door panel, with live start buttons, stayed on screen over a case that had begun (the round-1 check then failed reaching for the
+level fold in the rising case). The panel is now painted at once, the patient's clock waits for the body, and a later start or
+leaving the case wins over a load still in flight. `neuraxial_check.py` holds the body's data back 4 s inside the page and checks it.
+
+### Checks on the merged branch (26 November, after pilot/integration ad8f094)
+
+| Check | Result |
+|---|---|
+| `cd crisis-sim && npx vitest run` | 1,510 of 1,510 (adds `ephedrine-tachyphylaxis.test.js`, 5) |
+| `node tools/cases_check.mjs` | 62 of 62 |
+| `node tools/neuraxial_case_check.mjs` | 52 of 52 |
+| `neuraxial_check.py ... 8241 --all` (classic set, dev server) | 212 of 212 |
+| `neuraxial_check.py ... 8242 --all` (pilot export on the real server) | 209 of 209 |
+| `sh tools/pilot_content_checks.sh EXPORT 8243` | all sections pass; export check 12 of 12 |
+| `node tools/credits_check.mjs` | 163 of 163 |

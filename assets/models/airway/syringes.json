@@ -133,6 +133,46 @@
      10
     ]
    }
+  },
+  "20ml": {
+   "file": "syringe_20ml.glb",
+   "capacity_mL": 20,
+   "inside_diameter_m": 0.01913,
+   "outside_diameter_m": 0.0216,
+   "travel_m_per_mL": 0.0034792,
+   "full_stroke_offset_m": 0.069584,
+   "max_stroke_offset_m": 0.072084,
+   "plunger_axis": [
+    0,
+    0,
+    -1
+   ],
+   "label_size_m": [
+    0.046,
+    0.014
+   ],
+   "label_center_m": [
+    0,
+    -0.01092,
+    -0.03479
+   ],
+   "tip_m": [
+    0,
+    0,
+    0.01257
+   ],
+   "length_empty_m": 0.10845,
+   "graduations": {
+    "minor_mL": 1.0,
+    "major_mL": 5.0,
+    "numbers": [
+     5,
+     10,
+     15,
+     20
+    ]
+   },
+   "source_note": "inside diameter 19.13 mm (lowest of four makes in an open syringe-pump table); 1 mL marks numbered every 5 mL (ISO 7886-1:1993 Table 1 allows at most 2 mL, numbered every 10 mL)"
   }
  }
 }

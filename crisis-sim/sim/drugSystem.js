@@ -21,6 +21,9 @@ export const PANCURONIUM_ROC_EQ = 4.3;
 export const VECURONIUM_ROC_EQ = 6;
 
 export class DrugSystem {
+  /** Ephedrine tachyphylaxis (engineering assumptions; see the constructor): recent mg that still act in full, and the scale. */
+  static EPHEDRINE_FULL_MG = 20;
+  static EPHEDRINE_TACHY_MG = 15;
   constructor() {
     this.patient = null;
     this.drugLibrary = [];
@@ -43,6 +46,12 @@ export class DrugSystem {
     this._suxC1 = 0; this._suxCe = 0;
     this._epiC1 = 0; this._epiCe = 0; this._phenylC1 = 0; this._phenylCe = 0;
     this._ephedC1 = 0; this._ephedCe = 0;
+    // Ephedrine tachyphylaxis. Sourced: the label says repeated doses can produce tachyphylaxis (Akovaz, ephedrine sulfate
+    // injection, section 5.2, DailyMed setid e92f3eda-33eb-4b34-9e8b-db8d32a5dbd9, revised 11/2020). Engineering assumption:
+    // how much. "Recent mg" is the doses given, fading with a 60-minute half-life; while it is 20 mg or less a dose acts in full,
+    // beyond that with 1 / (1 + (recent mg - 20) / 15) of a full dose's effect. The first 20 mg are unchanged, so the frozen
+    // parity fixtures (whose one ephedrine order reaches the drug system twice, 20 mg in all) compute exactly as before.
+    this._ephedRecentMg = 0;
     this._naloxC1 = 0; this._naloxCe = 0; this._dantC1 = 0; this._dantCe = 0;
     this._atropC1 = 0; this._atropCe = 0; this._albC1 = 0; this._albCe = 0;
     this._sugammadexRocRelief = 0; this._sugammadexReliefTarget = 0;
@@ -71,7 +80,11 @@ export class DrugSystem {
       case 'Midazolam': this._midazolamC1 = f(this._midazolamC1 + totalDoseMg / (volumeL * f(1.1))); break;
       case 'Succinylcholine': this._suxC1 = f(this._suxC1 + totalDoseMg / (volumeL * 6)); break;
       // pressors weight-scaled (mcg/kg), anchored at the 70 kg reference
-      case 'Ephedrine': this._ephedC1 = f(this._ephedC1 + totalDoseMg / 10 * (70 / this.patient.weightKg)); break;
+      case 'Ephedrine': {
+        const response = f(1 / (1 + Max(0, this._ephedRecentMg - DrugSystem.EPHEDRINE_FULL_MG) / DrugSystem.EPHEDRINE_TACHY_MG));
+        this._ephedC1 = f(this._ephedC1 + totalDoseMg / 10 * (70 / this.patient.weightKg) * response);
+        this._ephedRecentMg = f(this._ephedRecentMg + totalDoseMg); break;
+      }
       case 'Phenylephrine': this._phenylC1 = f(this._phenylC1 + totalDoseMg / f(0.1) * (70 / this.patient.weightKg)); break;
       case 'Epinephrine': this._epiC1 = f(this._epiC1 + totalDoseMg / f(0.05) * (70 / this.patient.weightKg)); break;
       case 'Glycopyrrolate': this._atropC1 = f(this._atropC1 + totalDoseMg / f(0.4) * 0.5); break;
@@ -233,6 +246,7 @@ export class DrugSystem {
     [this._epiC1, this._epiCe] = DrugSystem._eff(this._epiC1, this._epiCe, f(f(0.15) / 60), f(0.50 / 60), dt);
     [this._phenylC1, this._phenylCe] = DrugSystem._eff(this._phenylC1, this._phenylCe, f(f(0.10) / 60), f(0.50 / 60), dt);
     [this._ephedC1, this._ephedCe] = DrugSystem._eff(this._ephedC1, this._ephedCe, f(f(0.06) / 60), f(f(0.40) / 60), dt);
+    if (this._ephedRecentMg > 0) this._ephedRecentMg = Max(0, f(this._ephedRecentMg - this._ephedRecentMg * f(Math.LN2 / 3600) * dt));
     [this._naloxC1, this._naloxCe] = DrugSystem._eff(this._naloxC1, this._naloxCe, f(f(0.026) / 60), f(f(0.60) / 60), dt);
     // dantroleneK10PerMin: set only by the timed MH profile (label half-life); otherwise the original constant, about 87 minutes
     [this._dantC1, this._dantCe] = DrugSystem._eff(this._dantC1, this._dantCe, this.dantroleneK10PerMin != null ? f(this.dantroleneK10PerMin / 60) : f(f(0.008) / 60), f(f(0.30) / 60), dt);

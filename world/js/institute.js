@@ -374,7 +374,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
       if (d > 0.5) { const sh = Math.min(0.55, 0.2 * cam.cur); head.x += Math.cos(cam.yaw) * -sh; head.z += Math.sin(cam.yaw) * sh; head.y += 0.02;      /* the walker stands left of center, so the way ahead stays in view */ const room = rooms.find((r) => r.name === P.room), ceil = (room && room.h ? room.h : 30) - 0.25;
         for (let s = 0.3; s <= cam.dist; s += 0.12) { want.copy(head).addScaledVector(dir, -s); if (blocked(want.x, want.y, want.z) || want.y > ceil || want.y < 0.25 || roomAt(want.x, want.y, want.z, 0.1) === 'outside') { d = Math.max(0.3, s - 0.22); break; } } }
       cam.cur += (d - cam.cur) * Math.min(1, dt * (d < cam.cur ? 16 : 5)); camera.position.copy(head).addScaledVector(dir, -cam.cur); camera.lookAt(tmpV.copy(head).addScaledVector(dir, 4));
-      if (Math.abs(camera.fov - prefs.fov) > 0.01) { camera.fov += (prefs.fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
+      { const want = prefs.fov + (api.fovBias || 0); if (Math.abs(camera.fov - want) > 0.01) { camera.fov += (want - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); } }      /* api.fovBias: degrees a task may widen the view by while it is shown (js/handshow.js, upright phones) */
     }
     // --- what can be opened from here
     near = null; if (enabled && !cam.glide) { let best = 2.3; for (const s of stations) { if (s.room !== P.room && !(s.room === 'court' && P.room === 'court')) continue; const d = s.pos.distanceTo(tmpV.set(P.x, 0, P.z)); if (d < best) { best = d; near = s; } } }
