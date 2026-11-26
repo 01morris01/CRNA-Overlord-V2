@@ -89,7 +89,9 @@ def run(p, tag, video=False):
         nonlocal n; n += 1
         if not video: stage_shot(s, tag, n, stage, w, h, dpr, close)
     s.worktop(); s.draw("Propofol", 200, "mg")
+    s.pg.wait_for_function(SHOW + ".state().phase === 'draw' && " + SHOW + ".state().settled.R && " + SHOW + ".state().settled.L", timeout=12000); shot("vial-docked")      # the start of the stroke: plunger home
     s.pg.wait_for_function(SHOW + ".state().phase === 'draw' && " + SHOW + ".state().drawnMl > 9 && " + SHOW + ".state().settled.R && " + SHOW + ".state().settled.L", timeout=12000); shot("drawing-up")
+    s.pg.wait_for_function(SHOW + ".state().drawnMl > 18.5", timeout=12000); shot("drawn-full")      # the end of the stroke: the plunger's travel against the first two stills
     s.pg.wait_for_function(SHOW + ".state().phase === 'bring'", timeout=14000); s.wait(380); shot("label-coming")
     s.pg.wait_for_function(SHOW + ".state().phase === 'press'", timeout=8000); s.wait(220); shot("label-pressed")
     s.wait_gone(20000); s.wait(600); s.face("syr:s1"); s.press_at("syr:s1"); s.pg.wait_for_function(SHOW + ".state().settled.R", timeout=6000); s.wait(500 if video else 200); shot("in-hand")

@@ -24,17 +24,24 @@ loaded by the game.
 | File | Made from | Licence | Notes |
 |---|---|---|---|
 | `arms_gloved.glb` | The same MakeHuman base mesh, default skeleton and skin weights (CC0) as above | MakeHuman assets CC0 | **Adapted:** each arm cut 20.5 cm above the elbow, subdivided once and reduced to about 12,000 triangles, weights limited to four a vertex; bones upperarm01, upperarm02, lowerarm01, lowerarm02, wrist, metacarpal1-4, finger1-1 .. finger5-3. **Authored here:** nitrile glove to 6.2 cm above the wrist with a rolled cuff, scrub sleeve from 10.5 cm above the elbow, skin and glove maps |
-| `arms.json` | Solved here | Project's own | 17 poses, 279 keys: for each key every hand bone's local rotation, the held thing's frame in the wrist bone's frame, and the contact distances the solve reached |
+| `arms.json` | Solved here | Project's own | 17 poses, 381 keys: for each key every hand bone's local rotation, the held thing's frame in the wrist bone's frame, and the contact distances the solve reached |
 
 How a pose is made. `arm_rig.py` copies the rig into numpy and skins the glove exactly as three.js does (linear blend, four
 weights). `arm_poses.py` describes the thing held as shapes at its real size (`tools/props/airway/specs.py`: barrel, finger
 flange with its real outline, plunger ribs, thumb press; ISO 8362-1 20R vial with its adapter; the needle-free valve as
 `build_iv.py` makes it; the label) and solves the joints and the thing's place in the hand so that each named contact is
 0.3 mm from the surface and no vertex of the hand is nearer than 0.05 mm to any shape. `write_json.py` refuses to write a pose
-whose key missed. Syringe poses have a key every 1.75 mm of plunger travel, so straight blending between keys stays in
+whose key missed. Syringe poses have a key every 1.25 mm of plunger travel, so straight blending between keys stays in
 contact; the game does not solve fingers.
 
 Poses: `push_<size>` and `draw_<size>` for 3, 5, 10 and 20 mL (right hand), `label_press_<size>`, `label_carry`, `vial`,
 `valve` (left hand), `rest_L`, `rest_R`.
 
-Not used for the shippable build: the owner's MetaHuman characters (review folders, licence pending). See docs/pilot/HANDS.md.
+Not used for the shippable build: the owner's MetaHuman characters (review folders, licence pending). A REVIEW-ONLY variant of
+the arms cut from one of them (`tools/props/hands/build_arms_review.py`, same bones and poses) is written to the git-ignored
+`assets/_lookdev/owner_arms_review/` and loaded only with `?arms=review`; it is not committed, not precached and not in the
+credits. See docs/pilot/HANDS.md.
+
+Rebuild (26 Nov 2026): a few finger and palm vertices carried weights of the arm bones, so a fingertip drifted up to 0.5 mm
+when the elbow moved; `build_arms.py` `limit_weights()` now removes arm-bone weights from finger and palm vertices, and every
+pose was solved again (`build_task.sh`, five Blender runs side by side; `merge_poses.py` joins them).
