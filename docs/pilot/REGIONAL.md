@@ -111,3 +111,22 @@ All 24 key sensory points from S1 to C3 are on the body, both sides (Rajendran 2
 dermatome from T10 to L3 and from C6 up to C3 has its own point, so a level is read to the segment, which is the resolution of the
 engine's level; points finer than one per dermatome would claim a precision the model does not have. Repeat checks over time
 (regression three hours on) and the modified Bromage score are tested in both check suites.
+
+### Starting a case on a slow connection (found on staging, fixed)
+
+`start()` in `world/js/neuraxial.js` awaited the posed body (GLB + rig data) before painting the case's panel, so on a slow link the
+door panel, with live start buttons, stayed on screen over a case that had begun (the round-1 check then failed reaching for the
+level fold in the rising case). The panel is now painted at once, the patient's clock waits for the body, and a later start or
+leaving the case wins over a load still in flight. `neuraxial_check.py` holds the body's data back 4 s inside the page and checks it.
+
+### Checks on the merged branch (26 November, after pilot/integration ad8f094)
+
+| Check | Result |
+|---|---|
+| `cd crisis-sim && npx vitest run` | 1,510 of 1,510 (adds `ephedrine-tachyphylaxis.test.js`, 5) |
+| `node tools/cases_check.mjs` | 62 of 62 |
+| `node tools/neuraxial_case_check.mjs` | 52 of 52 |
+| `neuraxial_check.py ... 8241 --all` (classic set, dev server) | 212 of 212 |
+| `neuraxial_check.py ... 8242 --all` (pilot export on the real server) | 209 of 209 |
+| `sh tools/pilot_content_checks.sh EXPORT 8243` | all sections pass; export check 12 of 12 |
+| `node tools/credits_check.mjs` | 163 of 163 |
