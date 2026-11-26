@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { createNeuraxialCase, neuraxialOffer, STAGE_NAMES, EPIDURAL_DEPTH, CSF_DEPTH, NEEDLE_MARK_CM } from './neuraxial_case.js';
 import { createPosedBody } from './neuraxial_pose.js';
 import { timelineSVG } from './neuraxial_plot.js';
+import { createKitReview } from './neuraxial_kit_review.js';
 import { SOURCES, PATIENTS, INTERSPACES, LANDMARK_TEXT, STERILE, LAYERS, DOSES, LABEL_DOSING, TEST_POINTS, TEST_NOTE, BROMAGE, TREATMENTS, NOT_MODELED, STAND_IN, LABOR_STAND_IN, VARIANT_TEXT, LAYER_DEPTH_MM } from '../data/neuraxial.js';
 import { recordAttempt } from './save.js';
 import { sfx } from './audio.js';
@@ -48,7 +49,7 @@ function layerSVG(depth, kind, named) {
 
 export async function mountNeuraxial({ world, state, persist, ui, clinical, periop = null, enterHall = null, wipe = null, marksLayer = null }) {
   const ST = Object.fromEntries(world.stations.map((s) => [s.key, s])), G = (state.game.neuraxial ||= {}); G.attempts ||= [];
-  const api = { open: {}, case: null, room: null, speed: 1, figure: {} };
+  const api = { open: {}, case: null, room: null, speed: 1, figure: {} }, kitReview = createKitReview(); api.kitReview = kitReview;
   let K = null, room = null, how = 'cold', lastSay = null, paintT = 0, sheet = null, spot = null, body = null, marks = [], sceneKey = '', fitT = 1, viewName = 'whole';
   const BODIES = {}, layer = marksLayer || document.getElementById('nxMarks');
   const busyElsewhere = () => !!(periop && periop.case);
@@ -193,7 +194,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
       ${last ? `<p class="fine">Your last attempt: ${last.met} of ${last.of} checklist items${last.peakSegment ? `, block to ${last.peakSegment}` : ''} (${new Date(last.t).toLocaleDateString()}). ${mine.length} kept.</p>` : ''}
       ${key === 'labor' ? `<p class="nx-standin-labor"><b>${LABOR_STAND_IN}</b></p>` : ''}
       ${key === 'labor' ? '<p class="fine nx-fetal"><b>No fetal physiology is modeled.</b> The patient is an adult; nothing on any screen in this room is a fetal value.</p>' : ''}`);
-    E.querySelectorAll('[data-a=start]').forEach((b) => (b.onclick = () => { sfx('tap'); start(b.dataset.arg); })); E.querySelectorAll('[data-sched]').forEach((b) => (b.onclick = () => { sfx('tap'); const e = periop.byId[b.dataset.sched]; start('spinal', { patient: asPatient(e) }); })); if (BODIES[key]) { BODIES[key].show(true); } else figure(key, R.kinds[0]); }
+    E.querySelectorAll('[data-a=start]').forEach((b) => (b.onclick = () => { sfx('tap'); start(b.dataset.arg); })); E.querySelectorAll('[data-sched]').forEach((b) => (b.onclick = () => { sfx('tap'); const e = periop.byId[b.dataset.sched]; start('spinal', { patient: asPatient(e) }); })); if (BODIES[key]) { BODIES[key].show(true); } else figure(key, R.kinds[0]); if (key === 'procedure') kitReview.offer(E); }
   for (const key of Object.keys(ROOMS)) if (ST[key]) api.open[key] = () => roomPanel(key);
 
   // ---- the regional bay: the sequence opens at the stretcher, and the unit shows one recorded, licensed picture
