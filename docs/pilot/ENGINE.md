@@ -598,3 +598,13 @@ The trace above is left as it was written. On this branch:
 - **C.** Every one of the 28 recorded-only actions, and the recorded-only decisions, now says "recorded, not simulated" in the step list and the debrief, from one table (`world/js/effects.js`). `tools/effects_check.mjs` walks all 52 actions against the engine (7 change it, 17 read it, 28 are recorded). The actions themselves are unchanged: none was wired.
 - **D.** Malignant hyperthermia is a playable drill in the 3D operating room (`docs/pilot/CRISIS.md`, `docs/pilot/crisis/malignant-hyperthermia/PACKET.md`). Cooling and stopping an allergen can be reached through `SimRunner`. After "resolved", CO2 production and the heat load return to baseline; after a "FAILURE" the patient is in circulatory arrest on every screen (`crisis-sim/docs/crisis-recovery.md`). The drill uses a timed, dose-dependent MH rule in which 1 mg/kg of dantrolene alone does not reverse the crisis; the classic console keeps the original rule. PaCO2 is now in the snapshot (B.2). CPAP, jaw thrust and bleeding control are still unreachable. Anaphylaxis was not wired: gap list in `CRISIS.md`.
 - **H.** The suite is 53 files, 1,351 tests, all passing. New: `crisis-recovery.test.js` (18) and `crisis-drill.test.js` (29), which cover "the state left behind after a crisis resolves or fails" and "cooling ... outside the parity driver" from H.3, and part of "the whole `world/js` layer inside the suite". No expected-failure test was added or removed.
+
+## Addendum, 26 Nov 2026: double dose through `recordDrugAction` (not on the student path)
+`ScenarioManager.recordDrugAction(name, mg)` (crisis-sim/sim/scenario/scenarioManager.js:425) gives the ordered bolus and then
+calls `recordStudentAction('Give'+name)`, whose `applyActionPhysiology` -> `tryAdministerDrug` gives that drug's default dose as
+well (e.g. ephedrine 10 mg ordered -> 20 mg delivered; propofol 190 mg ordered -> 190 mg + 2 mg/kg). Found by the regional worker.
+Reach: only the C# port-parity driver (crisis-sim/test/parityDriver.js) and some engine tests call it. The game's rooms and the
+classic console give drugs through `SimRunner.giveBolus` (crisis-sim/ui/simRunner.js), which administers exactly the ordered
+dose. The frozen parity fixtures encode the doubled behaviour, so it is left unchanged and recorded here; if the scenario path is
+ever exposed to learners, record the action without the default dose (e.g. a flag on `recordStudentAction`) and regenerate the
+fixtures with the change noted.
