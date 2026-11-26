@@ -57,6 +57,8 @@ param(
   # data\world\pilot.json is not changed. The form keeps its on-screen label. Refused together with -TrustProxy (the
   # public-address deploy): external access needs the demonstration form off unless the owner decides otherwise.
   [ValidateSet('on','off')][string]$DemoExam = 'off',
+  # Asset folders (characters, people, patient models, garments, narration, review) need a signed-in session when 'on'.
+  [ValidateSet('on','off')][string]$GatedAssets = 'off',
   # Remove the staging service (task, firewall rules, launcher). Leaves checkout and data.
   [switch]$Remove,
   # Exact commit to serve. Default: the branch tip from the chosen source,
@@ -358,6 +360,7 @@ $cfg = [ordered]@{
 }
 if ($TrustProxy) { $cfg.OVERLORD_TRUST_PROXY = '1' }
 if ($DemoExam -eq 'on') { $cfg.OVERLORD_ALLOW_DEMO_EXAM = '1' }
+if ($GatedAssets -eq 'on') { $cfg.OVERLORD_GATED_ASSETS = '1' }
 if ($protected) { $cfg.OVERLORD_PROTECTED = $protected }
 if ((Test-Path $lanCert) -and (Test-Path $lanKey)) {
     $cfg.OVERLORD_TLS_CERT = $lanCert; $cfg.OVERLORD_TLS_KEY = $lanKey
