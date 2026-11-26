@@ -95,7 +95,8 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(event.request).then((cached) => {
         const networkPromise = fetch(event.request).then((response) => {
-          if (response.ok && url.origin === self.location.origin) {
+          // A gated file (server/gated.mjs: cast, garments, narration behind sign-in) is never kept here: the cache would outlive the session.
+          if (response.ok && url.origin === self.location.origin && !response.headers.get('x-overlord-gated')) {
             cache.put(event.request, response.clone());
           }
           return response;

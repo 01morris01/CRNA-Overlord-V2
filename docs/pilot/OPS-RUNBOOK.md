@@ -383,3 +383,28 @@ resaved versions are in `C:\hub\ue-resaved-20261126\`. The Epic launcher's Verif
 `refresh-box-mirror.sh --all` no longer stops on "Refusing to create empty bundle": a bundle is made only when some ref
 brings new commits, and every ref whose commit the mirror holds is set there directly. The comparison of the two listings
 at the end still decides success.
+
+## Gated asset folders (off by default; server/gated.mjs)
+
+Without it, any device on the LAN can fetch every static file of staging with no login (licence review, 26 Nov: e.g.
+`assets/level/clinical.glb` and the narration MP3s answer 200). Only the answer keys were protected.
+
+- `OVERLORD_GATED_ASSETS=1`: files under `/assets/characters/`, `/assets/people/`, `/assets/models/patient/`, `/assets/garments/`,
+  `/assets/audio/narration/` and `/assets/review/` answer **401** signed out and **200** signed in, with
+  `cache-control: no-store, private` and `x-overlord-gated: 1` (the offline worker does not keep them either). A folder is never
+  listed (404). `OVERLORD_GATED_PATHS=/assets/a/,/assets/b/` replaces the list. Plain file requests carry the session in the
+  HttpOnly cookie the server sets at sign-in; a session signed in before the switch asks for it once (`POST /api/sync/cookie`,
+  called from core/sync.js `ensureAssetCookie`). Signing out clears it.
+- `OVERLORD_REVIEW_CONTAINER=1` (with the gate): `/assets/review/` files are never sent raw. `GET /api/assets/review?f=NAME`
+  returns them AES-256-CTR encrypted under a key for that session on that running process (`GET /api/assets/review-key`);
+  core/reviewAsset.js opens them in memory. A restart changes every key.
+- What it achieves: it limits who can fetch the files to signed-in accounts on that instance, and keeps them out of shared
+  caches. What it does not: a signed-in person can still keep what the browser receives (the developer tools save any
+  response; the decrypted review model is in page memory; narration plays through the speakers). The container makes a
+  response saved from the network panel useless by itself; it is obfuscation, not DRM. The building, props and code stay open.
+- The building model `assets/level/clinical.glb` is NOT in the default list (the review named it as an example of what is open);
+  to gate it too, set `OVERLORD_GATED_PATHS` with `/assets/level/` added, and re-run the checks below, because the first visit
+  then needs a signed-in session before the building loads.
+- Checks: `node --test server/gated.test.mjs` (6 tests, gate off and on, cookie and bearer, listing, review container);
+  against a running instance: `node tools/ops/gated_check.mjs BASE_URL ACCOUNT.json` (12 lines; exits 1 when the gate is off).
+- Not deployed. The lead decides whether staging runs with the flag.

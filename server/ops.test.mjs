@@ -95,7 +95,7 @@ test('without a token only health, sign-in and account creation answer', async (
     const h = await call(base, 'GET', '/api/sync/health');
     assert.equal(h.status, 200);
     // health carries no names, no paths, no data directory
-    assert.deepEqual(Object.keys(h.json).sort(), ['branch', 'commit', 'content', 'demoExam', 'deviceTests', 'instance', 'ok', 'registration', 'started', 'sync', 'users']);
+    assert.deepEqual(Object.keys(h.json).sort(), ['branch', 'commit', 'content', 'demoExam', 'deviceTests', 'gatedAssets', 'instance', 'ok', 'registration', 'reviewContainer', 'started', 'sync', 'users']);      // gatedAssets, reviewContainer: two booleans (server/gated.mjs)
     assert.equal((await call(base, 'POST', '/api/sync/login', { body: { username: 'nobody', password: 'nothing' } })).status, 401);
     assert.equal((await call(base, 'POST', '/api/sync/register', { body: { username: 'dave', password: 'dave-pw' } })).status, 200);
   } finally { cleanup(); }

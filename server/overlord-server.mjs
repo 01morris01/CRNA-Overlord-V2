@@ -20,6 +20,9 @@
 //   OVERLORD_REGISTRATION  "open" (default) or "closed": closed refuses new accounts, the operator creates them
 //   OVERLORD_TRUST_PROXY   "1" when a local reverse proxy (Tailscale Funnel/Serve) is in front, so limits use the forwarded address
 //   OVERLORD_DEVICE_TESTS  "1" to accept device-test results (POST /api/device-test/result, signed in) into <data>/device-tests
+//   OVERLORD_GATED_ASSETS  "1" to send cast, patient, garment and narration files only to a signed-in session (server/gated.mjs; default off)
+//   OVERLORD_GATED_PATHS   comma-separated /assets/.../ folders to gate instead of the default list
+//   OVERLORD_REVIEW_CONTAINER "1" (with the gate on) to offer /assets/review/ files only inside a per-session encrypted container
 //   OVERLORD_STATIC_DENY   "off" to serve server/, tools/, docs/ and the rest of the deny list in ops.mjs (default: denied)
 //   OVERLORD_PATIENT_MODEL  set to "ollama" to turn on the local AI patient (server/features.mjs). Off by default.
 //   OVERLORD_OLLAMA_URL     where Ollama listens           (default: http://192.168.1.78:11434)
@@ -38,6 +41,7 @@ import { openStore, openWorldStore } from './store.mjs';
 import { openPilot, TOMBSTONE_SW } from './pilot.mjs';
 import { isPrivate, bannerText, cookieToken, sessionCookie, clearCookie, isLanAddress, signInPage, htmlWithBanner } from './private.mjs';
 import { openExam } from './exam.mjs';
+import { gatedOn, reviewOn, isGated, isReviewPath, reviewName, newSecret, reviewKey, seal, secureIf, GATED_HEADERS, REVIEW_PREFIX } from './gated.mjs';
 import { pilotFlagsFor } from './ops.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 import { createFeatures, featuresFromEnv } from './features.mjs';
@@ -166,6 +170,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     req.on('error', no);
   });
 
+  const reviewSecret = newSecret();      // review-container keys are good for one session on this running process (server/gated.mjs)
   const bearer = (req) => {
     const h = req.headers.authorization || '';
     return h.startsWith('Bearer ') ? h.slice(7).trim() : null;
@@ -177,14 +182,15 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       if (await feature(req, res, path, { who: store.whoIs(bearer(req)), readBody, send })) return;
     }
     // Nothing else lives under /api/ on this server. (The files in the checkout's api/ folder are the hosted deployment's functions; they are not served.)
-    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam')) { res.writeHead(404); return res.end('not found'); }
+    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam') && !(path.startsWith('/api/assets/') && gatedOn(env))) { res.writeHead(404); return res.end('not found'); }
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
                              commit: VERSION.commit, branch: VERSION.branch,
                              started: VERSION.started,
                              instance: info.instance, content: info.content,
-                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests), demoExam: info.demoExam });
+                             registration: info.registration, deviceTests: !!(deviceTests && info.deviceTests), demoExam: info.demoExam,
+                             gatedAssets: gatedOn(env), reviewContainer: reviewOn(env) });
     }
 
     if ((path === '/api/sync/register' || path === '/api/sync/login') && req.method === 'POST') {
@@ -207,7 +213,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
         return send(res, r.code, { ok: false, error: r.error });
       }
       if (isRegister) registrations.note(from);
-      if (isPrivate(env)) res.setHeader('set-cookie', sessionCookie(r.token));      // pages and models are fetched without a bearer token; the cookie carries the session for those
+      if (isPrivate(env) || gatedOn(env)) res.setHeader('set-cookie', secureIf(sessionCookie(r.token), req));      // pages and models are fetched without a bearer token; the cookie carries the session for those
       return send(res, 200, { ok: true, token: r.token, displayName: r.displayName });
     }
 
@@ -221,7 +227,26 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
 
     if (path === '/api/sync/logout' && req.method === 'POST') {
       store.revoke(bearer(req));
+      if (gatedOn(env)) res.setHeader('set-cookie', clearCookie());
       return send(res, 200, { ok: true });
+    }
+    // A session signed in before the gate was switched on has a token and no cookie: the page asks once (core/sync.js).
+    if (path === '/api/sync/cookie' && req.method === 'POST' && gatedOn(env)) {
+      res.setHeader('set-cookie', secureIf(sessionCookie(bearer(req)), req));
+      return send(res, 200, { ok: true });
+    }
+    if (path === '/api/assets/review-key' && req.method === 'GET') {
+      if (!reviewOn(env)) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      return send(res, 200, { ok: true, alg: 'AES-CTR', length: 128, key: reviewKey(reviewSecret, bearer(req)).toString('base64') });
+    }
+    if (path === '/api/assets/review' && req.method === 'GET') {
+      const name = reviewOn(env) ? reviewName(url.searchParams.get('f')) : null;
+      if (!name) return send(res, 404, { ok: false, error: 'not found' });
+      const file = normalize(join(root, REVIEW_PREFIX, name)), base = normalize(join(root, REVIEW_PREFIX));
+      let real; try { real = realpathSync(file); } catch { real = null; }
+      if (!real || !real.startsWith(realpathSync(root) + sep) || !file.startsWith(base) || !statSync(real).isFile()) return send(res, 404, { ok: false, error: 'not found' });
+      res.writeHead(200, { 'content-type': 'application/octet-stream', ...GATED_HEADERS });
+      return res.end(seal(readFileSync(real), reviewKey(reviewSecret, bearer(req))));
     }
 
     if (path === '/api/sync/save') {
@@ -427,6 +452,14 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
     // Server code, build tools and working notes are inside the root but are not part of what a browser needs.
     // 404, not 403: the answer should not say whether the file exists.
     if (staticDenied(p, env)) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found'); }
+    // Gated folders (server/gated.mjs): no session, 401; a review file is never sent raw; a folder is never listed.
+    const gated = isGated(p, env);
+    if (gated) {
+      const hb = req.headers.authorization || '';
+      const who = store.whoIs(cookieToken(req)) || store.whoIs(hb.startsWith('Bearer ') ? hb.slice(7).trim() : null);
+      if (!who) { res.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', ...GATED_HEADERS }); return res.end('sign in first'); }
+      if (isReviewPath(p) || p.endsWith('/')) { res.writeHead(404, GATED_HEADERS); return res.end('not found'); }
+    }
     if (!existsSync(target)) { res.writeHead(404, { 'cache-control': 'no-store' }); return res.end('not found'); }
 
     let real, st;
@@ -442,21 +475,22 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       if (over) { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(req.method === 'HEAD' ? undefined : over); }
     }
     if (st.isDirectory()) {
+      if (gated) { res.writeHead(404, GATED_HEADERS); return res.end('not found'); }
       const idx = join(real, 'index.html');
       if (!existsSync(idx)) { res.writeHead(403); return res.end('no index'); }
       return sendFile(idx, res, req, env);
     }
-    sendFile(real, res, req, env);
+    sendFile(real, res, req, env, gated);
   };
 }
 
-function sendFile(file, res, req, env = process.env) {
+function sendFile(file, res, req, env = process.env, gated = false) {
   const t = TYPES[extname(file).toLowerCase()] || 'application/octet-stream';
   if (bannerText(env) && extname(file).toLowerCase() === '.html') {          // a labelled build says what it is on every page
     res.writeHead(200, { 'content-type': t, 'cache-control': isPrivate(env) ? 'no-store' : 'no-cache' });
     return res.end(req && req.method === 'HEAD' ? undefined : htmlWithBanner(file, env));
   }
-  res.writeHead(200, { 'content-type': t, 'cache-control': 'no-cache' });
+  res.writeHead(200, { 'content-type': t, ...(gated ? GATED_HEADERS : { 'cache-control': 'no-cache' }) });
   if (req && req.method === 'HEAD') return res.end();
   createReadStream(file).on('error', () => { if (!res.headersSent) res.writeHead(500); res.end(); }).pipe(res);
 }

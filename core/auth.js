@@ -200,6 +200,7 @@ export const isSynced = () => !!(getSession() || {}).token;
 export async function syncSession({ running = false } = {}) {
   const session = getSession();
   if (!session || !session.token) return null;
+  await sync.ensureAssetCookie(session.token);      // gated asset files need the cookie (server/gated.mjs); a no-op when the gate is off
   const out = {};
   for (const { slot, key } of SLOTS) {
     try {
