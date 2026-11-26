@@ -55,7 +55,7 @@ const BODY = { side: 0.185, down: 0.215, back: 0.07, lean: 0.10 };      // m: th
 const FADE = 0.32, DRAW_ML_S = 4, DRAW_MIN_S = 1.0, DRAW_MAX_S = 6.0;      // s: travel between placements and pose crossfade; mL/s the plunger is drawn back (engineering assumption)
 const PHASE = { reach: 0.45, hold: 0.25, undock: 0.4, bring: 0.55, wrap: 0.5, press: 0.35, tray: 0.35, calm: 0.9 };      // s
 const NEAR_WORKTOP = 1.7, LINGER = 0.6;      // m: how near the worktop a draw is shown; s: the arms stay this long after the port leaves the window
-const DEPTH = { min: 0.34, pref: 0.4, max: 0.5 }, FOV_MAX = 16;      // m in front of the eyes where the hands work; degrees the field of view may be widened by
+const DEPTH = { min: 0.34, pref: 0.4, max: 0.5 }, FOV_MAX = 18;      // m in front of the eyes where the hands work; degrees the field of view may be widened by
 const LIFT = { max: 0.085, up: 0.07 };      // m: how far the valve can be brought on its line, and how far above its resting place it is held
 const HAND_BONES = ['metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4', 'finger1-1', 'finger1-2', 'finger1-3', 'finger2-1', 'finger2-2', 'finger2-3', 'finger3-1', 'finger3-2', 'finger3-3', 'finger4-1', 'finger4-2', 'finger4-3', 'finger5-1', 'finger5-2', 'finger5-3'];
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -227,7 +227,8 @@ export async function mountHandShow({ world, hands }) {
     const pass = (far = DEPTH.max) => { let depth = Math.min(DEPTH.pref, far), ax = cx, ay = cy, only = null, fit = null;
       for (let it = 0; it < 6; it++) { viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, only ? { ...opt, only } : opt); only = p.azel; fit = boxOfPlan(p, row, opt); const w = fit.x1 - fit.x0, h = fit.y1 - fit.y0, sw = r[2] - r[0], sh = r[3] - r[1], k = Math.max(w / sw, h / sh);
         p.fit = { box: [fit.x0, fit.y0, fit.x1, fit.y1].map(Math.round), window: r.map(Math.round), depth: +depth.toFixed(3), scale: +k.toFixed(3), fovPlanned: +camera.fov.toFixed(2), inside: fit.x0 >= r[0] - 0.5 && fit.x1 <= r[2] + 0.5 && fit.y0 >= r[1] - 0.5 && fit.y1 <= r[3] + 0.5 }; if (p.fit.inside) break;
-        if (k > 1 && depth < far - 1e-3) depth = Math.min(far, depth * Math.min(k * 1.04, 1.35)); else if (k > 1) { p.fit.needFov = k; break; }
+        const offC = Math.hypot((r[0] + r[2]) / 2 - (fit.x0 + fit.x1) / 2, (r[1] + r[3]) / 2 - (fit.y0 + fit.y1) / 2);
+        if (k > 1 && depth < far - 1e-3) depth = Math.min(far, depth * Math.min(k * 1.04, 1.35)); else if (k > 1) { p.fit.needFov = k; if (offC < 3) break; }      // too big at the farthest depth: centre it first, then ask for a wider view
         ax += clamp((r[0] + r[2]) / 2 - (fit.x0 + fit.x1) / 2, -sw, sw); ay += clamp((r[1] + r[3]) / 2 - (fit.y0 + fit.y1) / 2, -sh, sh); }
       for (let it = 0; it < 3 && p.fit.inside && (opt.offX || opt.offY); it++) {      // room to spare: put the task where it is wanted in the window (to one side for a thing that is only carried), still inside it
         const pad = 10, sx = clamp(cx + (opt.offX || 0) * (r[2] - r[0]) - (fit.x0 + fit.x1) / 2, r[0] + pad - fit.x0, r[2] - pad - fit.x1), sy = clamp(cy + (opt.offY || 0) * (r[3] - r[1]) - (fit.y0 + fit.y1) / 2, r[1] + pad - fit.y0, r[3] - pad - fit.y1);
@@ -244,6 +245,7 @@ export async function mountHandShow({ world, hands }) {
   function boxOfPlan(p, row, opt) { bb.x0 = bb.y0 = 1e9; bb.x1 = bb.y1 = -1e9; const G = geo(row), key = sizeKey(row);
     const hand = (A, thing, P, turned) => { ma.copy(thing); if (turned) ma.multiply(mb.makeRotationZ(Math.PI)); ma.multiply(P.Ginv); for (const pt of handPts(A, P)) growBox(t5.copy(pt).applyMatrix4(ma), 0.003); };
     hand(ARM.R, p.R.thing, poseAt((opt.pose || 'push') + '_' + key, opt.param ?? pressBack(row)), opt.turned);
+    if (opt.paramMax != null) hand(ARM.R, p.R.thing, poseAt((opt.pose || 'push') + '_' + key, opt.paramMax), opt.turned);      // the hand rides back with the plunger: it must stay in the window at the end of the stroke too
     growBox(t5.set(0, 0, G.tipZ).applyMatrix4(p.syr), 0.006); growBox(t5.set(0, 0, G.flangeZ - (opt.paramMax ?? opt.param ?? pressBack(row))).applyMatrix4(p.syr), 0.013); growBox(t5.set(0, 0, G.flangeZ).applyMatrix4(p.syr), 0.02);
     if (opt.partner) { hand(ARM.L, p.L.thing, opt.partner.pose); for (const z of opt.partner.ends) growBox(t5.set(0, 0, z).applyMatrix4(p.L.thing), opt.partner.r); }
     else if (opt.labelHand) hand(ARM.L, p.L.thing, opt.labelPose);

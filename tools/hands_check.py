@@ -83,6 +83,10 @@ def run(p, tag, w, h, dpr=1, mobile=False, reduced=False, prefs=None, full=False
             if d2["phase"] != "draw" or d2["drawnMl"] > c["drawnMl"] + 3: break
         ok(f"{tag}: the plunger comes back with the thumb on it: the volume shown rises during the draw (the syringe starts empty)", a["drawnMl"] is not None and a["drawnMl"] < 1 and 6 < c["drawnMl"] < 20 and d2["drawnMl"] > c["drawnMl"], json.dumps({"mL @0.14 s": a["drawnMl"], "mid": c["drawnMl"], "later": d2["drawnMl"]}))
     stage_checks(s, tag, "drawing up", m, c, left=("leftToVial", ("thumb", "index", "middle"), "vial"))
+    if not calm:      # the right hand rides back with the plunger: the framing must hold at the end of the stroke too (added 26 Nov 2026)
+        s.pg.wait_for_function(SHOW + ".state().drawnMl > 18.5", timeout=9000); z = s.st(); mz = s.ms(); bz = mz["boxes"]; Wz = mz["window"]["rect"]
+        hz = [bz[k]["hand"] for k in ("L", "R") if bz.get(k)]; tz = [bz[k] for k in ("syringe", "vial") if bz.get(k)]
+        ok(f"{tag}: drawing up, end of the stroke: both hands and the instrument are still inside the window", z["stage"] == "draw" and len(hz) == 2 and all(inside(b, Wz) for b in hz + tz), json.dumps({"drawn mL": z["drawnMl"], "stage": z["stage"], "window": Wz, "hands": hz, "things": tz, "plan": mz.get("fit")}))
     # ---- 2. label
     if calm: s.pg.wait_for_function(SHOW + ".state().phase === 'calmLabel'", timeout=8000); s.wait(200)
     else:
