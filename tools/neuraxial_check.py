@@ -45,7 +45,25 @@ def run(tag, w, h, dpr, mobile, walk):
         said = lambda: pg.evaluate("document.querySelector('#nxSaid').innerText")
         stage = lambda: pg.evaluate(f"{K} && {K}.stage")
         body = lambda: pg.evaluate(BODY)
-        def shot(name): pg.wait_for_timeout(700); pg.screenshot(path=f"{OUT}/{tag}-{name}.jpg", type="jpeg", quality=82)
+        unreachable = []; reached = [0]
+        def reach(name):
+            """Small screens: every control on the panel (outside a closed fold, which opens from its own visible summary) is shown, lies
+            inside the screen once scrolled to, and is the element a tap at its center lands on. The drawing and the plot fit the panel."""
+            bad = pg.evaluate("""(() => { const E = document.getElementById('wPlace'); if (!E || E.hidden) return []; const out = [];
+              const ctl = [...E.querySelectorAll('button, select, input, summary, a[href]')].filter((el) => !el.closest('details:not([open]) > :not(summary)') && !(el.tagName !== 'SUMMARY' && el.closest('details:not([open])')));
+              for (const el of ctl) { const id = (el.dataset.a || el.dataset.m || el.dataset.view || el.id || el.tagName) + (el.dataset.arg ? ':' + el.dataset.arg : '');
+                if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') { out.push(id + ' not shown'); continue; }
+                el.scrollIntoView({ block: 'center', inline: 'nearest' }); const r = el.getBoundingClientRect();
+                if (r.width < 1 || r.height < 1) { out.push(id + ' has no size'); continue; }
+                if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) { out.push(`${id} outside the screen (${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)})`); continue; }
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!hit || !(hit === el || el.contains(hit) || hit.contains(el) && hit.tagName === 'LABEL')) out.push(id + ' covered by ' + (hit ? hit.tagName + '.' + hit.className : 'nothing')); }
+              for (const g of E.querySelectorAll('svg, canvas, img')) { const r = g.getBoundingClientRect(), pr = E.getBoundingClientRect(); if (r.width && (r.left < pr.left - 1 || r.right > pr.right + 1)) out.push('picture wider than the panel: ' + (g.id || g.className.baseVal || g.className || g.tagName)); }
+              E.scrollTop = 0; return out; })()""")
+            reached[0] += 1; unreachable.extend(f"{name}: {b}" for b in bad)
+        def shot(name):
+            pg.wait_for_timeout(700)
+            if w < 900: reach(name)
+            pg.screenshot(path=f"{OUT}/{tag}-{name}.jpg", type="jpeg", quality=82)
         def enter(key, go):
             """Reach a room's station: on foot with E at the desktop size, by the direct route otherwise."""
             if walk:
@@ -218,7 +236,10 @@ def run(tag, w, h, dpr, mobile, walk):
         ok(f"{tag}: the sequence opens at the stretcher and the room stays on screen: beside the model on a wide screen, above it on a narrow one", st["bay"] == "1" and st["worldShown"] and st["where"] == "regional" and (st["left"] > w * 0.3 if w >= 900 else st["top"] > h * 0.25), json.dumps(st))
         pg.keyboard.press("Escape"); pg.wait_for_function(WORLD, timeout=60000); pg.wait_for_timeout(800)
         ok(f"{tag}: leaving the sequence returns to the room with the split removed", pg.evaluate("!document.body.dataset.bay && document.getElementById('hall').hidden"))
+        if w < 900: ok(f"{tag}: under 900 px every control on the panel is shown, reachable by scrolling and not covered, and the drawings and the plot fit, at each of the {reached[0]} steps photographed", reached[0] >= 15 and not unreachable, "; ".join(unreachable[:6]))
         ok(f"{tag}: no console errors", not errs, " | ".join(errs[:3])); b.close()
-run("desktop", 1440, 900, 1, False, WALK)
-if "--all" in sys.argv: run("tablet", 820, 1180, 2, True, False); run("phone", 390, 844, 3, True, False)
+ONLY = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)      # --only=phone,tablet: those sizes alone
+SIZES = [("desktop", 1440, 900, 1, False, WALK)] + ([("tablet", 820, 1180, 2, True, False), ("phone", 390, 844, 3, True, False)] if "--all" in sys.argv or ONLY else [])
+for sz in SIZES:
+    if not ONLY or sz[0] in ONLY: run(*sz)
 json.dump(R, open(f"{OUT}/neuraxial-results.json", "w"), indent=1); n = sum(r["pass"] for r in R); print(f"neuraxial_check: {n} of {len(R)} pass"); sys.exit(0 if n == len(R) else 1)

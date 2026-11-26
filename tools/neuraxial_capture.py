@@ -60,5 +60,22 @@ with sync_playwright() as p:
         for sd in ("L", "R"):
             if pg.locator(f'#nxMarks [data-mark="pt:{seg}:{sd}"]').is_visible(): mark(f"pt:{seg}:{sd}", 2)
     still("sensory-legs-4k"); pg.locator(f'{P} [data-view="exam"]').click(); frames(6); a("lie", "head_down", 14); still("tilt-head-down-4k"); a("lie", "head_up", 14); still("tilt-head-up-4k"); a("lie", "supine", 8); end()
+    # ---- 4. the rising-block case: it opens head-down (the tilt is the case's, not chosen here); the learner levels and then raises the head
+    pg.evaluate("__ov.neuraxial.end()"); pg.evaluate("__ov.places.close(); __ov.world.open('procedure')"); pg.wait_for_timeout(900)
+    pg.evaluate("__ov.neuraxial.testSeed(5)"); pg.locator(f'{P} [data-a="start"][data-arg="rising"]').click(); pg.wait_for_function(f"{K} && {K}.kind === 'rising' && __ov.neuraxial.body()", timeout=60000); pg.wait_for_timeout(2500)
+    start("rising-block-tilt"); frames(10); still("rising-head-down-4k"); a("wait", "1", 6); a("lie", "supine", 14); still("rising-level-4k"); a("lie", "head_up", 14); still("rising-head-up-4k"); end()
+    # ---- 5. the labor epidural: sitting on the bed edge, loss of resistance, the catheter threaded by its marks, the needle out
+    pg.evaluate("__ov.neuraxial.end()"); pg.evaluate("__ov.places.close(); __ov.world.open('labor')"); pg.wait_for_timeout(1500)
+    eseed = pg.evaluate("(async () => { const m = await import('/world/js/neuraxial_case.js'); for (let s = 1; s < 400; s++) if (m.variantFor('labor', s) === 'epidural') return s; })()")
+    pg.evaluate(f"__ov.neuraxial.testSeed({eseed})"); pg.locator(f'{P} [data-a="start"][data-arg="labor"]').click(); pg.wait_for_function(f"{K} && {K}.kind === 'labor' && __ov.neuraxial.body()", timeout=60000); pg.wait_for_timeout(2500)
+    a("monitors", None, 0); a("begin", None, 0); start("epidural-catheter"); a("position", "sitting", 10); still("epidural-sitting-4k"); mark("crestL", 4); mark("space:L3-4", 5)
+    for sid in ["hat", "gloves", "prep", "drape", "tray"]: a("sterile", sid, 0)
+    a("local", "3", 6)
+    while pg.evaluate(f"{K}.S.depth") < 5:
+        a("advance", None, 5)
+        if pg.locator("#nxQuiz").count(): a("nameLayer", pg.evaluate(f"(async () => (await import('/world/data/neuraxial.js')).LAYERS[{K}.S.depth][0])()"), 5)
+    still("epidural-needle-4k"); a("lossOfResistance", None, 6); still("epidural-lor-4k")
+    for cm in ["5", "5"]: a("thread", cm, 6)
+    still("epidural-catheter-threaded-4k"); a("needleOut", None, 8); still("epidural-catheter-fixed-4k"); a("aspirate", None, 6); end()
     b.close()
 print("wrote", sorted(f for f in os.listdir(OUT) if f.endswith((".png", ".mp4"))))
