@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 
 const V = () => new THREE.Vector3(), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const RANK = { hold: 2, turn: 1 }, TIE = 0.06;      // a control you hold or turn, within this many meters along the line of sight of the nearest thing: see find()
 const KIND_WORD = { take: 'Pick up', place: 'Put it here', press: 'Use', turn: 'Turn', hold: 'Press and hold' };
 
 export function mountHands({ world, sound = null, layer }) {
@@ -48,13 +49,19 @@ export function mountHands({ world, sound = null, layer }) {
     if (!on || !world.enabled) return null;
     const px = world.locked ? innerWidth / 2 : pointer.x, py = world.locked ? innerHeight / 2 : pointer.y; if (!world.locked && !pointer.seen) return null;
     ndc.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
-    let best = null, bestD = 1e9;
+    let best = null, bestD = 1e9; const found = [];
     for (const th of things.values()) { if (!usable(th)) continue; const c = centre(th, tmp2); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 1.2) continue;
       // 1. the pointer is over the thing itself
       let hitD = null; if (th.obj && !th.at && th.obj.visible !== false) { const targets = th.hit ? [].concat(th.hit) : [th.obj]; const h = ray.intersectObjects(targets, true)[0]; if (h) hitD = h.distance; }
       // 2. or close enough to it on the screen (a finger-width for small things)
-      if (hitD == null) { const s = eyeToScreen(c); if (!s.front) continue; const rpx = Math.max(th.kind === 'place' ? 26 : 16, (th.pad || 0) / Math.max(d, 0.2) * innerHeight * 0.9); if (Math.hypot(s.x - px, s.y - py) > rpx) continue; hitD = th.kind === 'hold' ? d - (th.pad || 0) : d + 0.02; }      /* a thing to press (a plunger) wins over the thing it is part of when the pointer is on it */
-      if (hitD < bestD) { bestD = hitD; best = th; best._d = d; } }
+      if (hitD == null) { const s = eyeToScreen(c); if (!s.front) continue; const rpx = Math.max(th.kind === 'place' ? 26 : 16, (th.pad || 0) / Math.max(d, 0.2) * innerHeight * 0.9); if (Math.hypot(s.x - px, s.y - py) > rpx) continue; hitD = d + 0.02; }
+      th._d = d; found.push([th, hitD]); if (hitD < bestD) { bestD = hitD; best = th; } }
+    // A control that is part of a bigger thing (the plunger of a syringe that is on the port, a dial on a machine) lies within
+    // a few centimeters of that thing's own surface, and the pointer on the control is on both. Nearest-surface alone then
+    // gave the click to the body: pressing the plunger took the syringe off the port and no drug was given
+    // (docs/pilot/JOURNEY.md D5). Within TIE of the nearest, a thing you work with the pointer held down wins, then one you
+    // turn. Everything else is still decided by which surface is nearest.
+    if (best) { let rank = RANK[best.kind] ?? 0; for (const [th, hitD] of found) { const r = RANK[th.kind] ?? 0; if (hitD <= bestD + TIE && r > rank) { best = th; rank = r; } } }
     if (best) best._far = best._d > best.reach; return best;
   }
 

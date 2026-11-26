@@ -22,3 +22,14 @@ describe('content set switch', () => {
   it('the instructor console refuses to fetch a classic scenario under the pilot set, before any request', async () => { process.env.OVERLORD_CONTENT_SET = 'pilot-original'; const f = fake({});
     await expect(loadRubricScenarioAssets({}, 'standard_iv_healthy_001', f)).rejects.toThrow(/not part of this build/); await expect(loadSelectedScenarioAssets({}, 'rsi_full_stomach_001', f)).rejects.toThrow(/not part of this build/); expect(f.asked).toHaveLength(0); });
 });
+
+describe('answer keys come through core/pilotKey.js, and a plan is graded with the key it releases', () => {
+  it('every loader of a key goes through pilotKey: the page never builds an answer-keys file address of its own', () => {
+    for (const file of ['world/js/cases.js', 'ui/studentWorkflow.js', 'ui/mockOrDay.js']) { const src = readFileSync(new URL(file, ROOT), 'utf8'); expect(src, file).toMatch(/pilotKey\.loadKey\(/); expect(src.split('\n').filter((l) => /answer-keys\/\$\{id\}\.json/.test(l) && !/REAL_FETCH \?/.test(l)), file).toEqual([]); }
+    const periop = readFileSync(new URL('world/js/periop.js', ROOT), 'utf8'); expect(periop).toMatch(/keyAfterDecision\(e\.id, \{ choice: rec\.choice, reasons: rec\.reasons/); expect(periop).not.toMatch(/answer-keys/); });
+  it('the care plan sheet asks for the key only after a complete plan, and grades with it', async () => {
+    const { createCarePlanController, gradeCarePlan } = await import('../../ui/carePlanSheet.js'), key = JSON.parse(readFileSync(new URL('data/pilot-original/answer-keys/p62.json', ROOT), 'utf8')), patient = JSON.parse(readFileSync(new URL('data/pilot-original/patients/p62.json', ROOT), 'utf8'));
+    const src = readFileSync(new URL('ui/carePlanSheet.js', ROOT), 'utf8'), at = (t) => src.indexOf(t); expect(at('if (complete && keyAfterPlan)')).toBeGreaterThan(at('const complete = grade.completeness.length === 0;')); expect(at('const verdict = offlinePlanVerdict(grade')).toBeGreaterThan(at('if (complete && keyAfterPlan)'));
+    const values = { asa: '2', decision: 'proceed', technique: 'GA with ETT', airwayPlanA: 'DL', prob1_problem: 'hypertension lisinopril', prob1_implication: 'hypotension', prob1_plan: 'vasopressor' };
+    const without = gradeCarePlan(values, null, patient), withKey = gradeCarePlan(values, key, patient); expect(without.redFlags).toEqual([]); expect(withKey.redFlags.length).toBe(key.redFlags.length); expect(withKey.possible).toBeGreaterThan(without.possible); expect(typeof createCarePlanController).toBe('function'); });
+});

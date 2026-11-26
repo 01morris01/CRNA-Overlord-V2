@@ -3,8 +3,9 @@
 // direct route to study without walking.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { getSession, loginUser, registerUser, logout, syncSession, flushSaves, syncAvailable, isSynced } from '../../core/auth.js';
-import { load, save, summary, dueNow, absorb } from './save.js';
+import { getSession, loginUser, registerUser, signOut, syncSession, flushSaves, syncAvailable, isSynced, catchUp, setLive, onBehind, notePreop } from '../../core/auth.js';
+import { startPreopWatch } from '../../core/preopWatch.js';
+import { load, save, adopt, summary, dueNow, absorb } from './save.js';
 import { lookAllowed, chooseLook, status as programStatus, stage as programStage, STAGES } from './program.js';
 import { loadPerson, PEOPLE, COLOURS, DEFAULT_LOOK, peopleMeta } from './person.js';
 import { markSVG, wordmarkSVG } from './brand.js';
@@ -21,9 +22,29 @@ function screen(name) { for (const s of ['gate', 'character', 'world', 'hall', '
 function wipe(change) { const w = $('wipe'); if (calm()) { change(); return Promise.resolve(); }
   return new Promise((done) => { w.className = 'in'; setTimeout(async () => { await change(); w.className = 'out'; setTimeout(() => { w.className = ''; done(); }, 360); }, 350); }); }
 const persist = () => { world && world.keep(); save(state); program && program.announce(); };      // save() writes down any stage the record now supports; announce() tells the learner once
-// Another device's copy of this account arrived while this page was open: take in what it reached, so the next save here does not undo it.
+addEventListener('pagehide', () => { if (state) persist(); notePreop(); flushSaves(); });
+
+// ---------- more than one device ----------
+// The save is merged, not replaced (core/merge.js). The sync layer is given the copy this page is working on, so that what
+// another device recorded is put into it in place; and the page asks the server what moved each time it is looked at again,
+// before it sends anything. Whoever was behind is told, in words, what arrived.
+function syncNote(text) { let n = $('syncNote'); if (!n) { n = document.createElement('div'); n.id = 'syncNote'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;max-width:min(92vw,560px);padding:10px 16px;border-radius:10px;background:#10202b;color:#eef3f5;font:500 14px/1.4 "Inter Tight",system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14)'; document.body.appendChild(n); }
+  n.textContent = text; n.hidden = false; clearTimeout(syncNote.t); syncNote.t = setTimeout(() => { n.hidden = true; }, 12000); }
+setLive('world', { current: () => { if (!state || state._readonly) return null; world && world.keep(); return JSON.parse(JSON.stringify(state)); },
+  adopt: (data) => { if (!state || !adopt(state, data)) return; if (periop && periop.resync) periop.resync(); if (places && places.goal) places.goal(); if (program) { program.refresh(); program.announce(); } } });      // what another device reached (a stage, an exam sat) is taken in with the rest
+onBehind((n) => { if (!state) return; const what = n.text || (n.slot === 'preop' ? 'pre-op work' : ''); if (!what && !n.behind) return;
+  syncNote(what ? `This device was behind another one you used. Brought in: ${what}. Nothing was replaced.` : 'This device was behind another one you used. It is up to date now; nothing was replaced.'); });
+// A reload or a closed tab in the middle of a case throws the case away (nothing is recorded until the debrief). The browser
+// asks first. It asks only while the patient's clock is running or paused in a started case, never otherwise.
+const midCase = () => !!(periop && periop.case && periop.run && periop.run.started && !periop.run.sheet);
+addEventListener('beforeunload', (e) => { if (midCase()) { e.preventDefault(); e.returnValue = 'A case is under way and has not been recorded yet.'; } });
+const lookedAt = () => { if (state && document.visibilityState === 'visible') catchUp(); };
+document.addEventListener('visibilitychange', lookedAt); addEventListener('focus', lookedAt); startPreopWatch();
+// Two devices side by side are both "being looked at" the whole time, so neither gets a focus event. While the page is visible
+// it also asks every 45 seconds; the question is one small request that carries no save unless something moved.
+setInterval(lookedAt, 45000);
+// A page with no live copy registered is told this way that the stored copy changed (core/sync.js announce); kept for that case.
 addEventListener('overlord:save-replaced', (e) => { if (!state || !e.detail || e.detail.slot !== 'world') return; if (absorb(state)) { save(state); if (program) { program.refresh(); program.announce(); } } });
-addEventListener('pagehide', () => { if (state) persist(); flushSaves(); });
 
 // ---------- sign in ----------
 // Say which it is before anyone types a password: an account kept on the server follows them to a phone,
@@ -31,6 +52,7 @@ addEventListener('pagehide', () => { if (state) persist(); flushSaves(); });
 syncAvailable().then((on) => { const f = $('gateFine'); if (f) f.textContent = on
   ? 'Your account and your progress are kept on this institute\u2019s server, so they follow you to another device.'
   : 'No server behind this copy: this account and its progress stay in this browser only.'; });
+import('./gate.js').then((m) => m.applyRegistration());      // where accounts are issued by the person running the pilot, there is no create-account button
 async function auth(fn) { const r = await fn($('gUser').value, $('gPass').value); if (!r.success) { $('gErr').textContent = r.error; return; } $('gErr').textContent = ''; afterAuth(); }
 $('gateForm').addEventListener('submit', (e) => { e.preventDefault(); auth(loginUser); }); $('gReg').addEventListener('click', () => auth(registerUser));
 function afterAuth() {
@@ -122,7 +144,7 @@ $('mark').addEventListener('click', () => {
   m.querySelectorAll('[data-m]').forEach((b) => b.onclick = async () => { m.remove(); const k = b.dataset.m;
     if (k === 'mute') return setMuted(!isMuted());
     if (k === 'study' || k === 'record' || k === 'settings' || k === 'program' || k === 'credits') { if (document.body.dataset.screen !== 'world') { hall && hall.atlas.stop(); scan && scan.stop(); await enterWorld(); } return places.sheet(k); }
-    if (k === 'character') { world && world.pause(); hall && hall.atlas.stop(); scan && scan.stop(); showCharacter(true); } else if (k === 'classic') { persist(); location.href = '../index.html'; } else { persist(); logout(); location.reload(); } });
+    if (k === 'character') { world && world.pause(); hall && hall.atlas.stop(); scan && scan.stop(); showCharacter(true); } else if (k === 'classic') { persist(); location.href = '../index.html'; } else { persist(); veil(true, 'Sending your work to the server'); await signOut(); location.reload(); } });
 });
 
 // A resumed session may be behind another device, so settle the save before anything loads it.

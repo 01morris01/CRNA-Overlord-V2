@@ -7,13 +7,19 @@
 //
 //   1. The data directory is NOT inside the checkout. A deploy re-clones the repo; a save directory inside
 //      it would be destroyed by the next deploy. OVERLORD_DATA defaults to a sibling of the checkout.
-//   2. A save blob is opaque. The server never parses, merges or validates its shape — the two apps own
-//      their own formats and will change them. The server only versions blobs and refuses stale writes.
-//   3. Nothing is ever overwritten without a copy. A rejected write is kept under conflicts/ before the
-//      409 goes back, so a confused client cannot destroy work that a second device did.
+//   2. The server versions blobs and never validates their shape. It does one thing with their contents: when a
+//      write arrives that was based on an older revision (a second device, a tab left open), it puts the two
+//      copies together with core/merge.js, the same code the pages use, instead of letting either replace the
+//      other. Records (cases, answers, items earned, decisions, care plans) are kept from both; a setting is
+//      taken from the side that changed it. Until 2026-11-23 a stale write was refused and the client chose a
+//      winner, which is how a tab left open erased a case recorded elsewhere (docs/pilot/JOURNEY.md D1).
+//   3. Nothing is ever overwritten without a copy. Every accepted revision is kept under revisions/ (the newest
+//      REVISIONS_KEPT per person per slot), and every stale write is kept as it arrived under conflicts/.
 import { createHash, randomBytes, pbkdf2, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { unlinkSync } from 'node:fs';
+import { mergeSave, same } from '../core/merge.js';
 
 // OWASP's current floor for PBKDF2-HMAC-SHA512. Raising it later is safe: the cost is recorded in each
 // stored hash, so old passwords keep verifying at the iteration count they were written with.
@@ -23,7 +29,8 @@ const DIGEST = 'sha512';
 
 const TOKEN_TTL = 30 * 86400000;        // 30 days. A study session should not be interrupted by a re-login.
 const MAX_BLOB = 4 * 1024 * 1024;       // 4 MB. The world save is ~20 KB today; this is a sanity ceiling.
-const SLOTS = new Set(['app', 'world']);
+const SLOTS = new Set(['app', 'world', 'preop']);      // preop: care plans, interviews and chart ticks (core/preop.js)
+const REVISIONS_KEPT = 60;              // per person per slot. Each accepted write is kept, so a merge has the copy both sides started from, and a bad write can be undone by hand.
 
 // Login throttle, per username. In memory on purpose: a restart clearing it is not a weakness worth a file.
 const FAIL_WINDOW = 15 * 60000;
@@ -49,7 +56,8 @@ export function openStore(dir) {
   const root = dir;
   const savesDir = join(root, 'saves');
   const conflictDir = join(root, 'conflicts');
-  for (const d of [root, savesDir, conflictDir]) mkdirSync(d, { recursive: true });
+  const revisionDir = join(root, 'revisions');
+  for (const d of [root, savesDir, conflictDir, revisionDir]) mkdirSync(d, { recursive: true });
 
   const usersFile = join(root, 'users.json');
   const tokensFile = join(root, 'tokens.json');
@@ -64,6 +72,16 @@ export function openStore(dir) {
   // A username may be anything the apps already allow, including spaces and non-Latin text, so it must
   // never reach the filesystem. The hash does, and it is stable for the life of the account.
   const slotFile = (userId, slot) => join(savesDir, `${sha256(userId)}__${slot}.json`);
+  const revPrefix = (userId, slot) => `${sha256(userId)}__${slot}__`;
+  const revFile = (userId, slot, rev) => join(revisionDir, `${revPrefix(userId, slot)}${String(rev).padStart(8, '0')}.json`);
+  /** Keep one accepted revision, and drop the oldest beyond REVISIONS_KEPT. Best-effort: the save itself is already stored. */
+  function keepRevision(userId, slot, rec) {
+    try {
+      writeAtomic(revFile(userId, slot, rec.rev), JSON.stringify(rec));
+      const mine = readdirSync(revisionDir).filter((f) => f.startsWith(revPrefix(userId, slot)) && f.endsWith('.json')).sort();
+      for (const f of mine.slice(0, Math.max(0, mine.length - REVISIONS_KEPT))) unlinkSync(join(revisionDir, f));
+    } catch { /* history is a safety net; failing to write it must not fail the save */ }
+  }
 
   function dropExpiredTokens() {
     const now = Date.now();
@@ -167,12 +185,29 @@ export function openStore(dir) {
       return readJSON(slotFile(userId, slot), { rev: 0, updatedAt: null, data: null });
     },
 
-    /** Store a blob, but only on top of the revision the client actually has.
+    /** One kept revision: { rev, updatedAt, data }, or null when it was never kept or has been pruned. */
+    revision(userId, slot, rev) {
+      if (!SLOTS.has(slot)) throw new Error(`unknown slot: ${slot}`);
+      return readJSON(revFile(userId, slot, rev), null);
+    },
+
+    /** The revisions kept for a slot, oldest first: [{ rev, updatedAt }]. */
+    revisions(userId, slot) {
+      if (!SLOTS.has(slot)) throw new Error(`unknown slot: ${slot}`);
+      let files = [];
+      try { files = readdirSync(revisionDir).filter((f) => f.startsWith(revPrefix(userId, slot)) && f.endsWith('.json')).sort(); } catch { /* none */ }
+      return files.map((f) => { const r = readJSON(join(revisionDir, f), null); return r ? { rev: r.rev, updatedAt: r.updatedAt, merged: !!r.mergedFrom } : null; }).filter(Boolean);
+    },
+
+    /** Store a blob.
      *
-     *  baseRev matches  -> accepted, rev + 1.
-     *  baseRev is stale -> refused with the server's copy, AND the refused blob is written to conflicts/
-     *                      first. Refusing a write must never be the same thing as throwing work away:
-     *                      the client decides which side wins, and the loser stays on disk either way.
+     *  baseRev matches  -> accepted as sent, rev + 1.
+     *  baseRev is stale -> the incoming copy and the stored copy are MERGED (core/merge.js), using the kept revision
+     *                      baseRev as the copy both started from when it is still on disk. The result is stored as
+     *                      rev + 1 and sent back, so the device that was behind can show it. The copy as it arrived
+     *                      is written to conflicts/ first: merging must never be the only record of what was sent.
+     *
+     *  Returns { ok, rev, updatedAt } and, after a merge, { merged: true, behind, data }.
      */
     write(userId, slot, baseRev, data) {
       if (!SLOTS.has(slot)) throw new Error(`unknown slot: ${slot}`);
@@ -181,19 +216,34 @@ export function openStore(dir) {
       if (Buffer.byteLength(serialized) > MAX_BLOB) return { ok: false, code: 413, error: 'Save data is too large.' };
 
       const cur = this.read(userId, slot);
-      if (Number(baseRev) !== cur.rev) {
-        const stamp = `${sha256(userId).slice(0, 12)}__${slot}__${Date.now()}.json`;
-        try {
-          writeAtomic(join(conflictDir, stamp), JSON.stringify({
-            userId, slot, rejectedBaseRev: Number(baseRev), serverRev: cur.rev, at: Date.now(), data,
-          }));
-        } catch { /* keeping the copy is best-effort; the 409 below still protects the stored blob */ }
-        return { ok: false, code: 409, error: 'This save is based on an older revision.', server: cur };
+      if (Number(baseRev) === cur.rev) {
+        const next = { rev: cur.rev + 1, updatedAt: Date.now(), data };
+        writeAtomic(slotFile(userId, slot), JSON.stringify(next));
+        keepRevision(userId, slot, next);
+        return { ok: true, rev: next.rev, updatedAt: next.updatedAt };
       }
 
-      const next = { rev: cur.rev + 1, updatedAt: Date.now(), data };
+      // A base revision the server has never had is not something to merge on: the caller is told where the server is.
+      if (!(Number(baseRev) >= 0) || Number(baseRev) > cur.rev) return { ok: false, code: 409, error: 'This save is based on a revision the server does not have.', server: cur };
+      const stamp = `${sha256(userId).slice(0, 12)}__${slot}__${Date.now()}.json`;
+      try {
+        writeAtomic(join(conflictDir, stamp), JSON.stringify({
+          userId, slot, rejectedBaseRev: Number(baseRev), serverRev: cur.rev, at: Date.now(), data,
+        }));
+      } catch { /* keeping the copy is best-effort; the merge below keeps every record from it anyway */ }
+
+      // A baseRev from the future is a client that is confused about where it is; it is treated as having no known base.
+      const baseRec = Number(baseRev) > 0 && Number(baseRev) < cur.rev ? readJSON(revFile(userId, slot, Number(baseRev)), null) : null;
+      let merged;
+      try { merged = mergeSave(slot, baseRec ? baseRec.data : null, data, cur.data); }
+      catch (e) { return { ok: false, code: 409, error: 'This save is based on an older revision and could not be merged.', server: cur }; }
+      const mergedText = JSON.stringify(merged);
+      if (Buffer.byteLength(mergedText) > MAX_BLOB) return { ok: false, code: 413, error: 'Save data is too large.' };
+      if (same(merged, cur.data)) return { ok: true, rev: cur.rev, updatedAt: cur.updatedAt, merged: true, behind: cur.rev - Number(baseRev), data: cur.data };      // the stale copy held nothing new: nothing to store
+      const next = { rev: cur.rev + 1, updatedAt: Date.now(), data: merged, mergedFrom: { baseRev: Number(baseRev), serverRev: cur.rev, baseKnown: !!baseRec } };
       writeAtomic(slotFile(userId, slot), JSON.stringify(next));
-      return { ok: true, rev: next.rev, updatedAt: next.updatedAt };
+      keepRevision(userId, slot, next);
+      return { ok: true, rev: next.rev, updatedAt: next.updatedAt, merged: true, behind: cur.rev - Number(baseRev), data: merged };
     },
 
     /** For the operator: what is stored, without any blob contents. */
@@ -202,7 +252,9 @@ export function openStore(dir) {
       try { saves = readdirSync(savesDir).filter((f) => f.endsWith('.json')).length; } catch { /* empty dir */ }
       let conflicts = 0;
       try { conflicts = readdirSync(conflictDir).filter((f) => f.endsWith('.json')).length; } catch { /* empty dir */ }
-      return { users: Object.keys(users).length, saves, conflicts, dir: root };
+      let revisions = 0;
+      try { revisions = readdirSync(revisionDir).filter((f) => f.endsWith('.json')).length; } catch { /* empty dir */ }
+      return { users: Object.keys(users).length, saves, conflicts, revisions, dir: root };
     },
 
     /** Re-read from disk. Only used by the tests, which write through a second handle. */

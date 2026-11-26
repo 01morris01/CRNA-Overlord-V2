@@ -69,6 +69,11 @@ project owner's ElevenLabs account, by `tools/render_narration.py`. No person wa
 owner's own voice clones were not used. ElevenLabs' terms give the account holder the rights to audio generated on a paid
 plan; the owner should confirm the plan in force covers the use they intend before distributing the app.
 
+The pilot export (`tools/pilot_export.mjs`) includes these recordings by default, and only those whose words are exactly a
+caption the lessons show today; a recording whose line has since been reworded is left out until it is recorded again.
+**Checking that the ElevenLabs plan in force covers distributing this audio to pilot students is the owner's check. It has
+not been done by anyone else, and the export does not do it.** `--no-narration` builds an export without the audio.
+
 ## The X-Ray Mirror page (`world/mirror/`)
 
 | Files | From | Licence |
@@ -80,3 +85,16 @@ plan; the owner should confirm the plan in force covers the use they intend befo
 | Files | From | Licence |
 |---|---|---|
 | `ultrasound/interscalene/beals-2019-fig2-original.jpg`, `ultrasound/interscalene/beals-2019-fig2-unlabeled.png`, `ultrasound/interscalene/beals-2019-fig2-labeled.png`, `ultrasound/interscalene/SOURCE.json` | Fig. 2 of Beals T, Odashima K, Haines LE, Likourezos A, Drapkin J, Dickman E. "Interscalene brachial plexus nerve block in the emergency department: an effective and practice-changing workshop". The Ultrasound Journal 2019;11:15, doi:10.1186/s13089-019-0131-x (https://doi.org/10.1186/s13089-019-0131-x). File taken from the PubMed Central open-access record PMC6638603 on 23 November 2026 | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The original is unchanged. **Changed**: the two PNG files are the figure's upper (unlabeled) and lower (labeled) panels cropped apart; not resized, retouched or relabeled. The source says the picture is of a healthy volunteer; it makes no de-identification statement, and no identifiers are visible in the picture (`ultrasound/interscalene/SOURCE.json`) |
+
+## Fonts and libraries kept in `vendor/` for the classic pages
+
+Added 2026-11-23 so that the Student Workstation, the chart and the classic app load with outside hosts blocked
+(`tools/offline_check.py`). Nothing was changed in any of them. Full table: `vendor/README.md`.
+
+| Files | From | Licence |
+|---|---|---|
+| `vendor/fonts/classic.css` and its woff2 files | Antonio (The Antonio Project Authors), Bebas Neue (Dharma Type), Inter (The Inter Project Authors), JetBrains Mono (The JetBrains Mono Project Authors), from Google Fonts | SIL Open Font License 1.1 (`vendor/fonts/OFL-1.1.txt`, `vendor/fonts/NOTICE.md`) |
+| `vendor/fonts/chart.css` and its woff2 files | Source Sans 3 (Adobe), IBM Plex Mono (IBM Corp.), from Google Fonts | SIL Open Font License 1.1 (same) |
+| `vendor/three.r128.min.js` | three.js r128, the three.js authors, from cdnjs | MIT |
+| `vendor/leaflet@1.9.4/` | Leaflet 1.9.4, Volodymyr Agafonkin and CloudMade, from cdnjs | BSD-2-Clause (`vendor/leaflet@1.9.4/LICENSE`) |
+

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v74-program-2026-11-22';
+const CACHE_VERSION = 'v75-save-merge-2026-11-24';
 const CACHE_NAME = `overlord-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -16,7 +16,7 @@ const APP_SHELL = [
   '/ui/liveSimModel.js', '/ui/liveSimTransport.js',
   '/ui/liveCaseView.js', '/ui/liveCaseModel.js', '/ui/patientInterview.js',
   '/ui/simOperator.js', '/ui/simOperatorView.js', '/ui/simScript.js', '/ui/interviewParticipants.js',
-  '/ui/carePlanSheet.js', '/ui/modelCarePlan.js', '/ui/modelPlanSpecs.js', '/core/contentSet.js', '/data/world/pilot.json', '/ui/mockOrDay.js', '/data/mock-or-day/index.json',
+  '/ui/carePlanSheet.js', '/ui/modelCarePlan.js', '/ui/modelPlanSpecs.js', '/core/contentSet.js', '/core/pilotKey.js', '/data/world/pilot.json', '/ui/mockOrDay.js', '/data/mock-or-day/index.json',
   '/student.html', '/assets/css/student.css', '/ui/studentWorkflow.js', '/ui/boothDock.js',
   '/ui/boothStudent.js', '/ui/studentChannel.js', '/ui/remoteLink.js', '/ui/remoteLinkView.js', '/ui/boothOrders.js', '/ui/speechAssembler.js',
   '/assets/css/remote-link.css',
@@ -54,6 +54,11 @@ const APP_SHELL = [
   '/data/recall-questions.js',
   '/data/recall-questions-atoms.js',
   '/manifest.json',
+  // vendored on 2026-11-23 so the classic pages load with no internet (tools/vendor_fetch.py, vendor/README.md)
+  '/vendor/three.r128.min.js', '/vendor/leaflet@1.9.4/leaflet.min.js', '/vendor/leaflet@1.9.4/leaflet.min.css',
+  '/vendor/fonts/classic.css', '/vendor/fonts/antonio-latin-1.woff2', '/vendor/fonts/antonio-latin-ext-0.woff2', '/vendor/fonts/bebas-neue-latin-1.woff2', '/vendor/fonts/bebas-neue-latin-ext-0.woff2', '/vendor/fonts/inter-latin-1.woff2', '/vendor/fonts/inter-latin-ext-0.woff2', '/vendor/fonts/jetbrains-mono-latin-1.woff2', '/vendor/fonts/jetbrains-mono-latin-ext-0.woff2',
+  // modules the pages above came to depend on in the same change
+  '/core/merge.js', '/core/userScope.js', '/core/preop.js', '/core/preopWatch.js', '/ui/serverFeatures.js',
 ];
 
 self.addEventListener('install', (event) => {

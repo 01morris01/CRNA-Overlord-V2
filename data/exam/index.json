@@ -5,6 +5,7 @@
  "sources": "sources.json",
  "forms": "forms.json",
  "items": [
-  "items/demo-core.json"
+  "items/demo-core.json",
+  "items/pilot-set-2.json"
  ]
 }

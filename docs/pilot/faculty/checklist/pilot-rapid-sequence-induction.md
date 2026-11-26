@@ -3,7 +3,7 @@
 > AI-drafted for this project; awaiting faculty review. Nothing on this page has been validated.
 
 - Item: `pilot-rapid-sequence-induction` (checklist)
-- Version (SHA-256 of the content): `f056fce31fbb35e26385f2efc2fe9bebbf6e5a6ce685b2ed82b7e8e89d7817d5`
+- Version (SHA-256 of the content): `e4dc83ae1f679772e05f45e473502f7dd2900d7ba1fe2cc1021e2746f409952b`
 - Content files: `data/pilot-original/checklists/pilot-rapid-sequence-induction.json`, `data/pilot-original/checklists/pilot-rapid-sequence-induction.sources.json`
 - Sign-off record: `docs/pilot/faculty/signoffs/checklist--pilot-rapid-sequence-induction.json`
 
@@ -208,7 +208,7 @@
 - Objective: Clinical assessment alongside capnography.
 - Expected response (what earns full points): Watch for symmetric chest rise; Listen to both lungs; Listen over the stomach; Secure the tube. Some of these done earns partial credit; none earns zero.
 - Basis: sourced
-- Known limitation: Findings are always normal after a successful attempt.
+- Known limitation: Credited only with the tube in and a breath moving gas; the finding is then always the normal one.
 - References:
   - ASA-MON-2025, Standard II, 2.2.2 Ventilation, Methods (tube/airway position): When a tracheal tube or supraglottic airway is placed, correct position is verified by clinical assessment AND by identifying carbon dioxide in the expired gas. (https://www.asahq.org/standards-and-practice-parameters/standards-for-basic-anesthetic-monitoring)
 

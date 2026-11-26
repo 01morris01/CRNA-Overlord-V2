@@ -19,6 +19,7 @@ import {
 import {
   MOCK_OR_BASE,
   MOCK_OR_EHR,
+  CONTENT_ID,
   buildChartDigest,
   buildChartInterviewGrounding,
 } from './mockOrDay.js';
@@ -30,6 +31,9 @@ import {
   writeStudentSession,
 } from './studentChannel.js';
 import { applyPopulationRuleToIndex } from '../crisis-sim/sim/supportedPopulation.js';
+import { interviewKey } from '../core/userScope.js';
+import { loadServerFeatures, withSession, interviewKind, reviewKind } from './serverFeatures.js';
+import * as pilotKey from '../core/pilotKey.js';
 
 export const STEPS = Object.freeze(['patient', 'chart', 'interview', 'plan', 'grade', 'or']);
 export const REVIEW_ITEMS = Object.freeze(['allergies', 'meds', 'labs', 'history', 'logistics', 'notes']);
@@ -38,13 +42,13 @@ export const INTERVIEW_STORAGE_PREFIX = 'overlord.interview.v1.';
 
 export function readInterview(storage, patientId) {
   try {
-    const parsed = JSON.parse(storage?.getItem?.(`${INTERVIEW_STORAGE_PREFIX}${patientId}`) ?? '[]');
+    const parsed = JSON.parse(storage?.getItem?.(interviewKey(storage, patientId)) ?? '[]');
     return Array.isArray(parsed) ? parsed.slice(-80) : [];
   } catch { return []; }
 }
 
 export function writeInterview(storage, patientId, turns) {
-  try { storage?.setItem?.(`${INTERVIEW_STORAGE_PREFIX}${patientId}`, JSON.stringify(turns.slice(-80))); } catch { /* storage blocked */ }
+  try { storage?.setItem?.(interviewKey(storage, patientId), JSON.stringify(turns.slice(-80))); } catch { /* storage blocked */ }
 }
 
 /* Pure: may the student leave this step for the next one? */
@@ -118,8 +122,24 @@ export function scriptedInterview(grounding) {
   return (grounding?.qa ?? []).map((item) => ({ question: `${item.prompt}?`, answer: item.response }));
 }
 
-export function startStudentWorkflow({ root = document, storage = globalThis.localStorage, fetchImpl = globalThis.fetch?.bind(globalThis) } = {}) {
+/* Inside the building (world/index.html opens this page in a frame at the bedside) the last step is Booth's grade. The
+   operating-room step below waits for an instructor's console on a second screen, which a student working alone does not
+   have; in the building the patient is taken to the operating room from the bar above this page, which also says what will
+   run. So when embedded, step 6 and the INTO THE OR button are not shown at all (docs/pilot/JOURNEY.md D4). */
+export const isEmbedded = (host = globalThis) => { try { return !!host.parent && host.parent !== host; } catch { return true; } };
+export const lastStepFor = (embedded) => (embedded ? 'grade' : 'or');
+
+export function startStudentWorkflow({ root = document, storage = globalThis.localStorage, fetchImpl = globalThis.fetch?.bind(globalThis), embedded = isEmbedded(),
+  // What the server behind the page has: the AI patient, the AI reviewer, the cast voices (ui/serverFeatures.js).
+  features = loadServerFeatures({ fetchImpl, storage }) } = {}) {
   const $ = (id) => root.getElementById(id);
+  features.then((f) => {      // said on the page before the first question and beside the grade, not left to be found out
+    const k = $('patient-interview-kind'); if (k) { const kind = interviewKind(f); k.textContent = 'Who is answering: ' + kind.text; k.dataset.kind = kind.tag; }
+    const g = $('student-grade-kind'); if (g) { const kind = reviewKind(f); g.textContent = kind.text; g.dataset.kind = kind.tag; g.hidden = !kind.text; }
+    const dockNote = root.querySelector('[data-booth="status"]'); if (dockNote && f.simOperator === false && !dockNote.textContent) dockNote.textContent = 'No AI reviewer on this server. Booth can only answer here when an instructor has linked their screen; working alone, expect a stock reply.';
+  });
+  const LAST = STEPS.indexOf(lastStepFor(embedded));
+  if (embedded) { root.body?.setAttribute('data-embedded', '1'); const tab = root.querySelector('[data-step-tab="or"]'); if (tab) (tab.closest('li') ?? tab).hidden = true; }
   const channel = createStudentChannel({ role: 'student' });
   // On a computer other than the instructor's, the room code links the two.
   const linkSlot = $('student-remote-link');
@@ -129,6 +149,8 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   }
   const state = initialState(readStudentSession(storage));
   let index = null;
+  let reviewerOn = true;      // until the server says it has no AI reviewer: then "Booth is reading your plan" is never shown
+  features.then((f) => { if (f.simOperator === false) { reviewerOn = false; try { renderGrade(); } catch { /* nothing rendered yet */ } } });
   let patient = null;
   let answerKey = null;
   let consoleState = null;
@@ -140,22 +162,26 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     root,
     channel,
     fetchImpl,
+    features,
     getStandaloneContext: () => ({
       studentStep: state.step,
       mockOrCase: patient ? { patient: patient.label, procedure: patient.case?.procedure, chart: buildChartDigest(patient, { maxChars: 4000 }) } : null,
     }),
-    localReply: () => 'Noted. Keep working the steps; I\'ll have more to say once the instructor console is open.',
+    localReply: () => (reviewerOn ? 'Noted. Keep working the steps; I\'ll have more to say once the instructor console is open.' : 'Noted. There is no AI reviewer on this server, so I have nothing to add from here. Keep working the steps.'),
   });
 
   // Care plan, inline.
   $('student-plan-host').innerHTML = renderCarePlanModal();
   const planModal = $('careplan-modal');
   planModal.hidden = false;
+  const REAL_FETCH = !(arguments[0] && 'fetchImpl' in arguments[0]);      // a test's stand-in fetch reads keys as files; the page asks the server
   const carePlan = createCarePlanController({
+    keyAfterPlan: REAL_FETCH ? (id, values) => pilotKey.keyAfterPlan(`${MOCK_OR_BASE}/answer-keys`, id, values).then((key) => { if (key) answerKey = key; return key; }) : null,
     root,
     storage,
     inline: true,
     fetchImpl,
+    features,
     onOpenChart: () => go('chart'),
     onGraded: (status) => {
       state.planSubmitted = Boolean(status?.submitted);
@@ -169,6 +195,8 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   const interview = createPatientInterview({
     runner: null,
     root,
+    fetchImpl: withSession(fetchImpl, storage),      // the local AI patient answers signed-in users only
+    features,
     onTurn: () => { if (state.patientId) writeInterview(storage, state.patientId, interview.getTranscript()); },
   });
   const transcript = $('patient-interview-transcript');
@@ -240,7 +268,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     const label = root.querySelector(`[data-step-tab="${message.step}"]`)?.textContent?.replace(/^\d/, '').trim() ?? message.step;
     $('student-patient-sub').textContent = `${patient?.case?.procedure ?? ''} · Your instructor moved you to ${label}.`;
     renderGrade();
-    state.step = message.step;
+    state.step = STEPS[Math.min(STEPS.indexOf(message.step), LAST)] ?? message.step;
     save();
     render();
     globalThis.scrollTo?.({ top: 0, behavior: 'smooth' });
@@ -283,7 +311,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     state.patientId = id;
     [patient, answerKey] = await Promise.all([
       getJson(`${MOCK_OR_BASE}/patients/${id}.json`),
-      getJson(`${MOCK_OR_BASE}/answer-keys/${id}.json`).catch(() => null),
+      (REAL_FETCH ? pilotKey.loadKey(`${MOCK_OR_BASE}/answer-keys`, id) : getJson(`${MOCK_OR_BASE}/answer-keys/${id}.json`).catch(() => null)),      // core/pilotKey.js: null until this student's plan is on record, where the server holds the keys
     ]);
     $('student-patient-title').textContent = `${patient.label} · ${patient.age} ${patient.sex}`;
     $('student-patient-sub').textContent = `${patient.case?.procedure ?? ''} · ${patient.room} at ${patient.time}${entry.engineSupported ? '' : ' · chart only (outside the engine range)'}`;
@@ -306,12 +334,21 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     const host = $('student-grade-host');
     const record = state.patientId ? loadStoredPlan(storage, state.patientId) : null;
     host.innerHTML = record?.grade
-      ? renderGradeMarkup(record.grade, { verdict: record.verdict ?? '', answerKey, aiPending: record.verdictSource !== 'ai' && state.planSubmitted })
+      ? renderGradeMarkup(record.grade, { verdict: record.verdict ?? '', answerKey, aiPending: record.verdictSource !== 'ai' && state.planSubmitted && reviewerOn })
       : '<p class="student-empty">Submit the care plan first.</p>';
   }
 
   function renderOr() {
     const out = $('student-or-status');
+    // A build on another content set has no instructor console and no monitor page: the case runs in the building's own operating room.
+    if (CONTENT_ID !== 'legacy') {
+      const link = $('student-open-monitor'); if (link) link.hidden = true;
+      const lead = out.closest?.('section')?.querySelector?.('.student-step-head p'); if (lead) lead.textContent = 'In this build the anesthetic is run in the building\'s operating room, on the simulator, against a practice checklist.';
+      const tips = out.parentElement?.querySelector?.('.student-or-tips'); if (tips) tips.hidden = true;
+      out.dataset.state = 'ready';
+      out.textContent = 'In this build the case runs in the building, not from an instructor console. Close this window (Back to the bedside), record your decision at the bedside, and take the patient to the operating room from there. The monitor page and Booth\'s live coaching are not part of this build.';
+      return;
+    }
     const entry = index?.patients.find((row) => row.id === state.patientId);
     if (entry && !entry.engineSupported) {
       out.dataset.state = 'warn';
@@ -320,7 +357,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     }
     if (!consoleState || !dock.consoleConnected()) {
       out.dataset.state = 'waiting';
-      out.textContent = 'No instructor console yet. On the other screen, open LIVE SIM and choose INSTRUCTOR SIM; it links to this window automatically. You can still open the monitor.';
+      out.textContent = 'No instructor console yet. This step needs an instructor: on the other screen, open LIVE SIM and choose INSTRUCTOR SIM; it links to this window automatically. Working alone, a case cannot be run from this page: go back to the building and take your patient to the operating room from the bay.';
       return;
     }
     if (consoleState.patientId && consoleState.patientId !== state.patientId) {
@@ -334,7 +371,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
 
   function go(step) {
     const target = STEPS.indexOf(step);
-    if (target === -1 || target > furthestStep(state)) return;
+    if (target === -1 || target > Math.min(LAST, furthestStep(state))) return;
     state.step = step;
     save();
     render();
@@ -345,7 +382,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
 
   function render() {
     const current = STEPS.indexOf(state.step);
-    const furthest = furthestStep(state);
+    const furthest = Math.min(LAST, furthestStep(state));
     for (const section of root.querySelectorAll('[data-step]')) section.hidden = section.dataset.step !== state.step;
     for (const button of root.querySelectorAll('[data-step-tab]')) {
       const i = STEPS.indexOf(button.dataset.stepTab);
@@ -356,10 +393,16 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
     const gate = stepGate(state.step, state);
     $('student-back').disabled = current === 0;
     const next = $('student-next');
-    next.hidden = state.step === 'or';
+    next.hidden = current >= LAST;
     next.textContent = state.step === 'plan' && !state.planSubmitted ? 'SUBMIT PLAN' : (state.step === 'grade' ? 'INTO THE OR' : 'NEXT');
     next.disabled = state.step === 'plan' ? false : !gate.allowed;
-    $('student-gate').textContent = gate.allowed || state.step === 'or' ? '' : gate.reason;
+    if (state.planSubmitted) state.planMissing = [];
+    $('student-gate').dataset.missing = String(state.step === 'plan' && (state.planMissing?.length ?? 0) > 0);
+    $('student-gate').textContent = state.step === 'plan' && state.planMissing?.length
+      ? `Not submitted. Still needed: ${state.planMissing.join(', ')}.`
+      : embedded && current >= LAST && gate.allowed
+      ? 'This is the last step here. The bar at the top of this window takes you back to the bedside, and says what can be run for this patient.'
+      : (gate.allowed || state.step === 'or' ? '' : gate.reason);
     $('student-interview-count').textContent = state.questions >= MIN_QUESTIONS
       ? `${Math.min(state.questions, 99)} questions asked. You can move on whenever you are ready.`
       : `${state.questions} of ${MIN_QUESTIONS} questions asked.`;
@@ -383,9 +426,15 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
   $('student-back').addEventListener('click', () => go(STEPS[Math.max(0, STEPS.indexOf(state.step) - 1)]));
   $('student-next').addEventListener('click', async () => {
     if (state.step === 'plan' && !state.planSubmitted) {
-      await carePlan.submit();
-      if (carePlan.status().submitted) go('grade');
-      else planModal.querySelector('[data-cp-tab="page1"]')?.click();
+      const grade = await carePlan.submit();
+      if (carePlan.status().submitted) { state.planMissing = []; go('grade'); }
+      else {
+        // The list of what is still needed used to appear only in the result pane, far down the sheet, while the page
+        // jumped back to the form: pressing SUBMIT looked like it did nothing (docs/pilot/JOURNEY.md D10).
+        state.planMissing = Array.isArray(grade?.completeness) ? grade.completeness : [];
+        planModal.querySelector('[data-cp-tab="page1"]')?.click();
+        render();
+      }
       return;
     }
     const gate = stepGate(state.step, state);
@@ -435,7 +484,7 @@ export function startStudentWorkflow({ root = document, storage = globalThis.loc
       $('student-schedule').innerHTML = `<p class="student-empty">Schedule unavailable: ${esc(error.message)}</p>`;
     }
     // Resume where the student left off, but never past what is unlocked.
-    const target = Math.min(STEPS.indexOf(state.step), furthestStep(state));
+    const target = Math.min(STEPS.indexOf(state.step), furthestStep(state), LAST);
     state.step = STEPS[Math.max(0, target)];
     render();
   })();

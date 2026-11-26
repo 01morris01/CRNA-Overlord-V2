@@ -65,6 +65,19 @@ async function induce(C, { rsi }) {
   const ind = C.sheet('induction'), it = (id) => ind.items.find((q) => q.id === id);
   ok('one minute of oxygen earns partial credit only, and a relaxant given before the induction agent is not full credit', it('rsq-7').points === 1 && it('rsq-11').points < 2 && it('rsq-10').points === 2 && !ind.pass, `preox ${it('rsq-7').points}, order ${it('rsq-11').points}`);
 }
+// ---- 4b. tube handling and the position checks follow the engine's tube and ventilation state (world/js/effects.js)
+{ const C = await createCase(P('p63'), { sequence: 'standard', fetchImpl }), { effectOf, isRecorded } = await import(new URL('world/js/effects.js', ROOT)); all(C, ['spo2', 'nibp', 'ecg']);
+  const early = ['bladeout', 'stylet', 'cuff', 'circuit', 'secure', 'chest', 'breath', 'epigastric', 'mist'].map((id) => C.act(id));
+  ok('with no tube in the engine, the tube cannot be cuffed, connected, secured or checked, and none of it is credited', early.every((r) => r.ok === false && /No tube in place/.test(r.say)) && !C.done.cuff && !C.done.secure && !C.done.chest, early[2].say);
+  const prop = C.draw('Propofol', 2, 'mg/kg'), roc = C.draw('Rocuronium', 0.6, 'mg/kg'); C.act('preox'); wait(C, 185); C.give(prop.syringe.id); C.give(roc.syringe.id); wait(C, 150); all(C, ['open', 'blade']); wait(C, 5); const mid = C.act('cuff'); wait(C, 30); C.tick(0.1);
+  ok('during the attempt the cuff is refused: the tube is not through the cords yet', mid.ok === false && /not through the cords yet/.test(mid.say), mid.say);
+  all(C, ['tube', 'bladeout', 'stylet', 'cuff']); const noCirc = C.act('etco2'); const still = ['chest', 'breath', 'epigastric', 'mist'].map((id) => C.act(id));
+  ok('tube in but circuit not connected: end-tidal CO2 cannot be confirmed', noCirc.ok === false && /circuit is not connected/.test(noCirc.say) && !C.done.etco2, noCirc.say);
+  ok('tube in but no breath delivered: there is no chest rise or breath sound to report, and the checks are not credited', still.every((r) => r.ok === false && /no breath is being delivered/.test(r.say)) && !C.done.chest && !C.done.breath, still[0].say);
+  C.act('circuit'); C.vent({ mode: 1, setTidalVolume: 350, setRespiratoryRate: 12, setPeep: 5, o2FlowLPerMin: 1, airFlowLPerMin: 1 }); wait(C, 25); const co2 = C.act('etco2'), now = ['chest', 'breath', 'epigastric', 'mist', 'secure'].map((id) => C.act(id));
+  ok('circuit connected and the ventilator delivering: CO2 is confirmed and the position checks report and are credited', co2.ok && now.every((r) => r.ok) && C.done.chest && C.done.secure, now[0].say);
+  ok('the effects table calls the position checks "reads the simulation" and keeps tube handling as recorded', ['chest', 'breath', 'epigastric', 'mist'].every((id) => effectOf(id) === 'reads') && ['bladeout', 'stylet', 'cuff', 'circuit', 'secure'].every(isRecorded));
+}
 // ---- 5. every pilot patient can start both kinds of case
 { const mh = P('p75'); let err = ''; try { await createCase(mh, { sequence: 'standard', fetchImpl }); } catch (e) { err = e.message; }
   ok('the patient whose plan needs an anesthetic without a volatile agent is chart-only, and says why', mh.engineSupported === false && /without a volatile agent/.test(mh.engineNote) && /without a volatile agent/.test(err), err); }

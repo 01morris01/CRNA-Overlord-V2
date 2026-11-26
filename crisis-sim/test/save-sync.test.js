@@ -158,29 +158,35 @@ describe('save slots', () => {
     expect(s.read('shawn', 'world').data).toEqual({ visits: 2 });
   });
 
-  it('refuses a write built on a stale revision and leaves the stored save alone', () => {
+  // Until 2026-11-23 a stale write was refused with 409 and the client chose a winner; a tab left open then replaced a
+  // case recorded on another device (docs/pilot/JOURNEY.md D1). A stale write is now merged with what is stored.
+  it('merges a write built on a stale revision: neither copy replaces the other', () => {
     const s = openStore(dir);
-    s.write('shawn', 'world', 0, { from: 'laptop' });
-    s.write('shawn', 'world', 1, { from: 'phone' });
+    const caseAt = (t) => ({ attempts: [{ t, kind: 'standard' }] });
+    s.write('shawn', 'world', 0, { v: 3, game: { or: { cases: {} } } });
+    s.write('shawn', 'world', 1, { v: 3, game: { or: { cases: { p11: caseAt(10) } } } });               // the phone records a case
 
-    const stale = s.write('shawn', 'world', 1, { from: 'laptop, second try' });
-    expect(stale.ok).toBe(false);
-    expect(stale.code).toBe(409);
-    expect(stale.server.data).toEqual({ from: 'phone' });
-    expect(s.read('shawn', 'world').data).toEqual({ from: 'phone' });   // untouched
+    const stale = s.write('shawn', 'world', 1, { v: 3, game: { or: { cases: { p12: caseAt(20) } } } });   // the laptop, never having seen it
+    expect(stale.ok).toBe(true);
+    expect(stale.merged).toBe(true);
+    expect(stale.rev).toBe(3);
+    expect(Object.keys(stale.data.game.or.cases).sort()).toEqual(['p11', 'p12']);
+    expect(Object.keys(s.read('shawn', 'world').data.game.or.cases).sort()).toEqual(['p11', 'p12']);
   });
 
-  it('keeps the refused copy rather than discarding it', () => {
+  it('keeps the stale copy as it arrived, and every accepted revision', () => {
     const s = openStore(dir);
     s.write('shawn', 'world', 0, { from: 'laptop' });
     s.write('shawn', 'world', 1, { from: 'phone' });
-    s.write('shawn', 'world', 1, { from: 'the one that lost' });
+    s.write('shawn', 'world', 1, { from: 'the one that was behind' });
 
     const files = readdirSync(join(dir, 'conflicts'));
     expect(files).toHaveLength(1);
     const kept = JSON.parse(readFileSync(join(dir, 'conflicts', files[0]), 'utf8'));
-    expect(kept.data).toEqual({ from: 'the one that lost' });
+    expect(kept.data).toEqual({ from: 'the one that was behind' });
     expect(kept.serverRev).toBe(2);
+    expect(s.revisions('shawn', 'world').map((r) => r.rev)).toEqual([1, 2, 3]);
+    expect(s.revision('shawn', 'world', 2).data).toEqual({ from: 'phone' });      // what the merge wrote over is still on disk
   });
 
   it('keeps the two slots apart', () => {
@@ -281,13 +287,36 @@ describe('over HTTP', () => {
     });
   });
 
-  it('hands back the stored copy when a write is stale', async () => {
+  it('merges a stale write and hands the merged copy back', async () => {
     await withServer(async (base) => {
       const reg = await (await call(base, '/api/sync/register', { method: 'POST', body: { username: 'Shawn', password: 'hunter2!' } })).json();
-      await call(base, '/api/sync/save?slot=world', { method: 'PUT', token: reg.token, body: { baseRev: 0, data: { from: 'phone' } } });
-      const r = await call(base, '/api/sync/save?slot=world', { method: 'PUT', token: reg.token, body: { baseRev: 0, data: { from: 'laptop' } } });
-      expect(r.status).toBe(409);
-      expect((await r.json()).server.data).toEqual({ from: 'phone' });
+      await call(base, '/api/sync/save?slot=world', { method: 'PUT', token: reg.token, body: { baseRev: 0, data: { v: 3, game: { collection: [{ id: 'a', at: 1 }] } } } });
+      const r = await call(base, '/api/sync/save?slot=world', { method: 'PUT', token: reg.token, body: { baseRev: 0, data: { v: 3, game: { collection: [{ id: 'b', at: 2 }] } } } });
+      expect(r.status).toBe(200);
+      const j = await r.json();
+      expect(j.merged).toBe(true);
+      expect(j.data.game.collection.map((c) => c.id)).toEqual(['a', 'b']);
+    });
+  });
+
+  it('answers a "has anything moved?" question without the blob', async () => {
+    await withServer(async (base) => {
+      const reg = await (await call(base, '/api/sync/register', { method: 'POST', body: { username: 'Shawn', password: 'hunter2!' } })).json();
+      await call(base, '/api/sync/save?slot=world', { method: 'PUT', token: reg.token, body: { baseRev: 0, data: { v: 3 } } });
+      const same = await (await call(base, '/api/sync/save?slot=world&have=1', { token: reg.token })).json();
+      expect(same).toMatchObject({ ok: true, rev: 1, unchanged: true });
+      expect('data' in same).toBe(false);
+      const moved = await (await call(base, '/api/sync/save?slot=world&have=0', { token: reg.token })).json();
+      expect(moved.data).toEqual({ v: 3 });
+    });
+  });
+
+  it('keeps the pre-op slot beside the other two', async () => {
+    await withServer(async (base) => {
+      const reg = await (await call(base, '/api/sync/register', { method: 'POST', body: { username: 'Shawn', password: 'hunter2!' } })).json();
+      const put = await call(base, '/api/sync/save?slot=preop', { method: 'PUT', token: reg.token, body: { baseRev: 0, data: { v: 1, plans: { p11: { values: {}, savedAt: '2026-11-23T10:00:00.000Z' } }, interviews: {}, session: null } } });
+      expect(put.status).toBe(200);
+      expect((await (await call(base, '/api/sync/save?slot=preop', { token: reg.token })).json()).data.plans.p11).toBeTruthy();
     });
   });
 
@@ -453,46 +482,61 @@ describe('client merge policy', () => {
     });
   });
 
-  it('gives the newer side the win when both moved, and keeps the loser', async () => {
+  const worldSave = (cases, extra = {}) => ({ v: 3, lastSeen: 1, visits: 1, game: { pos: null, collection: [], or: { cases: Object.fromEntries(cases.map(([id, t]) => [id, { attempts: [{ t, kind: 'standard' }] }])), bays: ['p11', 'p12', 'p13', 'p14'] } }, learning: { objectives: {}, attempts: [], due: [] }, ...extra });
+
+  it('keeps both devices\' recorded cases when both moved, whichever saves last, and says so', async () => {
     await withServer(async (base) => {
       const phone = fakeDevice(base);
       const phoneSync = await loadSyncFor(phone);
       const { token } = await phoneSync.remoteRegister('Shawn', 'hunter2!');
-      phone.storage.setItem(KEY, JSON.stringify({ round: 1 }));
+      phone.storage.setItem(KEY, JSON.stringify(worldSave([])));
       await phoneSync.pullSlot('shawn', 'world', KEY, token);
 
       const laptop = fakeDevice(base);
       const laptopSync = await loadSyncFor(laptop);
       await laptopSync.pullSlot('shawn', 'world', KEY, token);        // both now at rev 1
 
-      // The phone goes ahead to rev 2.
-      phone.storage.setItem(KEY, JSON.stringify({ round: 2, by: 'phone' }));
+      // The phone records a case and goes ahead to rev 2.
+      phone.storage.setItem(KEY, JSON.stringify(worldSave([['p11', 100]])));
       phoneSync.markDirty('shawn', 'world');
       await phoneSync.pushSlot('shawn', 'world', KEY, token);
 
-      // The laptop, still holding rev 1, writes too — but later in wall-clock time, so it should win.
-      await new Promise((r) => setTimeout(r, 5));
-      laptop.storage.setItem(KEY, JSON.stringify({ round: 2, by: 'laptop' }));
+      // The laptop, still holding rev 1, records a different case and saves later.
+      const notices = [];
+      laptopSync.onNotice((n) => notices.push(n));
+      laptop.storage.setItem(KEY, JSON.stringify(worldSave([['p12', 200]])));
       laptopSync.markDirty('shawn', 'world');
       const pushed = await laptopSync.pushSlot('shawn', 'world', KEY, token);
 
-      expect(pushed.ok).toBe(true);
-      expect(openStore(dir).read('shawn', 'world').data).toMatchObject({ by: 'laptop' });
-      // The phone's revision was displaced, not destroyed.
-      expect(readdirSync(join(dir, 'conflicts')).length).toBeGreaterThan(0);
+      expect(pushed).toMatchObject({ ok: true, merged: true });
+      expect(Object.keys(openStore(dir).read('shawn', 'world').data.game.or.cases).sort()).toEqual(['p11', 'p12']);
+      expect(Object.keys(JSON.parse(laptop.storage.getItem(KEY)).game.or.cases).sort()).toEqual(['p11', 'p12']);   // and the laptop now holds both
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toMatchObject({ slot: 'world', behind: 1, text: '1 recorded case' });
+      expect(laptopSync.isDirty('shawn', 'world')).toBe(false);
+      // What the laptop sent is also kept as it arrived.
+      expect(readdirSync(join(dir, 'conflicts')).length).toBe(1);
+
+      // The phone looks again: it takes the merged copy and is told what arrived.
+      const seen = [];
+      phoneSync.onNotice((n) => seen.push(n));
+      const r = await phoneSync.pullSlot('shawn', 'world', KEY, token, { running: true });
+      expect(r.source).toBe('server');
+      expect(Object.keys(JSON.parse(phone.storage.getItem(KEY)).game.or.cases).sort()).toEqual(['p11', 'p12']);
+      expect(seen[0]).toMatchObject({ text: '1 recorded case' });
     });
   });
 
-  it('yields to the server when the other device wrote more recently', async () => {
+  it('merges at sign-in when this device has unsent work and another device saved since, however old the unsent work is', async () => {
     await withServer(async (base) => {
       const laptop = fakeDevice(base);
       const laptopSync = await loadSyncFor(laptop);
       const { token } = await laptopSync.remoteRegister('Shawn', 'hunter2!');
-      laptop.storage.setItem(KEY, JSON.stringify({ round: 1 }));
+      laptop.storage.setItem(KEY, JSON.stringify(worldSave([])));
       await laptopSync.pullSlot('shawn', 'world', KEY, token);
 
       // The laptop has unsent work from a while ago...
-      laptop.storage.setItem(KEY, JSON.stringify({ round: 2, by: 'laptop, earlier' }));
+      laptop.storage.setItem(KEY, JSON.stringify(worldSave([['p12', 50]])));
       laptopSync.markDirty('shawn', 'world');
       const meta = JSON.parse(laptop.storage.getItem('hemodynamic_overlord_sync_shawn_world'));
       meta.dirtyAt = Date.now() - 600000;        // ten minutes ago
@@ -502,14 +546,43 @@ describe('client merge policy', () => {
       const phone = fakeDevice(base);
       const phoneSync = await loadSyncFor(phone);
       await phoneSync.pullSlot('shawn', 'world', KEY, token);
-      phone.storage.setItem(KEY, JSON.stringify({ round: 3, by: 'phone, just now' }));
+      phone.storage.setItem(KEY, JSON.stringify(worldSave([['p11', 900]])));
       phoneSync.markDirty('shawn', 'world');
       await phoneSync.pushSlot('shawn', 'world', KEY, token);
 
       const r = await laptopSync.pullSlot('shawn', 'world', KEY, token);
-      expect(r.source).toBe('server');
-      expect(JSON.parse(laptop.storage.getItem(KEY)).by).toBe('phone, just now');
-      expect(laptopSync.listRecoverable('shawn')).toHaveLength(1);   // the laptop's own work is still here
+      expect(r.source).toBe('merged');
+      expect(Object.keys(JSON.parse(laptop.storage.getItem(KEY)).game.or.cases).sort()).toEqual(['p11', 'p12']);
+      expect(Object.keys(openStore(dir).read('shawn', 'world').data.game.or.cases).sort()).toEqual(['p11', 'p12']);
+    });
+  });
+
+  it('hands the merged copy to the running page, and keeps what the page did while the request was in the air', async () => {
+    await withServer(async (base) => {
+      const phone = fakeDevice(base);
+      const phoneSync = await loadSyncFor(phone);
+      const { token } = await phoneSync.remoteRegister('Shawn', 'hunter2!');
+      phone.storage.setItem(KEY, JSON.stringify(worldSave([])));
+      await phoneSync.pullSlot('shawn', 'world', KEY, token);
+      const laptop = fakeDevice(base);
+      const laptopSync = await loadSyncFor(laptop);
+      await laptopSync.pullSlot('shawn', 'world', KEY, token);
+      phone.storage.setItem(KEY, JSON.stringify(worldSave([['p11', 100]])));
+      phoneSync.markDirty('shawn', 'world');
+      await phoneSync.pushSlot('shawn', 'world', KEY, token);
+
+      // The laptop's page holds its save in memory. It saved one case; by the time the server answers it has recorded another.
+      const sent = worldSave([['p12', 200]]), memory = worldSave([['p12', 200], ['p13', 300]]);
+      let adopted = null;
+      laptopSync.setLive('world', { current: () => JSON.parse(JSON.stringify(memory)), adopt: (data) => { adopted = data; } });
+      laptop.storage.setItem(KEY, JSON.stringify(sent));
+      laptopSync.markDirty('shawn', 'world');
+      await laptopSync.pushSlot('shawn', 'world', KEY, token);
+
+      expect(Object.keys(adopted.game.or.cases).sort()).toEqual(['p11', 'p12', 'p13']);
+      expect(laptopSync.isDirty('shawn', 'world')).toBe(true);          // p13 has not gone up yet
+      await laptopSync.pushNow('shawn', 'world', KEY, token);
+      expect(Object.keys(openStore(dir).read('shawn', 'world').data.game.or.cases).sort()).toEqual(['p11', 'p12', 'p13']);
     });
   });
 
@@ -540,27 +613,19 @@ describe('client merge policy', () => {
 
   it('keeps only the last few displaced copies, so they cannot fill localStorage', async () => {
     await withServer(async (base) => {
-      const laptop = fakeDevice(base);
-      const laptopSync = await loadSyncFor(laptop);
-      const { token } = await laptopSync.remoteRegister('Shawn', 'hunter2!');
-      laptop.storage.setItem(KEY, JSON.stringify({ round: 0 }));
-      await laptopSync.pullSlot('shawn', 'world', KEY, token);
-
       const phone = fakeDevice(base);
       const phoneSync = await loadSyncFor(phone);
+      const { token } = await phoneSync.remoteRegister('Shawn', 'hunter2!');
+      phone.storage.setItem(KEY, JSON.stringify({ round: 0, by: 'phone' }));
       await phoneSync.pullSlot('shawn', 'world', KEY, token);
 
-      // Six rounds of the phone getting there first while the laptop has older unsent work.
+      // A copy is set aside only when a browser that has never synced this slot meets a stored save (merging needs
+      // no winner, so nothing else displaces anything). Six such meetings on one browser:
+      const laptop = fakeDevice(base);
+      const laptopSync = await loadSyncFor(laptop);
       for (let i = 1; i <= 6; i++) {
-        phone.storage.setItem(KEY, JSON.stringify({ round: i, by: 'phone' }));
-        phoneSync.markDirty('shawn', 'world');
-        await phoneSync.pushSlot('shawn', 'world', KEY, token);
-
+        laptop.storage.removeItem('hemodynamic_overlord_sync_shawn_world');
         laptop.storage.setItem(KEY, JSON.stringify({ round: i, by: 'laptop' }));
-        laptopSync.markDirty('shawn', 'world');
-        const meta = JSON.parse(laptop.storage.getItem('hemodynamic_overlord_sync_shawn_world'));
-        meta.dirtyAt = Date.now() - 600000;
-        laptop.storage.setItem('hemodynamic_overlord_sync_shawn_world', JSON.stringify(meta));
         await new Promise((r) => setTimeout(r, 2));     // distinct timestamps in the stash keys
         await laptopSync.pullSlot('shawn', 'world', KEY, token);
       }
@@ -568,13 +633,7 @@ describe('client merge policy', () => {
       const kept = laptopSync.listRecoverable('shawn');
       expect(kept).toHaveLength(3);
       expect(kept.map((k) => JSON.parse(JSON.parse(laptop.storage.getItem(k.key)).raw).round)).toEqual([6, 5, 4]);
-
-      // Worth being plain about the cost of the cap. The laptop yielded every round without ever pushing,
-      // so the server never saw those copies and conflicts/ is empty — this browser's stash is the only
-      // record of them, and rounds 1 to 3 are now gone. That is the deliberate trade: three recoverable
-      // copies, against a localStorage that fills up and starts failing the saves this exists to protect.
-      expect(readdirSync(join(dir, 'conflicts'))).toHaveLength(0);
-      expect(openStore(dir).read('shawn', 'world').data).toMatchObject({ round: 6, by: 'phone' });
+      expect(openStore(dir).read('shawn', 'world').data).toMatchObject({ round: 0, by: 'phone' });
     });
   });
 

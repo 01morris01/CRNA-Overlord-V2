@@ -20,6 +20,7 @@
    student with the workstation and the monitor open makes one connection. */
 
 import { STUDENT_CHANNEL } from './studentChannel.js';
+import { userOf, isMine, neutralKey, localKey } from '../core/userScope.js';
 import { LIVE_SIM_CHANNEL } from './liveSimTransport.js';
 
 export const LINK_CHANNELS = Object.freeze([STUDENT_CHANNEL, LIVE_SIM_CHANNEL]);
@@ -75,12 +76,14 @@ export function isSyncedKey(key) {
    so they are not echoed back. */
 export function createStorageSync(storage) {
   const known = new Map();
+  // Keys carry the signed-in user (core/userScope.js). Only this user's are shared, and they cross the link with the user
+  // taken out, so each computer stores them under whoever is signed in there. With nobody signed in, keys are as they were.
   function readAll() {
-    const out = new Map();
+    const out = new Map(), me = userOf(storage);
     try {
       for (let i = 0; i < storage.length; i += 1) {
         const key = storage.key(i);
-        if (isSyncedKey(key)) out.set(key, storage.getItem(key));
+        if (isSyncedKey(key) && isMine(key, me)) out.set(neutralKey(key), storage.getItem(key));
       }
     } catch { /* storage blocked */ }
     return out;
@@ -113,10 +116,12 @@ export function createStorageSync(storage) {
       for (const [key, value] of Object.entries(entries ?? {})) {
         if (!isSyncedKey(key)) continue;
         if (value !== null && typeof value !== 'string') continue;
+        const mine = localKey(storage, key);      // a key that already names a user is not ours to write
+        if (!mine) continue;
         try {
-          const local = storage.getItem(key);
+          const local = storage.getItem(mine);
           if (onlyMissing && local !== null) { known.set(key, local); continue; }
-          if (value === null) { storage.removeItem(key); known.delete(key); } else { storage.setItem(key, value); known.set(key, value); }
+          if (value === null) { storage.removeItem(mine); known.delete(key); } else { storage.setItem(mine, value); known.set(key, value); }
           applied += 1;
         } catch { /* storage blocked or full */ }
       }

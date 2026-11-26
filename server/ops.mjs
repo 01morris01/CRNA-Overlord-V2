@@ -21,6 +21,20 @@ import { randomBytes } from 'node:crypto';
  * It is read from OVERLORD_CONTENT_SET when the deploy states it, otherwise detected: an export folder has no .git and
  * carries a manifest (PILOT_EXPORT.json or pilot-export.json) at its top.
  */
+/** Demonstration exam forms (questions not yet faculty-reviewed) switched on for THIS INSTANCE by its operator, without
+ *  touching the build: OVERLORD_ALLOW_DEMO_EXAM=1 (the staging deploy's -DemoExam on). server/exam.mjs reads the same
+ *  variable; pilotFlagsFor() is what the page is told, so the page and the server agree. */
+export const demoExamOn = (env = process.env) => env.OVERLORD_ALLOW_DEMO_EXAM === '1';
+
+/** data/world/pilot.json as this instance serves it: the file's own flags, with allowDemoExam switched on when the
+ *  operator switched it on for the instance. contentSet is never changed. Returns null when there is nothing to change. */
+export function pilotFlagsFor(fileText, env = process.env) {
+  if (!demoExamOn(env)) return null;
+  let j; try { j = JSON.parse(fileText); } catch { return null; }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  return JSON.stringify({ ...j, allowDemoExam: true, allowDemoExamSetBy: 'this server instance (operator switch), not the build' }, null, 1) + '\n';
+}
+
 export function instanceInfo(root, env = process.env) {
   let manifest = null;
   for (const name of ['PILOT_EXPORT.json', 'pilot-export.json']) {
@@ -31,7 +45,7 @@ export function instanceInfo(root, env = process.env) {
   const content = { set, root: existsSync(join(root, '.git')) ? 'git checkout' : 'folder' };
   if (manifest && typeof manifest === 'object') {
     // Only a few plain facts from the manifest; never the whole thing (it may list file paths).
-    for (const k of ['commit', 'builtAt', 'files', 'fileCount', 'denied', 'deniedCount']) {
+    for (const k of ['commit', 'builtAt', 'files', 'fileCount', 'denied', 'deniedCount', 'heldBack', 'manifestSha256']) {
       const v = manifest[k];
       if (typeof v === 'string' || typeof v === 'number') content[k] = v;
       else if (Array.isArray(v)) content[k + 'Count'] = v.length;
@@ -42,6 +56,7 @@ export function instanceInfo(root, env = process.env) {
     content,
     registration: registrationMode(env),
     deviceTests: env.OVERLORD_DEVICE_TESTS === '1',
+    demoExam: demoExamOn(env),
   };
 }
 
@@ -61,6 +76,10 @@ export function staticDenied(urlPath, env = process.env) {
   if (!segs.length) return false;
   if (DENY_TOP_DIRS.has(segs[0])) return true;
   if (segs.length === 1 && (DENY_TOP_FILES.has(segs[0]) || segs[0].endsWith('.md'))) return true;
+  // Faculty answer keys are released through /api/pilot/key, never as files (server/pilot.mjs). And the export's own
+  // manifest lists every file and every pending item; it is for the operator, on disk.
+  if (segs.includes('answer-keys')) return true;
+  if (segs.length === 1 && /^pilot[_-]export.*\.json$/.test(segs[0])) return true;
   // Windows resolves "server." and "server " to "server", and "x::$DATA" to x. Refuse anything shaped like that.
   if (segs.some((s) => DENY_ANY_SEGMENT.has(s) || /[. ]$/.test(s) || s.includes(':'))) return true;
   return false;

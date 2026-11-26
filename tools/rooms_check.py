@@ -3,11 +3,13 @@ controls, and does the endoscopy case begin from the pre-op bay the way a learne
      uv run --with playwright --with numpy --with scipy --with pillow python3 tools/rooms_check.py OUT_DIR tools/test-account.example.json [PORT] [--video]
    Needs the dev server:  python3 tools/dev_server.py 8091
 
-For each room, with real keys (nothing teleported; routes are planned on the walking code's floor map and driven with the arrows and W):
+For each room, with real keys as the building takes them today (nothing teleported; routes are planned on the walking code's
+floor map and driven with W A S D, Q and R; the mouse is captured with one click and things are acted on under the dot in the
+middle of the view: tools/walk_common.py Walker and Pointer):
   - walk from the court in through its door
   - what stops you is what you see: the walking code's no-go floor against a render of what is visible at body height
   - every working position is joined to the door by a gap you fit through
-  - turn left and right on the spot, back up, step sideways
+  - turn left and right on the spot with Q and R, back up, step sideways; the arrow keys step and do not turn
   - walk to each working position, then out of the door, recording any stall
 Then the endoscopy path, through the screens a learner uses: the schedule station brings the endoscopy patient to a bay, each of
 the three decisions is made at the bedside and read back from the saved record (also after a reload), conversion takes the patient to
@@ -19,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
-from walk_common import STATE, SEE, Walker, truth, widest_way, ang, R
+from walk_common import STATE, SEE, Walker, Pointer, truth, widest_way, ang, R
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = next((a for a in sys.argv[3:] if a.isdigit()), "8091"); VIDEO = "--video" in sys.argv
 B = f"http://127.0.0.1:{PORT}/world/"; os.makedirs(OUT, exist_ok=True)
@@ -34,12 +36,13 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     # test setup: the throwaway account, a fresh save, sound off
     pg.goto(B + "blank.html"); pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
-      const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'tunic', colour: 'ceil' }; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
+      const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'tunic', colour: 'ceil' }; (st.game.progress ||= {}).sawWelcome = true; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
     def load():
         pg.goto(B); pg.wait_for_function(WORLD, timeout=180000); pg.wait_for_function("__ov.exhibits && __ov.exhibits.hasClinical", timeout=120000); pg.evaluate("__ov.periop.ready"); pg.wait_for_timeout(2500)
     load()
     LV = pg.evaluate("({ rooms: __ov.world.level.rooms, bounds: __ov.world.level.bounds, st: __ov.world.level.stations })"); ROOMS = LV["rooms"]; ST = LV["st"]
-    W = Walker(pg, LV["bounds"]); st = W.st; shots = [0]
+    W = Walker(pg, LV["bounds"]); st = W.st; shots = [0]; M = Pointer(pg, (1440, 810))
+    def hud(sel): M.release(); pg.click(sel)          # a button on a panel: the captured pointer has to be given back first
     def shot(name): shots[0] += 1; pg.wait_for_timeout(350); pg.screenshot(path=f"{OUT}/{shots[0]:02d}-{name}.jpg", type="jpeg", quality=88)
 
     # ---------------------------------------------------------------- the three rooms, one at a time
@@ -73,8 +76,10 @@ with sync_playwright() as p:
         notes[key] = {"truth": {k: round(tr[k], 3) for k in ("max_over", "closed_m2", "through_m2")}, "ways": widths}
         # turning and stepping, on open floor between the door and the bed
         T = ST[key]["table"]; ok = W.go((at[0] + T[0]) / 2, (at[1] + T[1]) / 2, f"{name}: open floor", fine=fine); pg.wait_for_timeout(700)
-        dl, ml = W.spin("ArrowLeft"); dr, mr = W.spin("ArrowRight")
-        check(f"{name}: the arrows turn you left and right on the spot", 1.0 < dl < 2.0 and -2.0 < dr < -1.0 and ml < 0.03 and mr < 0.03, f"left {math.degrees(dl):.0f}, right {math.degrees(-dr):.0f} degrees; moved {max(ml, mr) * 100:.0f} cm")
+        dl, ml = W.spin("KeyQ"); dr, mr = W.spin("KeyR")
+        check(f"{name}: Q turns you left and R turns you right on the spot", 1.0 < dl < 2.0 and -2.0 < dr < -1.0 and ml < 0.03 and mr < 0.03, f"left {math.degrees(dl):.0f}, right {math.degrees(-dr):.0f} degrees; moved {max(ml, mr) * 100:.0f} cm")
+        W.turn_to(math.atan2(T[0] - st()["x"], T[1] - st()["z"])); al = W.moved("ArrowLeft", 400); ar = W.moved("ArrowRight", 400)
+        check(f"{name}: the arrow keys step sideways like A and D and do not turn you", al["left"] > 0.3 and ar["left"] < -0.3 and max(abs(al["dyaw"]), abs(ar["dyaw"])) < 0.01, f"left {al['left']:.2f} m, right {-ar['left']:.2f} m")
         W.turn_to(math.atan2(T[0] - st()["x"], T[1] - st()["z"]))
         mb = W.moved("KeyS"); ma = W.moved("KeyA", 450); md = W.moved("KeyD", 450)
         check(f"{name}: S backs up, A and D step sideways, none of them turns you", mb["fwd"] < -0.4 and ma["left"] > 0.35 and md["left"] < -0.35 and max(abs(mb["dyaw"]), abs(ma["dyaw"]), abs(md["dyaw"])) < 0.01, f"back {-mb['fwd']:.2f} m, left {ma['left']:.2f} m, right {-md['left']:.2f} m")
@@ -118,19 +123,17 @@ with sync_playwright() as p:
     pg.click('#wPlace [data-m="endo-run"]'); pg.wait_for_function("__ov.periop.case && __ov.periop.patient && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=60000); pg.wait_for_timeout(1500)
     s = st(); info = pg.evaluate("({ room: __ov.periop.room, team: __ov.periop.case.team.lead, brief: document.querySelector('#caseHud').innerText })")
     check("the case opens in the endoscopy suite, with the endoscopist leading and you in control", info["room"] == "endo" and s["room"] == "endo" and info["team"] == "endoscopist" and s["enabled"] and "surgeon" not in info["brief"].lower() and "incision" not in info["brief"].lower(), f"room {info['room']}, standing in {s['room']}")
-    shot("endo-case-brief"); pg.click("#caseHud [data-start=list]"); pg.wait_for_timeout(1200)
+    shot("endo-case-brief"); hud("#caseHud [data-start=list]"); pg.wait_for_timeout(1200)
     labels = pg.eval_on_selector_all("#caseHud [data-a]", "l => l.map(b => b.innerText)") if pg.query_selector("#caseHud [data-a]") else []
     # ---- hands: the probe, with the mouse
-    pg.click('#caseHud [data-view="side"]'); pg.wait_for_timeout(1100)
+    hud('#caseHud [data-view="side"]'); pg.wait_for_timeout(1100)
     kitvis = pg.evaluate("(() => { let v = true, o = __ov.hands.things.get('spo2probe').obj; while (o) { if (o.visible === false) v = false; o = o.parent; } return v; })()")
     check("the oximeter probe is drawn in the endoscopy suite", kitvis)
-    def click_thing(i):
-        w = pg.evaluate("(i) => __ov.hands.where(i)", i)
-        if not w or not w.get("front"): return w
-        pg.mouse.move(w["x"], w["y"], steps=4); pg.wait_for_timeout(250); pg.mouse.click(w["x"], w["y"]); pg.wait_for_timeout(500); return w
+    def click_thing(i):                                  # turn the head until it is under the dot, then click
+        return M.click(i)
     w = pg.evaluate("__ov.hands.where('spo2probe')")
     if w and w["dist"] > w["reach"]:          # step nearer with the keys, toward the head of the bed
-        W.go(ST["endo"]["table"][0] - 0.75, ST["endo"]["table"][1] - 0.85, "toward the probe", fine=[5.0, -26.6, 12.2, -19.8]); W.turn_to(math.atan2(ST["endo"]["table"][0] - st()["x"], ST["endo"]["table"][1] - 0.8 - st()["z"])); pg.mouse.move(720, 300); pg.mouse.down(); pg.mouse.move(720, 470, steps=6); pg.mouse.up(); pg.wait_for_timeout(500)
+        W.go(ST["endo"]["table"][0] - 0.75, ST["endo"]["table"][1] - 0.85, "toward the probe", fine=[5.0, -26.6, 12.2, -19.8])
     w = click_thing("spo2probe"); held = pg.evaluate("__ov.hands.held && __ov.hands.held.id")
     check("clicking the probe picks it up", held == "spo2probe", f"probe on screen at {w and (w.get('x'), w.get('y'))}, {w and w.get('dist')} m away")
     shot("endo-holding-the-probe")
@@ -149,11 +152,11 @@ with sync_playwright() as p:
     shot("endo-probe-on")
     # ---- held views reach the machine and the bedside, and leave you free
     for k in ("worktop", "monitor", "side", "patient"):
-        pg.click(f'#caseHud [data-view="{k}"]'); pg.wait_for_timeout(900); s = st(); m = W.moved("KeyS", 300)
+        hud(f'#caseHud [data-view="{k}"]'); pg.wait_for_timeout(900); s = st(); m = W.moved("KeyS", 300)
         check(f"'{k}' view in the endoscopy suite puts you in the room and one key steps you back", s["room"] == "endo" and s["enabled"] and m["fwd"] < -0.12, f"at ({s['x']:.2f}, {s['z']:.2f}), backed {-m['fwd']:.2f} m")
         if k == "worktop": shot("endo-machine")
     mach = pg.evaluate("(() => { const m = __ov.exhibits.clinical.pieces.eq_anesthesia_machine001, V = __ov.world.camera.position.constructor; m.updateMatrixWorld(true); return m.localToWorld(new V(0.3, 1.02, 0.12)).toArray(); })()")
-    pg.click('#caseHud [data-view="worktop"]'); pg.wait_for_timeout(900); r = pg.evaluate(SEE, [[mach], 0.15])["out"][0]
+    hud('#caseHud [data-view="worktop"]'); pg.wait_for_timeout(900); r = pg.evaluate(SEE, [[mach], 0.15])["out"][0]
     check("from the machine view the machine's worktop is in sight", r["inView"] and r["clear"], f"at ({r['sx']}, {r['sy']}) px, {r['dist']} m{'' if r['clear'] else ', hidden by ' + str(r['first'])}")
     # ---- out of the door: the case waits; back in: it runs
     at = ST["endo"]["at"]; ok = W.go(ROOMS["endo"]["x0"] - 1.5, at[1], "case running: out of the endoscopy suite", fine=[3.6, -26.6, 12.2, -19.8]); s = st(); away = pg.evaluate("__ov.periop.away")

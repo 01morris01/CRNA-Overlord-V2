@@ -1,19 +1,113 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Exam form",
- "description": "What a learner sits. Its length is the number of items. A reviewed form may contain only faculty-approved items; a demo form is labeled on screen and offered only when the build's pilot flag allows it. Enforced by tools/exam_check.mjs.",
+ "description": "What a learner sits. Without draw its length is the number of items; with draw it is a pool and each sitting asks draw.count of its items, spread evenly over the learning objectives. A reviewed form may contain only faculty-approved items; a demo form is labeled on screen and offered only when the build's pilot flag allows it. Enforced by tools/exam_check.mjs.",
  "type": "object",
  "additionalProperties": false,
- "required": ["id", "version", "status", "title", "label", "about", "items", "changelog"],
+ "required": [
+  "id",
+  "version",
+  "status",
+  "title",
+  "label",
+  "about",
+  "items",
+  "changelog"
+ ],
  "properties": {
-  "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
-  "version": { "type": "integer", "minimum": 1, "description": "Raised whenever the list of items changes. A sitting is tied to the form version and to each item's version." },
-  "status": { "type": "string", "enum": ["demo", "reviewed"] },
-  "title": { "type": "string", "minLength": 3 },
-  "label": { "type": "string", "description": "Shown on every screen of the sitting. For a demo form it must be exactly: Demonstration form: questions not yet faculty-reviewed" },
-  "about": { "type": "string" },
-  "items": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-  "changelog": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["version", "date", "by", "note"], "properties": {
-    "version": { "type": "integer", "minimum": 1 }, "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "by": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 3 } } } }
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Raised whenever the list of items or the draw rule changes. A sitting is tied to the form version and to the version of each item it asks."
+  },
+  "status": {
+   "type": "string",
+   "enum": [
+    "demo",
+    "reviewed"
+   ]
+  },
+  "title": {
+   "type": "string",
+   "minLength": 3
+  },
+  "label": {
+   "type": "string",
+   "description": "Shown on every screen of the sitting. For a demo form it must be exactly: Demonstration form: questions not yet faculty-reviewed"
+  },
+  "about": {
+   "type": "string"
+  },
+  "items": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string"
+   }
+  },
+  "changelog": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "version",
+     "date",
+     "by",
+     "note"
+    ],
+    "properties": {
+     "version": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "by": {
+      "type": "string",
+      "minLength": 1
+     },
+     "note": {
+      "type": "string",
+      "minLength": 3
+     }
+    }
+   }
+  },
+  "draw": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "count",
+    "balance"
+   ],
+   "description": "Optional. Each sitting takes count items from this form's items, balanced by objective (world/js/exam.js drawItems).",
+   "properties": {
+    "count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "balance": {
+     "type": "string",
+     "enum": [
+      "objective"
+     ]
+    }
+   }
+  },
+  "practice": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Optional. Items of this form set aside for practice review: shown with their answers, never drawn in a scored sitting (world/js/exam.js)."
+  }
  }
 }

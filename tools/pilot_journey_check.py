@@ -12,8 +12,12 @@ perform a step):
   server    the save's revision is read back from the server (GET /api/sync/save) and, when DATA_DIR is given, from the files on disk
   device B  a second browser context with empty storage signs in with the same account: is the case there, and what is not?
   reverse   device A's tab is closed, device B changes something, device A opens again: does it arrive?
-  conflict  both devices are open; B records a case; A, which has not reloaded, saves something ordinary: is B's case still there,
-            and if not, is the losing copy kept?
+  conflict  both devices are open; B records a case; A, which has not reloaded, saves something ordinary: B's case must still be
+            there (saves are merged, not replaced: core/merge.js), and A must be told it was behind
+
+Since 2026-11-23 the steps that were only reported are checked: the pre-op work reaches the server and the second device, the
+submit button says what is missing, the debrief does not contradict itself, and neither device logs a console error, a failed
+request or a request to an outside host.
 
 Page internals are READ to know where things are (station positions, the walking code's floor map for route planning, the
 patient's state for waits) and to confirm results. They are never used to perform a step. The simulated clock is run at the
@@ -109,7 +113,8 @@ def sign_in(pg, base, acc, create=False, name=None):
     """The sign-in card, as a person uses it. Returns seconds from pressing the button to the building being walkable."""
     pg.goto(base); pg.wait_for_selector("#gate:not([hidden])", timeout=30000); pg.wait_for_timeout(700)
     pg.fill("#gUser", acc["username"]); pg.fill("#gPass", acc["password"]); t0 = time.time()
-    pg.click("#gReg" if create else "#gateForm button[type=submit]")
+    # Where registration is closed the card has no "Create account" button (world/js/gate.js): the account was issued beforehand, so sign in.
+    pg.click("#gReg" if create and pg.query_selector("#gReg") else "#gateForm button[type=submit]")
     pg.wait_for_function("!document.getElementById('gate') || document.getElementById('gate').hidden || document.getElementById('gErr').textContent", timeout=30000)
     err = pg.inner_text("#gErr") if pg.is_visible("#gate") else ""
     if err: return None, err
@@ -177,13 +182,15 @@ def main():
         ok("the sign-in card says, before a password is typed, that progress is kept on the server", "server" in fine.lower() and "follow you" in fine.lower(), fine)
         secs, err = sign_in(A, B, ACC, create=True, name="Pilot")
         if secs is None and "taken" in err.lower() or (secs is None and err): note(f"'Create account' answered: {err!r}; signing in instead (the account already exists on this server)."); secs, err = sign_in(A, B, ACC, create=False)
-        ok("create the account, choose a character and walk in", secs is not None, f"{secs} s from the button to a walkable building" + (f"; {err}" if err else "")); T["first entry s"] = secs
-        if secs is None: sys.exit(1)
+        if secs is None: ok("create the account, choose a character and walk in", False, err); sys.exit(1)
+        A.wait_for_function("__ov.periop", timeout=120000); A.wait_for_timeout(600)
+        card = A.evaluate("(() => { const c = document.getElementById('wWelcome'); return c ? c.innerText : ''; })()")
+        ok("create the account, choose a character and walk in; a first-visit card shows the controls and offers 'See a patient'", secs is not None and "W A S D" in card and "Q and R" in card and "See a patient" in card, f"{secs} s from the button to a walkable building; card: {card[:90]!r}"); T["first entry s"] = secs
         A.wait_for_function("__ov.exhibits && __ov.exhibits.hasClinical && __ov.periop", timeout=120000); A.evaluate("__ov.periop.ready"); A.wait_for_timeout(1500); shot(A, "02-arrival")
         sess = A.evaluate("JSON.parse(localStorage.getItem('hemodynamic_overlord_session'))"); token = sess.get("token"); uid = sess.get("userId")
         ok("the session carries a server token (this is a synced account, not a browser-only one)", bool(token), f"user {uid}")
         goal = A.inner_text("#wGoal").replace("\n", " "); st0 = A.evaluate(STATE)
-        note(f"On arrival the one-line goal reads: {goal!r}. It points at the plexus plinth; nothing on screen mentions patients or the operating room until the plexus film, the hands-on steps, the challenge, the studio, the regional case and the airway exhibit are done (world/js/places.js next()). The controls are not shown on arrival; they are in the menu under Settings.")
+        note(f"On arrival the one-line goal reads: {goal!r}.")
         W = Walker(A, A.evaluate("__ov.world.level.bounds"))
         # ------------------------------------------------------------ 2. on foot to pre-op holding
         bays = A.evaluate("__ov.periop.bays.slice()"); sched = A.evaluate("Object.values(__ov.periop.byId).map(p => ({ id: p.id, label: p.label, an: p.anesthesia, room: p.room, time: p.time, proc: p.procedure }))"); by = {q["id"]: q for q in sched}
@@ -212,10 +219,10 @@ def main():
         F.locator("#student-next").click(); A.wait_for_timeout(900); shot(A, "08-care-plan-empty")
         F.locator("#student-next").click(); A.wait_for_timeout(1200)      # SUBMIT PLAN with nothing filled in: what does the page say?
         gate = A.evaluate("(() => { const d = document.getElementById('deskFrame').contentDocument; return { step: d.querySelector('[data-step]:not([hidden])').dataset.step, text: (d.querySelector('.cp-missing, #careplan-result, #student-gate') || {}).innerText || '' }; })()")
-        ok("an empty care plan is not accepted", gate["step"] == "plan", json.dumps(gate)[:200])
+        PLANKEY = A.evaluate("(id) => import('/core/userScope.js').then((m) => m.planKey(localStorage, id))", pid)      # the plan's own storage key: it carries the user id
         vis = A.evaluate("(() => { const d = document.getElementById('deskFrame').contentDocument, H = d.defaultView.innerHeight, out = []; for (const e of d.querySelectorAll('.cp-missing, .cp-status, #student-gate')) { const r = e.getBoundingClientRect(), t = e.innerText.trim(); if (t) out.push({ cls: e.className || e.id, text: t.slice(0, 140), top: Math.round(r.top), inView: e.offsetParent !== null && r.bottom > 0 && r.top < H }); } return { H, docH: d.documentElement.scrollHeight, out }; })()"); shot(A, "08b-empty-submit-result")
         seen = [q for q in vis["out"] if q["inView"] and ("asa" in q["text"].lower())]; off = [q for q in vis["out"] if not q["inView"] and "asa" in q["text"].lower() and q["top"] > 0]
-        if not seen: note(f"Pressing SUBMIT PLAN with the required items missing shows no list of what is missing in the window ({vis['H']} px high): the footer reads {[q['text'] for q in vis['out'] if q['inView']]}." + (f" The list is {off[0]['top']} px down a {vis['docH']} px sheet: {off[0]['text']!r}" if off else ""))
+        ok("an empty care plan is not accepted, and what is missing is said in the window, beside the button", gate["step"] == "plan" and bool(seen) and "still needed" in " ".join(q["text"].lower() for q in seen), json.dumps({"step": gate["step"], "in view": [q["text"] for q in seen], "window": vis["H"]})[:300])
         F.locator('[data-cp-tab="page1"]').click(); A.wait_for_timeout(300)
         KIND = "(n) => { const d = document.getElementById('deskFrame').contentDocument, e = d.querySelector('[name=\"' + n + '\"]'); return e ? { tag: e.tagName, opts: e.tagName === 'SELECT' ? [...e.options].map(o => o.value) : null, page: e.closest('[data-cp-page]') && e.closest('[data-cp-page]').dataset.cpPage } : null; }"
         def fill(name, value):
@@ -229,13 +236,15 @@ def main():
         for i, (pr, im, pl) in enumerate([("Laparoscopy with pneumoperitoneum", "Higher airway pressures, CO2 absorption", "Controlled ventilation, watch end-tidal CO2"), ("Postoperative nausea risk", "Volatile and opioid exposure", "Two antiemetics"), ("Positioning", "Nerve injury", "Pad pressure points")], 1):
             fill(f"prob{i}_problem", pr); fill(f"prob{i}_implication", im); fill(f"prob{i}_plan", pl)
         shot(A, "09-care-plan-filled"); F.locator("#student-next").click()
-        try: A.wait_for_function("(id) => { const r = JSON.parse(localStorage.getItem('overlord.careplan.v1.' + id) || 'null'); return r && r.submittedAt; }", arg=pid, timeout=30000); sub = True
+        try: A.wait_for_function("(k) => { const r = JSON.parse(localStorage.getItem(k) || 'null'); return r && r.submittedAt; }", arg=PLANKEY, timeout=30000); sub = True
         except Exception: sub = False
         A.wait_for_timeout(1500); bar = A.inner_text("#deskState"); shot(A, "10-booth-grade"); T["workstation minutes (scripted, minimal answers)"] = round((time.time() - t0) / 60, 1)
-        grade = A.evaluate("(id) => { const r = JSON.parse(localStorage.getItem('overlord.careplan.v1.' + id) || 'null'); return r && { percent: r.grade && r.grade.percent, source: r.verdictSource, verdict: (r.verdict || '').slice(0, 160) }; }", pid)
+        grade = A.evaluate("(k) => { const r = JSON.parse(localStorage.getItem(k) || 'null'); return r && { percent: r.grade && r.grade.percent, source: r.verdictSource, verdict: (r.verdict || '').slice(0, 160) }; }", PLANKEY)
+        said = A.evaluate("(() => { const d = document.getElementById('deskFrame').contentDocument, t = (id) => (d.getElementById(id) || {}).innerText || ''; return { who: t('patient-interview-kind'), graded: t('student-grade-kind'), pending: d.body.innerText.includes('Booth is reading your plan') }; })()")
+        note(f"The interview says: {said['who']!r}. The grade says: {said['graded']!r}. 'Booth is reading your plan' on screen: {said['pending']}.")
         ok("the care plan is submitted with the five required items and graded", sub and "submitted" in bar.lower(), f"{bar} | {json.dumps(grade)}")
         calls = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in A.net if "/api/" in u and "/api/sync" not in u and "/api/world" not in u})
-        if calls: note(f"The Student Workstation called routes this server does not have: {calls}. Interview answers and Booth's grade came from the page's built-in fallbacks; any spoken reply used the browser's own voice.")
+        note(f"Routes outside sync that the Student Workstation called: {calls} (it asks /api/features once and does not call what this server says it lacks).")
         # ------------------------------------------------------------ 4. to the operating room
         go_btn = A.is_visible("#deskGo"); ok("with the plan in, the workstation's bar offers 'Take to the operating room'", go_btn)
         t_or = time.time(); A.click("#deskGo") if go_btn else A.click("#deskBack")
@@ -261,10 +270,10 @@ def main():
         e3 = C.until("__ov.periop.case.runner.snapshot().status === 0", 300); C.act("commands", "cuffdown", "extubate"); A.wait_for_timeout(600); C.act("o2device", "obstruction", "stable"); shot(A, "15-extubated"); C.act("handover")
         A.wait_for_function("!document.getElementById('wPlace').hidden && document.getElementById('wPlace').innerText.toLowerCase().includes('debrief')", timeout=20000); A.wait_for_timeout(900); deb = A.inner_text("#wPlace"); shot(A, "16-debrief"); last = A.evaluate("__ov.periop.last")
         open(f"{OUT}/debrief.txt", "w").write(deb); short = A.evaluate("(() => { const C = __ov.periop.case, out = {}; for (const k of ['induction', 'emergence']) { const sh = C.sheet(k); if (sh) out[k] = { percent: sh.percent, raw: sh.raw, max: sh.max, pass: sh.pass, criticalsMissed: sh.criticalsMissed, passRule: sh.passRule, notFull: sh.items.filter(q => q.points !== 2).map(q => ({ n: q.n, critical: q.critical, points: q.points, by: q.by, missing: q.missing, text: q.text.split('\\n')[0] })) }; } return out; })()")
-        for k, sh in (short or {}).items():
-            if sh["pass"] and sh["criticalsMissed"] and (sh["passRule"] or {}).get("requireEveryCriticalPerformed"): note(f"The {k} sheet says 'meets the pass rule' and, on the next line, 'Critical items not fully performed: {sh['criticalsMissed']}', under a stated rule of {sh['passRule']}. Rows not at full points: {json.dumps(sh['notFull'])}. The pass comes from the engine's outcome; the list of criticals comes from the room's own row points (world/js/cases.js C.sheet).")
+        clash = [k for k, sh in (short or {}).items() if sh["pass"] and sh["criticalsMissed"] and (sh["passRule"] or {}).get("requireEveryCriticalPerformed")]
+        clash_text = "meets the pass rule" in deb and "Critical items not fully performed" in deb.split("Drugs given")[0] and bool(clash)
         T["case wall-clock minutes at 8x (scripted)"] = round((time.time() - t_case) / 60, 1); T["case simulated minutes"] = last and last.get("minutes")
-        ok("emergence, extubation and handover end in a debrief with both rubrics", e1 and e2 and e3 and "case complete" in deb.lower() and last and last["ended"] == "handover", json.dumps(last)[:300])
+        ok("emergence, extubation and handover end in a debrief with both rubrics, and no sheet says it passed beside a critical item not performed", e1 and e2 and e3 and "case complete" in deb.lower() and last and last["ended"] == "handover" and not clash and not clash_text, f"contradicting sheets: {clash}; " + json.dumps({k: [v['percent'], v['pass'], v['criticalsMissed']] for k, v in (short or {}).items()}) + " " + json.dumps(last)[:160])
         A.click('#wPlace [data-m="leave"]'); A.wait_for_timeout(3500); shot(A, "17-room-cleared")
         # ------------------------------------------------------------ 6. did the save land on the server?
         A.wait_for_timeout(2500); code, srv = api(ORIGIN, "/api/sync/save?slot=world", token); cases = (((srv.get("data") or {}).get("game") or {}).get("or") or {}).get("cases") or {}
@@ -272,15 +281,15 @@ def main():
         code2, app = api(ORIGIN, "/api/sync/save?slot=app", token)
         if DATA and os.path.isdir(DATA):
             files = [os.path.join(dp, f) for dp, _, fs in os.walk(DATA) for f in fs]; note(f"On disk under the data directory: {sorted(os.path.relpath(f, DATA) for f in files)[:12]}")
-        care_on_server = "overlord.careplan" in json.dumps(srv.get("data") or {}) or "careplan" in json.dumps(app.get("data") or {})
-        ok("NOT synced (reported): the care plan, the interview and the chart-review ticks live in browser keys outside the two synced slots", True, f"care plan found in a synced slot: {care_on_server}; app slot rev {app.get('rev')}")
+        code3, pre = api(ORIGIN, "/api/sync/save?slot=preop", token); pd = pre.get("data") or {}; splan = (pd.get("plans") or {}).get(pid) or {}; sturns = (pd.get("interviews") or {}).get(pid) or []; ssess = pd.get("session") or {}
+        ok("the server holds the pre-op work too: the submitted care plan, the interview and the chart-review ticks", code3 == 200 and bool(splan.get("submittedAt")) and sum(1 for q in sturns if q.get("role") == "trainee") >= 3 and len([k for k, v in (ssess.get("reviewed") or {}).items() if v]) == 6, f"pre-op slot rev {pre.get('rev')}; plan submitted {bool(splan.get('submittedAt'))}; interview turns {len(sturns)}; ticks {ssess.get('reviewed')}")
         # ------------------------------------------------------------ 7. a second device
         bB, ctxB, Bp = open_page(p, B, OUT); secsB, errB = sign_in(Bp, B, ACC, create=False); T["second device sign-in to walkable s"] = secsB
         ok("a second, clean browser signs in with the same account", secsB is not None, f"{secsB} s; {errB}")
         Bp.wait_for_function("__ov.periop", timeout=120000); Bp.evaluate("__ov.periop.ready"); Bp.wait_for_timeout(1500); shot(Bp, "18-device-B-arrival")
-        seen = Bp.evaluate("(id) => { const g = __ov.state.game, c = (g.or && g.or.cases && g.or.cases[id]) || null; return { case: !!c, attempts: c ? c.attempts.length : 0, induction: c ? c.attempts.at(-1).induction : null, character: __ov.state.character, attemptsLog: __ov.state.learning.attempts.length, plan: JSON.parse(localStorage.getItem('overlord.careplan.v1.' + id) || 'null'), bays: __ov.periop.bays.slice(), visits: __ov.state.visits }; }", pid)
-        ok("device B shows the finished case, the character and the learning record without being told anything", seen["case"] and seen["attempts"] >= 1 and seen["character"] and seen["attemptsLog"] >= 2, json.dumps(seen)[:300])
-        if not seen["plan"]: note("Device B has no care plan for the patient whose case it shows as done: 'overlord.careplan.v1.<id>' is not in a synced slot. On B the bay says 'Last case: induction N%' but the Student Workstation shows that patient's plan as never started, and any OTHER patient planned on A must be planned again on B before the operating room opens.")
+        seen = Bp.evaluate("(id) => { const g = __ov.state.game, c = (g.or && g.or.cases && g.or.cases[id]) || null; return { case: !!c, attempts: c ? c.attempts.length : 0, induction: c ? c.attempts.at(-1).induction : null, character: __ov.state.character, attemptsLog: __ov.state.learning.attempts.length, plan: null, bays: __ov.periop.bays.slice(), visits: __ov.state.visits }; }", pid)
+        seen["plan"] = Bp.evaluate("async (id) => { const m = await import('/ui/carePlanSheet.js'), w = await import('/ui/studentWorkflow.js'); const r = m.loadStoredPlan(localStorage, id); return r ? { submitted: !!r.submittedAt, percent: r.grade && r.grade.percent, interviewTurns: w.readInterview(localStorage, id).length } : null; }", pid)
+        ok("device B shows the finished case, the character, the learning record and the submitted care plan with its interview, without being told anything", seen["case"] and seen["attempts"] >= 1 and seen["character"] and seen["attemptsLog"] >= 2 and bool(seen["plan"]) and seen["plan"]["submitted"] and seen["plan"]["interviewTurns"] >= 6, json.dumps(seen)[:400])
         Wb = Walker(Bp, Bp.evaluate("__ov.world.level.bounds")); okb, pr, sb = Wb.to_station("schedule"); Bp.keyboard.press("KeyE"); Bp.wait_for_function("!document.getElementById('wPlace').hidden", timeout=8000); Bp.wait_for_timeout(1000)
         row = Bp.inner_text(f'#wPlace [data-p="{pid}"]'); ok("on device B the schedule board marks that patient done", "done" in row.lower(), row.replace("\n", " ")); shot(Bp, "19-device-B-schedule")
         # ------------------------------------------------------------ 8. the reverse direction, handed over cleanly: A's tab is closed first
@@ -301,7 +310,10 @@ def main():
         # A has been open the whole time and has not reloaded. It now does one ordinary thing that saves: opens the schedule board and steps back.
         okA, _, _ = W.to_station("schedule"); A.keyboard.press("KeyE"); A.wait_for_function("!document.getElementById('wPlace').hidden", timeout=8000); A.wait_for_timeout(700); A.keyboard.press("Escape"); A.wait_for_timeout(5000)
         sA = srv_now(); lost_live = p2 not in srv_cases(sA)
-        ok("both open: B's recorded case is still on the server after A (stale, never reloaded) saves", not lost_live, f"rev {sB['rev']} -> {sA['rev']}; cases on the server now {srv_cases(sA)}; A's toast {A.inner_text('#wToast').strip()!r}")
+        ok("both open: B's recorded case is still on the server after A (stale, never reloaded) saves", not lost_live, f"rev {sB['rev']} -> {sA['rev']}; cases on the server now {srv_cases(sA)}")
+        try: A.wait_for_function("(() => { const n = document.getElementById('syncNote'); return n && n.textContent; })()", timeout=70000)      # A is visible and idle: it asks the server every 45 s
+        except Exception: pass
+        told = A.evaluate("(() => { const n = document.getElementById('syncNote'); return n ? n.textContent : ''; })()"); a_has = A.evaluate("(id) => !!(__ov.state.game.or.cases || {})[id]", p2)
         reopen(Bp); b_view = Bp.evaluate("(id) => ({ has: !!(__ov.state.game.or.cases || {})[id], stash: Object.keys(localStorage).filter(k => k.startsWith('hemodynamic_overlord_stash_')), toast: document.getElementById('wToast').innerText })", p2); shot(Bp, "22-device-B-after-reload")
         ok("both open: after B reloads, B still shows the case it recorded", b_view["has"], json.dumps(b_view))
         kept = []
@@ -309,13 +321,14 @@ def main():
             for f in sorted(os.listdir(os.path.join(DATA, "conflicts"))):
                 try: d = json.load(open(os.path.join(DATA, "conflicts", f))); kept.append((f, p2 in (((d.get("data") or {}).get("game") or {}).get("or") or {}).get("cases", {})))
                 except Exception: pass
-        ok("conflict: the losing copy (the one holding B's case) is kept somewhere it can be recovered from", (not lost_live) or any(k for _, k in kept) or len(b_view["stash"]) > 0, f"server conflicts/ files and whether each holds B's case: {kept}; stash keys in B's browser: {b_view['stash']}")
-        note(f"Conflict rule as it ran: whole-save, last writer wins. {'B’s recorded case was overwritten by A’s stale copy' if lost_live else 'B’s case survived'}; nothing on either screen said a save was replaced. Rule: core/sync.js pushSlot (409 branch: 'Ours is newer. Write it on top of their revision') and pullSlot ('Both sides moved. Newer wins'), with 'newer' taken from the time of this device's last local save, which a stale tab refreshes every time it saves its position.")
+        revs = sorted(f for f in os.listdir(os.path.join(DATA, "revisions")) if "__world__" in f) if DATA and os.path.isdir(os.path.join(DATA, "revisions")) else None
+        ok("both open: the device that was behind is told so, now holds B's case itself, and the server kept its revisions", "behind" in told.lower() and "nothing was replaced" in told.lower() and a_has and (revs is None or len(revs) >= 3), f"A was told: {told!r}; A holds B's case: {a_has}; revision files for this slot on disk: {None if revs is None else len(revs)}; stale writes kept as they arrived: {len(kept)}")
+        note(f"Conflict rule as it ran: saves are merged (core/merge.js; the server merges a write that was behind and keeps every revision). {'B’s recorded case was LOST' if lost_live else 'B’s case survived A’s stale save'}.")
         # ------------------------------------------------------------ what the pages said to the console and the network
         for name, pg in (("A", A), ("B", Bp)):
-            errs = [l for l in pg.log if l[0] in ("error", "pageerror")]; bad = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in pg.net if s == "FAILED" or (isinstance(s, int) and s >= 400)} - {("FAILED", "PUT", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=app"), ("FAILED", "PUT", "/api/sync/save?slot=app")})
+            errs = [l for l in pg.log if l[0] in ("error", "pageerror")]; bad = sorted({(s, m, u.split("127.0.0.1:" + PORT)[-1]) for s, m, u in pg.net if s == "FAILED" or (isinstance(s, int) and s >= 400)} - {("FAILED", "PUT", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=world"), ("FAILED", "GET", "/api/sync/save?slot=app"), ("FAILED", "PUT", "/api/sync/save?slot=app")}, key=str)
             ext = sorted({u.split("/")[2] for s, m, u in pg.net if u.startswith("http") and "127.0.0.1" not in u})
-            ok(f"device {name}: console errors and failed requests on the path (reported)", True, f"{len(errs)} console errors; failed or 4xx/5xx: {bad[:8]}; hosts other than this server: {ext}")
+            ok(f"device {name}: no console errors, no failed requests and no request to an outside host on the whole path", not errs and not bad and not ext, f"{len(errs)} console errors {errs[:2]}; failed or 4xx/5xx: {bad[:8]}; hosts other than this server: {ext}")
             json.dump({"console": pg.log, "bad": bad, "external": ext}, open(f"{OUT}/device-{name}-log.json", "w"), indent=1)
         vid = A.video; ctxA.close(); ctxB.close(); bA.close(); bB.close()
         try: os.replace(vid.path(), f"{OUT}/journey-device-A.webm"); os.rmdir(OUT + "/_vid")

@@ -109,7 +109,10 @@ export function mountLearn({ atlas, state, els, onExit, onReward }) {
   function narrStep(i) {
     S.n = i; const st = NARRATION[i], L = st.level ? LEVELS[st.level] : null; clearTimeout(narrT);
     atlas.showAll(); atlas.ghost(L ? ['muscle'] : []); atlas.setMarkers(L ? [{ id: st.level, at: levelAt(st.level) }] : allMarkers()); atlas.glow(st.glow || (L ? L.show : [])); setLabels(L ? ['marker:' + st.level] : [], L ? { ['marker:' + st.level]: L.name } : {});
-    atlas.view(L ? L.view : st.view || 'whole', 1.4); speak(st.say); if (S.playing) narrT = setTimeout(() => (i < NARRATION.length - 1 ? narrStep(i + 1) : (S.playing = false, draw())), st.ms); draw();
+    atlas.view(L ? L.view : st.view || 'whole', 1.4); speak(st.say); if (NARRATION[i + 1]) vo.warm(NARRATION[i + 1].say);      /* fetch the next line now, so it starts on the beat */
+    if (S.playing) { const t0 = performance.now(), next = () => (i < NARRATION.length - 1 ? narrStep(i + 1) : (S.playing = false, draw()));
+      const wait = () => { if (S.voice && vo.unfinished() && performance.now() - t0 < st.ms + 8000) narrT = setTimeout(wait, 100); else next(); };      /* the line's own length, then for as long as it is still sounding */
+      narrT = setTimeout(wait, st.ms); } draw();
   }
   // ---------- regional: explore ----------
   function pickLevel(k) { S.level = k; (S.visited ||= new Set()).add(k); const L = LEVELS[k]; atlas.showAll(); atlas.ghost(['muscle']); atlas.glow(L.show); atlas.chooseMarker(k); atlas.view(L.view, 1.1); sfx('tap'); draw(); }

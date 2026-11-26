@@ -95,7 +95,7 @@ test('without a token only health, sign-in and account creation answer', async (
     const h = await call(base, 'GET', '/api/sync/health');
     assert.equal(h.status, 200);
     // health carries no names, no paths, no data directory
-    assert.deepEqual(Object.keys(h.json).sort(), ['branch', 'commit', 'content', 'deviceTests', 'instance', 'ok', 'registration', 'started', 'sync', 'users']);
+    assert.deepEqual(Object.keys(h.json).sort(), ['branch', 'commit', 'content', 'demoExam', 'deviceTests', 'instance', 'ok', 'registration', 'started', 'sync', 'users']);
     assert.equal((await call(base, 'POST', '/api/sync/login', { body: { username: 'nobody', password: 'nothing' } })).status, 401);
     assert.equal((await call(base, 'POST', '/api/sync/register', { body: { username: 'dave', password: 'dave-pw' } })).status, 200);
   } finally { cleanup(); }
@@ -266,4 +266,21 @@ test('device-test results: off by default, signed-in only, written under the dat
     // results are not readable back over HTTP by anyone
     for (const p of ['/api/device-test/result', '/api/device-test/', '/device-tests/' + files[0]]) assert.notEqual((await call(base, 'GET', p, { token: t })).status, 200);
   } finally { cleanup(); }
+});
+
+test('demonstration exam forms can be switched on for one instance without changing the build', async () => {
+  const off = await startServer({});
+  try {
+    assert.equal((await call(off.base, 'GET', '/api/sync/health')).json.demoExam, false);
+    const f = (await call(off.base, 'GET', '/data/world/pilot.json')).json; assert.equal(f.allowDemoExam, false); assert.equal(f.allowDemoExamSetBy, undefined);
+  } finally { off.cleanup(); }
+  const on = await startServer({ OVERLORD_ALLOW_DEMO_EXAM: '1' });
+  try {
+    assert.equal((await call(on.base, 'GET', '/api/sync/health')).json.demoExam, true);
+    for (const p of ['/data/world/pilot.json', '/DATA/world/PILOT.json']) { const r = await call(on.base, 'GET', p); if (r.status === 200) { assert.equal(r.json.allowDemoExam, true); assert.match(r.json.allowDemoExamSetBy, /operator switch/); assert.equal(r.headers.get('cache-control'), 'no-store'); } }
+    const onDisk = JSON.parse(readFileSync(join(REPO, 'data', 'world', 'pilot.json'), 'utf8'));
+    assert.equal(onDisk.allowDemoExam, false, 'the file in the build is untouched'); assert.equal((await call(on.base, 'GET', '/data/world/pilot.json')).json.contentSet, onDisk.contentSet, 'contentSet is never changed');
+    const t = await account(on.base, 'nina'); const st = (await call(on.base, 'GET', '/api/exam/status', { token: t })).json;
+    assert.notEqual(st.why, 'no-form', 'with the switch on the server offers the demonstration form (subject to eligibility)');
+  } finally { on.cleanup(); }
 });

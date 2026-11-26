@@ -41,7 +41,7 @@ with sync_playwright() as p:
         fr.locator("#gUser").wait_for(timeout=60000)
         pg.click("#hide")                                                     # the panel is over the sign-in card
         fr.locator("#gUser").fill(acct["username"]); fr.locator("#gPass").fill(acct["password"])
-        if first: fr.locator("#gReg").click()
+        if first and not ACC and fr.locator("#gReg").count(): fr.locator("#gReg").click()      # an issued account (--account) signs in; so does any account where registration is closed
         else: fr.locator("#gateForm button[type=submit]").click()
         g = [f for f in pg.frames if f != pg.main_frame][0]
         g.wait_for_function("document.body.dataset.screen !== 'gate'", timeout=30000)

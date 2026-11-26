@@ -1,5 +1,5 @@
 {
- "about": "Syringe strengths for the drugs the engine models, each from a US FDA label on DailyMed (labels downloaded 2026-11-11 to overlord-asset-sources/work/formulary/dailymed; strengths re-read from the label XML on 2026-11-13 unless 'verified' is false). Used by world/js/cases.js buildShelf: a drawn dose becomes a volume at this strength. Not reviewed by faculty or a pharmacist. Dantrolene and albuterol are left without a syringe strength (not drawn into a syringe here).",
+ "about": "Syringe strengths for the drugs the engine models, each from a US FDA label on DailyMed (labels downloaded 2026-11-11 to overlord-asset-sources/work/formulary/dailymed; strengths re-read from the label XML on 2026-11-13 unless 'verified' is false). Used by world/js/cases.js buildShelf: a drawn dose becomes a volume at this strength. Not reviewed by faculty or a pharmacist. Albuterol is left without a syringe strength (not drawn into a syringe here). Dantrolene is drawn at the Ryanodex strength, 50 mg/mL (added 2026-11-24).",
  "drugs": [
   {
    "name": "Propofol",
@@ -239,6 +239,22 @@
     "url": "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=8535cc84-ad4a-4d67-8480-fb5a2e3406f8",
     "verifiedFromLabelXml": false,
     "note": "Strength from the earlier label notes; this run re-read the IMS 1 mg/mL syringe label, not this one"
+   }
+  },
+  {
+   "name": "Dantrolene",
+   "unit": "mg",
+   "syringe": {
+    "mgPerMl": 50,
+    "dilution": "Ryanodex 250 mg vial reconstituted with 5 mL sterile water for injection"
+   },
+   "source": {
+    "product": "Ryanodex (dantrolene sodium) for injectable suspension, 250 mg per vial",
+    "labeler": "Eagle Pharmaceuticals",
+    "dailymedSetId": "8f7b3ac0-604d-4c78-b545-5e0f8ea3d698",
+    "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8f7b3ac0-604d-4c78-b545-5e0f8ea3d698",
+    "verifiedFromLabelXml": true,
+    "note": "Label section 2.4, read 2026-11-23 and 2026-11-24: 'Reconstitute each vial of RYANODEX lyophilized powder by adding 5 mL of sterile water for injection'; carton: 'Reconstitution yields 50 mg/mL'. The other labelled product, Dantrium Intravenous / Revonto, is 20 mg per vial in 60 mL (0.333 mg/mL): a 2.5 mg/kg dose for 76 kg would be 570 mL, which no syringe holds, so the cart draws the 50 mg/mL product and the drill's debrief states the vial count for the 20 mg product."
    }
   }
  ]
