@@ -95,8 +95,10 @@ select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid
 /* ---- the institute ---- */
 h1::after, .place h2::after { content: ''; display: block; width: 46px; height: 1px; background: var(--warm); margin-top: 12px; transform: translateX(3px); }
 #world .head h1::after, .goal::after, #hall .head h1.stem::after, #hall .head h1.caption::after { display: none; }
-.goal { left: 20px; top: calc(18px + var(--sat)); max-width: min(430px, 64vw); padding: 10px 15px 10px 13px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(12px); font-size: 14px; color: #e4e6ea; display: flex; gap: 10px; align-items: baseline; border-left: 2px solid var(--warm); cursor: default; }
+.goal { left: 20px; top: calc(18px + var(--sat)); max-width: min(430px, 64vw); padding: 10px 15px 10px 13px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(12px); font-size: 14px; color: #e4e6ea; display: flex; gap: 10px; align-items: baseline; border-left: 2px solid var(--warm); cursor: default; pointer-events: none; }      /* the goal line is read, not touched: a drag or a tap on its text reaches the picture under it (look-drag on phones); only its buttons take input */
+.goal button { pointer-events: auto; }
 .goal b { font-weight: 500; color: #fff; } .goal button { margin-left: 6px; white-space: nowrap; border: 0; background: none; color: var(--dim); text-decoration: underline; padding: 0; font-size: 13px; }
+@media (pointer: coarse) { .goal button { padding: 8px 4px; margin-top: -8px; margin-bottom: -8px; } }      /* a finger-sized target without moving the line */
 .prompt { bottom: calc(64px + var(--sab)); }
 .soundcap { left: 20px; bottom: calc(18px + var(--sab)); max-width: min(380px, 60vw); padding: 7px 11px; border-radius: 9px; background: rgba(8,9,11,.72); color: #dfe2e6; font-size: 12.5px; opacity: 0; transition: opacity .35s; pointer-events: none; } .soundcap.on { opacity: 1; } .soundcap::before { content: 'Sound  '; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; font-size: 10.5px; }
 .diag { right: 20px; bottom: calc(18px + var(--sab)); padding: 6px 10px; border-radius: 8px; background: rgba(8,9,11,.72); font: 11.5px/1.3 ui-monospace, Menlo, monospace; color: #cfd3d8; pointer-events: none; }

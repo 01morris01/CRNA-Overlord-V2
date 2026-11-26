@@ -336,6 +336,7 @@ export class VentilatorSystem {
       : (this.patient.isBreathingSpontaneously ? spontaneousTv : 0);
     const upperAirway = sed && this.patient.airwayDeviceState !== 'intubated' ? sed.patency : 1;      // experimental sedation only
     const vaLMin = f(Max(0, (tv - deadspace) * rr) / 1000 * this.patient.airwayPatency * upperAirway);
+    this.lastAlveolarVentLMin = vaLMin; this.lastDeadSpaceMl = deadspace;      // read-only copies for the snapshot (simRunner.js); changes nothing in the model
 
     // Circulatory arrest: no blood reaches the lungs, so no CO2 is delivered to them and each breath washes out what is there:
     // the end-tidal value falls toward zero within a minute of ventilation. The body's CO2 store is left as it was.

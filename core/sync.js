@@ -72,6 +72,16 @@ export const known = () => available;
 /** What the server reported on /health, once probed: { registration, instance, commit, ... } or null with no server. */
 export const serverInfo = () => info;
 
+/** With gated assets on (server/gated.mjs), the cast, garment and narration files are sent only with the session cookie, which
+ *  the server sets at sign-in. A session signed in before the gate was switched on has only its token: ask for the cookie once
+ *  per page. Fails soft: without it those files answer 401 and the page shows what it shows when a model does not load. */
+let cookieAsked = null;
+export async function ensureAssetCookie(token) {
+  if (!token || !await probe() || !info || !info.gatedAssets) return false;
+  if (!cookieAsked) cookieAsked = req('/cookie', { method: 'POST', token }).then((r) => r.ok).catch(() => { cookieAsked = null; return false; });
+  return cookieAsked;
+}
+
 // ---------------------------------------------------------------- accounts
 
 export async function remoteRegister(username, password) {

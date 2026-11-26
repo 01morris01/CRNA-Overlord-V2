@@ -3,8 +3,8 @@
    Needs the dev server:  python3 tools/dev_server.py 8091
 
 Test setup (said where it happens): a fresh save with the throwaway account; the endoscopy patient converted to a general
-anesthetic and begun in the suite (as tools/endo_check.py does); one propofol syringe drawn through the case's own C.draw (the
-same call the drug form makes); the learner put at the machine with the worktop view key, and next to the patient's right arm
+anesthetic and begun in the suite (as tools/endo_check.py does); the learner put at the machine with the worktop view key; one propofol syringe drawn there through the case's own C.draw (the
+same call the drug form makes); and next to the patient's right arm
 with world.standLook (the walk itself is checked by rooms_check.py). Everything after that is real input with today's
 controls: one click captures the mouse, moving it turns the head until the syringe, the port or the plunger is under the dot in
 the middle of the view (tools/walk_common.py AsyncPointer), a click acts on it, the button is held on the plunger, X puts it back.
@@ -13,6 +13,7 @@ What it checks: the syringe is picked up and the chip says what it holds; the po
 holding the plunger gives drug in parts while held and nothing after release; a second hold gives only the new part; the case
 record (syringe.givenMg and its pushes) equals what the engine was given (the runner's drug log); taking it off and pressing X
 puts it back on the tray. It checks that this works and is recorded truthfully, not how it looks.
+Since 26 Nov it also checks the hands' drawing-up at the worktop: the syringe cannot be taken until they put it on the tray.
 Exit code 0 only when every check passes (until 2026-11-23 this script always exited 0)."""
 import sys, json, os, asyncio
 from playwright.async_api import async_playwright
@@ -24,6 +25,7 @@ def ok(name, cond, detail=""):
     R.append({"pass": bool(cond), "check": name, "detail": str(detail)[:400]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:300] if detail else ""), flush=True)
 WORLD = "window.__ov && __ov.world && __ov.periop && document.getElementById('veil').classList.contains('off') && !document.getElementById('wipe').className"
 HUD = "#caseHud"
+SHOWN = "(() => { const k = __ov.periop.kits.find(q => q.name === 'drugs'), s = k && k.show, w = __ov.hands.where('syr:s1'); return { phase: s ? s.state().phase : null, usable: !!(w && w.usable), at: w && w.at }; })()"
 KIT = "(() => { const k = __ov.periop.kits && __ov.periop.kits.find(q => q.name === 'drugs'); return k ? k.state() : null; })()"
 REC = """(() => { const C = __ov.periop.case, s = C.syringes[0]; const eng = C.runner.log.filter(e => e.meta && e.meta.action === 'drug' && e.meta.drug === 'Propofol').reduce((a, e) => a + e.meta.doseMg, 0);
   return { givenMg: +s.givenMg.toFixed(3), pushes: s.pushes.length, engineMg: +eng.toFixed(3), given: s.given, held: __ov.hands.held ? __ov.hands.held.id : null }; })()"""
@@ -51,9 +53,18 @@ async def main():
         await pg.click('#wPlace [data-endo="convert"]'); await pg.wait_for_timeout(1000); await pg.click('#wPlace [data-m="endo-run"]')
         await pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=30000); await pg.wait_for_timeout(1500)
         await panel(f'{HUD} [data-start="list"]'); await pg.wait_for_timeout(1200)
+        await pg.keyboard.press("3"); await pg.wait_for_timeout(1500)                # at the worktop, where a learner draws up
         drew = await pg.evaluate("__ov.periop.case.draw('Propofol', 200, 'mg')")
         ok("test setup: propofol 200 mg drawn as 20 mL at 10 mg/mL (strength from the US label in data/world/formulary.json)", drew.get("ok") and "20 mL" in drew.get("say", ""), drew.get("say"))
-        await pg.keyboard.press("3"); await pg.wait_for_timeout(1500); await shot("k01-worktop")
+        # Since the hands work (js/handshow.js) a syringe drawn at the worktop is first drawn up and labeled by the learner's own
+        # hands (about 8 s for 20 mL, longer in wall time on a loaded machine), and kit_drugs.js refuses to let it be picked up
+        # until that ends (show.busy). Until 26 Nov this check pressed the worktop key just after the draw and clicked 1.5 s later:
+        # the kit adds the syringe on its next frame, so whether the hands started depended on that race (RC 20261126-1414: 5 of 15).
+        await pg.wait_for_function("!!__ov.hands.where('syr:s1')", timeout=15000)
+        prep = await pg.evaluate(SHOWN)
+        ok("drawn at the worktop, the hands draw it up and label it, and meanwhile the syringe cannot be picked up", prep["phase"] is not None and prep["usable"] is False, json.dumps(prep))
+        await pg.wait_for_function(SHOWN + ".phase === null", timeout=60000); await pg.wait_for_timeout(500)
+        prep = await pg.evaluate(SHOWN); ok("when the hands have put it on the tray it can be picked up", prep["usable"] is True, json.dumps(prep)); await shot("k01-worktop")
         st = await pg.evaluate(KIT); ok("the drugs kit is running and shows the drawn syringe on the tray", st and len(st["rows"]) == 1 and not st["rows"][0]["connected"], json.dumps(st))
         # ---- pick up
         w = await click_thing("syr:s1"); held = await pg.evaluate("__ov.hands.held && __ov.hands.held.id"); chip = await pg.inner_text(".hheld") if await pg.query_selector(".hheld:not([hidden])") else ""
