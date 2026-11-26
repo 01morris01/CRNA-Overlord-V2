@@ -57,7 +57,7 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     for (let deg = -40; deg <= 40; deg += 4) { spin('upperarm01.' + side, axis, deg); const e = P('lowerarm01').sub(S); const k = e.sub(axis.clone().multiplyScalar(e.dot(axis))).normalize().dot(pp); spin('upperarm01.' + side, axis, -deg); if (k > bk) { bk = k; bt = deg; } }
     spin('upperarm01.' + side, axis, bt);
     if (palmDir) { let best = 0, bd = -2; for (let deg = -60; deg <= 60; deg += 10) { twist('lowerarm02.' + side, 'wrist.' + side, deg); const k = palm(side).dot(palmDir); twist('lowerarm02.' + side, 'wrist.' + side, -deg); if (k > bd) { bd = k; best = deg; } } twist('lowerarm02.' + side, 'wrist.' + side, best); } }
-  const api = { root, tilt, poser, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false };
+  const api = { root, tilt, poser, mattressTop: top, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false };
   const mid = V(table[0], top, table[1]);
   function settle() { tilt.updateMatrixWorld(true); for (const s of skins) { s.skeleton.update(); s.computeBoundingBox(); s.computeBoundingSphere(); } }
   /** side: which side of the stretcher the learner stands on (-1 = the low-x side). The patient sits with the back toward it. */
@@ -85,7 +85,7 @@ export async function createPosedBody({ world, room, table, top, layer }) {
       // twisted its skin (tried 26 Nov: forward 35 and 70 degrees, both tore at the upper arm)
       reach('R', onBed(W('upperleg01.R').lerp(W('lowerleg01.R'), 0.55).addScaledVector(T.front, 0.12).addScaledVector(V(0, 1, 0), 0.06)), T.out.clone().addScaledVector(T.up, -0.3), dn); }
     else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat\d*$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
-    api.pose = pose; settle(); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
+    api.pose = pose; settle(); if (api.setGown) api.setGown(api.gownState); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
   /** Tilt the stretcher top and the body together: positive is head-down. The stretcher piece is turned about the same pivot. */
   api.setTilt = (deg, piece = null) => { api.tiltDeg = deg; tilt.rotation.x = -deg * RAD; if (piece) { piece.userData.nxHome ||= { p: piece.position.clone(), q: piece.quaternion.clone() }; const h = piece.userData.nxHome, q = new THREE.Quaternion().setFromAxisAngle(X, -deg * RAD); piece.position.copy(h.p).sub(tilt.position).applyQuaternion(q).add(tilt.position); piece.quaternion.copy(q).multiply(h.q); piece.updateMatrixWorld(true); } settle(); };
   api.show = (on) => { tilt.visible = on; };
@@ -143,7 +143,27 @@ export async function createPosedBody({ world, room, table, top, layer }) {
       tilt: { eye: [mid.x + s * 1.75, 1.2, mid.z + 0.15], look: [mid.x, top + 0.12, mid.z + 0.05], fov: 58 } }; };
   // a folded sheet round the hips for the sitting and side-lying poses: the gown is open at the back
   const wrap = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.06, 1, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xbcd6de, roughness: 0.9, side: THREE.DoubleSide })); wrap.visible = false; world.scene.add(wrap);
-  api.setWrap = (on) => { wrap.visible = !!on; if (!on) return; const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; const k = api.pose === 'lateral' ? 2.5 : 3.1; wrap.position.copy(T.at(api.pose === 'lateral' ? -0.05 : 0)).addScaledVector(T.front, -0.04); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * k, T.len * (api.pose === 'lateral' ? 0.2 : 0.26), half * k); };
+  // ---- the gown (owner review 26 Nov: seams, two ties at the top of the back, untied and open for the block). Simulated in Blender for
+  // each pose and state by tools/people/hero/r3/gown.py on this body as this file poses it; the file records the joints it was made for,
+  // and it is used only when the body's joints are within 1 cm of them (else p25's own skinned gown stays, and api.gownFit says why).
+  const GOWNS = { supine: ['tied'], sitting: ['tied', 'open'], lateral: ['tied', 'open'] }, gownCache = new Map(), oldGown = []; let gownShown = null;
+  scene.traverse((o) => { if (o.isMesh && /^gown/.test(o.name)) oldGown.push(o); });
+  const gownMat = oldGown.length ? oldGown[0].material : null;
+  api.gownState = 'tied'; api.gownFit = null;
+  function jointsNow() { tilt.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), o = {}; for (const n of ['neck01', 'upperarm01.L', 'upperarm01.R', 'lowerarm01.L', 'lowerarm01.R', 'upperleg01.L', 'lowerleg01.R', 'spine03']) { const b = bone(n); if (b) o[n] = b.getWorldPosition(V()).applyMatrix4(inv); } return o; }
+  async function gownFile(pose, state) { const key = pose + ':' + state; if (gownCache.has(key)) return gownCache.get(key);
+    const p = (async () => { try { const [g, meta] = await Promise.all([world.loadModel(`people/hero/r3/gown_${pose}_${state}.glb`), fetch(new URL(`../../assets/people/hero/r3/gown_${pose}_${state}.json`, import.meta.url)).then((r) => (r.ok ? r.json() : null))]);
+      const grp = new THREE.Group(); grp.name = 'r3gown_' + key; for (const k of [...g.scene.children]) { k.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = false; if (o.name === 'gown' && gownMat) o.material = gownMat; else { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; } }); grp.add(k.clone()); }
+      return { grp, meta }; } catch (e) { console.warn('gown', key, e); return null; } })(); gownCache.set(key, p); return p; }
+  /** Show the simulated gown for the present pose: 'tied' (the two neck ties tied, back closed at the nape) or 'open' (untied, back open). */
+  api.setGown = async (state = api.gownState) => { api.gownState = state; const pose = api.pose === 'supine' ? 'supine' : api.pose, st = (GOWNS[pose] || []).includes(state) ? state : (GOWNS[pose] || [])[0];
+    const want = pose + ':' + st, f = st ? await gownFile(pose, st) : null; if (api.pose !== (pose === 'supine' ? api.pose : pose) || api.gownState !== state) return api.gownFit;      /* a later call won */
+    if (gownShown) { scene.remove(gownShown); gownShown = null; }
+    let ok = false, why = 'no file';
+    if (f && f.meta) { const J = jointsNow(); let worst = 0; for (const [n, v] of Object.entries(J)) { const r = f.meta.joints[n]; if (r) worst = Math.max(worst, v.distanceTo(V(...r))); } ok = worst < 0.01; why = ok ? null : `joints ${(worst * 100).toFixed(1)} cm from the pose the gown was made for`; }
+    if (ok) { gownShown = f.grp; scene.add(gownShown); } for (const o of oldGown) o.visible = !ok; wrap.visible = false;
+    api.gownFit = { pose, state: st, used: ok, file: f ? `gown_${want.replace(':', '_')}.glb` : null, why }; return api.gownFit; };
+  api.setWrap = (on) => { if (gownShown) { wrap.visible = false; return; } wrap.visible = !!on; if (!on) return; const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; const k = api.pose === 'lateral' ? 2.5 : 3.1; wrap.position.copy(T.at(api.pose === 'lateral' ? -0.05 : 0)).addScaledVector(T.front, -0.04); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * k, T.len * (api.pose === 'lateral' ? 0.2 : 0.26), half * k); };
   /** Small spheres at named points, for checks and for looking at where the rules put things. */
   const dots = new THREE.Group(); world.scene.add(dots); api.debug = (pts) => { dots.clear(); for (const p of pts || []) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3b6b, depthTest: false })); m.position.copy(p); m.renderOrder = 9; dots.add(m); } };
   api.turn = (name, axis, deg) => { turn(name, axis, deg); settle(); }; api.reach = (...a) => { reach(...a); settle(); }; api.spin = (...a) => { spin(...a); settle(); }; api.trunk = trunk; api.palm = palm; api.bone = bone; api.X = X; api.Y = Y; api.Z = Z;      /* for tuning and checks */

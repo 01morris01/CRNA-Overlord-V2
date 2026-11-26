@@ -75,7 +75,9 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
   function syncScene(force = false) { if (!K || !body) return; const S = K.S, labor = K.kind === 'labor', pos = K.now().position, placing = ['landmarks', 'sterile', 'local', 'needle', 'dose', 'catheter', 'test'].includes(K.stage);
     const wantPose = K.stage === 'done' || K.stage === 'brief' || K.stage === 'position' ? 'supine' : placing || (K.stage === 'care' && pos === 'sitting' && S.lie === null) ? (S.position === 'lateral' ? 'lateral' : 'sitting') : pos === 'sitting' ? 'sitting' : pos === 'lateral' ? 'lateral' : 'supine';
     const tiltDeg = wantPose === 'supine' && K.stage === 'care' ? (pos === 'head_down' ? 12 : pos === 'head_up' ? -12 : 0) : 0, quizKey = S.quiz === null ? '' : 'q', key = [K.stage, wantPose, tiltDeg, S.crests, S.space, S.depth, S.catheterMarkCm, S.needleOut, S.tests.length, how, quizKey].join('|'); if (!force && key === sceneKey) return; const poseChanged = body.pose !== wantPose || body.tiltDeg !== tiltDeg, stageChanged = sceneKey.split('|')[0] !== K.stage; sceneKey = key;
-    if (poseChanged || force) { body.setTilt(0, stretcher(room)); body.set(wantPose, -1); body.setWrap(wantPose !== 'supine'); body.setTilt(tiltDeg, stretcher(room)); }
+    if (poseChanged || force) { body.setTilt(0, stretcher(room)); body.set(wantPose, -1); body.setWrap(wantPose !== 'supine'); body.setTilt(tiltDeg, stretcher(room));
+      // the gown: tied until the patient is positioned for the block; then untied and opened at the back (shown tied for a moment first)
+      const open = wantPose !== 'supine' && K.S.gown === 'open'; if (body.setGown) { if (open && body.gownState !== 'open') { body.setGown('tied'); const mine = K; setTimeout(() => { if (K === mine && body && body.pose !== 'supine') body.setGown('open'); }, 1200); } else body.setGown(open ? 'open' : 'tied'); } }
     body.resetNeedle(); body.setCrestLine(false);
     const list = [];
     if (wantPose !== 'supine') { const B = body.back(); body.setCrestLine(S.crests && ['landmarks', 'sterile', 'local'].includes(K.stage));
