@@ -203,9 +203,10 @@ try:
          ("Hand-held kit (classic set)", uv(S3, "tools/kit_check.py", o("kit"), ACCOUNT, "8252"), 600),
          ("Clinical rooms (classic set)", uv(S3, "tools/clinical_check.py", o("clinical"), ACCOUNT, "8252"), 600),
          ("Plexus + regional journey", uv(S3, "tools/journey_check.py", o("journey"), ACCOUNT, "8252"), 1200),
-         ("Sectioned figure labels", uv(S3, "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, "8252"), 900),
          ("New rooms on foot", uv(S3, "tools/rooms_check.py", o("rooms"), ACCOUNT, "8252"), 1500),
-         ("Movement in the OR", uv(S3, "tools/movement_check.py", o("movement"), ACCOUNT, "8252"), 900),
+         ("Movement in the OR", uv(S3, "tools/movement_check.py", o("movement"), ACCOUNT, "8252"), 900)]
+    # Checks with a time budget run LAST, alone, after every other check (section 7 below), each on its own fresh local server.
+    TIMED = [("Sectioned figure labels", uv(S3, "tools/figure_labels_check.py", o("figure-labels"), ACCOUNT, "8252"), 900),
          ("Frame rate, visible window (no pass/fail)", uv(S3, "tools/perf_check.py", o("perf.json"), ACCOUNT, "8252"), 900)]
     for name, cmd, to in B:
         if os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])):
@@ -255,7 +256,7 @@ if os.path.exists(prog) and "--staging-only" not in sys.argv:
     local_cfg = os.path.join(WT, "data", "world", "pilot.local.json"); made = not os.path.exists(local_cfg)
     if made: open(local_cfg, "w").write('{ "allowDemoExam": true }\n')
     scratch = tempfile.mkdtemp(prefix="overlord-rc-data-")
-    srv = subprocess.Popen(["node", "server/overlord-server.mjs"], cwd=WT, env={**os.environ, "OVERLORD_PORT": "8252", "OVERLORD_HTTPS_PORT": "8254", "OVERLORD_DATA": scratch, "OVERLORD_TLS_CERT": "", "OVERLORD_TLS_KEY": ""}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    srv = subprocess.Popen(["node", "server/overlord-server.mjs"], cwd=WT, env={**os.environ, "OVERLORD_PORT": "8252", "OVERLORD_HTTPS_PORT": "0", "OVERLORD_DATA": scratch, "OVERLORD_TLS_CERT": "", "OVERLORD_TLS_KEY": ""}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         time.sleep(2)
         run("School progression, four students (demonstration exam forms; local server from the candidate's files)", ["uv", "run", "--with", PW, "python3", "tools/progression_check.py", o("progression"), "8252"], WT, 3000, "local sync server")
@@ -285,6 +286,25 @@ run("Port scan of the box from the Mac", ["python3", "tools/ops/port_scan.py", B
 sh([os.path.join(HUB, "refresh-box-mirror.sh"), "--all"], timeout=1800)      # again: other workers make branches during a run of several hours, and verify.sh counts branches missing from the mirror
 run("Hub verification (verify.sh, model generation skipped)", ["bash", os.path.join(HUB, "win", "verify.sh")], OPS_WT, 900, "box", env={**os.environ, "SKIP_GENERATE": "1"},
     expect=lambda code, out: not [l for l in out.splitlines() if l.strip().startswith("FAIL") and "tailnet has no other devices" not in l])
+
+# ---------------------------------------------------------------- 7. timing-budget checks, alone, at the end
+if "--staging-only" not in sys.argv:
+    import tempfile
+    for name, cmd, to in TIMED:
+        if not os.path.exists(os.path.join(WT, cmd[cmd.index("python3") + 1])): continue
+        scratchT = tempfile.mkdtemp(prefix="overlord-rc-timed-")
+        srvT = subprocess.Popen(["node", "server/overlord-server.mjs"], cwd=WT, env={**os.environ, "OVERLORD_PORT": "8252", "OVERLORD_HTTPS_PORT": "0", "OVERLORD_DATA": scratchT, "OVERLORD_TLS_CERT": "", "OVERLORD_TLS_KEY": "", "OVERLORD_ROOT": WT, "OVERLORD_STATIC_DENY": "off"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(2); a = {"username": "rc-timed", "password": "rc-timed-pass-1"}
+            try: urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8252/api/sync/register", data=json.dumps(a).encode(), headers={"content-type": "application/json"}, method="POST"), timeout=20).read()
+            except Exception as e: say(f"    could not register the timed-check account: {e}")
+            f = os.path.join(OUT, "timed-account.json"); json.dump(a, open(f, "w"))
+            run(name, [(f if c == ACCOUNT else c) for c in cmd], WT, to, "local server, candidate checkout, run alone at the end")
+        finally:
+            srvT.terminate()
+            try: srvT.wait(timeout=10)
+            except Exception: srvT.kill()
+            shutil.rmtree(scratchT, ignore_errors=True)
 
 # ---------------------------------------------------------------- 6. the report
 live_after = health(f"http://{BOX}:8800"); stg_after = health(f"http://{BOX}:8810")
