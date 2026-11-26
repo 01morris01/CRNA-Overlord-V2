@@ -50,3 +50,12 @@ Editable sources (.blend files, work files): `~/Developer/overlord-asset-sources
   degrees (measured: 65 degrees puts them 3.4 cm over the edge).
 - **Arms.** His trunk is wider than the mattress leaves room for arms beside it, so in `flat` and `ramped` the upper arms
   lie against the chest wall and the forearms and hands rest on the flanks; nothing passes the mattress edge.
+
+## Regional round 3 (26 Nov 2026): the simulated gowns in `r3/`
+
+`r3/gown_<pose>_<state>.glb` (supine tied; sitting tied and open; lateral tied and open) are made by
+`tools/people/hero/r3/export_poses.py` (the body exactly as `world/js/neuraxial_pose.js` poses it) and
+`tools/people/hero/r3/gown.py` (Blender 5.1 cloth). Their cloth is p25's own gown sheet (cut, UVs; its print and the Poly Haven
+`stretch_poplin` weave, CC0, are applied in the game from p25's gown material, not stored again); its stair-stepped edges are
+smoothed; stitch lines, hem lines and the two neck ties are geometry made by the script. No third-party asset was added.
+Each GLB has a JSON beside it with the joints of the pose it was simulated for; the game uses it only within 1 cm of them.

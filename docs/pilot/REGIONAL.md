@@ -130,3 +130,35 @@ leaving the case wins over a load still in flight. `neuraxial_check.py` holds th
 | `neuraxial_check.py ... 8242 --all` (pilot export on the real server) | 209 of 209 |
 | `sh tools/pilot_content_checks.sh EXPORT 8243` | all sections pass; export check 12 of 12 |
 | `node tools/credits_check.mjs` | 163 of 163 |
+
+---
+
+# Round 3 (branch `pilot/regional3`, 26 November 2026): owner review of the OB patient's arms, the gown, the stretcher and the spinal kit
+
+Nothing here has been reviewed by faculty. Report and stills: `~/Developer/crna-builds/overlord-pilot/regional3/` (REPORT.md).
+
+- **The OB patient is the stand-in p25** (the only posable body: an adult male, made for another fictional patient). The labor room
+  and the labor case now say on screen: "Stand-in body: not pregnant, not female." No female body with a skeleton and a licence
+  for browser delivery is in the repository (REPORT.md, first section).
+- **Arms.** Cause: fixed turns of the upper arms after the trunk was bent left the forearms pointing back into the hips. Now a
+  two-joint reach (`reach()` in `neuraxial_pose.js`) puts the forearms on the thighs, hands toward the knees, palms down, keeping
+  each joint's own twist; arm/trunk weight blends under 35% are cut at the armpit. Left lateral is rebuilt from lying flat (hips
+  and knees drawn up, back curved, chin down), on the mattress and over the stretcher; the lower arm is left along the mattress
+  (turning it further forward tore its skin).
+- **Gown.** Simulated per pose and state in Blender (`tools/people/hero/r3/`); stitch lines on the shoulder and side seams and
+  15 mm in from every edge; two ties at the top of the back: a bow when tied, hanging when open. Tied until positioning; at
+  positioning the case's log says the ties are undone and the gown opened (not scored) and the picture changes. The jagged edge
+  (p25's back opening cut on a grid of slices) is smoothed.
+- **Stretcher.** Head-down and head-up turn the stretcher top only; the base stays on the floor. The side rail under the legs is
+  lowered while the patient sits.
+- **Spinal kit.** Students' steps and scoring are unchanged. A kit-based draft (15 steps, two kit contents lists, sources, kind of
+  each step, proposed scoring, uncertainties) is served only to reviewer accounts named by the operator (`server/review.mjs`,
+  `OVERLORD_REVIEWERS` or `<data>/reviewers.json`); faculty packet `docs/pilot/faculty/spinal-kit-sequence.md`
+  (`node tools/kit_faculty_packet.mjs`).
+
+| Check | Command | 26 Nov |
+|---|---|---|
+| Round 3 fixes | `uv run --with playwright==1.65.2 python3 tools/regional3_check.py OUT tools/test-account.example.json PORT` | 39 of 39 |
+| Review gate | `uv run --with playwright==1.65.2 python3 tools/kit_review_gate_check.py OUT PORT` (starts the real server) | 33 of 33 |
+| Review unit tests | `node --test server/review.test.mjs` | 3 of 3 |
+| Matched stills | `tools/regional3_capture.py OUT ACCOUNT PORT [labor|procedure]` | 13 per room |
