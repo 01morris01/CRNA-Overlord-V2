@@ -207,14 +207,43 @@ X = 'Platform'
 row('X1', X, 'Roblox', 'n/a', 'n/a', 'n/a', 'n/a', '', 'Closed. Official limits re-read 22 Nov: 20,000 triangles per mesh, avatar body 10,742 in total, no depiction of pharmaceuticals, visible organs only under the 18+ label',
     '-', 'Reopen only if a measured blocker on the web build changes the decision', '-', '-', 'Owner')
 
+# ---- 26 November 2026 update: replaces the named fields of each row; the 22 November text stays in git history ----
+U = {
+ 'R7': dict(built='yes', hardware='mac', blocked='', evidence='Default-deny export (tools/pilot_export.mjs): 1,394 files, 26 held back, manifest sha256 c04d0443... on RC pilot-rc/20261126-1414. Exposure check on staging: 28/28 lines, 16,353 requests for excluded paths, none served. Access isolation 15/15. Registration closed', next='Keep the exposure check in every release candidate', accept='Met on staging 26 Nov'),
+ 'C1': dict(evidence='Owner chose MetaHuman realism (23 Nov). The owner\'s own free Fab MetaHumans on the 3080 are the cast: NR (patient) and Natasha (student) run in the real renderer, owner-only cast review on the Mac (:8254). Cast assets stay review-only and git-ignored', blocked='', next='Owner judges round 6 garments and motion; then the wider cast', effort='-', accept='Owner states the direction in words (done: MetaHuman)'),
+ 'C2': dict(item='Patient (NR, owner MetaHuman)', evidence='Round 6 (pilot/mh-cast): pants rise, waist, scale and attachment refitted; 0 see-through pixels in the arm sweep and upper-body clips; cuffs and neckband fixed. Still visible: overhead side-panel stretch, shoe heel through the floor in kneel/squat. Fab listing for NR not found (owner to check)', next='Owner reviews round 6 sheets and MP4s; fix the side-panel stretch and heel', effort='2-4'),
+ 'C3': dict(item='Student (Natasha, owner MetaHuman) with scrubs', evidence='Round 6: orange nape fixed at its cause; armpit webbing gone in the arm sweep. Still visible: cuff squares, drawstring chevron; CLO garment on Natasha not attempted. Motion: CMU mocap retargeted to the 64-bone rig (sit, turn, stop); stand-up slide, hands through the hip, no twist joints, static fingers', next='Owner reviews; Mixamo clips need the owner\'s Adobe sign-in or the drafted licence inquiry', effort='3-6'),
+ 'C4': dict(blocked='owner Epic sign-in', evidence='UE 5.8.4 on the 3080 (D:). Owner MetaHumans exported headless. Mason and the body preset need the owner\'s Epic sign-in in Unreal (OWNER_HANDOFF.md)', next='Owner signs in once per OWNER_HANDOFF.md'),
+ 'C5': dict(built='partly', hardware='mac', blocked='faculty and anatomical reference', evidence='pilot/airway 043cd23: neck-fitted insert with vocal folds, mucosa, vallecula and a closed mouth-to-pharynx passage; blade verified not inverted. A/B test: no grade 1-2 glottic view is reachable inside cited ranges even with blade-pose freedom, CT vallecula depth and tongue displacement; the best case reaches grade 3 at one point. Face and procedural anatomy are kept as separate acceptance items', next='Faculty and an anatomical reference settle the geometry questions in AIRWAY.md; only then refit', effort='3-6 after the reference'),
+ 'C7': dict(visual='awaiting', evidence='Garments round 6 on NR and Natasha (see C2, C3). CLO assets stay review-only (licence)', next='Owner reviews round 6'),
+ 'C8': dict(evidence='Original proposal with provenance (crest/crest_sheet.png, PROVENANCE.md), shown directly on the review page. Applied nowhere until approved'),
+ 'S1': dict(built='yes', evidence='MH drill on the engine in the OR: seeded bounded variation, outcome/adherence/timing debrief, criticality shown both ways; 61/61 on staging. Source audit of 16 sources (14 full text). docs/pilot/crisis/<id>/PACKET.md', next='Faculty choose the scoring and criticality options in the packet', effort='-'),
+ 'S2': dict(blocked='safeguard: needs a person or another model', evidence='Blocked exactly as recorded in docs/pilot/SEDATION-BLOCKER.md: an automated safeguard refused the sedation/CO2 work on 13 and 23 Nov. Preserved: ENGINE.md A/B/H, tools/engine_probes/, 5 expected-failure tests, five faculty questions', next='A person (or a different model in a new session) finishes the layer from the preserved material'),
+ 'S4': dict(built='partly', evidence='Regional round 2 (merged): posed body, 3D needle checkpoints, catheter, 24 bilateral sensory points, seed-drawn complications, ephedrine tachyphylaxis, neuraxial race fixed; 71/71 on staging. Visible defects: single male stand-in body, jagged gown, thighs through the rail, whole-stretcher tilt. docs/pilot/REGIONAL.md', next='Faculty review neuraxial assumptions; replace the stand-in body with the cast', effort='4-8'),
+ 'S6': dict(built='yes', hardware='mac', evidence='Gloved hands with two-bone IK draw up and push; syringe and engine agree (table in HANDS.md); push by touch on phone and tablet; 353/353 on staging. Owner\'s four defects fixed; minor defects listed', next='Owner judges on the iPad (D1)'),
+ 'S8': dict(built='partly', evidence='Recorded-only actions labelled in the step list and debrief on integration; ENGINE.md C lists them'),
+ 'S9': dict(evidence='Added 26 Nov: ScenarioManager.recordDrugAction gives ordered doses twice, but only the parity driver and tests reach it; the game path (SimRunner.giveBolus) gives the exact dose (ENGINE.md addendum)'),
+ 'P1': dict(built='yes', evidence='Merged. School progression 109/109; journey on the exact RC build; shared-computer sign-out/sign-in with two accounts 21/21', next='-', accept='Met by script on the RC'),
+ 'P2': dict(built='yes', hardware='mac', evidence='Server-scored exam (server/exam.mjs): server issues the sitting and draws 24 of 64; eligibility recomputed from the stored save; one result per sitting, 409 on a conflicting resubmission; explicit blank/incomplete/abandon/practice policy (docs/pilot/EXAM-POLICY.md). Full sitting on staging by API and by the page: 19/19. Remaining hole: supporting records are only as trustworthy as the client save', next='Faculty review the policy game rules; harden by scoring activity logs on the server', effort='3-5'),
+ 'P3': dict(evidence='Demonstration form demo-a v3: 64 AI-drafted items (14 held for practice), labelled "questions not yet faculty-reviewed" on screen; no existing bank used'),
+ 'V1': dict(built='partly', evidence='Faculty packets in docs/pilot/ (crisis PACKETs, REGIONAL, HANDS, EXAM-POLICY, faculty/, SEDATION-BLOCKER)'),
+ 'D1': dict(built='yes', evidence='Device-test page on staging: 33/33 emulated on the RC build. Two owner accounts issued (passwords in ops/owner-device-test-accounts.txt, mode 600). No real-device run yet', next='Owner opens http://192.168.1.78:8810/world/device-test.html on the iPad and the phone on home Wi-Fi, signs in, answers each step, taps Send results'),
+ 'D2': dict(built='yes', evidence='Funnel script prepared and refuses today (no -TrustProxy, demo exam on, funnel attribute not granted). Would publish only the export, sign-in/saves, the key route, the exam route and device results. Runbook section 8', next='Owner decision; steps in OPS-RUNBOOK.md section 8. Not enabled'),
+ 'D3': dict(built='yes', evidence='Access isolation 15/15 and two-device 30/30 on staging; another account reading a review gets 404'),
+ 'D4': dict(built='yes', hardware='mac', evidence='Nightly box backup plus nightly encrypted (age) pull to the Mac via launchd, 14 sets kept; restore drill byte-identical (272 files) and served on the Mac. The age key has no second copy: owner should store one', next='Owner stores a copy of ~/.config/overlord-backup/age-key.txt'),
+}
+for r in R:
+    if r['id'] in U: r.update(U[r['id']])
+UPDATED = '2026-11-26'
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 rooms_path = os.path.join(HERE, 'rooms.json')
 ROOMS = json.load(open(rooms_path)) if os.path.exists(rooms_path) else []
-json.dump({'updated': '2026-11-22', 'rows': R, 'rooms': ROOMS}, open(os.path.join(HERE, 'roadmap.json'), 'w'), indent=1, ensure_ascii=False)
+json.dump({'updated': UPDATED, 'rows': R, 'rooms': ROOMS}, open(os.path.join(HERE, 'roadmap.json'), 'w'), indent=1, ensure_ascii=False)
 
 def esc(s): return str(s).replace('|', '\\|').replace('\n', ' ')
 out = ['# Pilot roadmap', '',
-       'Generated from `docs/pilot/roadmap.py` (edit that file, then run it). Updated 22 November 2026.',
+       'Generated from `docs/pilot/roadmap.py` (edit that file, then run it). Updated 26 November 2026 (release candidate pilot-rc/20261126-1414, commit 55896e6).',
        'Goal: a build that can be handed to a small group of students for a supervised pilot, on the current web platform, with the JavaScript physiology engine kept.',
        '', 'The five states are separate and are never combined: **built** (runs on the Mac), **hardware** (where it has really been run), **visual** (the owner\'s judgement), **faculty** (independent clinical review), **blocked**.',
        'Effort is a rough range in working days and excludes waiting for people. Two acceptance decisions belong to the owner alone: visual quality and readiness for student use.', '']
