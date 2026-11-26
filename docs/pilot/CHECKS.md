@@ -161,3 +161,20 @@ Dev server `python3 tools/dev_server.py 8291`, Chrome on an M4 Pro Mac. Phone an
 | `small_screen_check.py` | Arms on the draw at phone and tablet size: inside the window and clear of every touch target; reports the plan. |
 | `arms_assets_check.mjs` | New, no browser: every pose the game asks for is in arms.json with its contacts within 1 mm and nothing inside; syringe keys at most 1.3 mm apart over the whole stroke; the model has its bones and meshes; each syringe's travel per mL is its own bore's; vial and port nodes exist. |
 | `hands_drive.py` | Shared driver; `hold_down`/`hold_up` use a touch on phone and tablet sizes. |
+
+## pilot/eng2, 26 November 2026: the three RC failures, the goal line on touch screens, gated assets
+
+The three checks that failed in RC 20261126-1414, with the cause established by re-running them on this Mac (static dev server
+and a local sync server, `node server/overlord-server.mjs`, the same kind the RC uses for the classic set):
+
+| Check | Cause | Evidence | Change | Now |
+|---|---|---|---|---|
+| Hand-held kit, 5 of 15 | test (race) | The kit adds a drawn syringe on its next frame. The check pressed the worktop key just after `C.draw`, so the row appeared at the worktop and the hands' drawing-up started (handshow.js `drawn`). kit_drugs.js refuses a pick while `show.busy` (by design), and the check clicked 1.5 s later. Reproduced locally: 5 of 15; phase `reach`/`draw` with `usable: false` logged at the click. | Draw at the worktop. A new line asserts the syringe cannot be taken while the hands draw it up. Wait for them, then a new line asserts it can be taken. Nothing removed. | 17 of 17 (sync server and static) |
+| Plexus + regional journey | fixture, plus a test race | (1) The island-era save was seeded in localStorage only. With save sync the server's copy wins at load (core/sync.js first-sync rule), so `migratedFrom` was null. (2) In `to_world`, a check of "still on the character screen" taken just after "Walk in" was clicked led to a second click on `#charGo` after the wipe hid it: the 30 s timeout at line 113. This race happens on the static server as well. | The seed and the fresh-start reset are written through `PUT /api/sync/save` too, when a token exists, and two test-setup lines confirm they landed. `to_world` clicks only if the character screen is still up, with no wipe running. | 105 of 105 (sync server) |
+| Device-test page (EMULATED) | test, with an application defect behind it | The check's click on the picture landed on `#wGoal`, which took pointer events (log: "wGoal intercepts pointer events"). pilot/ops5 moved the click to an uncovered spot (33 of 33). The defect behind it: on a phone the goal line swallowed look-drags. | Application: `.goal { pointer-events: none }` with the buttons `pointer-events: auto` and a finger-sized padding on coarse pointers (world/world.css). New check `tools/goal_touch_check.py`. | see below |
+
+| Check | Command | Before the fix | After |
+|---|---|---|---|
+| Goal line on touch (EMULATED 390x844 and 820x1180) | `uv run --with playwright python3 tools/goal_touch_check.py OUT PORT` | 8 of 12: a drag starting on the goal text did not turn the view (yaw 3.072 to 3.072), and the text was the hit target | 12 of 12: the drag turns the view (0.86 rad phone, 1.81 rad tablet), the control drag on open picture turns it too, and a tap on "Go there" opens the station it names |
+| Gated asset folders (unit) | `node --test server/gated.test.mjs` | new | 6 of 6 |
+| Gated asset folders (a running instance) | `node tools/ops/gated_check.mjs BASE ACCOUNT.json` | new | 12 of 12 with the flag on; exits 1 with it off |

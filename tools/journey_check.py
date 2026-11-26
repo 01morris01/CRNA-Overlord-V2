@@ -13,6 +13,14 @@ def ok(group, name, cond, detail=""):
     R.append({"group": group, "pass": bool(cond), "check": name, "detail": str(detail)[:200]}); print(("PASS " if cond else "FAIL ") + f"[{group}] " + name + (" :: " + str(detail)[:170] if detail else ""), flush=True)
 FIND = """(id) => { const a = __ov.hall.atlas, p = a.parts.get(id), r = a.renderer.domElement.getBoundingClientRect(); if (!p) return null; const v = p.samples[0].clone();
   for (const s of p.samples) { v.copy(s).project(a.camera); if (v.z > 1) continue; const x = r.left + (v.x + 1) / 2 * r.width, y = r.top + (1 - v.y) / 2 * r.height; if (x < r.left + 8 || x > r.right - 380 || y < r.top + 170 || y > r.bottom - 90) continue; if (a.pick({ clientX: x, clientY: y }) === id) return [x, y]; } return null; }"""
+# Test setup helper: store a save slot (null clears it) in localStorage and, when the session has a sync token, on the server at its
+# current revision. Returns per slot whether each write landed (server: null when there is no sync server or token).
+SEED = """async (rows) => { const s = JSON.parse(localStorage.getItem('hemodynamic_overlord_session')), u = s.userId, out = [];
+  for (const [slot, suffix, data] of rows) { const k = 'hemodynamic_overlord_save_' + u + suffix, r = { slot, local: false, server: null };
+    if (data === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(data)); r.local = data === null ? localStorage.getItem(k) === null : localStorage.getItem(k) === JSON.stringify(data);
+    if (s.token) { try { const h = { authorization: 'Bearer ' + s.token, 'content-type': 'application/json' }, g = await fetch('/api/sync/save?slot=' + slot, { headers: h });
+        if (g.ok) { const cur = await g.json(), p = await fetch('/api/sync/save?slot=' + slot, { method: 'PUT', headers: h, body: JSON.stringify({ baseRev: cur.rev, data }) }); const pj = await p.json().catch(() => ({})); r.server = p.ok && !!pj.ok && !pj.merged; r.rev = pj.rev; } } catch (e) { r.server = false; r.err = String(e); } }
+    out.push(r); } return out; }"""
 HALL = "window.__ov && window.__ov.hall && __ov.hall.atlas.running"; WORLD = "window.__ov && __ov.world && __ov.places && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className"; LS = "__ov.hall.learn.state"
 async def main():
     async with async_playwright() as p:
@@ -81,7 +89,11 @@ async def main():
             # A new account is sent to the character screen first (world/js/main.js); choose the default character and walk in.
             try: await pg.wait_for_function("document.body.dataset.screen === 'character' || document.body.dataset.screen === 'world'", timeout=60000)
             except Exception: pass
-            if await pg.evaluate("document.body.dataset.screen") == "character": await pg.wait_for_timeout(1500); await pg.click("#charGo")
+            # Only when the character screen is still up after a moment, and no wipe is running: a caller that has just clicked
+            # "Walk in" is already on its way (the wipe, then the world), and a second click would wait for a hidden button.
+            if await pg.evaluate("document.body.dataset.screen") == "character":
+                await pg.wait_for_timeout(1500)
+                if await pg.evaluate("document.body.dataset.screen === 'character' && !document.getElementById('wipe').className") and await pg.locator("#charGo").is_visible(): await pg.click("#charGo")
             try: await pg.wait_for_function(WORLD, timeout=120000)
             except Exception as e:
                 print("NOT READY:", json.dumps(await pg.evaluate("({ov: !!window.__ov, keys: window.__ov ? Object.keys(window.__ov).filter(k => window.__ov[k]) : [], screen: document.body.dataset.screen, veil: document.getElementById('veil').className, text: document.getElementById('veilText').textContent, wipe: document.getElementById('wipe').className})")), errs[:5], flush=True); raise
@@ -94,15 +106,19 @@ async def main():
             if await pg.locator("#gate").is_visible(): await pg.click("#gReg"); await pg.wait_for_timeout(900)
         ok("functional", "sign in with the app's own account", await pg.evaluate("!!localStorage.getItem('hemodynamic_overlord_session')"))
         await pg.goto(B + "blank.html")   # test setup: leave the app before editing its save, because the app saves once more as it closes
-        await pg.evaluate("""(() => { const u = JSON.parse(localStorage.getItem('hemodynamic_overlord_session')).userId, k = 'hemodynamic_overlord_save_' + u;
-          localStorage.setItem(k, JSON.stringify({ sentinel: 'classic-save-must-not-change', points: 1234 }));
-          localStorage.setItem(k + '::world', JSON.stringify({ v: 2, createdAt: 1, lastSeen: 1700000000000, visits: 3, character: { name: 'Old', skin: 1, hair: 'bun', scrubs: 4 },
+        # Test setup: the island-era save is written where the app will read it. With a sync server behind the page (the RC's
+        # local server, staging) the server's copy is the one that wins at load (core/sync.js pullSlot), so it is written through
+        # the save route as well (PUT /api/sync/save at the stored revision); with the static dev server, localStorage alone.
+        ISLAND = """{ v: 2, createdAt: 1, lastSeen: 1700000000000, visits: 3, character: { name: 'Old', skin: 1, hair: 'bun', scrubs: 4 },
             game: { pos: [48, 30, 52, 0], inventory: { plank: 9 }, plot: [[64, 30, 66, 20]], notes: ['dock'], rewards: ['nerve-stimulator', 'plexus-model'], lessonDone: true, progress: {} },
-            learning: { objectives: {}, attempts: [{ t: 5, objective: 'x', item: 'Select the median nerve.', evidence: 'identified', correct: true, confidence: 3, picked: 'median_nerve_r' }], due: [] } })); })()""")
+            learning: { objectives: {}, attempts: [{ t: 5, objective: 'x', item: 'Select the median nerve.', evidence: 'identified', correct: true, confidence: 3, picked: 'median_nerve_r' }], due: [] } }"""
+        seeded = await pg.evaluate("(" + SEED + ")([['app', '', { sentinel: 'classic-save-must-not-change', points: 1234 }], ['world', '::world', " + ISLAND + "]])")
+        ok("functional", "test setup: the island-era save is stored where the app reads it (this browser, and the server when there is one)", all(r.get("local") and (r.get("server") in (None, True)) for r in seeded), json.dumps(seeded))
         await pg.goto(B); await to_world()
         mig = await pg.evaluate("({v: __ov.state.v, from: __ov.state.migratedFrom, col: __ov.state.game.collection.map(c => c.id), attempts: __ov.state.learning.attempts.length, name: __ov.state.character.name, person: __ov.state.character.person, lesson: __ov.state.game.lessonDone})")
         ok("functional", "a save from the island is carried into the institute: answers kept, what was earned becomes its counterpart", mig["v"] == 3 and mig["from"] == 2 and mig["attempts"] == 1 and mig["col"] == ["plexus-specimen", "stimulator-layer"] and mig["name"] == "Old" and mig["person"] == "tunic" and mig["lesson"], json.dumps(mig))
-        await pg.goto(B + "blank.html"); await pg.evaluate("(() => { const k = Object.keys(localStorage).find(k => k.endsWith('::world')); localStorage.removeItem(k); })()")   # test setup: start the real run fresh
+        await pg.goto(B + "blank.html"); fresh = await pg.evaluate("(" + SEED + ")([['world', '::world', null]])")   # test setup: start the real run fresh (no world save here or on the server)
+        ok("functional", "test setup: the world save is cleared for the real run (this browser, and the server when there is one)", all(r.get("local") and (r.get("server") in (None, True)) for r in fresh), json.dumps(fresh))
 
         # ===== 1. character =====
         await pg.goto(B); await pg.wait_for_selector("#charGo", state="visible"); await pg.wait_for_timeout(2500)
