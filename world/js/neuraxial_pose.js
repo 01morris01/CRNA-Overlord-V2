@@ -87,7 +87,24 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat\d*$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
     api.pose = pose; settle(); if (api.setGown) api.setGown(api.gownState); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
   /** Tilt the stretcher top and the body together: positive is head-down. The stretcher piece is turned about the same pivot. */
-  api.setTilt = (deg, piece = null) => { api.tiltDeg = deg; tilt.rotation.x = -deg * RAD; if (piece) { piece.userData.nxHome ||= { p: piece.position.clone(), q: piece.quaternion.clone() }; const h = piece.userData.nxHome, q = new THREE.Quaternion().setFromAxisAngle(X, -deg * RAD); piece.position.copy(h.p).sub(tilt.position).applyQuaternion(q).add(tilt.position); piece.quaternion.copy(q).multiply(h.q); piece.updateMatrixWorld(true); } settle(); };
+  /** Move the triangles of a stretcher piece that pass `test(centroid in world space)` into their own group in the scene (geometry is
+   *  cloned first: other stretchers share it). Returns the group, placed where the triangles were. */
+  function splitPiece(piece, test, name) { piece.updateMatrixWorld(true); const grp = new THREE.Group(); grp.name = name; world.scene.add(grp); const c = V(), a = V(), b = V(), d = V();
+    piece.traverse((m) => { if (!m.isMesh || m.userData.nxSplitDone?.[name]) return; let g = m.geometry; if (!m.userData.nxOwnGeo) { g = m.geometry = g.clone(); m.userData.nxOwnGeo = true; } const pos = g.attributes.position, idx = g.index ? Array.from(g.index.array) : [...Array(pos.count).keys()], keep = [], move = [];
+      for (let t = 0; t < idx.length; t += 3) { a.fromBufferAttribute(pos, idx[t]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(pos, idx[t + 1]).applyMatrix4(m.matrixWorld); d.fromBufferAttribute(pos, idx[t + 2]).applyMatrix4(m.matrixWorld); c.copy(a).add(b).add(d).multiplyScalar(1 / 3); (test(c) ? move : keep).push(idx[t], idx[t + 1], idx[t + 2]); }
+      if (!move.length) return; g.setIndex(keep); const g2 = g.clone(); g2.setIndex(move); const m2 = new THREE.Mesh(g2, m.material); m2.name = m.name + '_' + name; m.matrixWorld.decompose(m2.position, m2.quaternion, m2.scale); m2.castShadow = m.castShadow; m2.receiveShadow = m.receiveShadow; grp.add(m2); (m.userData.nxSplitDone ||= {})[name] = true; });
+    return grp; }
+  /** Tilt the stretcher top and the body together: positive is head-down. Only the top of the stretcher (everything above the base
+   *  column: frame, mattress, rails) turns about the pivot; the base and wheels stay on the floor (owner review 26 Nov: the whole
+   *  stretcher used to tilt). */
+  api.setTilt = (deg, piece = null) => { api.tiltDeg = deg; tilt.rotation.x = -deg * RAD;
+    if (piece) { if (!piece.userData.nxTop) { const cut = api.mattressTop - 0.16; piece.userData.nxTop = splitPiece(piece, (c) => c.y > cut, 'top'); piece.userData.nxTop.userData.home = piece.userData.nxTop.children.map((k) => [k, k.position.clone(), k.quaternion.clone()]); }
+      const grp = piece.userData.nxTop, q = new THREE.Quaternion().setFromAxisAngle(X, -deg * RAD); grp.position.copy(tilt.position).sub(V().copy(tilt.position).applyQuaternion(q)); grp.quaternion.copy(q); grp.updateMatrixWorld(true); }
+    settle(); };
+  /** Lower the side rail the patient's legs hang over when sitting (it is drawn 0.30 m lower, below the mattress); raise it otherwise. */
+  api.setRail = (piece, lowered) => { if (!piece) return; if (!piece.userData.nxTop) api.setTilt(api.tiltDeg, piece); const top = piece.userData.nxTop;
+    if (!top.userData.rail) { top.updateMatrixWorld(true); const half = 0.2, sx = -api.side; top.userData.rail = splitPiece(top, (c) => c.y > api.mattressTop + 0.02 && (c.x - mid.x) * sx > half, 'rail'); top.add(top.userData.rail); top.userData.rail.position.set(0, 0, 0); }
+    const r = top.userData.rail; r.position.y = lowered ? -0.30 : 0; r.updateMatrixWorld(true); api.railLowered = !!lowered; };
   api.show = (on) => { tilt.visible = on; };
   // ---- points on the body's surface, found by a ray from outside toward a point inside (so they sit on skin or gown)
   const ray = new THREE.Raycaster();
