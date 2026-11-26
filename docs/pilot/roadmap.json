@@ -697,12 +697,12 @@
    "hardware": "mac",
    "visual": "awaiting",
    "faculty": "awaiting",
-   "blocked": "provenance (R9)",
-   "evidence": "The regional bay shows recorded clips with a segmentation overlay; no probe model; probe movement changes nothing; the screen in the 3D bay says \"not a scan\". No source or licence is recorded for the clips",
+   "blocked": "faculty: orientation",
+   "evidence": "One still: Fig. 2 of Beals et al., Ultrasound J 2019;11:15, doi:10.1186/s13089-019-0131-x, CC BY 4.0 (licence read in the article XML; file md5 matches the PMC open-access record, rechecked 26 Nov). Shown unflipped, labelled RECORDED / NOT LIVE, with the authors' own labels (SCM, AS, C5-C7, MS, CA) on request. The source states no side of the neck, no medial/lateral edge, no level and no depth unit; the screen says so. The clip trainer is off in the pilot set (clip licence not established). Supports only: naming the structures the authors labelled on one interscalene picture. Does NOT support probe placement, orientation by the probe marker, needle path, spread, or any probe skill (docs/pilot/REGIONAL.md)",
    "depends": "R9",
-   "next": "Pick one view (for example interscalene); source a correctly oriented, de-identified, licensed clip; label it \"recorded\"; do not assess probe handling until movement drives the image",
+   "next": "UNFINISHED, interactive imaging: probe pose on the 3D neck drives the image (slice of a licensed volume or a validated simulation); probe marker and screen marker agree; tilt/rotate/slide change the view; needle in plane and out of plane with a visible shaft and tip; local anaesthetic spread; side and level stated; faculty check orientation. Until then nothing about probe handling is assessed",
    "effort": "4-8 for a labelled clip; 20+ for probe-driven",
-   "accept": "Licence and de-identification on file; orientation checked by faculty; label visible on screen",
+   "accept": "Licence and de-identification on file (done for the still); orientation checked by faculty; label visible on screen; for interactive imaging, probe movement changes the image and a check proves it",
    "owner": "Claude, faculty"
   },
   {

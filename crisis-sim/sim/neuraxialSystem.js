@@ -1,8 +1,9 @@
 /* neuraxialSystem.js: block height over time for an intrathecal (spinal) or epidural dose, and what that height does to the
    circulation and to breathing. Deterministic; it consumes no random numbers, and it changes nothing until a dose is given.
 
-   Levels are counted the way the one quantitative source counts them: spinal segments above S5.
+   Levels are an index into the list of spinal segments from S5 upward.
      S5 0 · S1 4 · L5 5 · L1 9 · T12 10 · T10 12 · T6 16 · T4 18 · T1 21 · C8 22 · C5 25 · C3 27 · C1 29
+   (the paper codes S5 as 1, so its value is this index plus one)
 
    WHAT IS SOURCED, AND WHAT IS NOT (docs/neuraxial-model.md carries the full register with links):
      sourced              Peak sensory height of a hyperbaric bupivacaine spinal as a function of dose, sex, height, weight and
@@ -31,7 +32,7 @@ export const BARICITIES = ['hyperbaric', 'isobaric'];
 
 /** Sourced values, each with where it was read. */
 export const SOURCED = Object.freeze({
-  peakRegression: Object.freeze({ intercept: 7.12, perMg: 0.88, female: 1.59, perCmAbove162: -0.11, perKgAbove68: 0.05, age75to85: 0.95, ageOver85: 2.57, fittedDoseMg: [2.5, 16], source: 'Huang & Chang 2021, doi:10.1038/s41598-021-88726-2' }),
+  peakRegression: Object.freeze({ intercept: 7.12, perMg: 0.88, female: 1.59, perCmAbove162: -0.11, perKgAbove68: 0.05, age75to85: 0.95, ageOver85: 2.57, codeOfS5: 1, fittedDoseMg: [2.5, 16], source: 'Huang & Chang 2021, doi:10.1038/s41598-021-88726-2' }),
   minutesToPeakMostCases: 15,                    // Marcaine Spinal label, 12.2
   twoSegmentRegressionMinAt12mg: 120,            // Marcaine Spinal label, 12.2
   motorRecoveryMinAt12mg: 210,                   // Marcaine Spinal label, 12.2
@@ -72,10 +73,34 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), clamp01 = (v) => cla
 const need = (cond, msg) => { if (!cond) throw new RangeError(msg); };
 function interp(table, x) { if (x <= table[0][0]) return table[0][1]; for (let i = 1; i < table.length; i += 1) if (x <= table[i][0]) { const [x0, y0] = table[i - 1], [x1, y1] = table[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return table[table.length - 1][1]; }
 
-/** Peak sensory level (segments above S5) for a hyperbaric bupivacaine spinal given supine: the published regression, unchanged. */
-export function predictPeakLevel({ doseMg, sex = 'Male', heightCm = 170, weightKg = 70, ageYears = 45 }) {
-  const R = SOURCED.peakRegression, female = /^f/i.test(String(sex)) ? 1 : 0, age = ageYears > 85 ? R.ageOver85 : ageYears >= 75 ? R.age75to85 : 0;
+/** The published regression, unchanged, in the paper's own coding: S5 = 1, S1 = 5, L1 = 10, T10 = 13, T7 = 16, T4 = 19, T1 = 22.
+ *  Age bands as the paper's table prints them: 76 to 85, and over 85, against 75 or younger. */
+export function predictPeakCoded({ doseMg, sex = 'Male', heightCm = 170, weightKg = 70, ageYears = 45 }) {
+  const R = SOURCED.peakRegression, female = /^f/i.test(String(sex)) ? 1 : 0, age = ageYears > 85 ? R.ageOver85 : ageYears > 75 ? R.age75to85 : 0;
   return R.intercept + R.perMg * doseMg + R.female * female + R.perCmAbove162 * (heightCm - 162) + R.perKgAbove68 * (weightKg - 68) + age;
+}
+/** Peak sensory level for a hyperbaric bupivacaine spinal turned supine at once, as an index into SEGMENTS (S5 = 0): the paper's
+ *  coded value minus one. (Until 24 November 2026 this module used the coded value as the index, which put every block one
+ *  segment too high; found when the paper's coding table was read in full.) */
+export function predictPeakLevel(patient) { return predictPeakCoded(patient) - SOURCED.peakRegression.codeOfS5; }
+/** The people the regression was fitted on (its Table 1 and its Methods), and whether a patient and a dose lie inside that range.
+ *  Outside it the spinal model is not offered: { supported, reasons[] }. Pregnancy was an exclusion of the study. */
+export const REGRESSION_POPULATION = Object.freeze({ n: 401, ageYears: [20, 99], heightCm: [132, 186], weightKg: [36, 119], bmi: [16.6, 40], doseMg: [2.5, 16], peakCoded: [5, 22], asa: 'I to III', pregnant: false,
+  technique: '0.5% bupivacaine in 8% glucose at L3-4 or L4-5, injected lying on the side at about 0.2 mL/s, turned supine at once, no tilt; level by loss of cold sensation every 5 minutes until unchanged three times', r2: 0.719, validated: false,
+  source: 'Huang & Chang, Sci Rep 2021;11:9105, doi:10.1038/s41598-021-88726-2 (CC BY 4.0)' });
+export function regressionSupport({ sex, heightCm, weightKg, ageYears, pregnant = false } = {}, doseMg = null) {
+  const P = REGRESSION_POPULATION, reasons = [], inside = (v, [lo, hi]) => Number.isFinite(v) && v >= lo && v <= hi;
+  if (pregnant) reasons.push('pregnancy: the study behind the spinal model excluded pregnant patients, and spread is different at term');
+  if (!Number.isFinite(ageYears) || ageYears < 18) reasons.push('under 18 years: the bupivacaine spinal label is for adults, and this build offers no pediatric cases');
+  else if (!inside(ageYears, P.ageYears)) reasons.push(`age ${ageYears}: the model was fitted on ages ${P.ageYears[0]} to ${P.ageYears[1]}`);
+  if (!inside(heightCm, P.heightCm)) reasons.push(`height ${heightCm} cm: the model was fitted on ${P.heightCm[0]} to ${P.heightCm[1]} cm`);
+  if (!inside(weightKg, P.weightKg)) reasons.push(`weight ${weightKg} kg: the model was fitted on ${P.weightKg[0]} to ${P.weightKg[1]} kg`);
+  if (Number.isFinite(heightCm) && Number.isFinite(weightKg)) { const bmi = weightKg / ((heightCm / 100) ** 2); if (bmi < P.bmi[0] || bmi > P.bmi[1]) reasons.push(`body mass index ${bmi.toFixed(1)}: the model was fitted on ${P.bmi[0]} to ${P.bmi[1]}`); }
+  if (!/^[mf]/i.test(String(sex || ''))) reasons.push('sex not recorded: the model needs it');
+  if (doseMg !== null && !inside(doseMg, P.doseMg)) reasons.push(`dose ${doseMg} mg: the model was fitted on ${P.doseMg[0]} to ${P.doseMg[1]} mg`);
+  // inside every single range, a combination can still predict above the highest level the study saw (T1, coded 22): said, not hidden
+  const coded = doseMg !== null && reasons.length === 0 ? predictPeakCoded({ doseMg, sex, heightCm, weightKg, ageYears }) : null;
+  return { supported: reasons.length === 0, reasons, aboveObserved: coded !== null && coded > REGRESSION_POPULATION.peakCoded[1] };
 }
 
 export class NeuraxialSystem {
