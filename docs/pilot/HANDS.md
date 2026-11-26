@@ -1,130 +1,184 @@
-# Hands on one task (roadmap row S6), 23 Nov 2026
+# Arms on one syringe task (roadmap row S6), rewritten 26 Nov 2026
 
-Branch `pilot/regional-neuraxial`. Code: `world/js/handshow.js` (new), hooks in `world/js/kit_drugs.js`, one line in
-`world/js/hands.js`. Check: `tools/hands_check.py`. Pictures: `~/Developer/crna-builds/overlord-pilot/regional/hands/`.
+Branch `pilot/hands`. This replaces the 23 Nov text (hands only, written on `pilot/regional-neuraxial`). The diagnosis of the
+old state (54 degree wrist bend, tube forearms, cropping on phones) is in the hands output folder, `DIAGNOSIS.md`; the open
+sources read are in `SOURCES.md` there and in `assets/models/hands/SOURCES.md`.
 
-## What is built
+Code: `world/js/handshow.js` (the arms), `world/js/kit_drugs.js` (syringe, vial, label, port, plunger; the dose),
+`world/js/hands.js` (picking: unchanged by this branch after the merge, see "Picking" below), one line in
+`world/js/institute.js` (`world.fovBias`). Assets: `assets/models/hands/arms_gloved.glb` + `arms.json`,
+`assets/models/airway/syringe_20ml.glb`, `vial_20r.glb`, `iv_port.glb` (rebuilt). Build: `tools/props/hands/build_task.sh`.
 
-The learner's own gloved hands are drawn, from the own-eyes camera, on ONE task in a running case: drawing up a syringe,
-labeling it, and pushing it at the IV port. The hands are a picture laid over what `kit_drugs.js` already does. They give
-nothing and record nothing; every milligram still goes through the case's own `C.push`.
+## What a learner sees
 
-| Stage (`show.state().stage`) | When | Right hand | Left hand |
+One task in a running case, from their own eyes: draw up a syringe from a vial at the worktop, label it, pick it up, connect it
+at the IV port on the patient's right arm, push the plunger. Two arms are drawn from under the scrub sleeve to the gloved
+fingertips. They are a picture over what `kit_drugs.js` does: they give nothing and record nothing. Every milligram still goes
+through the case's own `C.push`.
+
+| Stage (`show.state().stage`) | When | Right arm | Left arm |
 |---|---|---|---|
-| `draw` | "Draw up" pressed in the Drugs tab while standing within 1.7 m of the worktop and turned toward it | on the syringe (`syringe_hold` fingers, thumb on the plunger's press); the plunger comes back to the drawn volume in 1.3 s | holds a vial at the syringe's tip (`laryngoscope_grip`, the model's cylinder grip) |
-| `label` | straight after, 0.9 s | keeps the syringe | `pinch` on the barrel; the label appears on the syringe |
-| `hold` | the syringe is picked up | on the syringe | not shown |
-| `port` | the syringe is on the IV port, within 1.0 m of the eyes, and the pointer (or centre dot) is on it | on the syringe | `pinch` at the port |
-| `push` | the plunger is pressed | reported as `syringe_push`; the thumb follows the plunger | `pinch` at the port |
-| `none` | anything else | not shown | not shown |
+| `draw` | "Draw up" in the Drugs tab, at the worktop | holds the syringe by the flange, thumb tip under the rim of the thumb press; the plunger comes back at 4 mL/s (engineering assumption) and the vial empties with it | holds the 20R vial stopper-down, docked on the syringe |
+| `label` | straight after | keeps the syringe, thumb moved behind the press | brings the label strip, presses it on with the thumb; the strip curves onto the barrel |
+| `hold` | the syringe is picked up | holds it alone | not drawn |
+| `port` | the syringe is on the IV port, port in reach and in the picture | holds the syringe on the valve | lifts the needle-free valve on its line (the line is redrawn to it) |
+| `push` | the plunger is pressed and held | thumb follows the thumb press key by key | keeps the valve |
+| `none` | otherwise | not drawn | not drawn |
 
-Poses crossfade in 0.28 s; a hand enters from, and leaves to, below the picture. The hands are placed after `hands.js` has
-moved what is held (this file wraps `hands.update` at run time), so the hand and the syringe are drawn at the same place in
-the same frame.
+Syringes of 3, 5, 10 and 20 mL each have their own model, scale and poses. 1, 30 and 60 mL have no model: a stand-in is
+drawn and no arms are shown for them.
 
-Reduced motion (the OS setting, or Settings > "Camera glides and moving parts" off): no crossfade, no travel. Poses snap, the
-plunger is shown at the drawn volume at once, and while the plunger is pressed the hand stays still. A gap therefore opens
-between the thumb and the plunger during a press (7.4 mm after 3 s in the check) and closes when the press ends.
+## How the arm is solved (what replaced the old fixes)
 
-`world.prefs.hands = false` hides the hands (default: shown). It is a preference only: there is no row for it in Settings,
-because Settings is drawn in `world/js/places.js`, which this work did not edit. In the console:
-`__ov.world.setPref('hands', false)`.
+- **The model** is one skinned mesh an arm (MakeHuman CC0 base: upper arm cut 20.5 cm above the elbow, elbow, forearm, wrist,
+  hand), at its own size in meters, never stretched. Upper arm 0.242 m, forearm 0.239 m (from the bones).
+- **Fingers are not solved in the browser.** `arms.json` holds 17 poses, 381 keys, each solved offline in Blender
+  (`tools/props/hands/arm_poses.py`) against the real shapes of the thing held (barrel, flange outline, thumb press, 20R vial
+  with adapter, valve, label) so that every named contact is 0.3 mm from the surface and no glove vertex is nearer than
+  0.05 mm. Syringe poses have a key every 1.25 mm of plunger travel; the game blends between neighbouring keys.
+- **Two-bone arm.** The shoulder is a point under the head that stays with the body (it does not tilt when you look down;
+  engineering assumption for a mid-sized adult: 0.185 m to the side, 0.215 m down, 0.07 m back). Each frame the elbow is placed
+  so the wrist bone is exactly where the held thing needs it; the forearm takes the turn about its own length (pronation /
+  supination over its two bones) and the wrist takes only what is left. The elbow's swing is chosen for the least wrist effort.
+- **Where things can turn, they turn for the arm.** A Luer connection, a round vial, the syringe's roll, and the line of the
+  syringe in the air are chosen by a small planner so both arms are comfortable and the hands keep 12 mm apart.
+- **Hard limits** (degrees): wrist flexion 60, extension 52, radial deviation 18, ulnar 27; pronation 75, supination 80;
+  elbow flexion 140. Sources: Lendner et al. 2019 (DOI 10.1177/1558944717730604) and the CDC joint range of motion reference
+  values; comfort targets from Ryu et al. 1991 (abstract only). When no plan meets the hard limits the arms are not drawn.
 
-## How to try it
+## Framing on every screen
 
-1. `python3 tools/dev_server.py 8243`, open `http://127.0.0.1:8243/world/?go=bay1`, sign in.
-2. "Go without a plan, as practice", then "With the step list".
-3. Press **Machine** (key 3). Open **Drugs**, choose Propofol, 200 mg, **Draw up**. The hands draw up and label; the syringe
-   is then on the tray on the right of the worktop.
-4. Aim at the syringe and click: it is in your right hand.
-5. Walk to the patient's right arm (within about 1 m of the port). Click the IV port. Aim at the rear of the plunger and
-   hold the mouse button (or hold a finger on it).
-6. Let go and look away: the hands leave.
+The window the hands must stay in is measured, not fixed: the open picture (what the case panel leaves), less the device's
+safe-area insets, less 8 px, less any control lying on it (menu mark, sticks, action pad, goal, the held chip). The task is
+placed in that window at 0.40 to 0.50 m and moved back if it does not fit. Only when an arm cannot reach far enough (an upright
+phone) is the field of view widened, by up to 18 degrees, for as long as the hands are shown, and given back 4 s after they
+leave. 26 Nov: the draw plan now boxes the right hand at both ends of the plunger stroke (it rides back with the plunger), and
+it centres the task before asking for a wider view; the limit went from 16 to 18 degrees so the whole stroke fits on a
+390 x 844 phone. If the task is still too big at the widest view allowed, the planner tries the other lines for the
+syringe (for drawing up only those tipped up 40 degrees or more, under a vial held stopper-down) and keeps the one that fits
+best (found with a learner whose eyes are at 1.59 m).
 
-On an upright phone or tablet the tray is off the right side of the picture at the Machine stand; drag the picture to turn
-toward it.
+## Picking (merge of 26 Nov)
 
-## Findings about the model (measured here, from the GLB)
+`pilot/integration` (journey-fixes) changed `hands.js` `find()`: within 6 cm along the line of sight of the nearest surface,
+a control you hold (the plunger) wins over a control you turn, and both over the thing they are part of. This branch's older
+tie-break (a thing to hold measured from its own pad radius) was dropped; the one rule left passes both `kit_check.py` and
+`hands_check.py` (table below).
 
-- **The model's own syringe poses do not put the thumb on the plunger.** With the syringe at `grip_syringe`, the nearest
-  point of the thumb's last segment is 31.7 mm from the syringe's axis in `syringe_hold` and 15.0 mm in `syringe_push`.
-- **At `grip_syringe` a filled syringe's plunger runs back under the palm.** The pose solver placed the grip for 4 mL in a
-  10 mL syringe (press 38 mm behind the flange). The room's syringes start with the press 72 mm behind the flange.
-- The model's `pinch` closes to about 21 mm (2.4 mm clear of a 16.6 mm barrel on each side), and its
-  `laryngoscope_grip` closes onto about 19 mm (a 28 mm cylinder is entered by 4 to 6 mm).
+## Truth: what the syringe shows against what the engine got
 
-## What is derived in `handshow.js` and is NOT the model's authored data
+`kit_drugs.js` puts the stopper at the model's printed line for (drawn volume - given volume), using the model's own travel
+per mL (1 mL / pi r^2 for its inside diameter). "Given" is what has been handed to the case through `C.push` plus what is
+waiting for the next hand-over (at most 0.25 s of pushing). `tools/syringe_truth_check.py` reads both sides at every step.
 
-1. **The thumb.** Its three joints are solved once at load for 24 plunger positions (press 10 to 78 mm behind the flange),
-   so that the glove's surface meets the rear of the thumb press. Worst miss of the solve: 2.1 mm, at the far end.
-2. **Where the barrel sits.** The syringe is held 24 mm lower between the same index and middle fingers (toward their
-   tips, across the barrel), the least of the four offsets tried that lets the thumb reach over the whole stroke. The
-   fingers themselves are the model's `syringe_hold`. So the syringe is NOT exactly at the model's `grip_syringe` anchor.
-3. **The pinch** is closed past the authored pose until the thumb and index pads meet the barrel (factor 1.07) or the port
-   (factor 1.21, for an assumed 9.6 mm connector).
-4. **The forearm.** The model ends 12.5 cm above the wrist. The wrist is bent (up to 54 degrees) and the bare forearm is
-   lengthened so that it runs out of the picture toward a point where a shoulder would be. The hand is not rescaled.
-5. **The vial** is a plain stand-in (three cylinders, 19 mm across). There is no vial model in the repo.
+Run 26 Nov 2026 on `2bbe4cb` (`checks_final/syringe_truth_check.log` in the hands output folder). Desktop 1440 x 900, except
+the last row: phone 390 x 844, Chrome EMULATION with touch, not a device.
 
-## Measurements (`tools/hands_check.py`, 23 Nov 2026, 90 of 90)
+| Moment | Syringe shows (stopper at the model's own scale) | Case record (`C.given`) | Engine received (runner drug log) | Difference |
+|---|---|---|---|---|
+| Draw-up, plunger coming back (32 samples) | 0.07 -> 19.48 mL, rising, never past 20 | 0 mg | 0 mg | none given, as it should be |
+| Drawn and labeled, propofol 200 mg | 20.0 mL; label "Propofol 10 mg/mL . 20 mL" | 200 mg drawn, 0 given | 0 mg | 0 |
+| Partial push, 18 samples while pressed | 19.92 -> 18.59 mL | (follows) | 0 -> 12.99 mg | worst 0.00 mg after counting what is pending (at most 0.118 mL, allowed 0.15 mL = 0.25 s of pushing) |
+| Partial push, let go (12 parts) | 18.4916 mL = 20 - 15.0845/10 | 15.0845 mg | 15.0845 mg | 0 |
+| Full push (held 37.0 s; 36.98 s expected at 0.5 mL/s) | 0 mL | 200 mg | 200 mg | worst 0.00 mg over 74 samples |
+| Second syringe, fentanyl 100 mcg in the 3 mL model, drawn | 2.0 mL; label "50 mcg/mL . 2 mL" | 0 | 0 | 0 |
+| Second syringe pushed whole | 0 mL | 0.1 mg (100 mcg) | 0.1 mg; propofol still 200 mg | 1e-12 mg |
+| Phone (emulated), 3 s TOUCH press-and-hold, no hover first | 18.5001 mL | 14.999 mg | 14.999 mg | 0; syringe stayed on the port |
 
-Gaps are from the skinned glove vertices to the thing; negative means the glove is inside it. Threshold in the check: 3.5 mm.
+## Checks
 
-| What | Value |
+Run 26 Nov 2026 on `pilot/hands` after merging `pilot/integration` at `ad8f094` (logs: `checks_final/` in the hands output
+folder; dev server `python3 tools/dev_server.py 8291`; Chrome on an M4 Pro Mac; phone and tablet sizes are EMULATED).
+
+| Check | Result |
 |---|---|
-| Syringe barrel in the room (10 mL model) | 16.6 mm across; the pose solver used 16.6 mm. No mismatch for this model |
-| Index finger to barrel | -1.85 mm (inside the barrel) |
-| Middle finger to barrel | +0.39 mm |
-| Thumb to plunger press: drawing up / in hand (20 mL, press 72 mm back) / during a push / after a push | +0.6 to +2.0 / +3.1 / +1.5 / +1.5 mm |
-| Thumb travel against plunger travel in a 3 s push | 4.62 mm against 4.63 mm (1.54 mL of 20 mL, 60 mm stroke) |
-| Left hand on the vial (thumb / fingers) | -1.15 / +0.52 mm |
-| Left hand on the barrel when labeling (thumb / index) | -0.83 / +0.83 mm |
-| Left hand at the port (thumb / index), connector radius assumed 4.8 mm | -2.63 / +2.63 mm |
-| Added while shown | 4 draw calls, 20,592 triangles (two skinned meshes a hand, `frustumCulled = false`, no shadows cast); the vial adds 4 calls for 1.6 s |
-| GLB requests | 1 per page |
-| Nearest glove vertex in the picture to the camera | 266 mm (near plane 80 mm) |
-| Forearm drawn at the port from 0.68 m | 0.85 m (left), 0.91 m (right) |
+| `tools/hands_check.py` (desktop full, tablet both ways, phone both ways, reduced motion by OS and by preference) | 353 of 353 |
+| `tools/syringe_truth_check.py` (now with the phone touch push) | 15 of 15 |
+| `tools/kit_check.py` (integration's, captured pointer) | 15 of 15 |
+| `tools/kit_form_check.py` (pilot/hands' former kit_check: Drugs form, free pointer) | 14 of 14 |
+| `tools/small_screen_check.py` | 34 of 34 |
+| `tools/periop_check.py` | 53 of 53 |
+| `node tools/arms_assets_check.mjs` | 20 of 20 |
+| `cd crisis-sim && npx vitest run` | 1,502 of 1,502 (59 files) |
+| `node tools/cases_check.mjs` | 62 of 62 |
+| `node tools/credits_check.mjs` | 163 of 163 |
 
-Not measured for the 3 mL and 5 mL syringe models (10.6 and 14.0 mm barrels): the finger poses were made for 16.6 mm, so the
-fingers will stand 3.0 and 1.3 mm off those barrels.
+Earlier in the day two `hands_check` labeling lines failed once each (tablet portrait, phone landscape) and passed on two
+reruns: a slow frame (a plan is made in one frame, up to 180 ms) carried the 0.35 s press phase past the check's 260 ms wait.
+The check now holds the arms still (`show.freeze`) at the moment it reads them. The phone push in the RC run of 24 Nov
+(hover null, 0 mg) was the check aiming with `page.mouse.move` in a touch context, where no pointermove is sent; a touch
+press sets the pointer itself (`hands.js` `onGrab`). Phone and tablet pushes in the checks are now touch press-and-holds.
 
-## Defect D5 ("pressing on the plunger takes the syringe off the port and 0 mg is given")
+## Evidence
 
-Present on this branch before the change: with the pointer on the plunger's own place, `hands.hover` was `syr:s1` and a 3 s
-press gave 0 mg. Cause: the plunger's pick point (`push:<id>`'s `at`) was fixed where the thumb press is when the syringe
-is EMPTY, 1 cm behind the flange, so it lay on the barrel end of a filled syringe and the syringe itself won the pick.
-Fix: (1) `kit_drugs.js`: the pick point follows the plunger; (2) `hands.js` `find()`: a thing to press and hold wins over
-another thing when the pointer is within its own radius. After: 15.4 mg in a 3 s press, 12 parts, and the syringe, `C.given`
-and the engine's drug log agree (checked at desktop, phone and tablet sizes and in both reduced-motion runs).
+Made 26 Nov 2026 on `2bbe4cb` by `tools/hands_evidence.py` from the running game (folder `evidence/` in the hands output
+folder, `manifest.json` lists every file with its measured pixel size and the joint angles, contacts and boxes at each still).
 
-## Defects visible in the pictures
+- `stills/<device>-<n>-<stage>-3840x2160.png`: 40 stills, every one read back as 3840 x 2160. Stages: 1 vial docked (plunger
+  home), 2 drawing up (about 10 mL), 3 drawn full (about 19 mL: the plunger's travel against 1 and 2), 4 label coming,
+  5 label pressed, 6 in hand, 7 at the port (connected), 8 pushing. Desktop is the picture itself (1920 x 1080 at pixel
+  ratio 2). Tablet 820 x 1180 and 1180 x 820, phone 390 x 844 and 844 x 390 are EMULATED screens placed on a 3840 x 2160
+  sheet with a caption saying so and giving the angles and contact distances.
+- `closeups/desktop-<n>-<stage>-<what>.png`: 70 pictures of the same instants from a diagnostic camera (not the learner's
+  view): fingers on the flange (two sides), thumb on the press (two sides), each wrist, each elbow, and from behind the
+  shoulders.
+- `video/desktop-syringe-task.mp4` (1920 x 1080, 35.2 s) and `video/phone-portrait-syringe-task.mp4` (780 x 1688, 35.2 s,
+  EMULATED phone): the whole task through the real UI; at the end engine = record = 28.76 mg (desktop) and 30.25 mg (phone).
+- `before-after/<device>-<stage>.png`: 25 sheets, 3840 x 2160, the 24 Nov baseline (DIAGNOSIS.md) beside today.
 
-- At the port the forearms are long straight tubes with no elbow and no sleeve; the bare forearm reads gray-beige.
-- At the port the right wrist is bent 54 degrees (the syringe lies along the patient's forearm, across the line of sight).
-- In hand (desktop): the back of the hand covers most of the syringe; the lower part of the hand is behind the
-  "In your hand" chip.
-- Labeling: the two hands overlap in the picture and the left hand's fingers cross in front of the syringe; the label
-  appears on the barrel, it is not carried by the fingers.
-- Drawing up: the vial is a stand-in; there is no needle; the grip shown is the pushing grip (the thumb rides the plunger
-  back, nothing pulls it).
-- At the port the left hand lies over the dressing with the index finger extended; its pinch on the connector is against an
-  assumed diameter.
-- The index finger is 1.9 mm inside the barrel.
-- Phone and tablet (upright): the right hand is cut by the right edge of the picture; on the phone it passes behind the
-  menu mark at the top right during drawing up.
-- A 20 mL dose is shown in the 10 mL syringe model (`kit_drugs.js`, as before), and every syringe model uses a 60 mm
-  stroke (the 3 mL and 5 mL models' real strokes are 50.9 and 43.8 mm in `syringes.json`). Not changed here.
+The four defects named by the owner, as measured now:
+
+| Defect (24 Nov) | Now |
+|---|---|
+| Tube-like forearms (a 12.5 cm stub stretched to 0.58-0.95 m) | Forearm 0.239 m and upper arm 0.242 m, never stretched; each arm runs out of the picture under a scrub sleeve (checked at every stage and size) |
+| No elbow | Two-bone arm with an elbow; elbow flexion 75 to 97 degrees at the port across all sizes; seen in the `elbowL/R` and `behind` close-ups |
+| 54 degree wrist bend at the port | At the port and while pushing the wrists measure at most 23 degrees extension and 12 degrees deviation at every size (manifest) |
+| Hands cropped at the screen edge on phone and tablet | Both hands and the instrument are inside the measured window at every stage at all five sizes (`hands_check`), and on the draw at phone and tablet size in `small_screen_check` |
+
+## Defects still visible
+
+Read from the stills and close-ups above (my own reading; visual acceptance is the owner's):
+
+1. At the port, on every size, the left hand holding the valve sits in the brightest part of the room's light and reads
+   washed out, nearly white-blue; on the desktop and phone it is at the top-left edge of the picture and covers the valve,
+   so the connection itself is not visible.
+2. The syringe barrel is very transparent at the port; its scale is hard to read against the patient's arm.
+3. Text over the hands: the "The clock is running." toast (first still, all sizes) and "Carry it to the IV port..." (in hand)
+   lie over the syringe and hands; at the port the hover tip ("Propofol 200 mg: plunger, Press and hold") and its red ring sit
+   on the thumb; on the upright phone the tip runs off the right edge; on the landscape phone it covers part of the
+   hands and the "Operating room" chip.
+4. Near the hard limits on small screens: phone portrait, vial docked, right wrist extension 52 degrees (the limit is 52);
+   tablet portrait, drawn full, left ulnar deviation 26.9 (limit 27) with pronation 70. They pass the check but are at the
+   edge of what the solver allows.
+5. The bare forearm is one flat skin colour with no detail, and the glove's cuff ends in a hard line on it.
+6. Drawing up: the vial docks straight onto the syringe's tip; there is no needle or vial adapter, and the vial does not
+   come from or go back to anywhere.
+7. Close-ups: the right elbow camera at the port lands inside the bed and drape (the picture shows the drape, not the
+   elbow); from behind, each arm ends in an open sleeve with no body (first person draws no body).
+8. With a shorter learner (eyes 1.59 m) on an upright phone the draw is only fitted by choosing another line for the syringe
+   (26 Nov change); the plan then fills the window to within 1 percent.
+
+## Review-only arms from the owner's MetaHuman (`?arms=review`)
+
+`tools/props/hands/build_arms_review.py` cuts the arms from one of the owner's exported MetaHuman characters, renames its bones
+to the shippable names, adds the same glove and sleeve and solves the same 17 poses (`sh tools/props/hands/build_task.sh review
+BODY.glb`). Output: `assets/_lookdev/owner_arms_review/arms_review.glb` + `.json`, git-ignored. Open the game with
+`?arms=review` (or `world.prefs.armsModel = 'review'`) to see them; if the files are absent the shippable arms are loaded and
+the console says so. Not committed, not precached, not in the credits: the licence of the owner's export for browser delivery
+is pending.
+
+Built 24 Nov (after the weights fix) and checked 26 Nov: it loads with `?arms=review` (`state().model` is `review`), all
+17 poses solve (least clearance 0.035 to 0.30 mm). Pictures (private, not in the repo): `evidence_review_arms/` in the hands
+output folder, 8 stills and close-ups at 3840 x 2160 and a desktop video. Defects seen there: a flat dark-teal sheet runs
+from the right wrist along the forearm (the sleeve or a skin part is wrongly weighted or not cut), and dark patches show
+through the left glove's fingers. Not fixed: the review variant was taken only as far as building and showing it.
 
 ## Not built
 
-- Hands on anything else: mask, bag, laryngoscope, knobs, monitors, cuff, probe. Only this one task has hands.
-- Hand tracking of any kind. The hands follow the syringe, not the learner's hands.
-- A drawing-up animation for a second syringe drawn while the first is still being shown (it appears on the tray), or for
-  one drawn away from the worktop, or for drugs given with the step list's "Give" or a typed order.
-- Hands at the port from farther than 1.0 m (the push still works to 1.5 m, with no hands).
-- A Settings row for the hide-hands preference.
-- Correctness of grip, scale and contact as a clinician sees them: this awaits the owner's review on the iPad. The check
-  measures distances; it does not judge whether the grip is one a nurse anesthetist would use.
-- The offline pose solver (`tools/props/airway/hands_poses.py`) was not changed. The lasting repair for the thumb and the
-  grip position is to re-solve `syringe_hold` and `syringe_push` there and rebuild the GLB; the solve in `handshow.js`
-  can then be removed.
+- Arms on anything else (mask, bag, laryngoscope, knobs, monitors, cuff, probe).
+- Hand tracking of any kind: the arms follow the task, not the learner's hands.
+- A needle, the vial being picked up or put down, the label being peeled, a flush.
+- A Settings row for `world.prefs.hands` (the arms can be hidden from the console only: `__ov.world.setPref('hands', false)`).
+- A real phone or tablet run: every phone and tablet result here is Chrome emulation on a Mac.
+- A clinician's judgement of the grip. The checks measure distances, angles and boxes; whether this is how a nurse
+  anesthetist holds and pushes a syringe is the owner's (and faculty's) call.
