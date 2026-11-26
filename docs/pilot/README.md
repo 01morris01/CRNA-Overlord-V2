@@ -130,7 +130,7 @@ Round 6 garments and motion are therefore **not accepted**, and the roadmap now 
 
 ## 6. Blocked
 
-- **Sedation with spontaneous breathing (S2).** An automated safeguard stops this work. A person, or a different model in a new session, has to finish it from [SEDATION-BLOCKER.md](SEDATION-BLOCKER.md). It is not being retried.
+- **Sedation with spontaneous breathing (S2).** An automated safeguard stops this work at the boundary recorded in [SEDATION-BLOCKER.md](SEDATION-BLOCKER.md). It is not retried or routed around through another model or session. Permitted work around it (exposing and explaining existing model outputs) continues.
 - **Mixamo clips:** need the owner's Adobe sign-in (CMU motion capture is the stand-in).
 - **Second MetaHuman identity and body preset:** need the owner's Epic sign-in.
 
