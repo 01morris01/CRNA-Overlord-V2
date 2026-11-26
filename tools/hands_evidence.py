@@ -82,7 +82,7 @@ def stage_shot(s, tag, n, stage, w, h, dpr, close=False):
 def run(p, tag, video=False):
     w, h, dpr, mob = DEV[tag]; vs = None
     if video: vs = {"desktop": (1920, 1080), "phone-portrait": (780, 1688)}.get(tag, (w, h))
-    s = Session(p, PORT, ACC, tag, w, h, dpr, mob, video_dir=f"{OUT}/_vid/{tag}" if video else None, prefs={"quality": "high"})
+    s = Session(p, PORT, ACC, tag, w, h, dpr, mob, video_dir=f"{OUT}/_vid/{tag}" if video else None, prefs={"quality": "high"}, query=os.environ.get("HANDS_QUERY", ""))      # HANDS_QUERY="&arms=review": the review-only arms (git-ignored files)
     if video: s.ctx.close(); s.ctx = s.b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, is_mobile=mob, has_touch=mob, service_workers="block", record_video_dir=f"{OUT}/_vid/{tag}", record_video_size={"width": vs[0], "height": vs[1]}); s.pg = s.ctx.new_page()
     s0 = s.open_case(); close = (tag == "desktop") and not video; n = 0
     def shot(stage):

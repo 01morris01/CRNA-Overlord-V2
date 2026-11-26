@@ -54,7 +54,9 @@ placed in that window at 0.40 to 0.50 m and moved back if it does not fit. Only 
 phone) is the field of view widened, by up to 18 degrees, for as long as the hands are shown, and given back 4 s after they
 leave. 26 Nov: the draw plan now boxes the right hand at both ends of the plunger stroke (it rides back with the plunger), and
 it centres the task before asking for a wider view; the limit went from 16 to 18 degrees so the whole stroke fits on a
-390 x 844 phone.
+390 x 844 phone. If the task is still too big at the widest view allowed, the planner tries the other lines for the
+syringe (for drawing up only those tipped up 40 degrees or more, under a vial held stopper-down) and keeps the one that fits
+best (found with a learner whose eyes are at 1.59 m).
 
 ## Picking (merge of 26 Nov)
 
@@ -109,11 +111,52 @@ press sets the pointer itself (`hands.js` `onGrab`). Phone and tablet pushes in 
 
 ## Evidence
 
-{{EVIDENCE}}
+Made 26 Nov 2026 on `2bbe4cb` by `tools/hands_evidence.py` from the running game (folder `evidence/` in the hands output
+folder, `manifest.json` lists every file with its measured pixel size and the joint angles, contacts and boxes at each still).
+
+- `stills/<device>-<n>-<stage>-3840x2160.png`: 40 stills, every one read back as 3840 x 2160. Stages: 1 vial docked (plunger
+  home), 2 drawing up (about 10 mL), 3 drawn full (about 19 mL: the plunger's travel against 1 and 2), 4 label coming,
+  5 label pressed, 6 in hand, 7 at the port (connected), 8 pushing. Desktop is the picture itself (1920 x 1080 at pixel
+  ratio 2). Tablet 820 x 1180 and 1180 x 820, phone 390 x 844 and 844 x 390 are EMULATED screens placed on a 3840 x 2160
+  sheet with a caption saying so and giving the angles and contact distances.
+- `closeups/desktop-<n>-<stage>-<what>.png`: 70 pictures of the same instants from a diagnostic camera (not the learner's
+  view): fingers on the flange (two sides), thumb on the press (two sides), each wrist, each elbow, and from behind the
+  shoulders.
+- `video/desktop-syringe-task.mp4` (1920 x 1080, 35.2 s) and `video/phone-portrait-syringe-task.mp4` (780 x 1688, 35.2 s,
+  EMULATED phone): the whole task through the real UI; at the end engine = record = 28.76 mg (desktop) and 30.25 mg (phone).
+- `before-after/<device>-<stage>.png`: 25 sheets, 3840 x 2160, the 24 Nov baseline (DIAGNOSIS.md) beside today.
+
+The four defects named by the owner, as measured now:
+
+| Defect (24 Nov) | Now |
+|---|---|
+| Tube-like forearms (a 12.5 cm stub stretched to 0.58-0.95 m) | Forearm 0.239 m and upper arm 0.242 m, never stretched; each arm runs out of the picture under a scrub sleeve (checked at every stage and size) |
+| No elbow | Two-bone arm with an elbow; elbow flexion 75 to 97 degrees at the port across all sizes; seen in the `elbowL/R` and `behind` close-ups |
+| 54 degree wrist bend at the port | At the port and while pushing the wrists measure at most 23 degrees extension and 12 degrees deviation at every size (manifest) |
+| Hands cropped at the screen edge on phone and tablet | Both hands and the instrument are inside the measured window at every stage at all five sizes (`hands_check`), and on the draw at phone and tablet size in `small_screen_check` |
 
 ## Defects still visible
 
-{{DEFECTS}}
+Read from the stills and close-ups above (my own reading; visual acceptance is the owner's):
+
+1. At the port, on every size, the left hand holding the valve sits in the brightest part of the room's light and reads
+   washed out, nearly white-blue; on the desktop and phone it is at the top-left edge of the picture and covers the valve,
+   so the connection itself is not visible.
+2. The syringe barrel is very transparent at the port; its scale is hard to read against the patient's arm.
+3. Text over the hands: the "The clock is running." toast (first still, all sizes) and "Carry it to the IV port..." (in hand)
+   lie over the syringe and hands; at the port the hover tip ("Propofol 200 mg: plunger, Press and hold") and its red ring sit
+   on the thumb; on the upright phone the tip runs off the right edge; on the landscape phone it covers part of the
+   hands and the "Operating room" chip.
+4. Near the hard limits on small screens: phone portrait, vial docked, right wrist extension 52 degrees (the limit is 52);
+   tablet portrait, drawn full, left ulnar deviation 26.9 (limit 27) with pronation 70. They pass the check but are at the
+   edge of what the solver allows.
+5. The bare forearm is one flat skin colour with no detail, and the glove's cuff ends in a hard line on it.
+6. Drawing up: the vial docks straight onto the syringe's tip; there is no needle or vial adapter, and the vial does not
+   come from or go back to anywhere.
+7. Close-ups: the right elbow camera at the port lands inside the bed and drape (the picture shows the drape, not the
+   elbow); from behind, each arm ends in an open sleeve with no body (first person draws no body).
+8. With a shorter learner (eyes 1.59 m) on an upright phone the draw is only fitted by choosing another line for the syringe
+   (26 Nov change); the plan then fills the window to within 1 percent.
 
 ## Review-only arms from the owner's MetaHuman (`?arms=review`)
 
@@ -124,7 +167,11 @@ BODY.glb`). Output: `assets/_lookdev/owner_arms_review/arms_review.glb` + `.json
 the console says so. Not committed, not precached, not in the credits: the licence of the owner's export for browser delivery
 is pending.
 
-{{REVIEW}}
+Built 24 Nov (after the weights fix) and checked 26 Nov: it loads with `?arms=review` (`state().model` is `review`), all
+17 poses solve (least clearance 0.035 to 0.30 mm). Pictures (private, not in the repo): `evidence_review_arms/` in the hands
+output folder, 8 stills and close-ups at 3840 x 2160 and a desktop video. Defects seen there: a flat dark-teal sheet runs
+from the right wrist along the forearm (the sleeve or a skin part is wrongly weighted or not cut), and dark patches show
+through the left glove's fingers. Not fixed: the review variant was taken only as far as building and showing it.
 
 ## Not built
 
