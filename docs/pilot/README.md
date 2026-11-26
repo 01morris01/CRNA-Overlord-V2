@@ -80,12 +80,13 @@ Round 6 garments and motion are therefore **not accepted**, and the roadmap now 
 4. **Permission and authorship:** written permission from the program for the rubrics, and who wrote the mock-OR charts.
 5. **Sign-ins:**
    - Epic in Unreal on the 3080, for Mason and the body preset;
-   - Adobe for Mixamo, or approve the drafted licence inquiry;
-   - check NR's Fab listing;
+   - fab.com My Library (about 3 minutes): listing, seller and licence for `mhc_nr.mhpkg`, `bodyshapeaof4.mhpkg` and `fbx_file.zip`; for NR, whether the face came from photographs of a real person. The other 8 packages are already identified (Fab Standard, $0);
+   - Adobe/Mixamo: not needed (no Mixamo file is used);
+   - decide whether to send the drafted Epic inquiry about MetaHuman/Fab content in a browser (`licences2/REPORT.md`);
    - ask Epic in writing about MetaHuman content delivered as GLB.
 6. **Approve or change the crest.**
 7. **Other checks and decisions:**
-   - confirm that the ElevenLabs plan covers distributing the narration;
+   - ElevenLabs sign-in (about 2 minutes): which plan was in force on 11 Nov 2026, when the narration was made (a paid plan covers distribution);
    - decide whether the pilot includes the AI interview and Booth features, which need server keys;
    - decide whether to open access from outside the house (Funnel). It is off and stays off until you say so.
 8. **Optional:** run Verify on UE 5.8 in the Epic launcher. A startup test rewrote 92 engine files on the 3080; all were restored and checked byte for byte.
