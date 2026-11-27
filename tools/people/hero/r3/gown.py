@@ -4,7 +4,7 @@ and state.
    Input: POSES.json from r3/export_poses.py (p25 exactly as world/js/neuraxial_pose.js poses it, in the frame of the figure's glTF
    scene, at 9 steps from lying flat to each pose) and the lying gown of p25_lod1 (its front, shoulders, neckline, print and UVs).
 
-   Why round 3 failed (measured 27 Nov, tools/people/hero/r3/gown_measure.py): p25's gown was made for a patient lying on a
+   Why round 3 failed (measured 27 Nov; body sizes by tools/people/hero/r3/measure_body.py): p25's gown was made for a patient lying on a
    mattress. Its back opening edges stop 0.12-0.20 m either side of the spine (a 0.24-0.40 m gap across the back), so no
    amount of tying could close it; and the cloth was moved onto the pose by binding each point to the nearest skin triangle,
    smoothing and pushing single points out of the skin, which tore the cloth where neighbours were bound to different limbs.
