@@ -16,6 +16,7 @@ async def main():
         b = await p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"])
         ctx = await b.new_context(viewport={"width": 1280, "height": 760}, record_video_dir=OUT + "/_vid", record_video_size={"width": 1280, "height": 760})
         pg = await ctx.new_page(); errs = []
+        pg.on("response", lambda r: errs.append(f"refused: {r.status} {r.url[-90:]}") if r.status in (401, 403) or r.status >= 500 else None)   # names the request behind a "Failed to load resource" line
         pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append("console: " + m.text[:240]) if m.type == "error" and "404" not in m.text else None)
         shot = lambda n: pg.screenshot(path=f"{OUT}/{n}.jpg", quality=86, type="jpeg")
         await pg.goto(B + "blank.html")
@@ -64,6 +65,10 @@ async def main():
         await pg.click('#sPanel [data-go="menu"]'); await pg.wait_for_timeout(700)
         # ---- identify: 8 structures, half on the model and half on bare slices; one missed then retried the other way, one hinted
         await pg.click('[data-go="items"]'); await pg.wait_for_timeout(1500); items = await pg.evaluate(f"{ST}.items.map(q => [q.id, q.on])")
+        miss = await pg.evaluate(f"""(() => {{ const a = {SC}, out = []; for (const id of a.askable()) {{ const p = a.parts.get(id), lab = a.records[id].label_id;
+          for (const ax of ['sagittal', 'coronal', 'axial']) for (const j of [-0.004, 0, 0.004]) {{ const q = p.centre.clone(); q[{{sagittal: 'x', axial: 'y', coronal: 'z'}}[ax]] += j;
+            if (!a.onPlane(ax, lab, a.throughPart(ax, id, q, p.centre))) out.push(id + ' ' + ax + ' ' + j); }} }} return out; }})()""")
+        ok("every structure that can be asked on a slice is on the slice it is asked on (every plane, either end of the jitter)", not miss, miss[:6])
         ok("the round mixes the model and bare slices, with no structure asked twice", len(items) == 8 and sum(1 for q in items if q[1] == "slice") == 4 and len(set(q[0] for q in items)) == 8, json.dumps(items)[:190])
         async def spot(sid, on):
             if on == "slice":
@@ -75,7 +80,10 @@ async def main():
                 return None
             for v in [None, "left", "front", "right", "back", "above"]:
                 if v: await pg.click(f'[data-view="{v}"]'); await pg.wait_for_timeout(1300)
-                pt = await pg.evaluate(f"{SC}.spot3d('{sid}')")
+                # Wait until the camera flight and the parts' fades have stopped, then find the point and click at once: a point found
+                # while the scene still moves can be off the structure by the time of the click (a thin, deep target such as the cord misses).
+                pt = await pg.evaluate(f"""(async () => {{ const a = {SC}, sig = () => a.camera.position.toArray().concat([...a.parts.values()].map((p) => p.alpha)).map((n) => n.toFixed(5)).join();
+                  for (let t = 0, last = ''; t < 40; t++) {{ await new Promise((r) => setTimeout(r, 100)); const now = sig(); if (now === last) break; last = now; }} return a.spot3d('{sid}'); }})()""")
                 if pt: return pt
             for g in ["bone", "muscle", "vessel"]:
                 if await pg.evaluate(f"{SC}.records['{sid}'].group") != g: await pg.click(f'[data-group="{g}"]'); await pg.click(f'[data-group="{g}"]'); await pg.wait_for_timeout(700)   # switch that group off, as a learner would
@@ -95,7 +103,10 @@ async def main():
                 ax = await pg.evaluate(f"{ST}.axis"); target = await pg.evaluate(f"Object.keys({SC}.records).find((id) => id !== '{sid}' && (" + (f"{SC}.findOnSlice('{ax}', id)" if on == "slice" else f"{SC}.spot3d(id)") + "))")
             pt = await spot(target, on)
             if not pt: ok(f"item {i+1} ({on}): {sid} can be reached", False, "no clickable point found"); await pg.evaluate(f"{SC}.go('menu')"); break
-            await pg.mouse.click(pt[0], pt[1]); await pg.wait_for_timeout(500); await pg.click('[data-conf="3"]'); await pg.wait_for_timeout(1100)
+            await pg.mouse.click(pt[0], pt[1]); await pg.wait_for_timeout(500)
+            if not await pg.locator('[data-conf="3"]').count():      # the click selected nothing: say what was there instead of timing out
+                ok(f"item {i+1} ({on}): selecting {sid} at the point found opens the confidence choice", False, await pg.evaluate(f"({{phase: {ST}.phase, picked: {ST}.picked, at: {json.dumps(pt[:2])}}})")); break
+            await pg.click('[data-conf="3"]'); await pg.wait_for_timeout(1100)
             verdict = (await pg.inner_text("#sPanel .verdict")).lower(); body = await pg.inner_text("#sPanel")
             ok(f"item {i+1} ({on}): {'a wrong pick is marked wrong, and the answer is placed relative to it by measurement' if how == 'wrong+retry' else 'a right pick is marked right'}", ("not" in verdict) == (how == "wrong+retry") and (how != "wrong+retry" or ("You selected" in body and "mm" in body)), body.replace("\n", " ")[:120])
             if how == "wrong+retry":

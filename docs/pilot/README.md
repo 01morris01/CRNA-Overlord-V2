@@ -1,6 +1,6 @@
 # CRNA Overlord pilot: what is done and what is left
 
-Updated 26 November 2026, evening. Branch `pilot/integration` (local only; nothing is pushed, `main` is untouched, public access is off).
+Updated 27 November 2026. Branch `pilot/integration` (local only; nothing is pushed, `main` is untouched, public access is off).
 The full tracked list is [ROADMAP.md](ROADMAP.md) (58 rows; regenerate with `python3 docs/pilot/roadmap.py`). This page is the short version.
 
 Words used here: **built** = it runs on the Mac. **Visual** = the owner's judgement. **Faculty** = independent clinical review. Nothing below has been reviewed by faculty.
@@ -24,73 +24,43 @@ Round 6 garments and motion are therefore **not accepted**, and the roadmap now 
 
 ---
 
-## 2. Done and verified (built, with evidence)
+## 2. Since the owner's review (27 November): built, not accepted
 
-**Staging build for review:** http://192.168.1.78:8810/world/ (home Wi-Fi or tailnet).
-- Release candidate `pilot-rc/20261126-1414` at commit 55896e6.
-- Content set: student-only export, 1,394 files.
-- Registration is closed and the demo exam is on.
-- 41 of 44 release checks pass. The 3 failures are in the check scripts, not the game; one was fixed and then passed 33/33.
+Evidence for each row is in the private task list (`~/Developer/crna-builds/overlord-pilot/TASKS.md`) and on the review page. Every visual result below is **unaccepted**; every clinical item is **unreviewed by faculty**.
+
+| Owner's point | What was done | What is still wrong |
+|---|---|---|
+| Cast to Walter's level | Natasha matched beside Walter at 3840x2160 in the game renderer (same light, camera, pose). Duplicate hair removed; rendered detail 0.98 -> 1.24 (Walter 2.18) | Skin flatter and brighter than Walter's, orange nostrils, painted hairline. Her source maps are 4K against Walter's 8K (needs the owner's Epic sign-in) |
+| Arm twitch | Three causes found in the retarget and fixed there (check 9/22 -> 22/22). Foot slide 8-20 cm -> 2.3-4.0 cm. StandUp hands clear the hips | NR's arm hangs beside the thigh in SitDown; fingertips into the pants in turns; no overhead or kneel clip yet |
+| Women's scrub top | Rebuilt from her body (V-neck, set-in sleeves, pocket, vents); cuff squares and drawstring fixed | Centre-front fold, hem flare, pocket on the bust slope, side-panel stretch overhead |
+| OB patient's arms | Forearms rest on the thighs; lateral pose with hips and knees drawn up | The body is still the labelled male stand-in |
+| Spinal gown | Seams, two neck ties, tied (back covered nape to seat) and open (lumbar bare, ties loose) | Neckline wide off the shoulders, cloth curtain to the shin, hands through the cloth at the hips, stitch strips floating, no waist tie |
+| Spinal kit | Faculty packet `faculty/spinal-kit-sequence.md`: 15 steps typed kit-specific / institutional / general, with sources, interaction, record, proposed scoring and uncertainty. The draft is served only to named reviewer accounts | **Unreviewed by faculty.** Students still do the current sequence (section 5) |
+
+Engineering since then: the three release-check failures resolved (two test races and a fixture; one app defect on phones); phone look-drag fixed (emulated only); PaCO2 exposed in the snapshot and debrief with no physiology changed; gated asset route behind a flag; secret check in every release run.
+
+**Staging and the release candidate:** http://192.168.1.78:8810/world/ (home Wi-Fi or tailnet). The current candidate, its commit and every check result are in the RC report (`ops/RC-REPORT-latest.md`) and on the review page. Registration is closed and the demo exam is on.
 
 **Review page (private):** https://claude.ai/artifact/LuvE8UTcBBqdxNyCEBdKSw
-- 4K stills and motion videos of NR and Natasha.
-- Defects, exam results, decisions and the roadmap.
 
-| Area | What is built | Evidence |
-|---|---|---|
-| **Rights clean-up** | Pilot export is default-deny: only listed student files are served. Existing banks, rubrics and mock charts are kept out of the pilot. Credits for CC BY sources are in the app | Exposure check 28/28 |
-| **Accounts and saves** | A second device or tab no longer erases work (records merge). Pre-op work is keyed per student and cleared on sign-out. Saves sync across devices | Two-device 30/30, shared computer 21/21, isolation 15/15 |
-| **School progression** | Sim Center → clinicals → practice-exam eligibility → graduate | Progression 109/109 |
-| **Practice exam** | Scored on the server, with eligibility checked on the server. Blank, incomplete, abandon and practice rules are in [EXAM-POLICY.md](EXAM-POLICY.md). The demo form has 64 AI-drafted items, labelled not faculty-reviewed | Full sitting on staging 19/19 (API and page) |
-| **OR cases** | Whole general anesthetic on the app's engine with live monitors. Hand-pushed syringe now gives the ordered dose | Test suite 1,502/1,502 |
-| **First crisis: malignant hyperthermia** | Case, scoring draft, source audit and dose-response surface. Faculty packet in `crisis/` | 24/24 direction checks, 61/61 case checks |
-| **Spinal and labor epidural** | Posed body, needle in 3D with layer checkpoints, catheter, 24 bilateral sensory points, varied outcomes, ephedrine tachyphylaxis fix. Details in [REGIONAL.md](REGIONAL.md) | 71/71 on staging (visuals now rejected, section 1) |
-| **Hands** | Gloved hands draw up, label and push one syringe | 90/90 ([HANDS.md](HANDS.md)) |
-| **Operations** | Staging service on the 3080 (8810), separate from the live 8800 site. Nightly encrypted backup to the Mac, with a byte-identical restore drill. Firewall script. Runbook in [OPS-RUNBOOK.md](OPS-RUNBOOK.md) | |
-| **Cast pipeline** | The owner's MetaHumans (NR, Natasha) are exported headless on the 3080 and render in the web build. They are review-only and git-ignored | Visuals rejected (section 1) |
+## 3. Work left for Claude
 
----
-
-## 3. Work left for Claude (no one else needed)
-
-1. **Cast detail to Walter's level.** Do this first: it is the owner's main ask. Use Walter's Unreal project on the 3080 as the reference and compare side by side.
-2. **Arm twitch** on the student figures: find the cause and fix it there.
-3. **Women's scrub top** rebuilt and compared with a reference photo.
-4. **Spinal gown** with seams and two back ties, tied and untied. **OB patient's arms.** Replace the single male stand-in body in the regional rooms with the cast.
-5. **Spinal kit sequence:** rewritten as a draft in a faculty packet (section 5), not shown to students until faculty confirm it.
-6. **Earlier visible defects still open:**
-   - the top stretches with the arms overhead;
-   - NR's heel goes through the floor when he kneels;
-   - NR's pants bunch when he sits;
-   - Natasha's cuff squares and drawstring chevron;
-   - feet slide when standing up, and the hands pass through the hip;
-   - thighs go through the rail, and the whole stretcher tilts.
-7. **Check-script fixes:** update or retire the kit check, and fix the classic-set journey seeding.
-8. **CO₂ correction:** expose PaCO₂, put values in the debrief, and give faculty the worked plots (S3, V2).
-9. **Phone controls:** the goal line blocks look-drag on phones.
+1. Natasha's skin shading and hair; then the next cast member, one at a time beside Walter.
+2. The gown defects listed above, and a female body for the regional rooms.
+3. The remaining motion defects; arms-overhead and kneel clips (needs the owner's OK to download CMU 14_20 and 23_03).
+4. The remaining scrub-top defects; NR's heel at the shoe collar and the seated trousers.
+5. The stretcher: the tilted top separates from the column caps, and the rail moves as one block.
 
 ## 4. Things only the owner can do
 
-1. **Device test on the real iPad and phone**, about 10 minutes. Open `http://192.168.1.78:8810/world/device-test.html` on home Wi-Fi. The two account passwords are in `~/Developer/crna-builds/overlord-pilot/ops/owner-device-test-accounts.txt`.
-2. **Second copy of the backup key.** Copy `~/.config/overlord-backup/age-key.txt` into your password manager. It is the only copy today.
-3. **Public exposure:**
-   - take down or protect crna-overlord-v2.vercel.app (it serves banks and answer keys without a login);
-   - rotate the API key committed in `scripts/.env.local`;
-   - decide whether to make the repo private.
-4. **Permission and authorship:** written permission from the program for the rubrics, and who wrote the mock-OR charts.
-5. **Sign-ins:**
-   - Epic in Unreal on the 3080, for Mason and the body preset;
-   - fab.com My Library (about 3 minutes): listing, seller and licence for `mhc_nr.mhpkg`, `bodyshapeaof4.mhpkg` and `fbx_file.zip`; for NR, whether the face came from photographs of a real person. The other 8 packages are already identified (Fab Standard, $0);
-   - Adobe/Mixamo: not needed (no Mixamo file is used);
-   - decide whether to send the drafted Epic inquiry about MetaHuman/Fab content in a browser (`licences2/REPORT.md`);
-   - ask Epic in writing about MetaHuman content delivered as GLB.
-6. **Approve or change the crest.**
-7. **Other checks and decisions:**
-   - ElevenLabs sign-in (about 2 minutes): which plan was in force on 11 Nov 2026, when the narration was made (a paid plan covers distribution);
-   - decide whether the pilot includes the AI interview and Booth features, which need server keys;
-   - decide whether to open access from outside the house (Funnel). It is off and stays off until you say so.
-8. **Optional:** run Verify on UE 5.8 in the Epic launcher. A startup test rewrote 92 engine files on the 3080; all were restored and checked byte for byte.
-9. **Approve the move to `main` and any public release.** Nothing goes there without you.
+1. **Vercel:** turn on Deployment Protection for production on `crna-overlord-v2`, or delete the project (it still serves banks and answer keys without a login).
+2. **AI Gateway:** check the key list and usage; delete any key from about 4 April. The committed key is rejected today, which does not prove it was revoked.
+3. **GitHub:** make the repository private, or decide on a history rewrite or a new clean repository.
+4. **Two short sign-ins:** Fab My Library (listing and licence for `mhc_nr.mhpkg`, `bodyshapeaof4.mhpkg`, `fbx_file.zip`; whether NR's face came from photographs of a real person) and ElevenLabs (plan in force on 11 Nov).
+5. **Epic:** decide whether to send the drafted inquiry about MetaHuman content in a browser; optionally sign in to Epic in Unreal on the 3080 for Natasha's 8K source.
+6. **Device test** on the real iPad and phone: `http://192.168.1.78:8810/world/device-test.html` (passwords in `ops/owner-device-test-accounts.txt`).
+7. **Second copy of the backup key** `~/.config/overlord-backup/age-key.txt` in your password manager.
+8. **Decisions:** the crest; the CMU clip download; permission and authorship for the rubrics and mock charts; whether the pilot includes the AI interview and Booth; outside access (off until you say so); moving anything to `main`.
 
 ## 5. Decisions for faculty
 
