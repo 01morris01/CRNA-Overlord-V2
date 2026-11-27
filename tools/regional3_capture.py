@@ -2,7 +2,8 @@
      uv run --with playwright==1.65.2 python3 tools/regional3_capture.py OUT_DIR tools/test-account.example.json PORT [ROOM]
    ROOM is labor (default) or procedure. Every still is taken from a fixed camera given relative to the room's stretcher or bed
    (the same numbers on every branch), with the case panel hidden and the camera inset cleared, so a before and an after
-   taken by this script on two commits are at the same camera, frame and pose. Poses are set through the body's own API
+   taken by this script on two commits are at the same camera, frame and pose. A build without setGown (081e3bb) has no ties: its
+   "tied" stills are its own gown with the hip sheet off, its "open" stills with the sheet on. Poses are set through the body's own API
    (set, setWrap, and setGown where the branch has it); the case is started only so the body is loaded in the room."""
 import sys, json, os
 from playwright.sync_api import sync_playwright
@@ -21,9 +22,9 @@ VIEWS = {
     "lateral-back": ([-1.6, 1.45, 0.1], [0.0, 0.9, 0.0], 44),
     "lateral-front": ([1.6, 1.45, 0.1], [0.0, 0.9, 0.0], 44),
 }
-SHOTS = [("supine", "tied", ["supine-front"]), ("sitting", "tied", ["sitting-back", "sitting-front"]),
-         ("sitting", "open", ["sitting-front", "sitting-back", "sitting-side", "sitting-back-close", "sitting-arms"]),
-         ("lateral", "open", ["lateral-back", "lateral-front"])]
+SIT = ["sitting-front", "sitting-back", "sitting-side", "sitting-back-close", "sitting-arms"]
+SHOTS = [("supine", "tied", ["supine-front"]), ("sitting", "tied", SIT), ("sitting", "open", SIT),
+         ("lateral", "tied", ["lateral-back", "lateral-front"]), ("lateral", "open", ["lateral-back", "lateral-front"])]
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"])
     pg = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=2, service_workers="block").new_page()
@@ -35,8 +36,7 @@ with sync_playwright() as p:
     pg.add_style_tag(content="#wPlace, #nxMarks, .hud, #hud { visibility: hidden !important; }")
     hasGown = pg.evaluate("typeof __ov.neuraxial.body().setGown === 'function'")
     for pose, gown, views in SHOTS:
-        if gown == "tied" and pose != "supine" and not hasGown: continue      # the old build has no tied state off the back
-        pg.evaluate("""([pose, gown, room]) => { const b = __ov.neuraxial.body(); b.resetNeedle(); b.setCrestLine(false); b.set(pose, -1); if (b.setGown) b.setGown(gown); else b.setWrap(pose !== 'supine'); }""", [pose, gown, ROOM])
+        pg.evaluate("""async ([pose, gown, room]) => { const b = __ov.neuraxial.body(); b.resetNeedle(); b.setCrestLine(false); b.set(pose, -1); if (b.setGown) await b.setGown(gown); else b.setWrap(gown === 'open'); }""", [pose, gown, ROOM])
         for v in views:
             eye, at, fov = VIEWS[v]
             pg.evaluate("""([room, eye, at, fov]) => { const st = __ov.world.stations.find(s => s.key === room); __ov.world.inset(0, 0, 0, 0);
