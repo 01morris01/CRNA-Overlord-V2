@@ -130,3 +130,59 @@ leaving the case wins over a load still in flight. `neuraxial_check.py` holds th
 | `neuraxial_check.py ... 8242 --all` (pilot export on the real server) | 209 of 209 |
 | `sh tools/pilot_content_checks.sh EXPORT 8243` | all sections pass; export check 12 of 12 |
 | `node tools/credits_check.mjs` | 163 of 163 |
+
+---
+
+# Round 3 (branch `pilot/regional3`, 26 November 2026): owner review of the OB patient's arms, the gown, the stretcher and the spinal kit
+
+Nothing here has been reviewed by faculty. Report and stills: `~/Developer/crna-builds/overlord-pilot/regional3/` (REPORT.md).
+
+- **The OB patient is the stand-in p25** (the only posable body: an adult male, made for another fictional patient). The labor room
+  and the labor case now say on screen: "Stand-in body: not pregnant, not female." No female body with a skeleton and a licence
+  for browser delivery is in the repository (REPORT.md, first section).
+- **Arms.** Cause: fixed turns of the upper arms after the trunk was bent left the forearms pointing back into the hips. Now a
+  two-joint reach (`reach()` in `neuraxial_pose.js`) puts the forearms on the thighs, hands toward the knees, palms down, keeping
+  each joint's own twist; arm/trunk weight blends under 35% are cut at the armpit. Left lateral is rebuilt from lying flat (hips
+  and knees drawn up, back curved, chin down), on the mattress and over the stretcher; the lower arm is left along the mattress
+  (turning it further forward tore its skin).
+- **Gown.** Simulated per pose and state in Blender (`tools/people/hero/r3/`); stitch lines on the shoulder and side seams and
+  15 mm in from every edge; two ties at the top of the back: a bow when tied, hanging when open. Tied until positioning; at
+  positioning the case's log says the ties are undone and the gown opened (not scored) and the picture changes. The jagged edge
+  (p25's back opening cut on a grid of slices) is smoothed.
+- **Stretcher.** Head-down and head-up turn the stretcher top only; the base stays on the floor. The side rail under the legs is
+  lowered while the patient sits.
+- **Spinal kit.** Students' steps and scoring are unchanged. A kit-based draft (15 steps, two kit contents lists, sources, kind of
+  each step, proposed scoring, uncertainties) is served only to reviewer accounts named by the operator (`server/review.mjs`,
+  `OVERLORD_REVIEWERS` or `<data>/reviewers.json`); faculty packet `docs/pilot/faculty/spinal-kit-sequence.md`
+  (`node tools/kit_faculty_packet.mjs`).
+
+| Check | Command | 26 Nov |
+|---|---|---|
+| Round 3 fixes | `uv run --with playwright==1.65.2 python3 tools/regional3_check.py OUT tools/test-account.example.json PORT` | 39 of 39 (27 Nov, round 3b: 59 of 59) |
+| Review gate | `uv run --with playwright==1.65.2 python3 tools/kit_review_gate_check.py OUT PORT` (starts the real server) | 33 of 33 |
+| Review unit tests | `node --test server/review.test.mjs` | 3 of 3 |
+| Matched stills | `tools/regional3_capture.py OUT ACCOUNT PORT [labor|procedure]` | 13 per room |
+
+# Round 3b (branch `pilot/regional3`, 27 November 2026): the gown remade
+
+Lead's inspection of round 3: tied and open looked the same, the back and buttocks were bare, and the front was shredded.
+Report and stills: `~/Developer/crna-builds/overlord-pilot/regional3b/`.
+
+- **Causes.** (1) p25's gown was made for a patient lying on a mattress. Its back-opening edges stop 0.115-0.215 m either side
+  of the spine, so the back was open whether or not it was tied. (2) Round 3 moved the cloth onto each pose by binding each point
+  to the nearest skin triangle, then smoothing and pushing single points out of the skin. Neighbouring points bound to different
+  limbs tore apart, and single points pushed from depth made spikes. (3) The skirt was too short for this body: in sitting the
+  belly overhang takes up the front cloth.
+- **Body measured** (convex hull of the skin section, arms left out). Chest 1.50 m and waist 1.51 m in every pose. At the hip
+  joints: 1.24 m lying, 1.97 m sitting, 1.63 m on the side.
+- **Construction.** One front panel and two back panels, which are p25's back panels extended across the spine, the left
+  panel under the right. Overlap in the flat pattern is 0.20 m at the shoulder blades and 0.60 m toward the hem. Cap sleeves,
+  shoulder and side seams, two neck ties, no waist tie. The hem is lowered 0.22 m. Reference for the open back and the
+  twill-tape back ties: Wikipedia, "Hospital gown" (CC BY-SA 4.0). The panel sizes are engineering choices.
+- **Simulation.** The body moves from lying flat into the pose over 100 frames, with gravity turning and the mattress coming
+  in. While it moves, the skirt is held to the thighs; then the cloth settles. Open: the ties are released and each panel's
+  edge band is fully held and drawn round the trunk to 0.15 m from the spine, from the hip joints up to 0.33 m above them,
+  fading out by 0.50 m. A partial pin weight is a soft spring and did not move the cloth. Finish: Taubin smoothing, then a lift
+  of points the game's own test finds inside the skin.
+- **Checks.** `regional3_check.py` now uses 3% for every pose and state, counted separately on the front and the back, and
+  requires the tied back to be covered over L2-L5: 59 of 59.

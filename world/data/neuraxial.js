@@ -94,7 +94,9 @@ export const NOT_MODELED = {
 };
 
 /** Said wherever the posed body is on screen. */
-export const STAND_IN = 'The body on the stretcher is a stand-in: the one figure in this build that can be posed, an adult male body made for another fictional patient. It is not this patient. Its sitting pose is made by turning its joints, so skin and gown fold badly at the hips; the sheet round the hips is a plain band. Landmarks, needle and test points are placed on it by rule.';
+export const STAND_IN = 'The body on the stretcher is a stand-in: the one figure in this build that can be posed, an adult male body made for another fictional patient. It is not this patient. Its poses are made by turning its joints at run time, so skin folds at the hips and armpits are not corrected by an artist. The gown is simulated for each pose from that body (tools/people/hero/r3). Landmarks, needle and test points are placed on it by rule, not from measured anatomy.';
+/** Said in the labor room whenever the body is on screen (owner review 26 Nov). */
+export const LABOR_STAND_IN = 'Stand-in body: not pregnant, not female. The patient in this case is a woman in labor; the only posable figure in this build is an adult male body made for another fictional patient. The intended cast member is review-only and is not shipped to students.';
 /** What can differ between attempts, and how often. Drawn from a seed kept with the attempt; never from the attempt number. */
 export const VARIANTS = { spinal: [['typical', 0.55], ['high', 0.25], ['failed', 0.20]], labor: [['epidural', 0.6], ['intrathecal', 0.4]], rising: [['typical', 1]] };
 export const VARIANT_TEXT = { typical: 'A typical block for this patient and dose.', high: 'This block spread higher than the average predicts (a scripted variant: it rises to C8 over six minutes whatever the dose).', failed: 'This block did not develop (a scripted variant: no drug reached the cerebrospinal fluid).', epidural: 'The catheter was in the epidural space.', intrathecal: 'The catheter was in the cerebrospinal fluid.' };

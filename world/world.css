@@ -257,3 +257,17 @@ body[data-bay="1"] #world .hud, body[data-bay="1"] #world .stick, body[data-bay=
 .welcome .row.go { background: #fff; color: #000; border-color: #fff; } .welcome .row.go span { color: #444; } .welcome .row.quiet { border-color: transparent; background: none; }
 .welcome .x { position: absolute; right: 12px; top: 12px; border: 0; background: none; color: var(--dim); text-decoration: underline; font-size: 12.5px; cursor: pointer; } .welcome .fine { margin: 10px 0 0; }
 @media (max-width: 820px) { .welcome { left: 10px; right: 10px; width: auto; top: calc(58px + var(--sat)); max-height: 52%; padding: 14px; } .welcome h2 { font-size: 20px; } }
+/* regional3: the kit-based spinal draft, review accounts only (world/js/neuraxial_kit_review.js) */
+#nxKitReview { position: fixed; inset: 0; z-index: 60; background: rgba(12, 16, 20, 0.72); overflow: auto; padding: 16px; }
+#nxKitReview .nx-kit-card { max-width: 1180px; margin: 0 auto; background: #1d2328; color: #e8edf1; border-radius: 14px; padding: 18px 20px; }
+#nxKitReview .nx-kit-banner { background: #5a3b12; color: #fff3df; padding: 8px 12px; border-radius: 8px; }
+#nxKitReview .nx-kit-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 18px; }
+@media (max-width: 820px) { #nxKitReview .nx-kit-cols { grid-template-columns: 1fr; } }
+#nxKitReview .nx-kit-tray { width: 100%; height: auto; color: #c9d3da; background: #2a3238; border-radius: 8px; margin: 8px 0; }
+#nxKitReview .nx-kit-steps li { margin: 6px 0; padding: 6px 8px; border-radius: 8px; opacity: .7; }
+#nxKitReview .nx-kit-steps li.on { background: #26313a; opacity: 1; } #nxKitReview .nx-kit-steps li.done { opacity: .5; }
+#nxKitReview .nx-kit-kinds i { font-style: normal; font-size: 11px; border: 1px solid #6b7a85; border-radius: 10px; padding: 1px 7px; margin-right: 4px; }
+#nxKitReview dl { display: grid; grid-template-columns: 9em 1fr; gap: 2px 8px; font-size: 12px; margin: 4px 0; } #nxKitReview dt { color: #9fb0bc; }
+#nxKitReview a { color: #9cc8ef; } #nxKitReview code { font-size: 11px; word-break: break-all; }
+.nx-standin-labor, .nx-standin-tag { color: #ffd9a8; }
+#nxKitReview button.row.go, #nxKitReview button.row.go b { color: #10161a; }

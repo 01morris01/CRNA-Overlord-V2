@@ -45,6 +45,7 @@ import { gatedOn, reviewOn, isGated, isReviewPath, reviewName, newSecret, review
 import { pilotFlagsFor } from './ops.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 import { createFeatures, featuresFromEnv } from './features.mjs';
+import { reviewersFrom, reviewGet } from './review.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -182,7 +183,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       if (await feature(req, res, path, { who: store.whoIs(bearer(req)), readBody, send })) return;
     }
     // Nothing else lives under /api/ on this server. (The files in the checkout's api/ folder are the hosted deployment's functions; they are not served.)
-    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam') && !(path.startsWith('/api/assets/') && gatedOn(env))) { res.writeHead(404); return res.end('not found'); }
+    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam') && !path.startsWith('/api/review/') && !(path.startsWith('/api/assets/') && gatedOn(env))) { res.writeHead(404); return res.end('not found'); }
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
@@ -215,6 +216,13 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       if (isRegister) registrations.note(from);
       if (isPrivate(env) || gatedOn(env)) res.setHeader('set-cookie', secureIf(sessionCookie(r.token), req));      // pages and models are fetched without a bearer token; the cookie carries the session for those
       return send(res, 200, { ok: true, token: r.token, displayName: r.displayName });
+    }
+
+    // ---- /api/review/* — draft material for named reviewer accounts only (review.mjs); answers 401/403 itself ----
+    if (path.startsWith('/api/review/')) {
+      if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'Method not allowed.' });
+      const r = reviewGet(path.slice('/api/review/'.length), store.whoIs(bearer(req)), reviewersFrom(store.dir || null, env));
+      res.setHeader('cache-control', 'no-store'); return send(res, r.code, r.body);
     }
 
     // ---- everything below needs a token ----

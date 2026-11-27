@@ -1,0 +1,198 @@
+{
+ "pose": "lateral",
+ "state": "tied",
+ "joints": {
+  "neck01": [
+   -1e-05,
+   0.41829,
+   -0.6049
+  ],
+  "neck02": [
+   0.00381,
+   0.42929,
+   -0.61972
+  ],
+  "head": [
+   0.00068,
+   0.50709,
+   -0.63412
+  ],
+  "spine01": [
+   -1e-05,
+   0.23357,
+   -0.47711
+  ],
+  "spine03": [
+   -1e-05,
+   0.16834,
+   -0.26449
+  ],
+  "spine05": [
+   -1e-05,
+   0.17539,
+   -0.09041
+  ],
+  "clavicle.L": [
+   0.02228,
+   0.37525,
+   -0.54741
+  ],
+  "clavicle.R": [
+   -0.0223,
+   0.37525,
+   -0.54741
+  ],
+  "upperarm01.L": [
+   0.18168,
+   0.34651,
+   -0.5353
+  ],
+  "upperarm01.R": [
+   -0.1817,
+   0.34651,
+   -0.5353
+  ],
+  "lowerarm01.L": [
+   0.20561,
+   0.49532,
+   -0.31764
+  ],
+  "lowerarm01.R": [
+   -0.16237,
+   0.42791,
+   -0.28411
+  ],
+  "wrist.L": [
+   0.21534,
+   0.25354,
+   -0.1828
+  ],
+  "wrist.R": [
+   -0.17359,
+   0.47861,
+   -0.01201
+  ],
+  "upperleg01.L": [
+   0.08535,
+   0.16814,
+   -0.06775
+  ],
+  "upperleg01.R": [
+   -0.08536,
+   0.16814,
+   -0.06775
+  ],
+  "lowerleg01.L": [
+   0.13449,
+   0.55898,
+   0.11018
+  ],
+  "lowerleg01.R": [
+   -0.1345,
+   0.57044,
+   0.08248
+  ],
+  "root": [
+   2e-05,
+   0.01364,
+   -0.07711
+  ],
+  "pelvis.L": [
+   -1e-05,
+   0.17539,
+   -0.09041
+  ],
+  "pelvis.R": [
+   -1e-05,
+   0.17539,
+   -0.09041
+  ]
+ },
+ "vertices": 20591,
+ "stats": {
+  "raw_sim_inside_skin_pct_over_5mm": {
+   "front": 2.22,
+   "back": 2.08
+  },
+  "finish_points_moved": 991,
+  "skin_fix_points_moved": 326,
+  "inside_skin_pct_over_5mm": {
+   "front": 0.37,
+   "back": 1.12
+  },
+  "overlap": [
+   {
+    "height_m": 0.03,
+    "left_panel_edge_x": -0.097,
+    "right_panel_edge_x": 0.075,
+    "overlap_m": 0.172
+   },
+   {
+    "height_m": 0.089,
+    "left_panel_edge_x": -0.137,
+    "right_panel_edge_x": 0.119,
+    "overlap_m": 0.256
+   },
+   {
+    "height_m": 0.148,
+    "left_panel_edge_x": -0.065,
+    "right_panel_edge_x": 0.107,
+    "overlap_m": 0.172
+   },
+   {
+    "height_m": 0.207,
+    "left_panel_edge_x": -0.01,
+    "right_panel_edge_x": 0.098,
+    "overlap_m": 0.108
+   },
+   {
+    "height_m": 0.267,
+    "left_panel_edge_x": -0.025,
+    "right_panel_edge_x": 0.085,
+    "overlap_m": 0.11
+   },
+   {
+    "height_m": 0.326,
+    "left_panel_edge_x": -0.008,
+    "right_panel_edge_x": 0.083,
+    "overlap_m": 0.092
+   },
+   {
+    "height_m": 0.385,
+    "left_panel_edge_x": -0.013,
+    "right_panel_edge_x": 0.07,
+    "overlap_m": 0.083
+   },
+   {
+    "height_m": 0.444,
+    "left_panel_edge_x": -0.037,
+    "right_panel_edge_x": 0.068,
+    "overlap_m": 0.105
+   },
+   {
+    "height_m": 0.504,
+    "left_panel_edge_x": -0.075,
+    "right_panel_edge_x": 0.084,
+    "overlap_m": 0.16
+   },
+   {
+    "height_m": 0.563,
+    "left_panel_edge_x": -0.097,
+    "right_panel_edge_x": 0.097,
+    "overlap_m": 0.194
+   }
+  ],
+  "source_back_gap_m": {
+   "left": [
+    0.11523667414495395,
+    0.21534337885036617
+   ],
+   "right": [
+    0.11770003985462449,
+    0.20354011021536517
+   ]
+  },
+  "back_overlap_pattern_m": 0.2
+ },
+ "note": "made by tools/people/hero/r3/gown.py (round 3b) from the pose export; joints in the figure glTF frame"
+}

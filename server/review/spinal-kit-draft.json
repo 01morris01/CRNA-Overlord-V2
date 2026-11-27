@@ -1,0 +1,424 @@
+{
+ "status": "DRAFT for faculty and developer review. Not reviewed by faculty. Not shown to students. Not scored. Not clinically validated.",
+ "opened": "2026-11-26",
+ "categories": {
+  "kit-specific": "depends on the kit in hand (contents, components, the order its packing allows)",
+  "institutional choice": "a local decision (policy, who does what)",
+  "general principle": "a principle stated by a general source"
+ },
+ "sources": {
+  "udani2014": {
+   "cite": "Udani AD, Macario A, Nandagopal K, et al. Simulation-based mastery learning with deliberate practice improves clinical performance in spinal anesthesia. Anesthesiol Res Pract 2014;2014:659160 (Table 1: a 16-step checklist; prep, then the tray opened before sterile gloves, then drapes). CC BY.",
+   "url": "https://doi.org/10.1155/2014/659160"
+  },
+  "wfsa2000": {
+   "cite": "World Federation of Societies of Anaesthesiologists. Spinal anaesthesia: a practical guide. Update in Anaesthesia 12 (2000). Free educational material; 26 years old.",
+   "url": "https://resources.wfsahq.org/wp-content/uploads/uia-12-SPINAL-ANAESTHESIA-A-PRACTICAL-GUIDE.pdf"
+  },
+  "asa2017": {
+   "cite": "Practice Advisory for the Prevention, Diagnosis, and Management of Infectious Complications Associated with Neuraxial Techniques. Anesthesiology 2017;126:585-601. Free to read at the publisher; all rights reserved.",
+   "url": "https://doi.org/10.1097/ALN.0000000000001521"
+  },
+  "aa2014": {
+   "cite": "Association of Anaesthetists, OAA, RA-UK, APAGBI. Safety guideline: skin antisepsis for central neuraxial blockade. Anaesthesia 2014;69:1279-1286. Free access at the publisher (no open licence); the Association lists it as under review.",
+   "url": "https://doi.org/10.1111/anae.12844"
+  },
+  "aa2026": {
+   "cite": "Association of Anaesthetists, RCoA, OAA, RA-UK, CAI, ANZCA. Consensus statement on gowns for neuraxial procedures. Anaesthesia 2026;81:1257-1268. CC BY-NC (PMC13446829). Read by the research step of this worker on 26 Nov 2026; not reopened by the author of this file.",
+   "url": "https://doi.org/10.1111/anae.70212"
+  },
+  "chloraprep": {
+   "cite": "ChloraPrep One-Step (chlorhexidine gluconate 2% and isopropyl alcohol 70%) label. DailyMed setid f06e4f9d-6cef-b57a-e053-2a95a90a7337. Directions: dry sites scrub 30 s and air-dry about 30 s; moist sites 2 min and about 1 min; do not use for lumbar puncture or in contact with the meninges.",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f06e4f9d-6cef-b57a-e053-2a95a90a7337"
+  },
+  "bd405671": {
+   "cite": "BD Spinal Tray with BD Whitacre needle 25 G x 3.5 in., SKU 405671, product page (specifications tab).",
+   "url": "https://www.bd.com/en-us/products-and-solutions/products/product-page.405671"
+  },
+  "smiths": {
+   "cite": "Smiths Medical spinal kit V49663C-25 (25 G pencil point), DailyMed kit listing: drug components only (epinephrine 1 mg/mL 1 mL, lidocaine 5 mL, Marcaine Spinal 2 mL, povidone-iodine 10% 22.5 mL).",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6e04f24a-a4ca-4e84-b3b3-7deba0b9cad0"
+  },
+  "chak": {
+   "cite": "Chakraverty R, et al. J Anat 2007;210:232-236 (already cited by the case).",
+   "url": "https://doi.org/10.1111/j.1469-7580.2006.00686.x"
+  },
+  "label": {
+   "cite": "Marcaine Spinal label (already cited by the case).",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9679cc05-2f8a-4e88-53b5-6e9122c8b8c0"
+  }
+ },
+ "today": [
+  [
+   "brief",
+   "Meet the patient (monitors; optional fluid bolus; consent confirmed)"
+  ],
+  [
+   "position",
+   "Position"
+  ],
+  [
+   "landmarks",
+   "Landmarks"
+  ],
+  [
+   "sterile",
+   "Sterile set-up: cap and mask with hand hygiene; sterile gloves; skin antiseptic left to dry; sterile drape; drugs drawn up on the tray (scored as one item: all five in this order)"
+  ],
+  [
+   "local",
+   "Local anesthetic"
+  ],
+  [
+   "needle",
+   "Needle, naming the layers"
+  ],
+  [
+   "dose",
+   "Drug and dose"
+  ],
+  [
+   "care",
+   "Care of the block"
+  ],
+  [
+   "done",
+   "Debrief"
+  ]
+ ],
+ "steps": [
+  {
+   "id": "consent",
+   "text": "Consent confirmed, time-out, monitors on and a baseline read",
+   "kinds": [
+    "institutional choice",
+    "general principle"
+   ],
+   "sources": [
+    "udani2014",
+    "wfsa2000"
+   ],
+   "interaction": "Three buttons on the panel: consent, time-out (patient, procedure, site, allergies, anticoagulation), monitors",
+   "recorded": "time of each; time-out items ticked",
+   "scoring": "Monitors before the needle: as today. Time-out: not scored until faculty define its content for a midline block",
+   "uncertainty": "No open text of a neuraxial time-out was read (Joint Commission and WHO pages did not load). Udani step 1 is a time-out with pulse oximetry and blood pressure; consent sits outside its checklist."
+  },
+  {
+   "id": "position",
+   "text": "Positioned sitting or on the side; the two ties at the back of the gown untied and the back opened",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000"
+   ],
+   "interaction": "Position buttons; the body moves; the gown is shown tied, then untied and opened",
+   "recorded": "position; time",
+   "scoring": "Position sitting or lateral: as today. Untying: not scored",
+   "uncertainty": "No open source covers the gown; sitting is described as easier in obesity (WFSA)."
+  },
+  {
+   "id": "landmarks",
+   "text": "Iliac crests palpated; interspace chosen and marked",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "chak",
+    "wfsa2000",
+    "udani2014"
+   ],
+   "interaction": "Markers on the back (as today)",
+   "recorded": "crests palpated; space chosen",
+   "scoring": "As today",
+   "uncertainty": "Udani palpates with non-sterile gloves before the prep."
+  },
+  {
+   "id": "asepsis",
+   "text": "Cap and mask on; hand hygiene",
+   "kinds": [
+    "general principle",
+    "institutional choice"
+   ],
+   "sources": [
+    "asa2017",
+    "aa2014",
+    "aa2026"
+   ],
+   "interaction": "Three buttons",
+   "recorded": "each, with time",
+   "scoring": "Proposed: all three before the kit is opened",
+   "uncertainty": "ASA says hand washing; the UK sources ask for surgical hand antisepsis to the elbow. Which standard, and is a surgical scrub expected?"
+  },
+  {
+   "id": "open",
+   "text": "Outer wrap of the kit opened without touching the inside; inner wrap opened",
+   "kinds": [
+    "kit-specific",
+    "institutional choice"
+   ],
+   "sources": [
+    "udani2014",
+    "wfsa2000",
+    "bd405671"
+   ],
+   "interaction": "The tray appears closed on the trolley; the learner opens the outer wrap, then the inner wrap; the laid-out contents are shown",
+   "recorded": "opened; whether before or after gloves",
+   "scoring": "Not scored until faculty answer the order question",
+   "uncertainty": "No instructions for use of a spinal tray describing how its wrap is opened were found openly. Udani opens the tray before sterile gloves; WFSA gloves first. Who opens the outer wrap (assistant or the anesthetist) is a local choice."
+  },
+  {
+   "id": "gloves",
+   "text": "Sterile gloves on (sterile gown if local policy asks)",
+   "kinds": [
+    "general principle",
+    "institutional choice"
+   ],
+   "sources": [
+    "asa2017",
+    "aa2014",
+    "aa2026"
+   ],
+   "interaction": "Gloves button; gown button offered",
+   "recorded": "gloves; gown worn or not",
+   "scoring": "Gloves before touching the kit contents: proposed scored. Gown: not scored",
+   "uncertainty": "Gown: ASA finds the evidence equivocal; the 2026 UK consensus says not mandatory for an uncomplicated adult single shot and encourages it for trainees."
+  },
+  {
+   "id": "prep",
+   "text": "Skin antiseptic applied and allowed to dry before the skin is touched again; antiseptic kept away from the drugs and needles",
+   "kinds": [
+    "kit-specific",
+    "institutional choice",
+    "general principle"
+   ],
+   "sources": [
+    "aa2014",
+    "asa2017",
+    "chloraprep",
+    "smiths",
+    "bd405671"
+   ],
+   "interaction": "The kit's applicator; a visible wet area that dries on a timer; a warning if the needle is used before it is dry",
+   "recorded": "agent; time applied; time of the next touch",
+   "scoring": "Proposed: dry before the needle (scored). Which agent: not scored until faculty decide",
+   "uncertainty": "Kits differ: BD 405671 lists prep sponge-sticks without naming the agent; the Smiths kit lists povidone-iodine 10%. The ChloraPrep 2% label excludes lumbar puncture and contact with the meninges; the UK guideline prefers 0.5% chlorhexidine in alcohol. Drying time: the 2% label gives about 30 s on a dry site; the guidelines say dry without a time."
+  },
+  {
+   "id": "drape",
+   "text": "Fenestrated drape placed over the chosen space",
+   "kinds": [
+    "kit-specific",
+    "general principle"
+   ],
+   "sources": [
+    "bd405671",
+    "asa2017",
+    "aa2014"
+   ],
+   "interaction": "Drape button; the drape appears with its window over the marked space",
+   "recorded": "time",
+   "scoring": "Proposed: drape before the needle (scored)",
+   "uncertainty": "Order of prep, drape and drawing up varies between the sources."
+  },
+  {
+   "id": "drugs",
+   "text": "Local anesthetic and the intrathecal drug drawn up from the kit and checked (name, strength, expiry); the filter needle used if local policy asks; syringes labelled",
+   "kinds": [
+    "kit-specific",
+    "institutional choice",
+    "general principle"
+   ],
+   "sources": [
+    "bd405671",
+    "smiths",
+    "wfsa2000",
+    "label"
+   ],
+   "interaction": "Ampoules on the tray with their labels; the learner reads and confirms each",
+   "recorded": "each drug checked; filter needle used or not; labels",
+   "scoring": "Proposed: intrathecal drug checked before drawing up (scored). Filter needle and labels: not scored",
+   "uncertainty": "Kits differ in drugs: BD 405671 lists bupivacaine 0.75% in dextrose 8.25% 2 mL, lidocaine 1% 5 mL and epinephrine 0.1% 1 mL; other kits ship without drugs or with others. No open guideline on filter needles or labelling inside the sterile field was found."
+  },
+  {
+   "id": "wheal",
+   "text": "Skin wheal and track of local anesthetic at the marked space",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000",
+    "udani2014"
+   ],
+   "interaction": "As today (lidocaine 1% from the kit)",
+   "recorded": "dose",
+   "scoring": "As today",
+   "uncertainty": ""
+  },
+  {
+   "id": "introducer",
+   "text": "Introducer placed in the midline, slightly cephalad",
+   "kinds": [
+    "kit-specific",
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000",
+    "udani2014",
+    "bd405671"
+   ],
+   "interaction": "An introducer step before the spinal needle",
+   "recorded": "placed; angle as chosen",
+   "scoring": "Not scored",
+   "uncertainty": "Kit dependent: BD 405671 has a 20 G introducer for its 25 G pencil-point needle."
+  },
+  {
+   "id": "needle",
+   "text": "Spinal needle through the introducer until free flow of cerebrospinal fluid",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000",
+    "udani2014"
+   ],
+   "interaction": "As today (layers named at checkpoints)",
+   "recorded": "layers; CSF seen",
+   "scoring": "As today",
+   "uncertainty": "With a 25 G needle fluid can take 20 to 30 s to appear (WFSA)."
+  },
+  {
+   "id": "inject",
+   "text": "Aspirate, inject slowly, aspirate again",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000",
+    "udani2014",
+    "label"
+   ],
+   "interaction": "As today",
+   "recorded": "dose; time",
+   "scoring": "As today",
+   "uncertainty": "Barbotage: no open source found."
+  },
+  {
+   "id": "remove",
+   "text": "Needle and introducer removed together; site dressed",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000",
+    "udani2014"
+   ],
+   "interaction": "A button; a dressing appears on the back",
+   "recorded": "time",
+   "scoring": "Not scored",
+   "uncertainty": ""
+  },
+  {
+   "id": "assess",
+   "text": "Patient repositioned; block assessed; pressure watched",
+   "kinds": [
+    "general principle"
+   ],
+   "sources": [
+    "wfsa2000",
+    "udani2014",
+    "label"
+   ],
+   "interaction": "As today (care stage)",
+   "recorded": "as today",
+   "scoring": "As today",
+   "uncertainty": ""
+  }
+ ],
+ "trays": [
+  {
+   "id": "bd405671",
+   "name": "BD Spinal Tray, SKU 405671 (one commercial example)",
+   "source": "bd405671",
+   "items": [
+    [
+     "needle",
+     "25 G x 3.5 in. Whitacre (pencil-point) spinal needle"
+    ],
+    [
+     "introducer",
+     "20 G x 1.25 in. introducer needle"
+    ],
+    [
+     "syringe",
+     "5 mL Glaspak Luer-slip syringe"
+    ],
+    [
+     "syringe",
+     "3 mL Luer-Lok syringe with 25 G x 1 in. needle"
+    ],
+    [
+     "filter",
+     "18 G x 1.5 in. blunt filter needle, 5 micron"
+    ],
+    [
+     "drug",
+     "Bupivacaine 0.75% in dextrose 8.25%, 2 mL"
+    ],
+    [
+     "drug",
+     "Lidocaine 1%, 5 mL"
+    ],
+    [
+     "drug",
+     "Epinephrine 0.1%, 1 mL"
+    ],
+    [
+     "prep",
+     "Prep sponge-sticks (agent not named on the page)"
+    ],
+    [
+     "drape",
+     "Clear fenestrated drape, 4 in. window, 32 x 24 in."
+    ]
+   ]
+  },
+  {
+   "id": "smiths",
+   "name": "Smiths Medical spinal kit V49663C-25 (drug parts only, from its DailyMed kit listing)",
+   "source": "smiths",
+   "items": [
+    [
+     "drug",
+     "Epinephrine 1 mg/mL, 1 mL"
+    ],
+    [
+     "drug",
+     "Lidocaine, 5 mL"
+    ],
+    [
+     "drug",
+     "Marcaine Spinal, 2 mL"
+    ],
+    [
+     "prep",
+     "Povidone-iodine 10%, 22.5 mL"
+    ]
+   ]
+  }
+ ],
+ "questions": [
+  "Which spinal kits are used at your sites, and what is in them (needle type and gauge, introducer, drugs or none, antiseptic agent, drape)?",
+  "Order: open the kit before sterile gloves (Udani 2014) or glove first (WFSA 2000)? Who opens the outer wrap?",
+  "Antiseptic: 0.5% or 2% chlorhexidine in alcohol, or povidone-iodine? The 2% applicator's label excludes lumbar puncture and contact with the meninges.",
+  "Drying time to teach and to check: the 2% label says about 30 s on a dry site; the guidelines say dry with no time.",
+  "Prep before the kit is opened (keeps antiseptic off the tray) or after gloving from the kit's own applicator?",
+  "Sterile gown: required, encouraged for trainees, or not taught?",
+  "Hand hygiene: hand washing (ASA) or surgical hand antisepsis to the elbow (UK sources)?",
+  "Filter needle and syringe labels inside the sterile field: required?",
+  "Time-out content for a midline block (what replaces the side check)?",
+  "Which steps are scored, and is order scored or only presence?",
+  "Untying and opening the gown: whose task at your sites (nurse or anesthetist), and should it be taught at all?"
+ ],
+ "marker": "r3-spinal-kit-draft-2026-11-26"
+}

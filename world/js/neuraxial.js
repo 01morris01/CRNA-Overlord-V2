@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import { createNeuraxialCase, neuraxialOffer, STAGE_NAMES, EPIDURAL_DEPTH, CSF_DEPTH, NEEDLE_MARK_CM } from './neuraxial_case.js';
 import { createPosedBody } from './neuraxial_pose.js';
 import { timelineSVG } from './neuraxial_plot.js';
-import { SOURCES, PATIENTS, INTERSPACES, LANDMARK_TEXT, STERILE, LAYERS, DOSES, LABEL_DOSING, TEST_POINTS, TEST_NOTE, BROMAGE, TREATMENTS, NOT_MODELED, STAND_IN, VARIANT_TEXT, LAYER_DEPTH_MM } from '../data/neuraxial.js';
+import { createKitReview } from './neuraxial_kit_review.js';
+import { SOURCES, PATIENTS, INTERSPACES, LANDMARK_TEXT, STERILE, LAYERS, DOSES, LABEL_DOSING, TEST_POINTS, TEST_NOTE, BROMAGE, TREATMENTS, NOT_MODELED, STAND_IN, LABOR_STAND_IN, VARIANT_TEXT, LAYER_DEPTH_MM } from '../data/neuraxial.js';
 import { recordAttempt } from './save.js';
 import { sfx } from './audio.js';
 import { contentSet } from '../../core/contentSet.js';
@@ -48,7 +49,7 @@ function layerSVG(depth, kind, named) {
 
 export async function mountNeuraxial({ world, state, persist, ui, clinical, periop = null, enterHall = null, wipe = null, marksLayer = null }) {
   const ST = Object.fromEntries(world.stations.map((s) => [s.key, s])), G = (state.game.neuraxial ||= {}); G.attempts ||= [];
-  const api = { open: {}, case: null, room: null, speed: 1, figure: {} };
+  const api = { open: {}, case: null, room: null, speed: 1, figure: {} }, kitReview = createKitReview(); api.kitReview = kitReview;
   let K = null, room = null, how = 'cold', lastSay = null, paintT = 0, sheet = null, spot = null, body = null, marks = [], sceneKey = '', fitT = 1, viewName = 'whole';
   const BODIES = {}, layer = marksLayer || document.getElementById('nxMarks');
   const busyElsewhere = () => !!(periop && periop.case);
@@ -75,7 +76,9 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
   function syncScene(force = false) { if (!K || !body) return; const S = K.S, labor = K.kind === 'labor', pos = K.now().position, placing = ['landmarks', 'sterile', 'local', 'needle', 'dose', 'catheter', 'test'].includes(K.stage);
     const wantPose = K.stage === 'done' || K.stage === 'brief' || K.stage === 'position' ? 'supine' : placing || (K.stage === 'care' && pos === 'sitting' && S.lie === null) ? (S.position === 'lateral' ? 'lateral' : 'sitting') : pos === 'sitting' ? 'sitting' : pos === 'lateral' ? 'lateral' : 'supine';
     const tiltDeg = wantPose === 'supine' && K.stage === 'care' ? (pos === 'head_down' ? 12 : pos === 'head_up' ? -12 : 0) : 0, quizKey = S.quiz === null ? '' : 'q', key = [K.stage, wantPose, tiltDeg, S.crests, S.space, S.depth, S.catheterMarkCm, S.needleOut, S.tests.length, how, quizKey].join('|'); if (!force && key === sceneKey) return; const poseChanged = body.pose !== wantPose || body.tiltDeg !== tiltDeg, stageChanged = sceneKey.split('|')[0] !== K.stage; sceneKey = key;
-    if (poseChanged || force) { body.setTilt(0, stretcher(room)); body.set(wantPose, -1); body.setWrap(wantPose !== 'supine'); body.setTilt(tiltDeg, stretcher(room)); }
+    if (poseChanged || force) { body.setTilt(0, stretcher(room)); body.set(wantPose, -1); body.setWrap(wantPose !== 'supine'); body.setTilt(tiltDeg, stretcher(room)); if (body.setRail) body.setRail(stretcher(room), wantPose === 'sitting');
+      // the gown: tied until the patient is positioned for the block; then untied and opened at the back (shown tied for a moment first)
+      const open = wantPose !== 'supine' && K.S.gown === 'open'; if (body.setGown) { if (open && body.gownState !== 'open') { body.setGown('tied'); const mine = K; setTimeout(() => { if (K === mine && body && body.pose !== 'supine') body.setGown('open'); }, 1200); } else body.setGown(open ? 'open' : 'tied'); } }
     body.resetNeedle(); body.setCrestLine(false);
     const list = [];
     if (wantPose !== 'supine') { const B = body.back(); body.setCrestLine(S.crests && ['landmarks', 'sterile', 'local'].includes(K.stage));
@@ -99,7 +102,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
 
   function stageHTML() { const S = K.S, labor = K.kind === 'labor', P = K.patient;
     switch (K.stage) {
-      case 'brief': return `<p>${esc(P.brief)}</p>${btn('monitors', 'Put on the oximeter, cuff and ECG', 'And read the baseline aloud.', { off: S.monitors })}${btn('coload', 'Start a 500 mL crystalloid bolus', 'Optional. Recorded; not judged.', { off: S.coload })}${btn('begin', 'Confirm consent and begin', 'Position comes next.', { go: S.monitors })}${labor ? `<p class="fine"><b>${NOT_MODELED.labor}</b></p>` : ''}`;
+      case 'brief': return `<p>${esc(P.brief)}</p>${btn('monitors', 'Put on the oximeter, cuff and ECG', 'And read the baseline aloud.', { off: S.monitors })}${btn('coload', 'Start a 500 mL crystalloid bolus', 'Optional. Recorded; not judged.', { off: S.coload })}${btn('begin', 'Confirm consent and begin', 'Position comes next.', { go: S.monitors })}${labor ? `<p class="fine"><b>${NOT_MODELED.labor}</b></p><p class="nx-standin-labor"><b>${LABOR_STAND_IN}</b></p>` : ''}`;
       case 'position': return `<p>How will ${esc(P.name)} be positioned for the needle?</p>${btn('position', 'Sitting', 'On the edge of the ' + (labor ? 'bed' : 'stretcher') + ', feet supported, back curved.', { arg: 'sitting' })}${btn('position', 'On the side', 'Knees drawn up, chin down.', { arg: 'lateral' })}${btn('position', 'Lying on the back', '', { arg: 'supine' })}<p class="fine">For a hyperbaric spinal the position during and just after injection changes how far the drug spreads. </p><p class="fine nx-standin">${STAND_IN}</p>${src('label', 'hocking')}`;
       case 'landmarks': return `<p>Find the space on the patient's back. Palpate the crests first (tap either hip marker on the body, or the button), then tap the space you choose: on the body, or on the drawing below.</p>${btn('palpate', 'Palpate both iliac crests', 'Thumbs meet in the midline.', { off: S.crests })}${S.crests ? `<p class="fine">${LANDMARK_TEXT}</p>` : ''}<details class="nx-fold" ${touchSmall() ? 'open' : ''}><summary>The same choice on a drawing</summary>${backSVG({ crests: S.crests, picked: S.space })}</details><p class="fine">On the body the four spaces from L1-2 to L4-5 are marked without names until the crests are palpated; the line between the crests is then drawn at L4, where imaging puts it in most adults. The markers are placed on the stand-in body by rule.</p>${src('chak', 'spinalSP')}`;
       case 'sterile': return `<p>Do the sterile set-up in the order you would at the bedside. Each tap is recorded with its order.</p>${[...STERILE].sort((a, b) => a[1].localeCompare(b[1])).map(([id, text]) => btn('sterile', text, '', { arg: id, off: S.sterile.includes(id) })).join('')}<p class="fine">The order this is checked against is an AI draft for faculty to correct; no infection-control guideline was opened for it.</p>`;
@@ -132,7 +135,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
       ${btn('finish', 'End the case and see the debrief', 'Your timeline, the model\'s level, and the checklist.', { go: true })}<p class="fine">${labor ? NOT_MODELED.labor : NOT_MODELED.spinal}</p><p class="fine nx-standin">${STAND_IN}</p>${src('qrh', 'ferre')}`; }
 
   function paint() { if (!K) return; if (K.stage === 'done') return debrief(); const [title] = TITLES[K.kind], foldOpen = {}; document.querySelectorAll('#wPlace .nx-fold').forEach((d, i) => { foldOpen[i] = d.open; });
-    const E = ui.panel(room, `<small>${ROOMS[room].small} · ${esc(K.patient.name)}, ${esc(K.patient.age)} · fictional</small><h2>${esc(STAGE_NAMES[K.stage])}.</h2>${steps()}${vitals()}${said()}${stageHTML()}`, onClose); E.classList.add('nx'); E.dataset.nxStage = K.stage; E.dataset.nxKind = K.kind;
+    const E = ui.panel(room, `<small>${ROOMS[room].small} · ${esc(K.patient.name)}, ${esc(K.patient.age)} · fictional</small>${K.kind === 'labor' ? '<p class="fine nx-standin-tag">Stand-in body: not pregnant, not female.</p>' : ''}<h2>${esc(STAGE_NAMES[K.stage])}.</h2>${steps()}${vitals()}${said()}${stageHTML()}`, onClose); E.classList.add('nx'); E.dataset.nxStage = K.stage; E.dataset.nxKind = K.kind;
     E.querySelectorAll('.nx-fold').forEach((d, i) => { if (i in foldOpen) d.open = foldOpen[i]; }); bind(E); syncScene(); }
   function bind(E) {
     const fire = (el) => { const a = el.dataset.a; let arg = el.dataset.arg; if (!a) return; sfx('tap'); let r;
@@ -158,7 +161,7 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
     recordAttempt(state, { objective: `neuraxial.${K.kind}.checklist`, item: K.patient.id, evidence: 'applied', correct: s.met === s.of, picked: `${s.met}/${s.of}`, where: room });
     if (s.declared.length) recordAttempt(state, { objective: 'neuraxial.sensory-level', item: K.patient.id + ':level', evidence: 'applied', correct: s.declared.some((d) => d.right && d.tested), picked: s.declared.map((d) => d.seg).join(','), where: room });
     (state.game.progress ||= {})[K.kind === 'labor' ? 'laborEpiduralDone' : 'spinalDone'] = true; persist(); return s; }
-  function endCase() { loading = false; if (spot) spot.set(null); spot = null; if (body) { body.resetNeedle(); body.setCrestLine(false); body.setWrap(false); body.setTilt(0, stretcher(api.room)); body.set('supine', -1); } body = null; setMarks([]); sceneKey = ''; world.inset(0, 0, 0, 0); K = null; api.case = null; api.room = null; sheet = null; api.speed = 1; delete G.current; }
+  function endCase() { loading = false; if (spot) spot.set(null); spot = null; if (body) { body.resetNeedle(); body.setCrestLine(false); body.setWrap(false); body.setTilt(0, stretcher(api.room)); if (body.setRail) body.setRail(stretcher(api.room), false); body.set('supine', -1); } body = null; setMarks([]); sceneKey = ''; world.inset(0, 0, 0, 0); K = null; api.case = null; api.room = null; sheet = null; api.speed = 1; delete G.current; }
 
   let testSeed = null, startToken = 0, loading = false;
   /** Start a case. The seed is drawn here, kept in the save with the attempt, and decides what this attempt holds. `opts.seed` or
@@ -189,8 +192,9 @@ export async function mountNeuraxial({ world, state, persist, ui, clinical, peri
       ${R.kinds.map((k, i) => btn('start', TITLES[k][0], TITLES[k][1], { arg: k, go: i === 0, off: busyElsewhere() })).join('')}
       ${key === 'procedure' ? scheduled() : ''}
       ${last ? `<p class="fine">Your last attempt: ${last.met} of ${last.of} checklist items${last.peakSegment ? `, block to ${last.peakSegment}` : ''} (${new Date(last.t).toLocaleDateString()}). ${mine.length} kept.</p>` : ''}
+      ${key === 'labor' ? `<p class="nx-standin-labor"><b>${LABOR_STAND_IN}</b></p>` : ''}
       ${key === 'labor' ? '<p class="fine nx-fetal"><b>No fetal physiology is modeled.</b> The patient is an adult; nothing on any screen in this room is a fetal value.</p>' : ''}`);
-    E.querySelectorAll('[data-a=start]').forEach((b) => (b.onclick = () => { sfx('tap'); start(b.dataset.arg); })); E.querySelectorAll('[data-sched]').forEach((b) => (b.onclick = () => { sfx('tap'); const e = periop.byId[b.dataset.sched]; start('spinal', { patient: asPatient(e) }); })); if (BODIES[key]) { BODIES[key].show(true); } else figure(key, R.kinds[0]); }
+    E.querySelectorAll('[data-a=start]').forEach((b) => (b.onclick = () => { sfx('tap'); start(b.dataset.arg); })); E.querySelectorAll('[data-sched]').forEach((b) => (b.onclick = () => { sfx('tap'); const e = periop.byId[b.dataset.sched]; start('spinal', { patient: asPatient(e) }); })); if (BODIES[key]) { BODIES[key].show(true); } else figure(key, R.kinds[0]); if (key === 'procedure') kitReview.offer(E); }
   for (const key of Object.keys(ROOMS)) if (ST[key]) api.open[key] = () => roomPanel(key);
 
   // ---- the regional bay: the sequence opens at the stretcher, and the unit shows one recorded, licensed picture

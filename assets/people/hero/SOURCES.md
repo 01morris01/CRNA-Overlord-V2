@@ -50,3 +50,23 @@ Editable sources (.blend files, work files): `~/Developer/overlord-asset-sources
   degrees (measured: 65 degrees puts them 3.4 cm over the edge).
 - **Arms.** His trunk is wider than the mattress leaves room for arms beside it, so in `flat` and `ramped` the upper arms
   lie against the chest wall and the forearms and hands rest on the flanks; nothing passes the mattress edge.
+
+## Regional round 3 (26 Nov 2026): the simulated gowns in `r3/`
+
+`r3/gown_<pose>_<state>.glb` (supine tied; sitting tied and open; lateral tied and open) are made by
+`tools/people/hero/r3/export_poses.py` (the body exactly as `world/js/neuraxial_pose.js` poses it) and
+`tools/people/hero/r3/gown.py` (Blender 5.1 cloth). Their cloth is p25's own gown sheet (cut, UVs; its print and the Poly Haven
+`stretch_poplin` weave, CC0, are applied in the game from p25's gown material, not stored again); its stair-stepped edges are
+smoothed; stitch lines, hem lines and the two neck ties are geometry made by the script. No third-party asset was added.
+Each GLB has a JSON beside it with the joints of the pose it was simulated for; the game uses it only within 1 cm of them.
+
+## Regional round 3b (27 Nov 2026): the gown remade
+
+Same files, same scripts (`r3/export_poses.py`, `r3/gown.py`), new construction. p25's lying gown has back edges 0.115-0.215 m
+either side of the spine, so its back could not close; each back panel is now extended across the spine (overlap 0.20 m at the
+shoulder blades, 0.60 m toward the hem, for this body's sitting seat girth of 1.97 m) and the hem is lowered 0.22 m. The cloth is
+simulated with the body moving from lying into each pose (no binding of points to the skin). Reference for the construction (open
+back, twill-tape ties at the back, shoulder snaps): Wikipedia, "Hospital gown" (text CC BY-SA 4.0), read 27 Nov 2026; nothing was
+copied from it. The panel layout (one front, two overlapping back panels, cap sleeves, two neck ties, no waist tie) is an
+engineering choice written in `gown.py`. No third-party asset was added.
+
