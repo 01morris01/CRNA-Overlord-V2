@@ -59,3 +59,14 @@ Editable sources (.blend files, work files): `~/Developer/overlord-asset-sources
 `stretch_poplin` weave, CC0, are applied in the game from p25's gown material, not stored again); its stair-stepped edges are
 smoothed; stitch lines, hem lines and the two neck ties are geometry made by the script. No third-party asset was added.
 Each GLB has a JSON beside it with the joints of the pose it was simulated for; the game uses it only within 1 cm of them.
+
+## Regional round 3b (27 Nov 2026): the gown remade
+
+Same files, same scripts (`r3/export_poses.py`, `r3/gown.py`), new construction. p25's lying gown has back edges 0.115-0.215 m
+either side of the spine, so its back could not close; each back panel is now extended across the spine (overlap 0.20 m at the
+shoulder blades, 0.60 m toward the hem, for this body's sitting seat girth of 1.97 m) and the hem is lowered 0.22 m. The cloth is
+simulated with the body moving from lying into each pose (no binding of points to the skin). Reference for the construction (open
+back, twill-tape ties at the back, shoulder snaps): Wikipedia, "Hospital gown" (text CC BY-SA 4.0), read 27 Nov 2026; nothing was
+copied from it. The panel layout (one front, two overlapping back panels, cap sleeves, two neck ties, no waist tie) is an
+engineering choice written in `gown.py`. No third-party asset was added.
+

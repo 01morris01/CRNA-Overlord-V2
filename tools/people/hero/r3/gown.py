@@ -42,7 +42,7 @@ log = lambda *a: print('[r3gown]', *a, flush=True)
 BACK_OVERLAP = float(os.environ.get('R3_OVERLAP', '0.20'))      # m, edge to edge across the spine in the flat pattern
 SEAT_EXTRA = float(os.environ.get('R3_SEAT', '0.40'))           # m, added to the overlap toward the hem (see extend_back)
 START = os.environ.get('R3_START', 'lying')                     # the dressing pose: lying (the gown's own) or standing
-QUICK = os.environ.get('R3_QUICK') == '1'; BEND = float(os.environ.get('R3_BEND', '3'))
+QUICK = os.environ.get('R3_QUICK') == '1'; BEND = float(os.environ.get('R3_BEND', '10'))
 
 def C(a):                                   # glTF frame (Y up) -> Blender (Z up): X left, Y toward the head, Z toward the face
     a = np.asarray(a, float); return np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1)
@@ -204,10 +204,12 @@ def back_edges(V, F):
         out[s] = np.array(chain)
     return out
 
+LAB = []
 def extend_back(V, F, UV, bodyV, bodyF):
     """Add cloth to each back panel from its edge across the spine to BACK_OVERLAP/2 past it, on the back's surface."""
     edges = back_edges(V, F); bv = BVHTree.FromPolygons([tuple(x) for x in bodyV], [tuple(int(y) for y in f) for f in bodyF])
     V = list(map(np.array, V)); UV = list(map(np.array, UV)); F = [tuple(f) for f in F]; info = {}
+    LAB.clear(); LAB.extend(np.sign(np.array(V)[:, 0]).astype(int).tolist())       # which panel each point belongs to (+1 left, -1 right)
     for s, chain in edges.items():
         # affine fit position (x, y) -> UV on this panel's back cloth near the edge, to continue the print
         Pa = np.array(V); near = np.where((Pa[:, 2] < 0.08) & (np.sign(Pa[:, 0]) == s) & (np.abs(Pa[:, 0]) < 0.26))[0]
@@ -227,7 +229,7 @@ def extend_back(V, F, UV, bodyV, bodyF):
                 h0 = max(0.004, zs - e[2]) if hit[0] is not None else top_off
                 off = h0 + (top_off - h0) * min(1, t * 1.6)
                 p = np.array([x, y, zs - off]) if hit[0] is not None else np.array([x, y, e[2]])
-                V.append(p); UV.append(np.array([x, y, 1.0]) @ coef); row.append(len(V) - 1)
+                V.append(p); UV.append(np.array([x, y, 1.0]) @ coef); row.append(len(V) - 1); LAB.append(s)
             rows.append(np.array(row))
         for a, b in zip(rows[:-1], rows[1:]):
             for i in range(len(chain) - 1):
@@ -239,29 +241,33 @@ def extend_back(V, F, UV, bodyV, bodyF):
     # keep the winding of the new faces consistent with their neighbours (outward normals): flip a panel's new faces if needed
     return V, F, np.array(UV), info
 
-HEM_DROP = float(os.environ.get('R3_HEM', '0.15'))               # m added below p25's hem (to just above the knee; the lap of this body is deep)
+HEM_DROP = float(os.environ.get('R3_HEM', '0.22'))               # m added below p25's hem (to just above the knee; the lap of this body is deep)
 def extend_hem(V, F, UV):
     """Lengthen the gown: rows of cloth straight down from every hem point (the hem is the part of the edge whose faces lie above it)."""
     nb = neighbours(F, len(V)); loop = max(boundary_loops(F), key=len); n = len(loop); hem = np.zeros(n, bool)
     for k in range(n):
         i = loop[k]; up = V[nb[i], 1].max() - V[i, 1]; hem[k] = up > 0.004 and V[i, 1] < V[:, 1].min() + 0.12
-    # the longest cyclic run of hem points
-    best, cur, start = (0, 0), 0, 0
-    for k in range(2 * n):
-        if hem[k % n]: cur += 1; best = max(best, (cur, k)) if cur <= n else best
-        else: cur = 0
-    ln, end = best; run = [loop[(end - ln + 1 + j) % n] for j in range(ln)]
-    V = list(map(np.array, V)); UV = list(map(np.array, UV)); F = [tuple(f) for f in F]; N = max(2, int(round(HEM_DROP / 0.025))); rows = [run]
-    ups = [nb[i][np.argmax(np.array(V)[nb[i], 1])] for i in run]
-    for k in range(1, N + 1):
-        row = []
-        for i, u in zip(run, ups):
-            dy = HEM_DROP * k / N; p = V[i] - np.array([0, dy, 0]); g = (UV[i] - UV[u]) / max(1e-4, V[u][1] - V[i][1])
-            V.append(p); UV.append(UV[i] + g * dy); row.append(len(V) - 1)
-        rows.append(row)
-    for a, b in zip(rows[:-1], rows[1:]):
-        for j in range(len(run) - 1): F += [(a[j], b[j], a[j + 1]), (a[j + 1], b[j], b[j + 1])]
-    log(f'hem lengthened by {HEM_DROP} m along {len(run)} edge points')
+    # every cyclic run of hem points (front, and each back panel's foot) of 4 or more
+    k0 = next((k for k in range(n) if not hem[k]), 0); runs, cur = [], []
+    for j in range(1, n + 1):
+        k = (k0 + j) % n
+        if hem[k]: cur.append(loop[k])
+        elif cur: runs.append(cur); cur = []
+    if cur: runs.append(cur)
+    runs = [r for r in runs if len(r) >= 4]
+    V = list(map(np.array, V)); UV = list(map(np.array, UV)); F = [tuple(f) for f in F]; N = max(2, int(round(HEM_DROP / 0.025)))
+    for run in runs:
+        rows = [run]; ups = [nb[i][np.argmax(np.array(V)[nb[i], 1])] for i in run]
+        for k in range(1, N + 1):
+            row = []
+            for i, u in zip(run, ups):
+                dy = HEM_DROP * k / N; p = V[i] - np.array([0, dy, 0]); g = (UV[i] - UV[u]) / max(1e-4, V[u][1] - V[i][1])
+                V.append(p); UV.append(UV[i] + g * dy); row.append(len(V) - 1); LAB.append(LAB[i])
+            rows.append(row)
+        for a, b in zip(rows[:-1], rows[1:]):
+            for j in range(len(run) - 1): F += [(a[j], b[j], a[j + 1]), (a[j + 1], b[j], b[j + 1])]
+    run = [i for r in runs for i in r]
+    log(f'hem lengthened by {HEM_DROP} m along {len(run)} edge points in {len(runs)} runs')
     return np.array(V), np.array(F), np.array(UV)
 
 def subdivide(V, F, UV):
@@ -274,11 +280,11 @@ def subdivide(V, F, UV):
     bpy.data.objects.remove(o, do_unlink=True); return P, Fs, U
 
 # ------------------------------------------------------------------ simulation
-def cloth_settings(cl, pin):
+def cloth_settings(cl, pin, stiff=3, self_fric=5):
     s = cl.settings; s.quality = 10; s.mass = 0.15; s.tension_stiffness = 20; s.compression_stiffness = 20; s.shear_stiffness = 10
-    s.bending_stiffness = BEND; s.air_damping = 2; s.vertex_group_mass = pin; s.pin_stiffness = 3
+    s.bending_stiffness = BEND; s.air_damping = 2; s.vertex_group_mass = pin; s.pin_stiffness = stiff
     cc = cl.collision_settings; cc.collision_quality = 6; cc.distance_min = 0.005; cc.use_self_collision = True; cc.self_distance_min = 0.004
-    cc.self_friction = 5; cc.self_impulse_clamp = 0.0; cc.impulse_clamp = 0.0
+    cc.self_friction = self_fric; cc.self_impulse_clamp = 0.0; cc.impulse_clamp = 0.0
 
 def eval_mesh(o):
     dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg); me = ev.to_mesh(); P = np.array([v.co[:] for v in me.vertices]); ev.to_mesh_clear(); return P
@@ -521,24 +527,28 @@ def pin_band(P):
 def nearest_idx(P, pts):
     return np.array([int(np.argmin(np.linalg.norm(P - q, axis=1))) for q in pts])
 
-def open_targets(P, Pflat, info, bodyo, pose, steps=4, x_open=0.17):
-    """Shape-key targets that draw each back panel's edge band round the trunk to x_open from the spine, in `steps` stages."""
+def open_targets(P, Pflat, info, bodyo, pose, steps=4, x_open=float(os.environ.get('R3_XOPEN', '0.15')), keep=1.45):
+    """Shape-key targets that fold each back panel aside, as a nurse does once the ties are undone: about the trunk's axis, the panel's
+    cloth between its edge and the flank (keep, radians from the spine) is drawn together so the edge lies x_open from the spine; the
+    fold is full from the hip joints to 0.33 m above them (the lumbar region and lower thorax) and fades to nothing at 0.50 m (the
+    shoulder blades stay covered and the gown stays on the shoulders). Done in `steps` stages so pinned points go round the back."""
     hip, neck, up, acr, front = trunk_frame(pose); rel = P - hip; along = rel @ up; x = rel @ acr; z = rel @ front
     r = np.hypot(x, z); phi = np.arctan2(x, -z); m = D['poses'][pose]['mattress']; mp, mn = C(m['point']), C(m['normal']); mn = mn / np.linalg.norm(mn)
-    w = np.zeros(len(P)); dphi = np.zeros(len(P))
+    w = np.zeros(len(P)); newphi = phi.copy()
+    fade = np.clip((0.50 - along) / 0.17, 0, 1) * np.clip((along + 0.06) / 0.09, 0, 1)
     for s in (1, -1):
-        e = info[s]['edge_sub']; he = along[e]; order = np.argsort(he); he = he[order]
-        phi_t = s * np.arcsin(np.clip(x_open / np.maximum(r[e][order], 0.05), 0, 0.95)); need = phi_t - phi[e][order]
-        # the band: the new cloth of this panel and the old sheet within 6 cm of the old edge, on the back, above the hip joints
-        old = Pflat[info[s]['old_edge_sub']]; dmin = np.min(np.linalg.norm(Pflat[:, None, :] - old[None, ::3, :], axis=2), axis=1)
-        band = (np.isin(np.arange(len(P)), info[s]['new_sub']) | ((dmin < 0.06) & (Pflat[:, 2] < 0.1) & (np.sign(Pflat[:, 0]) == s))) & (along > 0.03)
-        d = np.interp(along[band], he, need); dphi[band] = d
-        w[band] = np.where(np.isin(np.where(band)[0], info[s]['new_sub']), 1.0, 0.7)
-    keys = []
+        e = info[s]['edge_sub']; he = along[e]; order = np.argsort(he); he = he[order]; pe = (s * phi[e])[order]
+        mine = LABS == s                                                   # this panel's cloth (its own extension across the spine included)
+        pe_i = np.interp(along, he, pe); pt = np.arcsin(np.clip(x_open / np.maximum(r, 0.05), 0, 0.95))
+        sp = s * phi; band = mine & (fade > 0) & (sp < keep) & (sp >= pe_i - 0.05)
+        t = np.clip((sp - pe_i) / np.maximum(keep - pe_i, 1e-3), 0, 1); target = pt + t * (keep - pt)
+        newphi[band] = s * (sp[band] + (target[band] - sp[band]) * fade[band])
+        w[band] = np.where(fade[band] * (1 - t[band]) > 0.25, 1.0, 0.0)       # held points move exactly with the fold (a partial pin is a soft spring and did not follow)
+    keys = []; idx = np.where(w > 0)[0]
     for k in range(1, steps + 1):
-        f = k / steps; ph = phi + dphi * f; Q = P.copy(); idx = np.where(w > 0)[0]
+        f = k / steps; ph = phi + (newphi - phi) * f; Q = P.copy()
         Q[idx] = hip + up[None] * along[idx, None] + acr[None] * (r[idx] * np.sin(ph[idx]))[:, None] - front[None] * (r[idx] * np.cos(ph[idx]))[:, None]
-        Q = push_targets(Q, idx, bodyo, 0.012)
+        Q = push_targets(Q, idx, bodyo, 0.010)
         below = (Q[idx] - mp) @ mn < 0.01; Q[idx[below]] += mn * (0.01 - ((Q[idx[below]] - mp) @ mn))[:, None]
         keys.append(Q)
     return keys, w
@@ -546,7 +556,7 @@ def open_targets(P, Pflat, info, bodyo, pose, steps=4, x_open=0.17):
 def pinT_static(w):
     return w
 
-def run_open_steps(P, F, UV, keys, pinw, pose, frames_pull=60, frames_hold=30):
+def run_open_steps(P, F, UV, keys, pinw, pose, frames_pull=60, frames_hold=30, self_coll=True):
     o = mesh_obj('gown_open', P, F, UV); g = o.vertex_groups.new(name='pin')
     for i, x in enumerate(pinw):
         if x > 0: g.add([i], float(x), 'REPLACE')
@@ -554,11 +564,18 @@ def run_open_steps(P, F, UV, keys, pinw, pose, frames_pull=60, frames_hold=30):
     for j, Q in enumerate(keys): sk = o.shape_key_add(name=f'k{j + 1}', from_mix=False); sk.data.foreach_set('co', Q.astype(np.float32).ravel())
     kk = o.data.shape_keys
     if kk: kk.use_relative = False; kk.eval_time = 0; kk.keyframe_insert('eval_time', frame=1); kk.eval_time = 10 * len(keys); kk.keyframe_insert('eval_time', frame=frames_pull); linear(kk)
-    cl = o.modifiers.new('cloth', 'CLOTH'); cloth_settings(cl, 'pin'); end = frames_pull + frames_hold; cl.point_cache.frame_start = 1; cl.point_cache.frame_end = end
+    cl = o.modifiers.new('cloth', 'CLOTH'); cloth_settings(cl, 'pin', stiff=40 if keys else 3, self_fric=0.5 if keys else 5); end = frames_pull + frames_hold
+    if not self_coll: cl.collision_settings.use_self_collision = False
+    if keys:      # cloth gathers (buckles) as it is drawn aside: little resistance to compression, the held band pulled firmly
+        cl.settings.compression_stiffness = float(os.environ.get('R3_OPEN_COMP', '1')); cl.settings.pin_stiffness = float(os.environ.get('R3_OPEN_PIN', '200')); cl.point_cache.frame_start = 1; cl.point_cache.frame_end = end
     for f in range(1, end + 1):
         bpy.context.scene.frame_set(f)
         if f % 30 == 0: log(pose, 'open frame', f, '/', end)
-    R = eval_mesh(o); bpy.data.objects.remove(o, do_unlink=True); return R
+    R = eval_mesh(o)
+    if keys and os.environ.get('R3_DEBUG'):
+        cl.show_viewport = False; S = eval_mesh(o); cl.show_viewport = True; m = pinw > 0.99
+        log('DEBUG shape-key goal vs last key', float(np.abs(S - keys[-1])[m].max()), 'cloth vs goal median/p90', float(np.median(np.linalg.norm(R - S, axis=1)[m])), float(np.percentile(np.linalg.norm(R - S, axis=1)[m], 90)), 'eval_time', o.data.shape_keys.eval_time, 'frame', bpy.context.scene.frame_current)
+    bpy.data.objects.remove(o, do_unlink=True); return R
 
 results, tied_cache = {}, {}
 for job in WANT:
@@ -568,6 +585,18 @@ for job in WANT:
     Vx, Fx, Ux, info = extend_back(SV, SF, SUV, BV[0], BF)
     Vx, Fx, Ux = extend_hem(Vx, Fx, Ux)
     Pflat, Fs, Us = subdivide(Vx, Fx, Ux)
+    from mathutils.kdtree import KDTree
+    kd = KDTree(len(Vx))
+    for i, v in enumerate(Vx): kd.insert(Vector(v), i)
+    kd.balance()
+    # panel labels on the subdivided sheet by connectivity (the two panels overlap 16 mm apart, so a nearest-point label could cross)
+    LABS = np.zeros(len(Pflat), int); n0 = len(Vx)
+    assert np.allclose(Pflat[:n0], Vx, atol=1e-5), 'subdivision reordered the points'
+    LABS[:n0] = LAB; NBs = neighbours(Fs, len(Pflat))
+    for _ in range(4):
+        for i in np.where(LABS == 0)[0]:
+            v = LABS[NBs[i]]; v = v[v != 0]
+            if len(v): LABS[i] = 1 if (v > 0).sum() >= (v < 0).sum() else -1
     for s in (1, -1):
         info[s]['edge_sub'] = nearest_idx(Pflat, Vx[info[s]['edge']]); info[s]['old_edge_sub'] = nearest_idx(Pflat, Vx[info[s]['old_edge']])
         newpts = Vx[info[s]['new']]; info[s]['new_sub'] = np.where(np.min(np.linalg.norm(Pflat[:, None, :] - newpts[None, :, :], axis=2), axis=1) < 0.02)[0]
@@ -575,6 +604,8 @@ for job in WANT:
         info[s]['top_sub'] = int(info[s]['edge_sub'][0])
     log(job, f'sheet {len(Pflat)} points, {len(Fs)} triangles; back gap in the source sheet: left {info[1]["gap_m"]}, right {info[-1]["gap_m"]} m from the spine')
     pin0 = pin_band(Pflat)
+    cache = os.environ.get('R3_TIEDCACHE'); cf = os.path.join(cache, f'tied_{pose}.npy') if cache else None
+    if pose not in tied_cache and cf and os.path.exists(cf) and state == 'open': tied_cache[pose] = np.load(cf); log(job, 'tied result read from', cf)
     if pose in tied_cache: P = tied_cache[pose]
     else:
         pinT = pin0.copy(); topY = max(Pflat[info[s]['top_sub'], 1] for s in (1, -1))
@@ -590,19 +621,28 @@ for job in WANT:
             for i, q in enumerate(Pflat):
                 if q[1] > hipy - 0.10 or q[2] < 0.12: continue
                 loc, nrm, fi, dist = bv0.find_nearest(Vector(q))
-                if loc is not None and dist < 0.05 and nrm.z > 0.3: pinM[i] = max(pinM[i], 0.8 * min(1, (hipy - 0.10 - q[1]) / 0.08))
+                if loc is not None and dist < 0.07 and nrm.z > 0.3: pinM[i] = max(pinM[i], 0.8 * min(1, (hipy - 0.10 - q[1]) / 0.08))
             log(job, 'skirt points held to the thighs while moving:', int((pinM > pinT).sum()))
         P = run_dress(Pflat, Fs, Us, bodyo, pose, pinM)
         if pose != 'supine':
             hold_body(bodyo); P = run_open_steps(P, Fs, Us, [], pinT_static(pinT), pose, frames_pull=1, frames_hold=T_HOLD)
         tied_cache[pose] = P
+        if cf: os.makedirs(cache, exist_ok=True); np.save(cf, P)
         log(job, 'tied: inside skin % (front/back)', inside_stats(P, bodyo, pose))
     if state == 'open':
         hold_body(bodyo)
         keys, wband = open_targets(P, Pflat, info, bodyo, pose)
-        nape = (Pflat[:, 2] < 0.1) & (np.abs(Pflat[:, 0]) < 0.2)
-        pinO = np.where(nape, 0.0, pin0); pinO = np.maximum(pinO, wband)
-        P = run_open_steps(P, Fs, Us, keys, pinO, pose)
+        pinO = pin0.copy(); topY = max(Pflat[info[q]['top_sub'], 1] for q in (1, -1))
+        for q in (1, -1): nn = info[q]['new_sub']; pinO[nn[Pflat[nn, 1] > topY - 0.06]] = 0.0     # the ties are let go
+        pinO = np.maximum(pinO, wband)                       # the neck band over the shoulders stays held
+        # while the panels are drawn aside the cloth slides freely on the skin and the mattress (the outer panel stayed caught on the
+        # cloth under the seat with the tied friction: 27 Nov)
+        for ob in bpy.data.objects:
+            if ob.collision and ob.name in ('body', 'mattress'): ob.collision.cloth_friction = 0.3
+        pinS = pinO
+        P = run_open_steps(P, Fs, Us, keys, pinO, pose, self_coll=os.environ.get('R3_OPEN_SELF', '1') == '1')
+        if os.environ.get('R3_DEBUG'):
+            np.savez(os.path.join(OUT, f'dbg_{pose}_f999.npz'), cloth=P, F=Fs, flat=Pflat, pin=pinS, lab=LABS, tgt=keys[-1], body=eval_mesh(bodyo), BF=np.array([list(p.vertices) for p in bodyo.data.polygons]))
     hold_body(bodyo)
     raw_inside = inside_stats(P, bodyo, pose)
     P, nfix = finish(P, Fs, bodyo)
