@@ -19,7 +19,10 @@ an older checkout to see it. Exit code 0 only when every line passes."""
 import sys, os, json, time
 from playwright.sync_api import sync_playwright
 
-OUT = sys.argv[1]; PORT = sys.argv[2] if len(sys.argv) > 2 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []
+OUT = sys.argv[1]; PORT = sys.argv[2] if len(sys.argv) > 2 else "8091"
+# Optional third argument: an account file ({"username","password"}) issued by the release harness. Staging runs with
+# registration closed, so there the check must sign in with an issued account instead of registering its own.
+ACCOUNT = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None; B = f"http://127.0.0.1:{PORT}/world/"; R = []
 os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
     R.append({"pass": bool(cond), "check": name, "detail": str(detail)[:400]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:300] if detail else ""), flush=True)
@@ -44,10 +47,10 @@ with sync_playwright() as p:
             touch("touchStart", x0, y0); pg.wait_for_timeout(40)
             for i in range(1, steps + 1): touch("touchMove", x0 + dx * i / steps, y0 + 2 * i / steps); pg.wait_for_timeout(ms)
             touch("touchEnd"); pg.wait_for_timeout(350)
-        user = f"goaltouch-{tag[:5]}-{int(time.time()) % 10**7}"
+        user, pw = (ACCOUNT["username"], ACCOUNT["password"]) if ACCOUNT else (f"goaltouch-{tag[:5]}-{int(time.time()) % 10**7}", "goal-touch-pass-1")
         pg.goto(B + "blank.html")
-        pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.registerUser(u, p); if (!r.success) r = await a.loginUser(u, p);
-          const s = await import('/world/js/save.js'); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'asmade' }; (st.game.progress ||= {}).sawWelcome = true; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [user, "goal-touch-pass-1"])
+        pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) r = await a.registerUser(u, p); if (!r.success) throw new Error('no session for ' + u + ': registration closed and sign-in refused');
+          const s = await import('/world/js/save.js'); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'asmade' }; (st.game.progress ||= {}).sawWelcome = true; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [user, pw])
         pg.goto(B); pg.wait_for_function(WORLD, timeout=180000); pg.wait_for_timeout(2500)
         if pg.locator('#wWelcome [data-w="close"]').count(): pg.locator('#wWelcome [data-w="close"]').first.click(); pg.wait_for_timeout(400)
         pg.wait_for_function("!document.getElementById('wGoal').hidden && document.querySelector('#wGoal button')", timeout=20000)

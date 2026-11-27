@@ -198,7 +198,7 @@ try:
          ("Phone and tablet sizes (emulated)", uv(S3, "tools/small_screen_check.py", o("small-screen"), ACCOUNT, PORT), 600),
          ("Twin-stick controls", uv(S3, "tools/twin_stick_check.py", o("twin-stick"), ACCOUNT, PORT), 600),
          ("Credits on screen", uv(S3, "tools/credits_view_check.py", o("credits-view"), ACCOUNT, PORT), 600),
-         ("Goal line does not block look-drag (emulated touch)", uv(S3, "tools/goal_touch_check.py", o("goal-touch"), PORT), 600)]
+         ("Goal line does not block look-drag (emulated touch)", uv(S3, "tools/goal_touch_check.py", o("goal-touch"), PORT, ACCOUNT), 600)]
     LOCAL = [("OR case (classic set)", uv(S3, "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
          ("Endoscopy case (classic set)", uv(S3, "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),
          ("Hand-held kit (classic set)", uv(S3, "tools/kit_check.py", o("kit"), ACCOUNT, "8252"), 600),
