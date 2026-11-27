@@ -108,6 +108,91 @@
    -0.09041
   ]
  },
- "vertices": 6799,
- "note": "made by tools/people/hero/r3/gown.py from the pose export; joints in the figure glTF frame"
+ "vertices": 20591,
+ "stats": {
+  "raw_sim_inside_skin_pct_over_5mm": {
+   "front": 3.3,
+   "back": 0.89
+  },
+  "finish_points_moved": 1247,
+  "skin_fix_points_moved": 387,
+  "inside_skin_pct_over_5mm": {
+   "front": 0.52,
+   "back": 0.03
+  },
+  "overlap": [
+   {
+    "height_m": 0.029,
+    "left_panel_edge_x": 0.002,
+    "right_panel_edge_x": 0.073,
+    "overlap_m": 0.07
+   },
+   {
+    "height_m": 0.088,
+    "left_panel_edge_x": -0.004,
+    "right_panel_edge_x": 0.078,
+    "overlap_m": 0.082
+   },
+   {
+    "height_m": 0.147,
+    "left_panel_edge_x": -0.014,
+    "right_panel_edge_x": 0.08,
+    "overlap_m": 0.094
+   },
+   {
+    "height_m": 0.206,
+    "left_panel_edge_x": -0.024,
+    "right_panel_edge_x": 0.079,
+    "overlap_m": 0.103
+   },
+   {
+    "height_m": 0.265,
+    "left_panel_edge_x": -0.046,
+    "right_panel_edge_x": 0.078,
+    "overlap_m": 0.124
+   },
+   {
+    "height_m": 0.324,
+    "left_panel_edge_x": -0.058,
+    "right_panel_edge_x": 0.075,
+    "overlap_m": 0.134
+   },
+   {
+    "height_m": 0.383,
+    "left_panel_edge_x": -0.062,
+    "right_panel_edge_x": 0.075,
+    "overlap_m": 0.137
+   },
+   {
+    "height_m": 0.442,
+    "left_panel_edge_x": -0.072,
+    "right_panel_edge_x": 0.079,
+    "overlap_m": 0.151
+   },
+   {
+    "height_m": 0.501,
+    "left_panel_edge_x": -0.075,
+    "right_panel_edge_x": 0.087,
+    "overlap_m": 0.161
+   },
+   {
+    "height_m": 0.56,
+    "left_panel_edge_x": -0.097,
+    "right_panel_edge_x": 0.097,
+    "overlap_m": 0.194
+   }
+  ],
+  "source_back_gap_m": {
+   "left": [
+    0.11523667414495395,
+    0.21534337885036617
+   ],
+   "right": [
+    0.11770003985462449,
+    0.20354011021536517
+   ]
+  },
+  "back_overlap_pattern_m": 0.2
+ },
+ "note": "made by tools/people/hero/r3/gown.py (round 3b) from the pose export; joints in the figure glTF frame"
 }

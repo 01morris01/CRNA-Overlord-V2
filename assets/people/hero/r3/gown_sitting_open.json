@@ -108,6 +108,91 @@
    -0.09041
   ]
  },
- "vertices": 6799,
- "note": "made by tools/people/hero/r3/gown.py from the pose export; joints in the figure glTF frame"
+ "vertices": 20591,
+ "stats": {
+  "raw_sim_inside_skin_pct_over_5mm": {
+   "front": 2.63,
+   "back": 0.31
+  },
+  "finish_points_moved": 1123,
+  "skin_fix_points_moved": 409,
+  "inside_skin_pct_over_5mm": {
+   "front": 0.34,
+   "back": 0.02
+  },
+  "overlap": [
+   {
+    "height_m": 0.029,
+    "left_panel_edge_x": 0.15,
+    "right_panel_edge_x": -0.161,
+    "overlap_m": -0.311
+   },
+   {
+    "height_m": 0.088,
+    "left_panel_edge_x": 0.162,
+    "right_panel_edge_x": -0.163,
+    "overlap_m": -0.325
+   },
+   {
+    "height_m": 0.147,
+    "left_panel_edge_x": 0.163,
+    "right_panel_edge_x": -0.163,
+    "overlap_m": -0.326
+   },
+   {
+    "height_m": 0.206,
+    "left_panel_edge_x": 0.162,
+    "right_panel_edge_x": -0.159,
+    "overlap_m": -0.321
+   },
+   {
+    "height_m": 0.265,
+    "left_panel_edge_x": 0.163,
+    "right_panel_edge_x": -0.163,
+    "overlap_m": -0.326
+   },
+   {
+    "height_m": 0.324,
+    "left_panel_edge_x": 0.163,
+    "right_panel_edge_x": -0.165,
+    "overlap_m": -0.327
+   },
+   {
+    "height_m": 0.383,
+    "left_panel_edge_x": 0.097,
+    "right_panel_edge_x": -0.093,
+    "overlap_m": -0.19
+   },
+   {
+    "height_m": 0.442,
+    "left_panel_edge_x": 0.003,
+    "right_panel_edge_x": -0.008,
+    "overlap_m": -0.011
+   },
+   {
+    "height_m": 0.501,
+    "left_panel_edge_x": -0.047,
+    "right_panel_edge_x": 0.042,
+    "overlap_m": 0.089
+   },
+   {
+    "height_m": 0.56,
+    "left_panel_edge_x": -0.008,
+    "right_panel_edge_x": 0.019,
+    "overlap_m": 0.027
+   }
+  ],
+  "source_back_gap_m": {
+   "left": [
+    0.11523667414495395,
+    0.21534337885036617
+   ],
+   "right": [
+    0.11770003985462449,
+    0.20354011021536517
+   ]
+  },
+  "back_overlap_pattern_m": 0.2
+ },
+ "note": "made by tools/people/hero/r3/gown.py (round 3b) from the pose export; joints in the figure glTF frame"
 }

@@ -108,6 +108,91 @@
    -0.09041
   ]
  },
- "vertices": 6799,
- "note": "made by tools/people/hero/r3/gown.py from the pose export; joints in the figure glTF frame"
+ "vertices": 20591,
+ "stats": {
+  "raw_sim_inside_skin_pct_over_5mm": {
+   "front": 3.57,
+   "back": 0.96
+  },
+  "finish_points_moved": 1252,
+  "skin_fix_points_moved": 264,
+  "inside_skin_pct_over_5mm": {
+   "front": 0.35,
+   "back": 0.48
+  },
+  "overlap": [
+   {
+    "height_m": 0.03,
+    "left_panel_edge_x": 0.097,
+    "right_panel_edge_x": -0.061,
+    "overlap_m": -0.158
+   },
+   {
+    "height_m": 0.089,
+    "left_panel_edge_x": 0.156,
+    "right_panel_edge_x": -0.154,
+    "overlap_m": -0.31
+   },
+   {
+    "height_m": 0.148,
+    "left_panel_edge_x": 0.162,
+    "right_panel_edge_x": -0.153,
+    "overlap_m": -0.315
+   },
+   {
+    "height_m": 0.207,
+    "left_panel_edge_x": 0.149,
+    "right_panel_edge_x": -0.152,
+    "overlap_m": -0.301
+   },
+   {
+    "height_m": 0.267,
+    "left_panel_edge_x": 0.156,
+    "right_panel_edge_x": -0.152,
+    "overlap_m": -0.308
+   },
+   {
+    "height_m": 0.326,
+    "left_panel_edge_x": 0.16,
+    "right_panel_edge_x": -0.15,
+    "overlap_m": -0.31
+   },
+   {
+    "height_m": 0.385,
+    "left_panel_edge_x": 0.108,
+    "right_panel_edge_x": -0.088,
+    "overlap_m": -0.196
+   },
+   {
+    "height_m": 0.444,
+    "left_panel_edge_x": 0.035,
+    "right_panel_edge_x": -0.004,
+    "overlap_m": -0.04
+   },
+   {
+    "height_m": 0.504,
+    "left_panel_edge_x": -0.055,
+    "right_panel_edge_x": 0.063,
+    "overlap_m": 0.118
+   },
+   {
+    "height_m": 0.563,
+    "left_panel_edge_x": -0.054,
+    "right_panel_edge_x": 0.039,
+    "overlap_m": 0.093
+   }
+  ],
+  "source_back_gap_m": {
+   "left": [
+    0.11523667414495395,
+    0.21534337885036617
+   ],
+   "right": [
+    0.11770003985462449,
+    0.20354011021536517
+   ]
+  },
+  "back_overlap_pattern_m": 0.2
+ },
+ "note": "made by tools/people/hero/r3/gown.py (round 3b) from the pose export; joints in the figure glTF frame"
 }

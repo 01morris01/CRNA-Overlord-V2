@@ -3,15 +3,15 @@
    For each room: the case is started and positioned with the panel's own buttons (sitting, then a second case on the side).
    Checked, by reading the scene:
      gown   the simulated gown is used (its joints match the pose within 1 cm), tied before positioning, untied and open after;
-            the untying is in the case's log and not in the checklist; under 3% of gown vertices lie more than 5 mm inside the
-            skin; the back over L2-L5 is uncovered when open; two ties exist (tied: a bow at the nape; open: hanging)
+            the untying is in the case's log and not in the checklist; under 3% of gown vertices (front and back counted apart) lie more than 5 mm
+            inside the skin; tied, the back is covered over L2-L5; the back over L2-L5 is uncovered when open; two ties exist (tied: a bow at the nape; open: hanging)
     arms    sitting: each wrist lies over its thigh, in front of the hip joint and above the knee joint, and not inside the trunk;
             lateral: every joint of the body is on or above the mattress and inside the stretcher's footprint
   stretcher head-down tilt turns the top only: the base stays on the floor; the far rail is lowered while the patient sits
     label   the labor room says the body is a stand-in, not pregnant and not female
    Exit 1 on any failure.
-   Known and open (26 Nov): sitting, 5.7% of the gown is more than 5 mm inside the skin at the knees and hip creases (the lap
-   hem sinks into the thighs); the target is 3%, and the sitting threshold is 6% until that is fixed. Lateral is under 3%."""
+   Round 3b (27 Nov): the inside-skin threshold is 3% for every pose and state, counted separately on the front and the back of the
+   body; tied, the back must be covered over L2-L5 (it was bare in round 3)."""
 import sys, os, json
 from playwright.sync_api import sync_playwright
 OUT, ACC, PORT = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]; os.makedirs(OUT, exist_ok=True); B = f"http://127.0.0.1:{PORT}/world/"; R = []
@@ -21,13 +21,14 @@ GEOM = """async () => { const THREE = await import('three'); const b = __ov.neur
   b.root.traverse((o) => { if (o.isSkinnedMesh && o.name === 'skin_body') sk = o; if (o.isMesh && !o.isSkinnedMesh && o.name === 'gown' && o.parent && /^r3gown/.test(o.parent.name)) gw = o; if (o.isMesh && o.name === 'ties' && o.parent && /^r3gown/.test(o.parent.name)) ties = o; });
   const n = sk.geometry.attributes.position.count, P = [], p = new THREE.Vector3(); for (let i = 0; i < n; i++) { sk.getVertexPosition(i, p); P.push(p.clone().applyMatrix4(sk.matrixWorld)); }
   const idx = sk.geometry.index.array, N = P.map(() => new THREE.Vector3()); for (let t = 0; t < idx.length; t += 3) { const a = P[idx[t]], c = P[idx[t + 1]], d = P[idx[t + 2]], f = new THREE.Vector3().crossVectors(c.clone().sub(a), d.clone().sub(a)); N[idx[t]].add(f); N[idx[t + 1]].add(f); N[idx[t + 2]].add(f); } N.forEach((v) => v.normalize());
-  let inside = 0, tot = 0, underArm = 0; if (gw) { const G = gw.geometry.attributes.position; const tri = new THREE.Triangle(), cp = new THREE.Vector3(), tn = new THREE.Vector3(), seg = ['L', 'R'].map((sd) => new THREE.Line3(b.bone('lowerarm01.' + sd).getWorldPosition(new THREE.Vector3()), b.bone('wrist.' + sd).getWorldPosition(new THREE.Vector3()).addScaledVector(b.bone('wrist.' + sd).getWorldPosition(new THREE.Vector3()).sub(b.bone('lowerarm01.' + sd).getWorldPosition(new THREE.Vector3())), 0.45))), lp = new THREE.Vector3();
+  let inside = 0, tot = 0, underArm = 0; const io = { front: [0, 0], back: [0, 0] }; const hipM = b.bone('upperleg01.L').getWorldPosition(new THREE.Vector3()).add(b.bone('upperleg01.R').getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5), BK = b.pose !== 'supine' ? b.back() : null; if (gw) { const G = gw.geometry.attributes.position; const tri = new THREE.Triangle(), cp = new THREE.Vector3(), tn = new THREE.Vector3(), seg = ['L', 'R'].map((sd) => new THREE.Line3(b.bone('lowerarm01.' + sd).getWorldPosition(new THREE.Vector3()), b.bone('wrist.' + sd).getWorldPosition(new THREE.Vector3()).addScaledVector(b.bone('wrist.' + sd).getWorldPosition(new THREE.Vector3()).sub(b.bone('lowerarm01.' + sd).getWorldPosition(new THREE.Vector3())), 0.45))), lp = new THREE.Vector3();
     for (let i = 0; i < G.count; i += 5) { const q = new THREE.Vector3().fromBufferAttribute(G, i).applyMatrix4(gw.matrixWorld); let best = 1e9, sgn = 1;
       for (let t = 0; t < idx.length; t += 3) { const a = P[idx[t]]; if (a.distanceToSquared(q) > 0.0144) continue; tri.set(a, P[idx[t + 1]], P[idx[t + 2]]); tri.closestPointToPoint(q, cp); const d = cp.distanceTo(q); if (d < best) { best = d; tri.getNormal(tn); sgn = Math.sign(q.clone().sub(cp).dot(tn)) || 1; } }
-      if (best < 1e8 && sgn < 0 && best > 0.005) { if (seg.some((l) => l.closestPointToPoint(q, true, lp).distanceTo(q) < 0.09) || (b.pose === 'lateral' && ['L', 'R'].some((sd) => b.bone('lowerleg01.' + sd).getWorldPosition(lp).distanceTo(q) < 0.12)) || (b.pose === 'lateral' && b.bone('upperarm01.R').getWorldPosition(lp).distanceTo(q) < 0.14)) underArm++; else inside++; } tot++; } }
+      const side = BK && q.clone().sub(hipM).dot(BK.out) > 0 ? 'back' : 'front'; io[side][1]++;
+      if (best < 1e8 && sgn < 0 && best > 0.005) { if (seg.some((l) => l.closestPointToPoint(q, true, lp).distanceTo(q) < 0.09) || (b.pose === 'lateral' && ['L', 'R'].some((sd) => b.bone('lowerleg01.' + sd).getWorldPosition(lp).distanceTo(q) < 0.12)) || (b.pose === 'lateral' && b.bone('upperarm01.R').getWorldPosition(lp).distanceTo(q) < 0.14)) underArm++; else { inside++; io[side][0]++; } } tot++; } }
   let backCovered = null; if (b.pose !== 'supine' && gw) { const B = b.back(), ray = new THREE.Raycaster(); let hit = 0; const pts = ['L2-3', 'L3-4', 'L4-5'].map((g) => B.gaps[g]); for (const at of pts) { ray.set(at.clone().addScaledVector(B.out, 0.4), B.out.clone().negate()); ray.far = 0.39; if (ray.intersectObject(gw, false).length) hit++; } backCovered = hit; }
   const tieBox = ties ? new THREE.Box3().setFromObject(ties) : null;
-  return { inside, underArm, tot, backCovered, ties: !!ties, tieSpanY: tieBox ? tieBox.max.y - tieBox.min.y : 0, fit: b.gownFit };
+  return { inside, underArm, tot, io, backCovered, ties: !!ties, tieSpanY: tieBox ? tieBox.max.y - tieBox.min.y : 0, fit: b.gownFit };
 }"""
 ARMS = """() => { const b = __ov.neuraxial.body(); b.tilt.updateMatrixWorld(true); const W = (n) => b.bone(n).getWorldPosition(b.root.position.clone()); const out = {};
   for (const s of ['L', 'R']) { const w = W('wrist.' + s), hip = W('upperleg01.' + s), kn = W('lowerleg01.' + s), fwd = kn.clone().sub(hip).setY(0).normalize(), along = w.clone().sub(hip).dot(fwd) / kn.clone().sub(hip).setY(0).length();
@@ -50,7 +51,15 @@ with sync_playwright() as p:
             g = pg.evaluate(GEOM); log = pg.evaluate("__ov.neuraxial.case.log.filter((e) => e.gown === 'open').length")
             ok(f'{room} {pos}: gown shown tied first, then open', mid == 'tied' and g['fit']['used'] and g['fit']['state'] == 'open' and g['fit']['pose'] == pos, (mid, g['fit']))
             ok(f'{room} {pos}: untying is in the case log', log == 1, log)
-            ok(f'{room} {pos}: under ' + ('6' if pos == 'sitting' else '3') + '% of the gown is more than 5 mm inside the skin, away from where body parts rest on each other (forearms on the lap or side, knee on knee, the upper arm on the flank)', g['tot'] and g['inside'] / g['tot'] < (0.06 if pos == 'sitting' else 0.03), f"{g['inside']} of {g['tot']}; under the forearms {g['underArm']}")
+            for side in ('front', 'back'):
+                a_, t_ = g['io'][side]; ok(f'{room} {pos} open: under 3% of the gown on the {side} of the body is more than 5 mm inside the skin, away from where body parts rest on each other (forearms on the lap or side, knee on knee, the upper arm on the flank)', t_ and a_ / t_ < 0.03, f"{a_} of {t_}; under the forearms (all sides) {g['underArm']}")
+            # the same pose with the gown tied: back covered over L2-L5, under 3% inside the skin front and back
+            pg.evaluate("async () => { await __ov.neuraxial.body().setGown('tied'); }"); pg.wait_for_timeout(600); gt = pg.evaluate(GEOM)
+            ok(f'{room} {pos} tied: the gown is used', gt['fit']['used'] and gt['fit']['state'] == 'tied' and gt['fit']['pose'] == pos, gt['fit'])
+            ok(f'{room} {pos} tied: back covered over L2-L5 (3 of 3 rays from behind hit the gown)', gt['backCovered'] == 3, gt['backCovered'])
+            for side in ('front', 'back'):
+                a_, t_ = gt['io'][side]; ok(f'{room} {pos} tied: under 3% of the gown on the {side} of the body is more than 5 mm inside the skin', t_ and a_ / t_ < 0.03, f"{a_} of {t_}")
+            pg.evaluate("async () => { await __ov.neuraxial.body().setGown('open'); }"); pg.wait_for_timeout(600)
             print(f"   info: gown points where body parts touch (excluded above): {g['underArm']} of {g['tot']}")
             ok(f'{room} {pos}: back uncovered over L2-L5', g['backCovered'] == 0, g['backCovered'])
             ok(f'{room} {pos}: two ties hang from the open back', g['ties'] and g['tieSpanY'] > 0.05, g['tieSpanY'])

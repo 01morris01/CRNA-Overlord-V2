@@ -108,6 +108,91 @@
    -0.09041
   ]
  },
- "vertices": 6799,
- "note": "made by tools/people/hero/r3/gown.py from the pose export; joints in the figure glTF frame"
+ "vertices": 20591,
+ "stats": {
+  "raw_sim_inside_skin_pct_over_5mm": {
+   "front": 2.01,
+   "back": 0.09
+  },
+  "finish_points_moved": 508,
+  "skin_fix_points_moved": 5,
+  "inside_skin_pct_over_5mm": {
+   "front": 0.24,
+   "back": 0.0
+  },
+  "overlap": [
+   {
+    "height_m": 0.031,
+    "left_panel_edge_x": -0.096,
+    "right_panel_edge_x": 0.186,
+    "overlap_m": 0.282
+   },
+   {
+    "height_m": 0.094,
+    "left_panel_edge_x": -0.137,
+    "right_panel_edge_x": 0.221,
+    "overlap_m": 0.358
+   },
+   {
+    "height_m": 0.157,
+    "left_panel_edge_x": -0.147,
+    "right_panel_edge_x": 0.122,
+    "overlap_m": 0.27
+   },
+   {
+    "height_m": 0.22,
+    "left_panel_edge_x": -0.141,
+    "right_panel_edge_x": 0.154,
+    "overlap_m": 0.295
+   },
+   {
+    "height_m": 0.283,
+    "left_panel_edge_x": -0.119,
+    "right_panel_edge_x": 0.118,
+    "overlap_m": 0.237
+   },
+   {
+    "height_m": 0.346,
+    "left_panel_edge_x": -0.057,
+    "right_panel_edge_x": 0.082,
+    "overlap_m": 0.139
+   },
+   {
+    "height_m": 0.409,
+    "left_panel_edge_x": -0.055,
+    "right_panel_edge_x": 0.063,
+    "overlap_m": 0.118
+   },
+   {
+    "height_m": 0.472,
+    "left_panel_edge_x": -0.076,
+    "right_panel_edge_x": 0.076,
+    "overlap_m": 0.151
+   },
+   {
+    "height_m": 0.535,
+    "left_panel_edge_x": -0.089,
+    "right_panel_edge_x": 0.096,
+    "overlap_m": 0.185
+   },
+   {
+    "height_m": 0.598,
+    "left_panel_edge_x": -0.097,
+    "right_panel_edge_x": 0.097,
+    "overlap_m": 0.194
+   }
+  ],
+  "source_back_gap_m": {
+   "left": [
+    0.11523667414495395,
+    0.21534337885036617
+   ],
+   "right": [
+    0.11770003985462449,
+    0.20354011021536517
+   ]
+  },
+  "back_overlap_pattern_m": 0.2
+ },
+ "note": "made by tools/people/hero/r3/gown.py (round 3b) from the pose export; joints in the figure glTF frame"
 }

@@ -158,7 +158,31 @@ Nothing here has been reviewed by faculty. Report and stills: `~/Developer/crna-
 
 | Check | Command | 26 Nov |
 |---|---|---|
-| Round 3 fixes | `uv run --with playwright==1.65.2 python3 tools/regional3_check.py OUT tools/test-account.example.json PORT` | 39 of 39 |
+| Round 3 fixes | `uv run --with playwright==1.65.2 python3 tools/regional3_check.py OUT tools/test-account.example.json PORT` | 39 of 39 (27 Nov, round 3b: 59 of 59) |
 | Review gate | `uv run --with playwright==1.65.2 python3 tools/kit_review_gate_check.py OUT PORT` (starts the real server) | 33 of 33 |
 | Review unit tests | `node --test server/review.test.mjs` | 3 of 3 |
 | Matched stills | `tools/regional3_capture.py OUT ACCOUNT PORT [labor|procedure]` | 13 per room |
+
+# Round 3b (branch `pilot/regional3`, 27 November 2026): the gown remade
+
+Lead's inspection of round 3: tied and open looked the same, the back and buttocks were bare, and the front was shredded.
+Report and stills: `~/Developer/crna-builds/overlord-pilot/regional3b/`.
+
+- **Causes.** (1) p25's gown was made for a patient lying on a mattress. Its back-opening edges stop 0.115-0.215 m either side
+  of the spine, so the back was open whether or not it was tied. (2) Round 3 moved the cloth onto each pose by binding each point
+  to the nearest skin triangle, then smoothing and pushing single points out of the skin. Neighbouring points bound to different
+  limbs tore apart, and single points pushed from depth made spikes. (3) The skirt was too short for this body: in sitting the
+  belly overhang takes up the front cloth.
+- **Body measured** (convex hull of the skin section, arms left out). Chest 1.50 m and waist 1.51 m in every pose. At the hip
+  joints: 1.24 m lying, 1.97 m sitting, 1.63 m on the side.
+- **Construction.** One front panel and two back panels, which are p25's back panels extended across the spine, the left
+  panel under the right. Overlap in the flat pattern is 0.20 m at the shoulder blades and 0.60 m toward the hem. Cap sleeves,
+  shoulder and side seams, two neck ties, no waist tie. The hem is lowered 0.22 m. Reference for the open back and the
+  twill-tape back ties: Wikipedia, "Hospital gown" (CC BY-SA 4.0). The panel sizes are engineering choices.
+- **Simulation.** The body moves from lying flat into the pose over 100 frames, with gravity turning and the mattress coming
+  in. While it moves, the skirt is held to the thighs; then the cloth settles. Open: the ties are released and each panel's
+  edge band is fully held and drawn round the trunk to 0.15 m from the spine, from the hip joints up to 0.33 m above them,
+  fading out by 0.50 m. A partial pin weight is a soft spring and did not move the cloth. Finish: Taubin smoothing, then a lift
+  of points the game's own test finds inside the skin.
+- **Checks.** `regional3_check.py` now uses 3% for every pose and state, counted separately on the front and the back, and
+  requires the tied back to be covered over L2-L5: 59 of 59.

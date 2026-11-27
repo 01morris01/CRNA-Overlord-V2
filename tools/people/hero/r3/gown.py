@@ -341,6 +341,7 @@ def push_targets(Q, idx, bodyo, gap):
         if loc is not None and (Vector(Q[i]) - loc).dot(nrm) < gap: Q[i] = np.array(loc + nrm * gap)
     return Q
 
+DEPTH = float(os.environ.get('R3_FINISH_DEPTH', '0.025'))
 def finish(P, F, bodyo, passes=int(os.environ.get('R3_FINISH', '6'))):
     """Remove the sim's grain (folds narrower than about 3 cm: Taubin smoothing, which keeps the cloth's size) and then lift only points
     that are inside the skin by less than 25 mm to 3 mm outside it, followed by two more light passes so a lifted point keeps its
@@ -358,9 +359,57 @@ def finish(P, F, bodyo, passes=int(os.environ.get('R3_FINISH', '6'))):
             loc, nrm, fi, dist = bv.find_nearest(Vector(p))
             if loc is None: continue
             h = (Vector(p) - loc).dot(nrm)
-            if -0.025 < h < 0.003: P[i] = np.array(loc + nrm * 0.003); moved += (k == 0)
+            if -DEPTH < h < 0.003: P[i] = np.array(loc + nrm * 0.003); moved += (k == 0)
         if k < 2: P = taubin(P, 1)
     return P, moved
+
+def closest_on_tri(p, a, b, c):
+    ab, ac, ap = b - a, c - a, p - a; d1, d2 = ab @ ap, ac @ ap
+    if d1 <= 0 and d2 <= 0: return a
+    bp = p - b; d3, d4 = ab @ bp, ac @ bp
+    if d3 >= 0 and d4 <= d3: return b
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0: return a + ab * (d1 / (d1 - d3))
+    cp = p - c; d5, d6 = ab @ cp, ac @ cp
+    if d6 >= 0 and d5 <= d6: return c
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0: return a + ac * (d2 / (d2 - d6))
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0: return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
+    den = 1 / (va + vb + vc); return a + ab * vb * den + ac * vc * den
+
+def skin_fix(P, F, pose, rounds=3):
+    """The game's own test (tools/regional3_check.py): the nearest triangle of the whole posed skin_body (forearms and hands
+    included) among those whose first corner is within 12 cm, signed by that triangle's normal. Points it finds more than 3 mm
+    inside, away from the forearms and hands, are put 4 mm outside that triangle, with one light smoothing pass after each round.
+    Returns the points and how many were moved in the first round."""
+    from mathutils.kdtree import KDTree
+    V = frames(pose, 'skin_body')[-1]; T = faces('skin_body'); A, B, Cc = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+    N = np.cross(B - A, Cc - A); N /= (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12)
+    kd = KDTree(len(A))
+    for i, a in enumerate(A): kd.insert(Vector(a), i)
+    kd.balance(); J = {k: C(v) for k, v in D['poses'][pose]['joints'].items()}; segs = []
+    for sd in 'LR':
+        e, w = J['lowerarm01.' + sd], J['wrist.' + sd]; segs.append((e, w + (w - e) * 0.45))
+    def near_arm(q):
+        for a, b in segs:
+            d = b - a; t = np.clip((q - a) @ d / (d @ d), 0, 1)
+            if np.linalg.norm(q - (a + t * d)) < 0.09: return True
+        return False
+    NB = neighbours(F, len(P)); P = P.copy(); first = None
+    for r in range(rounds):
+        moved = 0
+        for i, q in enumerate(P):
+            best, bt, bcp = 1e9, -1, None
+            for (_, t, _) in kd.find_range(Vector(q), 0.12):
+                cp = closest_on_tri(q, A[t], B[t], Cc[t]); d = np.linalg.norm(cp - q)
+                if d < best: best, bt, bcp = d, t, cp
+            if bt >= 0 and (q - bcp) @ N[bt] < 0 and best > 0.003 and not near_arm(q): P[i] = bcp + N[bt] * 0.004; moved += 1
+        if first is None: first = moved
+        log(pose, 'skin_fix round', r, 'moved', moved)
+        if not moved or r == rounds - 1: break
+        L1 = np.array([P[nb].mean(0) for nb in NB]) - P; P = P + 0.3 * L1
+    return P, first
 
 def inside_stats(P, bodyo, pose, gap=0.005):
     """Share of gown points more than `gap` inside the skin, split by front and back of the trunk (forearms are not in the collider
@@ -605,7 +654,7 @@ for job in WANT:
     log(job, f'sheet {len(Pflat)} points, {len(Fs)} triangles; back gap in the source sheet: left {info[1]["gap_m"]}, right {info[-1]["gap_m"]} m from the spine')
     pin0 = pin_band(Pflat)
     cache = os.environ.get('R3_TIEDCACHE'); cf = os.path.join(cache, f'tied_{pose}.npy') if cache else None
-    if pose not in tied_cache and cf and os.path.exists(cf) and state == 'open': tied_cache[pose] = np.load(cf); log(job, 'tied result read from', cf)
+    if pose not in tied_cache and cf and os.path.exists(cf) and (state == 'open' or os.environ.get('R3_REUSE') == '1'): tied_cache[pose] = np.load(cf); log(job, 'tied result read from', cf)
     if pose in tied_cache: P = tied_cache[pose]
     else:
         pinT = pin0.copy(); topY = max(Pflat[info[s]['top_sub'], 1] for s in (1, -1))
@@ -646,7 +695,8 @@ for job in WANT:
     hold_body(bodyo)
     raw_inside = inside_stats(P, bodyo, pose)
     P, nfix = finish(P, Fs, bodyo)
-    stats = {'raw_sim_inside_skin_pct_over_5mm': raw_inside, 'finish_points_moved': nfix,'inside_skin_pct_over_5mm': inside_stats(P, bodyo, pose), 'overlap': overlap_stats(P, info, pose),
+    P, nskin = skin_fix(P, Fs, pose)
+    stats = {'raw_sim_inside_skin_pct_over_5mm': raw_inside, 'finish_points_moved': nfix, 'skin_fix_points_moved': nskin,'inside_skin_pct_over_5mm': inside_stats(P, bodyo, pose), 'overlap': overlap_stats(P, info, pose),
              'source_back_gap_m': {'left': info[1]['gap_m'], 'right': info[-1]['gap_m']}, 'back_overlap_pattern_m': BACK_OVERLAP}
     log(job, json.dumps(stats))
     if os.environ.get('R3_DEBUG'): np.save(os.path.join(OUT, f'dbg_{pose}_{state}.npy'), P)
