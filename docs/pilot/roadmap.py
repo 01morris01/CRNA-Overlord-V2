@@ -234,7 +234,7 @@ U = {
 }
 for r in R:
     if r['id'] in U: r.update(U[r['id']])
-UPDATED = '2026-11-26'
+UPDATED = '2026-11-27'
 
 # ---- Owner review, 26 November 2026 (evening): the owner's own words are the evidence; these rows are reopened ----
 OWNER_26 = 'Owner review 26 Nov: only the MetaHuman older man (Walter) is at the detail wanted. '
@@ -247,6 +247,29 @@ U2 = {
 }
 for r in R:
     if r['id'] in U2: r.update(U2[r['id']])
+
+# ---- 27 November 2026 (early): reconciled with the release candidate of 26 Nov 18:53 (07f8ce5) and tonight's work ----
+RC27 = 'RC pilot-rc/20261126-1853 (07f8ce5): '
+U3 = {
+ 'R1': dict(evidence='Re-checked 26 Nov night: still HTTP 200 without a login for a question bank (51,837 B) and an answer key (6,075 B). A .vercelignore that drops banks, keys, analysis/, docs/, legacy/ and ultrasound is ready on pilot/vercel-lockdown (9444364, on origin/main, not pushed). Private report: rights/SECURITY-2026-11-26.md', next='Owner turns on Vercel Deployment Protection for production or deletes the project; then the two URLs are re-checked'),
+ 'R2': dict(evidence='Committed once (fc1179b, 4 Apr) and present on origin/main and about 40 branches. The gateway answers 401 to it today, the same as a made-up key: it does not authenticate now, which is not proof it was revoked. Repo side done on pilot/integration (3d0f825): file untracked, .env* ignored, tools/secret_check.mjs and a pre-commit hook (the RC runs it: 2,509 files, none flagged). Value never printed or copied', next='Owner checks the AI Gateway key list and usage and deletes any key from about 4 Apr; history removal goes with R3'),
+ 'R3': dict(evidence='Still public (last push 18 Nov). History rewrite plan ready: REMEDIATION.md (b) with HISTORY_REMOVE_PATHS.txt (261 paths, includes scripts/.env.local)'),
+ 'J1': dict(built='yes', evidence=RC27 + 'two devices (pre-op work, character, record) 30/30; student path two devices with a conflict 29/29; tailnet two devices 9/9'),
+ 'J2': dict(built='yes', evidence=RC27 + 'access isolation (two accounts, signed-out surface, lockout); shared-computer and isolation checks in the two-device run'),
+ 'J3': dict(built='yes', evidence=RC27 + 'two devices 30/30 includes pre-op work following the student'),
+ 'J4': dict(built='yes', evidence='d4a983d: no dead ends at the bays. ' + RC27 + 'every scheduled patient at a bay, every button: 208/208 over 16 patients'),
+ 'J5': dict(built='yes', evidence='d4a983d (plunger wins the click); kit check race fixed on pilot/eng2. ' + RC27 + 'hand-held kit 17/17; hands 353/353'),
+ 'J6': dict(built='yes', evidence='d4a983d: the induction sheet is frozen when it closes; debrief consistency is checked in periop_check (cecac01). ' + RC27 + 'OR case 53/53'),
+ 'J7': dict(built='yes', visual='awaiting', evidence='3112186: first-visit card and controls. ' + RC27 + 'first visit 15/15'),
+ 'J9': dict(built='yes', evidence=RC27 + 'offline load 12/12 (building, workstation, chart and classic app load without internet)'),
+ 'J10': dict(built='yes', evidence='3112186 (checks exit non-zero); the RC decides by each check\'s own count, not its exit code (bffcc49). Three check faults found on the 26 Nov RCs were fixed at their cause, none by loosening: kit and journey were test races or fixtures, device-test was an app defect (pilot/eng2, merged e6cac31); look-drag check lacked an issued account and the health allowlist lacked the two new gate flags (7f30fa5)'),
+ 'S3': dict(built='yes', evidence='Exposure only, no physiology changed (pilot/eng2, merged e6cac31): the model already computes PaCO2 (ventilatorSystem.js) and EtCO2 = PaCO2 - 3; both now in the snapshot and the debrief, capnogram scale stops clipping, worked plots by tools/co2_plots.py, faculty questions in docs/pilot/CO2.md sections 5-6', next='Faculty choose the rule and the weight scaling in writing (V2)'),
+ 'C3': dict(evidence=OWNER_26 + 'Since then (pilot/animation 116e77e, pilot/mh-cast 73ecfbb, both unmerged review branches): arm twitch traced to three causes (hand_clear 12.2 deg, thigh_attach, runtime easing) and fixed at each, check 22/22 from 9/22; women\'s top rebuilt beside a reference photo (Wikimedia Scrubtop.JPG, CC BY-SA 3.0), cuff squares and drawstring fixed. Remaining: centre-front fold, hem flare, overhead stretch; overhead/kneel clips are static (no source take on the Mac)', next='Owner reviews the matched captures beside Walter; then the remaining top defects'),
+ 'C7': dict(evidence='See C3 (women\'s top draft on pilot/mh-cast 73ecfbb)'),
+ 'S4': dict(evidence=OWNER_26 + 'Since then (pilot/regional3): OB patient\'s forearms rest on the thighs; lateral pose rebuilt; only the stretcher top tilts and the rail lowers; kit-based draft in docs/pilot/faculty/spinal-kit-sequence.md (15 steps, each sourced and typed) kept behind a server-side reviewer gate (33/33, direct links and edited saves refused). Gown: first rebuild was a regression and was not merged; second rebuild in progress. Body is still a male stand-in, labelled on screen', faculty='awaiting: kit sequence (unreviewed)'),
+}
+for r in R:
+    if r['id'] in U3: r.update(U3[r['id']])
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 rooms_path = os.path.join(HERE, 'rooms.json')
