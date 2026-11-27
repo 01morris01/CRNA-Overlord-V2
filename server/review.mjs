@@ -1,5 +1,8 @@
 // review.mjs: material that faculty and developers review before students may see it, served only to named reviewer accounts.
 //
+//   GET /api/review/access       200 { reviewer: true|false } for anyone, signed in or not. The page asks this first, so a
+//                                student's browser never requests the draft and never logs a refused request; it reveals only
+//                                whether this account is a reviewer, which the account holder already knows.
 //   GET /api/review/spinal-kit   the kit-based spinal sequence draft (server/review/spinal-kit-draft.json): 200 for a reviewer,
 //                                401 signed out, 403 for anyone else. The file sits under server/, which the static half never
 //                                sends (ops.mjs staticDenied), and the pilot export does not carry it.
@@ -24,6 +27,7 @@ export function reviewersFrom(dataDir, env = process.env) {
 
 /** -> { code, body }. `who` is store.whoIs(token) or null. */
 export function reviewGet(name, who, reviewers) {
+  if (name === 'access') return { code: 200, body: { ok: true, signedIn: !!who, reviewer: !!who && reviewers.has(String(who.userId || '').toLowerCase()) } };
   if (!who) return { code: 401, body: { ok: false, error: 'Sign in again.' } };
   if (!reviewers.has(String(who.userId || '').toLowerCase())) return { code: 403, body: { ok: false, error: 'This material is for faculty and developer review only.' } };
   const f = REVIEW_FILES[name]; if (!f || !existsSync(f)) return { code: 404, body: { ok: false, error: 'No such review item.' } };

@@ -24,3 +24,12 @@ test('every draft step names its kinds and has a source or says it is uncertain'
   for (const s of item.steps) { assert.ok(s.kinds.length); assert.ok(s.sources.every((k) => item.sources[k]), s.id); assert.ok(s.scoring); }
   assert.ok(!/validated(?! )/i.test(JSON.stringify(item).replace(/Not clinically validated/g, '')));
 });
+
+test('access answers 200 for everyone and names only whether this account reviews', () => {
+  const r = new Set(['devone']);
+  assert.deepEqual(reviewGet('access', null, r), { code: 200, body: { ok: true, signedIn: false, reviewer: false } });
+  assert.deepEqual(reviewGet('access', { userId: 'student' }, r), { code: 200, body: { ok: true, signedIn: true, reviewer: false } });
+  assert.deepEqual(reviewGet('access', { userId: 'DevOne' }, r), { code: 200, body: { ok: true, signedIn: true, reviewer: true } });
+  assert.ok(!JSON.stringify(reviewGet('access', { userId: 'DevOne' }, r)).includes('steps'));
+  assert.equal(reviewGet('spinal-kit', { userId: 'student' }, r).code, 403);
+});

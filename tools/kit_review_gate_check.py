@@ -35,6 +35,8 @@ try:
     st, b = http('/api/review/spinal-kit', token='not-a-token'); ok('forged token: 401', st == 401, st)
     st, b = http('/api/review/spinal-kit', token=toks['r3-student']); ok('student: 403', st == 403 and MARK.encode() not in b, st)
     st, b = http('/api/review/spinal-kit', 'POST', token=toks['r3-student'], body={'reviewer': True}); ok('student POST: refused', st in (403, 405) and MARK.encode() not in b, st)
+    st, b = http('/api/review/access', token=toks['r3-student']); ok('student access probe: 200, reviewer false, no draft', st == 200 and json.loads(b).get('reviewer') is False and MARK.encode() not in b, (st, b[:120]))
+    st, b = http('/api/review/access', token=toks['r3-reviewer']); ok('reviewer access probe: 200, reviewer true, no draft', st == 200 and json.loads(b).get('reviewer') is True and MARK.encode() not in b, (st, b[:120]))
     st, b = http('/api/review/spinal-kit', token=toks['r3-reviewer']); j = json.loads(b) if st == 200 else {}
     ok('reviewer: 200 with the draft', st == 200 and j.get('item', {}).get('marker') == MARK and len(j['item']['steps']) == 15, st)
     for path in ('/server/review/spinal-kit-draft.json', '/SERVER/review/spinal-kit-draft.json', '/server./review/spinal-kit-draft.json', '/world/../server/review/spinal-kit-draft.json', '/server%2Freview%2Fspinal-kit-draft.json'):

@@ -14,7 +14,10 @@ export function createKitReview() {
   const api = { status: 'unknown' };
   /** Ask the server once per signed-in session. Resolves to the draft or null (and api.status says why). */
   api.load = async () => { const t = token(); if (!t) { api.status = 'signed-out'; item = null; return null; } if (asked && tokenAsked === t) return asked; tokenAsked = t;
-    asked = (async () => { try { const r = await fetch('/api/review/spinal-kit', { cache: 'no-store', headers: { authorization: 'Bearer ' + t } }), j = await r.json().catch(() => null);
+    asked = (async () => { try { const h = { cache: 'no-store', headers: { authorization: 'Bearer ' + t } }, a = await fetch('/api/review/access', h), aj = await a.json().catch(() => null);
+      // Ask whether this account reviews before asking for the draft: a student's browser then never requests it (no refused request in the console).
+      if (!a.ok || !aj || !aj.ok) { api.status = 'unavailable'; item = null; return null; } if (!aj.signedIn) { api.status = 'signed-out'; item = null; return null; } if (!aj.reviewer) { api.status = 'not-reviewer'; item = null; return null; }
+      const r = await fetch('/api/review/spinal-kit', { cache: 'no-store', headers: { authorization: 'Bearer ' + t } }), j = await r.json().catch(() => null);
       if (r.ok && j && j.ok && j.item) { item = j.item; api.status = 'reviewer'; return item; } api.status = r.status === 403 ? 'not-reviewer' : r.status === 401 ? 'signed-out' : 'unavailable'; item = null; return null; } catch (e) { api.status = 'unavailable'; item = null; return null; } })();
     return asked; };
   /** Draw the offer into the procedure room's panel, only when the server gave the draft to this account. */
