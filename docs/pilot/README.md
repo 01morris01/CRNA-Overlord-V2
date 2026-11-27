@@ -39,7 +39,7 @@ Evidence for each row is in the private task list (`~/Developer/crna-builds/over
 
 Engineering since then: the three release-check failures resolved (two test races and a fixture; one app defect on phones); phone look-drag fixed (emulated only); PaCO2 exposed in the snapshot and debrief with no physiology changed; gated asset route behind a flag; secret check in every release run.
 
-**Staging and the release candidate:** http://192.168.1.78:8810/world/ (home Wi-Fi or tailnet). The current candidate, its commit and every check result are in the RC report (`ops/RC-REPORT-latest.md`) and on the review page. Registration is closed and the demo exam is on.
+**Staging and the release candidate:** http://192.168.1.78:8810/world/ (home Wi-Fi or tailnet). The current candidate is `pilot-rc/20261127-0314` (commit 57f477b): 47 of 47 checks ok, emulated devices only, no physical-device result, no visual acceptance, no faculty review. Every check result is in the RC report (`ops/RC-REPORT-latest.md`) and on the review page. Registration is closed and the demo exam is on.
 
 **Review page (private):** https://claude.ai/artifact/LuvE8UTcBBqdxNyCEBdKSw
 

@@ -209,7 +209,7 @@ row('X1', X, 'Roblox', 'n/a', 'n/a', 'n/a', 'n/a', '', 'Closed. Official limits 
 
 # ---- 26 November 2026 update: replaces the named fields of each row; the 22 November text stays in git history ----
 U = {
- 'R7': dict(built='yes', hardware='mac', blocked='', evidence='Default-deny export (tools/pilot_export.mjs): 1,394 files, 26 held back, manifest sha256 c04d0443... on RC pilot-rc/20261126-1414. Exposure check on staging: 28/28 lines, 16,353 requests for excluded paths, none served. Access isolation 15/15. Registration closed', next='Keep the exposure check in every release candidate', accept='Met on staging 26 Nov'),
+ 'R7': dict(built='yes', hardware='mac', blocked='', evidence='Default-deny export (tools/pilot_export.mjs): 1,394 files, 26 held back, manifest sha256 c04d0443... on RC pilot-rc/20261126-1414. Exposure check on staging (RC pilot-rc/20261127-0314): 28/28 lines, 16,788 requests for excluded paths, none served. Access isolation 15/15. Registration closed', next='Keep the exposure check in every release candidate', accept='Met on staging 26 Nov'),
  'C1': dict(evidence='Owner chose MetaHuman realism (23 Nov). The owner\'s own free Fab MetaHumans on the 3080 are the cast: NR (patient) and Natasha (student) run in the real renderer, owner-only cast review on the Mac (:8254). Cast assets stay review-only and git-ignored', blocked='', next='Owner judges round 6 garments and motion; then the wider cast', effort='-', accept='Owner states the direction in words (done: MetaHuman)'),
  'C2': dict(item='Patient (NR, owner MetaHuman)', evidence='Round 6 (pilot/mh-cast): pants rise, waist, scale and attachment refitted; 0 see-through pixels in the arm sweep and upper-body clips; cuffs and neckband fixed. Still visible: overhead side-panel stretch, shoe heel through the floor in kneel/squat. Fab listing for NR not found (owner to check)', next='Owner reviews round 6 sheets and MP4s; fix the side-panel stretch and heel', effort='2-4'),
  'C3': dict(item='Student (Natasha, owner MetaHuman) with scrubs', evidence='Round 6: orange nape fixed at its cause; armpit webbing gone in the arm sweep. Still visible: cuff squares, drawstring chevron; CLO garment on Natasha not attempted. Motion: CMU mocap retargeted to the 64-bone rig (sit, turn, stop); stand-up slide, hands through the hip, no twist joints, static fingers', next='Owner reviews; Mixamo clips need the owner\'s Adobe sign-in or the drafted licence inquiry', effort='3-6'),
@@ -249,7 +249,7 @@ for r in R:
     if r['id'] in U2: r.update(U2[r['id']])
 
 # ---- 27 November 2026 (early): reconciled with the release candidate of 26 Nov 18:53 (07f8ce5) and tonight's work ----
-RC27 = 'RC pilot-rc/20261126-1853 (07f8ce5): '
+RC27 = 'RC pilot-rc/20261127-0314 (57f477b): '
 U3 = {
  'R1': dict(evidence='Re-checked 26 Nov night: still HTTP 200 without a login for a question bank (51,837 B) and an answer key (6,075 B). A .vercelignore that drops banks, keys, analysis/, docs/, legacy/ and ultrasound is ready on pilot/vercel-lockdown (9444364, on origin/main, not pushed). Private report: rights/SECURITY-2026-11-26.md', next='Owner turns on Vercel Deployment Protection for production or deletes the project; then the two URLs are re-checked'),
  'R2': dict(evidence='Committed once (fc1179b, 4 Apr) and present on origin/main and about 40 branches. The gateway answers 401 to it today, the same as a made-up key: it does not authenticate now, which is not proof it was revoked. Repo side done on pilot/integration (3d0f825): file untracked, .env* ignored, tools/secret_check.mjs and a pre-commit hook (the RC runs it: 2,509 files, none flagged). Value never printed or copied', next='Owner checks the AI Gateway key list and usage and deletes any key from about 4 Apr; history removal goes with R3'),
@@ -278,7 +278,7 @@ json.dump({'updated': UPDATED, 'rows': R, 'rooms': ROOMS}, open(os.path.join(HER
 
 def esc(s): return str(s).replace('|', '\\|').replace('\n', ' ')
 out = ['# Pilot roadmap', '',
-       'Generated from `docs/pilot/roadmap.py` (edit that file, then run it). Updated 26 November 2026 (release candidate pilot-rc/20261126-1414, commit 55896e6; the owner\'s visual review of that evening is applied).',
+       'Generated from `docs/pilot/roadmap.py` (edit that file, then run it). Updated 27 November 2026 (release candidate pilot-rc/20261127-0314, commit 57f477b, 47/47 checks ok; the owner\'s visual review of 26 November is applied).',
        'Goal: a build that can be handed to a small group of students for a supervised pilot, on the current web platform, with the JavaScript physiology engine kept.',
        '', 'The five states are separate and are never combined: **built** (runs on the Mac), **hardware** (where it has really been run), **visual** (the owner\'s judgement), **faculty** (independent clinical review), **blocked**.',
        'Effort is a rough range in working days and excludes waiting for people. Two acceptance decisions belong to the owner alone: visual quality and readiness for student use.', '']
