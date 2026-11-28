@@ -7,7 +7,7 @@ let monGain = 0, monRoom = null;
 export function beat(spo2 = 99) { if (!ctx || muted || monGain < 0.02) return; const s = Math.max(70, Math.min(100, spo2)); tone(880 * Math.pow(2, (s - 100) * 0.6 / 12), now(), 0.085, { gain: 0.045 * monGain, type: 'sine' }); if (monRoom === 'or') say('pulse', 'The pulse tone follows this patient\'s heart. Its pitch falls as the oxygen saturation falls.'); }
 /** An alarm chirp from the monitor (low saturation). */
 export function alarm() { if (!ctx || muted || monGain < 0.02) return; const t = now(); tone(988, t, 0.12, { gain: 0.05 * monGain, type: 'triangle' }); tone(988, t + 0.18, 0.12, { gain: 0.05 * monGain, type: 'triangle' }); }
-let ctx = null, master = null, wind = null, water = null, birdTimer = 0, birdsOn = 0, send = null, conv = null, vent = null, hum = null, beepT = 0, here = null, caption = null, heard = {};
+let ctx = null, master = null, wind = null, water = null, birdTimer = 0, birdsOn = 0, send = null, vent = null, hum = null, beepT = 0, here = null, caption = null, heard = {};
 let muted = false; try { muted = localStorage.getItem('overlord_world_mute') === '1'; } catch (e) { /* private mode */ }
 const now = () => ctx.currentTime;
 function noiseBuffer(seconds, brown = false) { const b = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = brown ? (last = (last + 0.02 * w) / 1.02) * 3.2 : w; } return b; }
@@ -15,14 +15,28 @@ function loop(buffer, type, freq, q) { const s = ctx.createBufferSource(); s.buf
 export function unlock() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ctx.destination);
-  wind = loop(noiseBuffer(4, true), 'lowpass', 420, 0.4); water = loop(noiseBuffer(3), 'bandpass', 1500, 0.7); vent = loop(noiseBuffer(3), 'bandpass', 520, 0.5);
-  send = ctx.createGain(); send.gain.value = 0.2; conv = ctx.createConvolver(); conv.buffer = impulse(1.2); send.connect(conv).connect(master);
+  ctx = early || new AC(); early = null; if (ctx.state === 'suspended') ctx.resume(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ctx.destination);
+  send = ctx.createGain(); send.gain.value = 0.2;
   hum = ctx.createGain(); hum.gain.value = 0; hum.connect(master); for (const f of [55, 110.4]) { const o = ctx.createOscillator(); o.frequency.value = f; const g = ctx.createGain(); g.gain.value = f < 60 ? 0.5 : 0.18; o.connect(g).connect(hum); o.start(); }
+  // The air (ten seconds of noise) and the echoes are made a piece at a time after the first tap, not inside it: making them all at
+  // once stalled the picture for a fifth of a second on that tap (EMULATED phone, CPU 4x slower). Until a piece is made, a silent
+  // stand-in takes its settings, so nothing that sets them has to wait.
+  const stand = () => ({ g: ctx.createGain(), f: ctx.createBiquadFilter() }); wind = stand(); water = stand(); vent = stand();
+  const pieces = [() => { wind = loop(noiseBuffer(4, true), 'lowpass', 420, 0.4); }, () => { water = loop(noiseBuffer(3), 'bandpass', 1500, 0.7); }, () => { vent = loop(noiseBuffer(3), 'bandpass', 520, 0.5); },
+    ...[...new Set(Object.values(AIR).map((a) => a.len))].sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5)).map((len) => () => echo(len))];
+  const next = () => { const f = pieces.shift(); if (!f) return; try { f(); } catch (e) { console.warn('sound', e); } setTimeout(next, 120); }; setTimeout(next, 120);
   if (here) room(here.name, here.floor);
 }
+/** One echo per room length, made once and kept: a room change only fades between them. Giving a convolver a new impulse on every
+ *  room change made the browser rebuild its filter on the page's own thread, in the frame you stepped through the door (6-22 ms at
+ *  CPU 4x slower, every door; tools/or_monitors_check.py). */
+const echoes = new Map(); let echoOn = null;
+function echo(len) { const k = len.toFixed(2); let e = echoes.get(k); if (!e) { const c = ctx.createConvolver(); c.buffer = impulse(len); const g = ctx.createGain(); g.gain.value = 0; send.connect(g).connect(c).connect(master); e = { g, c }; echoes.set(k, e); } return e; }
 function impulse(seconds) { const key = seconds.toFixed(2); impulse.c ||= {}; if (impulse.c[key]) return impulse.c[key]; const n = Math.floor(ctx.sampleRate * seconds), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); } return impulse.c[key] = b; }
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, unlock, { passive: true });
+// Making an audio context takes a moment on the page's own thread (about 160 ms at CPU 4x slower, EMULATED): it is made while the
+// building loads, silent and suspended, and the first tap only resumes it. Nothing is played into it before that tap.
+let early = null; setTimeout(() => { if (ctx || early) return; try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) early = new AC(); } catch (e) { early = null; } }, 0);
 export const isMuted = () => muted;
 export function setMuted(m) { muted = m; try { localStorage.setItem('overlord_world_mute', m ? '1' : '0'); } catch (e) { /* ignore */ } if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.05); }
 function tone(freq, t0, dur, { type = 'sine', gain = 0.12, to = null, attack = 0.005 } = {}) {
@@ -72,7 +86,7 @@ const AIR = {   // echo length (s), how much of each sound goes to the echo, and
 export function onCaption(fn) { caption = fn; }
 const say = (key, text) => { if (heard[key] && now() - heard[key] < 40) return; if (ctx) heard[key] = now(); caption && caption(text); };
 /** Called when the walker enters a room. */
-export function room(name, floor) { here = { name, floor }; const a = AIR[name] || AIR.court; if (!ctx) return; const t = now(); conv.buffer = impulse(a.len); send.gain.setTargetAtTime(a.wet, t, 0.25); say('room:' + name, a.says); }
+export function room(name, floor) { here = { name, floor }; const a = AIR[name] || AIR.court; if (!ctx) return; const t = now(); const e = echo(a.len); if (e !== echoOn) { if (echoOn) echoOn.g.gain.setTargetAtTime(0, t, 0.2); e.g.gain.setTargetAtTime(1, t, 0.2); echoOn = e; } send.gain.setTargetAtTime(a.wet, t, 0.25); say('room:' + name, a.says); }
 const STEP = {
   stone: (t) => { burst(t, 0.05, 1500 + Math.random() * 500, 0.11); tone(120 + Math.random() * 20, t, 0.05, { gain: 0.05, type: 'triangle' }); },
   pave: (t) => { burst(t, 0.06, 1100 + Math.random() * 400, 0.12); burst(t + 0.012, 0.05, 3200, 0.03); },

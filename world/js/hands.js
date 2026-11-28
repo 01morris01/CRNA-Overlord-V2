@@ -16,6 +16,10 @@ import * as THREE from 'three';
 const V = () => new THREE.Vector3(), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const RANK = { hold: 2, turn: 1 }, TIE = 0.06;      // a control you hold or turn, within this many meters along the line of sight of the nearest thing: see find()
 const KIND_WORD = { take: 'Pick up', place: 'Put it here', press: 'Use', turn: 'Turn', hold: 'Press and hold' };
+const COARSE = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** How far (CSS px) from a ringed place a tap while holding something still means that place: the ring a finger can see is
+ *  at least 44 px across, and a fingertip lands up to about a ring's width off on a phone (owner's phone test, 28 Nov 2026). */
+const SNAP_PX = () => (COARSE() ? 64 : 36);
 
 export function mountHands({ world, sound = null, layer }) {
   const { camera, scene } = world, things = new Map(), listeners = [], ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = V(), tmp2 = V(), box = new THREE.Box3();
@@ -54,7 +58,7 @@ export function mountHands({ world, sound = null, layer }) {
       // 1. the pointer is over the thing itself
       let hitD = null; if (th.obj && !th.at && th.obj.visible !== false) { const targets = th.hit ? [].concat(th.hit) : [th.obj]; const h = ray.intersectObjects(targets, true)[0]; if (h) hitD = h.distance; }
       // 2. or close enough to it on the screen (a finger-width for small things)
-      if (hitD == null) { const s = eyeToScreen(c); if (!s.front) continue; const rpx = Math.max(th.kind === 'place' ? 26 : 16, (th.pad || 0) / Math.max(d, 0.2) * innerHeight * 0.9); if (Math.hypot(s.x - px, s.y - py) > rpx) continue; hitD = d + 0.02; }
+      if (hitD == null) { const s = eyeToScreen(c); if (!s.front) continue; const rpx = Math.max(th.kind === 'place' ? (COARSE() ? 30 : 26) : (COARSE() ? 22 : 16), (th.pad || 0) / Math.max(d, 0.2) * innerHeight * 0.9); if (Math.hypot(s.x - px, s.y - py) > rpx) continue; hitD = d + 0.02; }      /* on a touch screen a fingertip is about 44 px across: never less than that, and more for a place */
       th._d = d; found.push([th, hitD]); if (hitD < bestD) { bestD = hitD; best = th; } }
     // A control that is part of a bigger thing (the plunger of a syringe that is on the port, a dial on a machine) lies within
     // a few centimeters of that thing's own surface, and the pointer on the control is on both. Nearest-surface alone then
@@ -64,6 +68,16 @@ export function mountHands({ world, sound = null, layer }) {
     if (best) { let rank = RANK[best.kind] ?? 0; for (const [th, hitD] of found) { const r = RANK[th.kind] ?? 0; if (hitD <= bestD + TIE && r > rank) { best = th; rank = r; } } }
     if (best) best._far = best._d > best.reach; return best;
   }
+
+  /** While holding something: the ringed place nearest the pointer on the screen, within SNAP_PX of its ring's edge, or null. */
+  function nearestPlace() {
+    if (!held || !on || !world.enabled) return null; let best = null, bestPx = 1e9;
+    for (const th of things.values()) { if (th.kind !== 'place' || !usable(th)) continue; const c = centre(th, tmp2); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 1.2) continue; const s = eyeToScreen(c); if (!s.front) continue;
+      const px = Math.hypot(s.x - pointer.x, s.y - pointer.y) - ringR(th, d); if (px < SNAP_PX() && px < bestPx) { bestPx = px; best = th; th._d = d; } }
+    if (best) best._far = best._d > best.reach; return best;
+  }
+  /** The radius (CSS px) of the ring drawn round a thing; on a touch screen a place's ring is never smaller than a fingertip. */
+  const ringR = (th, d) => Math.max(th.kind === 'place' && COARSE() ? 22 : 9, Math.min(46, size(th) / Math.max(d, 0.25) * innerHeight * 0.62));
 
   // ------------------------------------------------------------------ taking, placing, putting back
   const HOLD = { pos: [0, 0, 0], rot: [0.2, -0.5, 0.1], scale: 1 };
@@ -124,7 +138,7 @@ export function mountHands({ world, sound = null, layer }) {
     const ch = held ? `<small>In your hand</small><b>${esc(label(held))}</b><span>${esc(held.holdHint || 'Click where it goes.')}</span><button data-back>Put it back <kbd>X</kbd></button>` : ''; if (chip.dataset.h !== ch) { chip.dataset.h = ch; chip.innerHTML = ch; chip.hidden = !ch; }
     let n = 0; const want = []; if (on && world.enabled) { for (const th of things.values()) { if (!usable(th)) continue; if (th.kind === 'place' || th === hover || (th.mark && th.mark(held))) want.push(th); } }
     for (const th of want) { const c = centre(th, tmp2); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 2.5) continue; const s = eyeToScreen(c); if (!s.front) continue; let m = marks.children[n]; if (!m) { m = document.createElement('i'); marks.append(m); } n++;
-      const r = Math.max(9, Math.min(46, size(th) / Math.max(d, 0.25) * innerHeight * 0.62)); m.style.transform = `translate(${Math.round(s.x - r)}px, ${Math.round(s.y - r)}px)`; m.style.width = m.style.height = `${Math.round(r * 2)}px`; m.className = (th === hover ? 'on ' : '') + (th.kind === 'place' ? 'place ' : '') + (d > th.reach ? 'far' : ''); }
+      const r = ringR(th, d); m.style.transform = `translate(${Math.round(s.x - r)}px, ${Math.round(s.y - r)}px)`; m.style.width = m.style.height = `${Math.round(r * 2)}px`; m.className = (th === hover ? 'on ' : '') + (th.kind === 'place' ? 'place ' : '') + (d > th.reach ? 'far' : ''); }
     while (marks.children.length > n) marks.lastChild.remove();
   }
 
@@ -135,7 +149,9 @@ export function mountHands({ world, sound = null, layer }) {
     enable(v) { on = !!v; if (!on) { endGrab(); picked = null; } },
     on(fn) { listeners.push(fn); return () => listeners.splice(listeners.indexOf(fn), 1); },
     /** A click (or a tap) on the picture: true when a thing took it. */
-    pick(e) { if (!on) return false; if (e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = true; } const th = find(); if (!th) { if (picked) { picked = null; return true; } return false; } return act(th, e); },
+    pick(e) { if (!on) return false; if (e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = true; } const th = find() || (held ? nearestPlace() : null);
+      if (!th) { if (picked) { picked = null; return true; } if (held && world.enabled) { say(`${label(held)}: tap one of the rings to put it there, or Put it back.`); sfx('no'); emit('missed', held); return true; } return false; }      /* holding something, a tap that misses never walks you off: tap-to-walk is for empty hands (owner's phone test: placing the probe walked the student round the room) */
+      return act(th, e); },
     grab: onGrab,
     /** Where a thing is on the screen, for checks and for pointing a learner at it. */
     where(id) { const th = things.get(id); if (!th) return null; const c = centre(th, V()); if (!c) return { id, usable: false }; const s = eyeToScreen(c), d = c.distanceTo(camera.position), no = th.why ? th.why(held) : null; return { id, kind: th.kind, label: label(th, held), x: Math.round(s.x), y: Math.round(s.y), front: s.front, dist: +d.toFixed(3), reach: th.reach, usable: usable(th), why: no || null, at: c.toArray().map((v) => +v.toFixed(3)), value: th.get ? th.get() : null }; },
