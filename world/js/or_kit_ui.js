@@ -144,9 +144,9 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
   // ------------------------------------------------------------------ the carts in the room
   function cartThings() { const cl = ctx.clinical, room = ctx.room, P = cl && cl.pieces ? Object.entries(cl.pieces) : [], find = (re) => (P.find(([n, k]) => re.test(n) && k.userData.room === room) || [])[1];
     const sup = find(/^eq_supply_cart/), em = find(/^eq_emergency_cart/), m = ctx.machine;
-    if (sup) things.push(hands.add({ id: 'cart:airway', group: 'case', kind: 'press', obj: sup, reach: 3.0, label: 'Airway cart', verb: 'Open it', use: () => open('airway') }));
-    if (em) things.push(hands.add({ id: 'cart:emergency', group: 'case', kind: 'press', obj: em, reach: 3.8, label: 'Emergency cart: difficult airway, code, MH', verb: 'Open it', use: () => open('emergency') }));
-    if (m) { const at = new THREE.Vector3(0.4, 0.66, 0.3); things.push(hands.add({ id: 'cart:drugs', group: 'case', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.12, reach: 1.8, label: 'Drug drawer', verb: 'Open it', use: () => open('drugs') })); } }
+    if (sup) things.push(hands.add({ id: 'cart:airway', group: 'case', kind: 'press', obj: sup, reach: 3.0, whileHolding: false, label: 'Airway cart', verb: 'Open it', use: () => open('airway') }));
+    if (em) things.push(hands.add({ id: 'cart:emergency', group: 'case', kind: 'press', obj: em, reach: 3.8, whileHolding: false, label: 'Emergency cart: difficult airway, code, MH', verb: 'Open it', use: () => open('emergency') }));
+    if (m) { const at = new THREE.Vector3(0.4, 0.66, 0.3); things.push(hands.add({ id: 'cart:drugs', group: 'case', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.12, reach: 1.8, whileHolding: false, label: 'Drug drawer', verb: 'Open it', use: () => open('drugs') })); } }
 
   const kit = { name: 'orKitUI', open, close, get tab() { return tab; },
     begin(c) { ctx = c; C = c.C; if (!C) return; periop.orKit = kit; tab = 'machine'; drug = null; agentUI = null; things = []; cartThings(); },

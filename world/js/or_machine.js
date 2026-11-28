@@ -80,8 +80,8 @@ export async function mountMachineKit({ world, hands, periop = null }) {
     // ---- O2 flush: held. Real: 35-75 L/min of O2 to the common gas outlet, bypassing the vaporizers. Here: BAG.flushLPerMin added to the
     // simulator's fresh gas while held, and the vaporizer's dial scaled so its output is diluted by that gas. Both are put back on release.
     flushStart() { if (!C || flush) return; const s = snap(), fgf = (+s.o2Flow || 0) + (+s.airFlow || 0) + (+s.n2oFlow || 0), add = BAG.flushLPerMin || 35;
-      flush = { t0: T(), w0: performance.now(), o2: +s.o2Flow || 0, dial: +s.vaporizer || 0 }; C.runner.setMachine({ o2FlowLPerMin: flush.o2 + add }); C.runner.v.vaporizerDial = fgf > 0 ? flush.dial * fgf / (fgf + add) : 0; changed(); },
-    flushEnd() { if (!C || !flush) return; const f = flush; flush = null; C.runner.setMachine({ o2FlowLPerMin: f.o2 }); C.runner.v.vaporizerDial = f.dial; const secs = Math.max(0.1, (performance.now() - f.w0) / 1000);
+      flush = { t0: T(), w0: performance.now(), o2: +s.o2Flow || 0, dial: +s.vaporizer || 0 }; C.flushing = true; C.runner.setMachine({ o2FlowLPerMin: flush.o2 + add }); C.runner.v.vaporizerDial = fgf > 0 ? flush.dial * fgf / (fgf + add) : 0; changed(); },
+    flushEnd() { if (!C || !flush) return; const f = flush; flush = null; C.flushing = false; C.runner.setMachine({ o2FlowLPerMin: f.o2 }); C.runner.v.vaporizerDial = f.dial; const secs = Math.max(0.1, (performance.now() - f.w0) / 1000);
       rec().flushes.push({ t: f.t0, s: +secs.toFixed(1) }); C.runner.logEvent('Machine', `O2 flush held ${secs.toFixed(1)} s`, { room: 'machine' }); ctx.say(`O₂ flush: ${secs.toFixed(1)} s.`); changed(); },
     get flushing() { return !!flush; },
     // ---- the bag and the mask through the circuit
@@ -128,7 +128,7 @@ export async function mountMachineKit({ world, hands, periop = null }) {
     turn('mach:apl', P.apl_knob, 'APL valve', () => (api.apl() <= 1 ? 'SP, fully open' : `${Math.round(api.apl())} cmH2O`), (n) => api.stepApl(n), { pad: 0.03 });
     if (P.bag_vent_switch) hands.add({ id: 'mach:bagvent', group: 'case', kind: 'press', obj: P.bag_vent_switch, pad: 0.03, reach: 1.5, label: 'Bag / vent selector', get: () => (api.mode() === 0 ? 'BAG' : 'VENT'), verb: () => (api.mode() === 0 ? 'Switch to VENT' : 'Switch to BAG'), use: () => { api.toggleBagVent(); } });
     if (P.o2_flush) hands.add({ id: 'mach:flush', group: 'case', kind: 'hold', obj: P.o2_flush, pad: 0.026, reach: 1.5, label: 'O₂ flush', verb: 'Press and hold', get: () => (flush ? 'flushing' : null), start: () => api.flushStart(), end: () => api.flushEnd() });
-    if (f.own.body && api.openSheet) hands.add({ id: 'mach:open', group: 'case', kind: 'press', obj: f.own.body, reach: 1.6, label: 'Anesthesia machine', verb: 'Open its controls', use: () => { api.openSheet('machine'); } }); }
+    if (f.own.body && api.openSheet) hands.add({ id: 'mach:open', group: 'case', kind: 'press', obj: f.own.body, reach: 1.6, whileHolding: false, label: 'Anesthesia machine', verb: 'Open its controls', use: () => { api.openSheet('machine'); } }); }
 
   // ------------------------------------------------------------------ the controls show the engine
   const AX = { z: V(0, 0, 1), y: V(0, 1, 0), x: V(1, 0, 0) }, q1 = new THREE.Quaternion();
