@@ -42,8 +42,9 @@ export function mountPreop({ world, state, persist, loadChart, label = (id) => i
 
   const el = document.createElement('section'); el.className = 'pre'; el.id = 'preop'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'preTitle');
   document.body.appendChild(el);
-  el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });      // typing here is not walking, and E is not "use"
+  el.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });      // typing here is not walking, and E is not "use"; Escape goes on to the handler below
   el.addEventListener('keyup', (e) => e.stopPropagation());
+  addEventListener('keydown', (e) => { if (cur && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); } });      // Escape closes the sheet wherever the focus is (a step change re-draws the sheet and drops focus to the page)
 
   function draft(id) { const r = rec(id); if (!r.draft) r.draft = { form: { ...FORM }, asked: [], examined: false, seen: [], tab: 'chart', t: Date.now() }; r.draft.form = { ...FORM, ...r.draft.form }; return r.draft; }
   const touch = () => { if (!cur) return; cur.d.t = Date.now(); clearTimeout(saveT); saveT = setTimeout(() => persist(), 700); };
