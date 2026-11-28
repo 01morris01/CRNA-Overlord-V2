@@ -181,3 +181,15 @@ and a local sync server, `node server/overlord-server.mjs`, the same kind the RC
 | CO2 exposure and capnogram scale | `cd crisis-sim && npx vitest run test/co2-exposure.test.js` | new | 6 of 6 (vitest whole suite 1,516 of 1,516) |
 | CO2 debrief record | `node --test tools/co2_record.test.mjs` | new | 2 of 2 |
 | Re-runs after these changes (sync server) | kit_check 17/17, journey_check 105/105 (static server too), periop_check 53/53 (the debrief shows the CO2 section), device_test_check 35/35 (EMULATED) | | |
+
+## pilot/preop2, 28 November 2026: the pre-op assessment sheet (owner's phone test, TASKS row 27)
+
+The bay's main button opens `world/js/preop_ui.js` (chart, scripted interview answered from the chart, assessment form, graded
+debrief) in the page; the classic Student Workstation stays as the second button. Proposed scoring and its sources:
+`docs/pilot/faculty/preop-assessment-scoring.md` (unreviewed by faculty).
+
+| Check | Command | Result |
+|---|---|---|
+| Pre-op sheet, two patients, EMULATED phone 871x553 and 390x844 (registered in `release_candidate.py`, staging via tunnel) | `uv run --with playwright python3 tools/preop_check.py OUT ACC PORT` | new |
+| Interview answers and proposed scoring, every pilot patient (no browser; part of the Node unit tests) | `node --test tools/preop.test.mjs` | new |
+| `bays_check.py` | knows the bay's new `preop` button (its list of allowed buttons gained one entry; nothing else changed) | |
