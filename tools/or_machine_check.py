@@ -32,10 +32,15 @@ MK = "__ov.periop.kits.find(q => q.name === 'orMachine')"
 ENG = f"(() => {{ const s = {S}, L = __ov.exhibits.clinical.live; return {{ o2: s.o2Flow, air: s.airFlow, n2o: s.n2oFlow, fio2: +s.fio2.toFixed(3), agent: s.vaporizerAgent, dial: s.vaporizer, mode: s.ventMode, apl: __ov.periop.case.apl, shown: L ? {{ o2: L.m.s.o2Flow, air: L.m.s.airFlow, n2o: L.m.s.n2oFlow, dial: L.m.s.vaporizer }} : null, knobs: {MK}.state().knobs }}; }})()"
 SMALL = "(() => { const bad = [...document.querySelectorAll('#orKit button, #orKitBar button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 40).map(b => b.textContent.trim().slice(0, 20)); return bad; })()"
 
-def setup(pg, tap=None):
+FLOW_STEPS = [0, 0.2, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10]      # world/js/or_machine.js
+def steps_up(v, n):
+    for _ in range(n): v = next((q for q in FLOW_STEPS if q > v + 1e-9), FLOW_STEPS[-1])
+    return v
+def setup(pg, tap=None, errs=None):
     tap = tap or pg.tap
     pg.goto(B + "blank.html"); pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
       const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; (st.game.progress ||= {}).sawWelcome = true; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
+    if errs is not None: errs.clear()      # test setup: on a server with accounts, the first sign-in of an account not yet registered answers 401 before it is registered
     pg.goto(B + "?go=bay1"); pg.wait_for_function(WORLD + " && __ov.periop", timeout=180000); pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=30000); pg.wait_for_timeout(2000)   # test setup: the direct route to bay 1
     tap('#wPlace [data-m="skip"]'); pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=40000); pg.wait_for_timeout(1500)
     tap('#caseHud [data-start="list"]'); pg.wait_for_timeout(1200)
@@ -56,7 +61,7 @@ with sync_playwright() as p:
     where = lambda i: pg.evaluate("(i) => __ov.hands.where(i)", i)
     eng = lambda: pg.evaluate(ENG)
     def tapsheet(sel): pg.locator("#orKit " + sel).first.tap(); pg.wait_for_timeout(250)
-    setup(pg)
+    setup(pg, None, errs)
     # ---- the cause, measured (not a pass/fail: the panel's layout belongs to pilot/or-monitors)
     pg.tap('#caseHud [data-tab="machine"]'); pg.wait_for_timeout(400)
     before = pg.evaluate("(() => { const b = document.querySelector('#caseHud .body'), r = b.getBoundingClientRect(), i = document.querySelector('#caseHud [name=o2]'), q = i && i.getBoundingClientRect(); return { scrollAreaPx: Math.round(r.height), o2FieldTop: q && Math.round(q.top), screen: innerHeight, n2oField: !!document.querySelector('#caseHud [name=n2o]'), openButton: !!document.querySelector('#caseHud [data-orkit]') }; })()")
@@ -82,7 +87,7 @@ with sync_playwright() as p:
     ok("the Machine tab's button opens the sheet on the machine; it fits the screen; no button under 40 px", pg.evaluate(FITS, "#orKit") and pg.evaluate("__ov.periop.orKit.state().tab === 'machine'") and not pg.evaluate(SMALL), pg.evaluate(SMALL))
     e0 = eng()
     for _ in range(6): tapsheet('[data-step="o2"][data-d="1"]')
-    e1 = eng(); ok("O2 + six taps: the engine's oxygen flow rises step by step (0 -> 3 L/min), inspired O2 goes to 100%, the room's displays and the 3D knob and bobbin follow", e1["o2"] == 3 and e1["fio2"] >= 0.99 and e1["shown"]["o2"] == 3 and e1["knobs"]["o2"] > 100 and e1["knobs"]["o2Bobbin"] > 1.21, json.dumps({"before": e0, "after": e1}))
+    e1 = eng(); want = steps_up(e0["o2"], 6); ok(f"O2 + six taps: the engine's oxygen flow rises step by step ({e0['o2']} -> {want} L/min), inspired O2 goes to 100%, the room's displays and the 3D knob and bobbin follow", e1["o2"] == want and e1["fio2"] >= 0.99 and e1["shown"]["o2"] == want and e1["knobs"]["o2"] > 100 and e1["knobs"]["o2Bobbin"] > 1.21, json.dumps({"before": e0, "after": e1}))
     for _ in range(4): tapsheet('[data-step="air"][data-d="1"]')
     e2 = eng(); ok("Air + four taps: air flow 1.5 L/min, inspired O2 falls below 100%, the air knob turns", e2["air"] == 1.5 and e2["fio2"] < 0.95 and e2["knobs"]["air"] > 50, json.dumps(e2))
     for _ in range(4): tapsheet('[data-step="n2o"][data-d="1"]')
@@ -168,7 +173,7 @@ with sync_playwright() as p:
     for tag, w, h, dpr, mob in [("portrait", 390, 844, 3, True), ("desktop", 1280, 800, 1, False)]:
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, is_mobile=mob, has_touch=mob, service_workers="block"); pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:300]) if m.type == "error" and "404" not in m.text else None)
-        click = (lambda s: pg.tap(s)) if mob else (lambda s: pg.click(s)); setup(pg, click)
+        click = (lambda s: pg.tap(s)) if mob else (lambda s: pg.click(s)); setup(pg, click, errs)
         ok(f"{tag}: the bar is on screen during the case", pg.evaluate(FITS, "#orKitBar"))
         click('#orKitBar [data-ok="machine"]'); pg.wait_for_timeout(500)
         for _ in range(3): click('#orKit [data-step="n2o"][data-d="1"]'); pg.wait_for_timeout(200)
