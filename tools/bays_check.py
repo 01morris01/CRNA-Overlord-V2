@@ -24,7 +24,7 @@ import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pilot_journey_check import open_page, sign_in, api
 
-KNOWN_M = {"desk", "go", "skip", "call", "back", "endo-run"}
+KNOWN_M = {"preop", "desk", "go", "skip", "call", "back", "endo-run"}
 PANEL = """() => { const E = document.getElementById('wPlace'); return { hidden: E.hidden, text: E.innerText, offer: [...E.querySelectorAll('[data-offer]')].map((x) => ({ tag: x.dataset.offer, text: x.innerText })),
   buttons: [...E.querySelectorAll('button')].map((b) => ({ m: b.dataset.m || null, seq: b.dataset.seq || null, endo: b.dataset.endo || null, dec: b.dataset.dec || null, x: 'x' in b.dataset, disabled: b.disabled, label: (b.querySelector('b') || b).innerText.trim() })) }; }"""
 DESK = """() => { const d = document.getElementById('deskFrame').contentDocument; if (!d || !d.getElementById('student-next')) return null; const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
