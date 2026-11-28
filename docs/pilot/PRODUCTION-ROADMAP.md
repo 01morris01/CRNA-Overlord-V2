@@ -1,0 +1,204 @@
+# CRNA Overlord: roadmap to production
+
+Written 28 November 2026, after the owner's phone test of release candidate `pilot-rc/20261127-0314` (57f477b). That test was rejected ("bits and pieces with nothing to show"). This page is the single plan from here to a product students use. `ROADMAP.md` (58 rows) stays the detailed tracker; every row there is mapped to a phase below. The private task list (`~/Developer/crna-builds/overlord-pilot/TASKS.md`) holds evidence.
+
+Words used here:
+- **Built** means it runs.
+- **Shown** means the owner has seen it working on a real device.
+- **Accepted** means the owner said so in their own words.
+- **Faculty-approved** means independent clinical sign-off.
+
+Nothing is accepted or faculty-approved today.
+
+---
+
+## Where it stands, plainly
+
+**What exists:**
+- A single hospital floor: entrance, central court, pre-op holding, one OR, a regional room with one scan, labor, endoscopy, a gallery and a studio.
+- A physiology engine that runs whole general anesthetics.
+- Hands-on monitors and syringes; an MH drill; spinal and epidural cases; the CT exhibit; a plexus journey; a practice exam.
+- Accounts, saves that follow a student between devices, and staging on the 3080.
+- 47 automated checks.
+
+**What the phone test showed:**
+- The pieces don't add up to an experience.
+- **OR:** you can't run the machine, there's no bag-mask, airway kit, drugs, emergency kit or machine check, and placing the monitors moves the student.
+- **Pre-op:** the assessment and interview don't work, and nothing is graded.
+- **Phone:** the panels overlap and hide the controls, and the OR runs at about 27 fps.
+- **Exhibits:** weak, the anatomy labels fly at you and can't be zoomed, and the mirror doesn't work.
+- **Regional:** one scan, nothing to practise.
+- **Not built at all:** the campus, school, education centre and Sim Center that were agreed on 19 November.
+
+**What can be shown today:** nothing end-to-end at the standard the owner wants. Phases 1 and 2 exist to change that first.
+
+---
+
+## Definition of production
+
+Production means a nurse anesthesia program can put its students on this.
+
+1. **Reach.** Students reach it from anywhere over HTTPS on a real domain. This means not depending on the home 3080 being awake, or else hosting that is monitored and backed up.
+2. **Devices.** It works on a phone, an iPad and a laptop within the budgets in section 9, measured on real devices.
+3. **The core journey works without help.** Arrive on campus, learn in the education centre, practise in the Sim Center, then in the hospital: pre-op assessment, OR case, debrief. Students get a grade they and faculty can see.
+4. **Faculty approval.** Every clinical item a student is scored on is approved by faculty, with a version and a sign-off record.
+5. **Rights.** Every asset, text and dataset is cleared: licence recorded, or replaced.
+6. **Records.** Student records are protected. Roles cover student, faculty and admin. There is privacy handling suitable for education records (needs counsel: FERPA and the program's own policy), plus backups, restore, monitoring and a way to report problems.
+7. **The owner accepts the look**, room by room and character by character.
+
+---
+
+## Phase 0: stop the exposure (owner, now)
+
+| Item | Who | Gate |
+|---|---|---|
+| R1: Vercel site serves banks and answer keys without a login. Turn on protection or delete the project | Owner | Both URLs return 401, 404 or a redirect |
+| R2: committed AI Gateway key. Check the key list and usage, and delete old keys | Owner | No key from about 4 April is listed |
+| R3: repository public. Make it private; then a new clean repository (recommended) or a history rewrite | Owner decides, Claude executes | Repository private; 3080 pulls with a deploy key |
+
+---
+
+## Phase 1: the clinical core works on a phone (in progress, started 28 Nov)
+
+Three workstreams, each on its own branch from `pilot/integration` (99969de). They are not merged until each has before/after evidence.
+
+| Stream | Branch | Covers (owner's findings) |
+|---|---|---|
+| Machine and equipment | `pilot/or-machine` | O2, air, N2O and agent controls that work by touch; vaporizer; O2 flush; a machine checkout based on the 2008 ASA pre-anesthesia checkout recommendations (each item labelled sourced, assumption or needs faculty); bag-mask for preoxygenation and manual ventilation; airway cart, drug cart and emergency cart in reach, with phone-sized pickers |
+| Monitors and phone layout | `pilot/or-monitors` | Cuff and oximeter placement that never moves the player; sharp, readable vitals and waveforms, plus a full-screen monitor; no overlapping panels; every control at least 44 pt; the step panel visible; panels scroll inside themselves; OR frame rate; door lag; touch movement sensitivity |
+| Pre-op redesign | `pilot/preop2` | Chart review, a scripted interview that works with no AI key, and a pre-anesthesia assessment form (ASA class, airway, NPO, risks, plan), saved and graded against the patient's own data, in the world's own visual style |
+
+**Gate:**
+- Each stream's checks are added to the release harness.
+- A new release candidate passes them.
+- The owner repeats the phone test, and the device-test steps "clinical", "heavy", "debrief", "save" and "resume" are answered "worked".
+- **Known limit:** sedation with spontaneous breathing (S2) stays blocked by a safeguard. Bag-mask uses only what the engine already models.
+
+## Phase 2: one complete slice worth showing
+
+One patient, end to end, polished on the phone. Walk in, then pre-op (chart, interview, graded assessment), then OR (machine check, monitors, preoxygenate with the bag-mask, induce, airway, maintain, emerge), then debrief with a grade, then the grade saved to the record.
+
+- Everything on this path meets the owner's visual bar or is clearly marked as a stand-in.
+- Characters on the path are the best available (Walter as the patient).
+- The patient renders at high detail in the OR (owner: "the patient isn't high definition").
+- **Gate:** the owner records the slice on the phone and accepts it in their own words. **This is the first thing to show anyone.**
+
+## Phase 3: the world (campus, school, education centre, Sim Center, hospital)
+
+The layout agreed on 19 November: the **campus is the school**, the **tower is the hospital**, and a separate **Sim Center** is for preparation and skills. The governing brief is a realistic, photographed-building quality, using professional assets rather than code-generated ones.
+
+| Place | What it must hold | Today |
+|---|---|---|
+| Campus grounds and arrival | Merriwether University arrival, wayfinding, a map, the crest (C8, awaiting approval) | Not built |
+| School of Nurse Anesthesia building | Lecture hall, classrooms, faculty offices, student lounge and lockers (wardrobe and earned scrubs, P4), testing room for the practice exam (P2) | Not built; progression logic only (P1) |
+| Education centre | Anatomy exhibits you can walk up to, **zoom into and rotate**, with nerves traced; labels anchored to the structure, fading with distance and never flying at the viewer; the CT exhibit; the plexus journey; pharmacology and physiology exhibits; a working mirror (character view) | Gallery and entrance anatomy exist; owner rejected them (rows 19–21) |
+| Sim Center | Task-trainer rooms: airway (mask, LMA, intubation), IV and arterial line, a **regional scanning lab** (Phase 4), machine-checkout station, crisis drill room (MH exists), debrief room | Not built; the 19 Nov analysis says there are enough activities for a four-room building, not yet a full skills centre |
+| Hospital tower | Pre-op holding, OR suites, PACU, labor and delivery, endoscopy, block room | Single floor exists; rooms are thin |
+
+**Steps:**
+1. Floor plans and a walk-through layout, approved by the owner before any build.
+2. Source professional building and interior assets, with licences recorded.
+3. Build one building at a time.
+4. Run performance budgets per building on the phone.
+5. The owner accepts each building.
+
+## Phase 4: regional anesthesia lab
+
+The owner's words: a place where you can fully scan, look at the image and practise regional techniques.
+
+- **Interactive ultrasound (S7).** The probe pose on the body drives the image: a slice of a licensed volume or a validated simulation. Tilt, rotate and slide change the view, and the probe and screen markers agree. Depth, gain and freeze are available. Labels can be switched on and off.
+- **Blocks.**
+  - Peripheral blocks: interscalene, supraclavicular, femoral, adductor canal and others, each with its own sonoanatomy.
+  - Neuraxial: spinal and epidural, with the kit (S4, the faculty packet exists).
+- **Needle work.** In-plane and out-of-plane, a visible shaft and tip, spread of the local anaesthetic, and recorded technique.
+- **Gate:** faculty check image orientation and every scored step (S7, S4). The owner accepts the room.
+- **Dependency:** a licence for the ultrasound data (R9).
+
+## Phase 5: characters
+
+These are C1–C11: every cast member brought to Walter's level, one at a time, beside Walter.
+- the second identity (C4, needs the owner's Epic sign-in);
+- scrubs fitted to the chosen body (C3, C7);
+- the character creator with real independent customisation (C9);
+- the approved look rolled out to the player, staff and 56 patients (C10);
+- device performance (C11).
+
+The gown and OB patient fixes are tracked under S4. Natasha's skin and hair are the current gap.
+
+## Phase 6: clinical content and faculty review
+
+- A faculty packet for every scored case, with version and sign-off (V1).
+- MH scoring (S1); CO2 rule (S3, V2); paediatric lines (S5).
+- Engine defects from the trace (S9); "recorded, not simulated" labels (S8).
+- A crisis library beyond MH: anaphylaxis, LAST, high spinal, difficult airway, hemorrhage and others, each faculty-approved.
+- **Question bank** (P3): original items mapped to objectives, used only once approved.
+- **Rubrics:** program rubrics and mock charts need permission or replacement (R4, R5); existing banks stay out (R6).
+- **Narration and voice:** the ElevenLabs plan (R11); narration that actually plays on the phone (not heard in the 28 Nov test).
+- **AI interview and Booth** (J8): the owner decides whether they're in; the pages must say what is on.
+- **Sedation (S2):** blocked by a safeguard. It needs a person or another model, and the boundary is recorded in `SEDATION-BLOCKER.md`.
+
+## Phase 7: platform and operations for production
+
+| Need | Today | To do |
+|---|---|---|
+| Hosting | Home 3080, LAN and tailnet only; Funnel off (D2) | Decide: managed hosting (recommended for production) or a hardened home box with uptime monitoring. Domain and TLS |
+| Accounts | Usernames and passwords issued by script; registration closed | Program roster import or SSO, password reset, roles (student, faculty, admin) |
+| Faculty view | None | Cohort dashboard, each student's grades and debriefs, export |
+| Privacy | Saves on the box, encrypted off-box backup (D4) | Privacy notice, data retention, education-records handling (needs counsel), deletion on request |
+| Rights | Credits shown (R8); licences researched (R10–R12) | Every asset licence recorded; MetaHuman browser delivery answered by Epic (R10) or replaced |
+| Reliability | Release harness (47 checks), rollback drill, backups | CI on every commit; error reporting from the browser; uptime alerts; a support address |
+| Accessibility | Not audited | WCAG 2.1 AA pass on the 2D pages; captions for narration; control alternatives |
+| Repository | Public, history holds a key (R2, R3) | Phase 0, then a clean private repository with the deploy pointed at it (F2, F3) |
+
+## Phase 8: pilot, then launch
+
+1. A **supervised pilot** with a small cohort on the accepted slice and world, with faculty-approved content only. Feedback goes into the tracker.
+2. Fix what the pilot finds, then a release candidate on the exact build (D5).
+3. **Launch** when every item in the definition of production is met. The owner decides.
+
+---
+
+## 9. Budgets every release is measured against
+
+These are **engineering targets**, to be confirmed by the owner.
+
+| Measure | Phone (reference: owner's iPhone) | iPad | Laptop |
+|---|---|---|---|
+| Sign-in to first room | ≤ 15 s (28 Nov: 56 s) | ≤ 10 s | ≤ 8 s |
+| First download | ≤ 25 MB (28 Nov: 49 MB) | ≤ 40 MB | ≤ 60 MB |
+| Sustained frame rate, heaviest room | ≥ 30 fps, p95 ≤ 50 ms (28 Nov OR: 26.7 fps, p95 80 ms) | ≥ 45 fps | ≥ 60 fps |
+| Controls | None overlapping, all ≥ 44 pt, inside the safe area (28 Nov: failed) | same | same |
+| Text on monitors | Readable without zoom at arm's length; full-screen view available | same | same |
+
+## 10. Decisions only the owner can make
+
+- Phase 0 (R1–R3).
+- Hosting choice for production.
+- Whether AI interview and Booth are in (J8).
+- Crest (C8); CMU clip download; Epic inquiry and sign-in (R10, C4).
+- Fab and ElevenLabs confirmations (R10, R11).
+- Rubric and chart permission (R4, R5).
+- Acceptance of each slice, building and character.
+
+## 11. Order of work
+
+1. **Now:** Phase 0 (owner) and Phase 1 (Claude, three streams running).
+2. Phase 2, the slice to show.
+3. Phase 3, the world. The layout goes to the owner before any build.
+4. Phase 4, the regional lab, alongside Phase 3's Sim Center.
+5. Phases 5 and 6 continue alongside, gated by owner and faculty review.
+6. Phase 7 starts once hosting is decided. Phase 8 comes last.
+
+## Mapping of ROADMAP.md rows
+
+| Phase | Rows |
+|---|---|
+| 0 | R1, R2, R3 |
+| 1 | J4, J7, J8 (honest labels), S8, D1 |
+| 2 | J1–J6, J9, J10, D5 |
+| 3 | P1, P2, P4, C8, row 19–21 and 24 findings |
+| 4 | S4, S7, R9 |
+| 5 | C1–C11 |
+| 6 | S1, S2, S3, S5, S9, P3, V1, V2, R4, R5, R6, R11, R12 |
+| 7 | R7, R8, R10, F1–F4, D2, D3, D4 |
+| Closed | X1 (Roblox, not pursued) |

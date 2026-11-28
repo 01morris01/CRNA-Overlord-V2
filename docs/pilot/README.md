@@ -1,7 +1,7 @@
 # CRNA Overlord pilot: what is done and what is left
 
 Updated 27 November 2026. Branch `pilot/integration` (local only; nothing is pushed, `main` is untouched, public access is off).
-The full tracked list is [ROADMAP.md](ROADMAP.md) (58 rows; regenerate with `python3 docs/pilot/roadmap.py`). This page is the short version.
+**The plan to production is [PRODUCTION-ROADMAP.md](PRODUCTION-ROADMAP.md)** (written 28 November after the owner rejected the phone test: phases 0-8, the definition of production, device budgets, owner decisions). The detailed tracked list is [ROADMAP.md](ROADMAP.md) (58 rows; regenerate with `python3 docs/pilot/roadmap.py`). This page is the short version.
 
 Words used here: **built** = it runs on the Mac. **Visual** = the owner's judgement. **Faculty** = independent clinical review. Nothing below has been reviewed by faculty.
 
