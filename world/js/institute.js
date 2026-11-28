@@ -63,6 +63,7 @@ export function patchDynamic(mats, light) {
 export async function createWorld({ host, state, touch = false, els, onStation, onProgress = () => {} }) {
   const t0 = performance.now(), bytes = { n: 0 };
   const prefs = Object.assign({ quality: touch ? 'low' : 'high', fov: 62, sens: 1, mouseLook: !touch, view: 'third', captions: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, diag: false }, state.game.prefs || {}); state.game.prefs = prefs;
+  const NOCLEAR = new URLSearchParams(location.search).has('noclear'), NOINCR = new URLSearchParams(location.search).has('nowarmincr'), fresh = new Set();      // ?noclear and ?nowarmincr: the old paths, for A/B runs (see clearCost and warm); fresh: placed since the last warm-up
   const Q = () => ({ high: { dpr: 2, shadow: 4096, lm: 'lightmap.jpg', mirror: 1024, aniso: 8 }, medium: { dpr: 1.5, shadow: 2048, lm: 'lightmap.jpg', mirror: 512, aniso: 4 }, low: { dpr: 1, shadow: 1024, lm: 'lightmap-2k.jpg', mirror: 0, aniso: 2 } })[prefs.quality];
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr));
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = EXPOSURE; renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
@@ -215,8 +216,8 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('pointerdown', (e) => { if (!enabled) return; if (api.onGrab && api.onGrab(e)) { e.preventDefault(); return; }      /* a press on something you turn or hold (js/hands.js) is not the start of looking round */
     if (prefs.mouseLook && !touch && !locked && e.button === 0 && el.requestPointerLock) { const q = el.requestPointerLock(); if (q && q.catch) q.catch(() => {}); return; } if (locked) { api.onPick && api.onPick(null, e); return; } drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), id: e.pointerId, button: e.button }; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', (e) => { if (!drag || drag.id !== e.pointerId || !enabled) return; lookBy(e.clientX - drag.x, e.clientY - drag.y, 0.0042 * prefs.sens * (touch ? 1.5 : 1)); drag.x = e.clientX; drag.y = e.clientY; });
-  el.addEventListener('pointerup', (e) => { if (!drag) return; const still = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6 && performance.now() - drag.t < 450, button = drag.button; drag = null; if (!still || !enabled || button !== 0) return;
+  el.addEventListener('pointermove', (e) => { if (!drag || drag.id !== e.pointerId || !enabled) return; lookBy(e.clientX - drag.x, e.clientY - drag.y, 0.0042 * prefs.sens);      /* the same on glass as with a mouse: 0.24 degrees a pixel (it was 1.5 times that on touch, 0.36) */ drag.x = e.clientX; drag.y = e.clientY; });
+  el.addEventListener('pointerup', (e) => { if (!drag) return; const fing = e.pointerType === 'touch', still = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < (fing ? 10 : 6) && performance.now() - drag.t < (fing ? 600 : 450), button = drag.button;      /* a fingertip rolls a few pixels and rests longer than a mouse click: a tap is still a tap */ drag = null; if (!still || !enabled || button !== 0) return;
     if (api.onPick && api.onPick(e, e)) return;      /* something in the room took the click (js/hands.js); otherwise a click on the floor walks there */
     const r = el.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
     const t = -ray.ray.origin.y / ray.ray.direction.y; if (t > 0 && t < 40) { const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t); const s = stations.find((q) => q.pos.distanceTo(p) < 0.9); moveTo = { x: s ? s.pos.x : p.x, z: s ? s.pos.z : p.z, then: s || null, t: 0 }; } });
@@ -230,6 +231,10 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     const end = (e) => { if (e && e.pointerId !== id) return; id = null; out.x = out.y = 0; k.style.transform = ''; }; ring.addEventListener('pointerup', end); ring.addEventListener('pointercancel', end); ring.addEventListener('lostpointercapture', end); }
   thumb(els.stick, stick, () => { moveTo = null; }); thumb(els.look, look);      /* left walks, right looks */
   /** A gamepad (standard mapping: Xbox, PlayStation): the left stick walks and the right stick looks, with a dead zone so a resting thumb does nothing. */
+  /** A thumb on the glass: nothing inside the first 12% of the ring (a resting thumb drifts), then a gentle start, so a small push is a
+   *  slow step and a full push is the same top speed as before (owner's phone test: "movement is a little too sensitive"). Returns the
+   *  factor to multiply the stick's (x, y) by. Numbers in tools/or_monitors_check.py. */
+  const THUMB_DEAD = 0.12, thumbCurve = (x, y, p) => { const m = Math.min(1, Math.hypot(x, y)); if (m <= THUMB_DEAD) return 0; return Math.pow((m - THUMB_DEAD) / (1 - THUMB_DEAD), p) / m; };
   const DEAD = 0.15, dead = (v) => Math.abs(v) < DEAD ? 0 : Math.sign(v) * (Math.abs(v) - DEAD) / (1 - DEAD);
   function pad() { const out = { lx: 0, ly: 0, rx: 0, ry: 0 }; const list = (navigator.getGamepads && navigator.getGamepads()) || []; for (const g of list) { if (!g || !g.connected || g.mapping !== 'standard') continue; const a = g.axes; out.lx = dead(a[0] || 0); out.ly = dead(a[1] || 0); out.rx = dead(a[2] || 0); out.ry = dead(a[3] || 0); if (out.lx || out.ly || out.rx || out.ry) break; } return out; }
   if (els.act) els.act.addEventListener('click', () => near && enabled && use(near));
@@ -260,9 +265,17 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   // ------------------------------------------------------------------ things placed in the level
   /** Add a model (already loaded) at a spot, lit by the probes there. Returns { root, light, mats }. */
   const placed = [], SEES = { forecourt: ['forecourt', 'arrival', 'court', 'outside'], arrival: ['forecourt', 'arrival', 'court', 'gallery', 'outside'], court: ['arrival', 'court', 'gallery', 'or', 'regional', 'preop', 'studio', 'endo', 'labor', 'procedure', 'forecourt', 'outside'], gallery: ['gallery', 'court'], or: ['or', 'court'], regional: ['regional', 'court', 'outside'], preop: ['preop', 'court'], studio: ['studio', 'court', 'outside'], endo: ['endo', 'court'], labor: ['labor', 'court', 'outside'], procedure: ['procedure', 'court'], outside: ['forecourt', 'arrival', 'court', 'outside'] };
-  let viewRoom = null; const showFor = (r) => { viewRoom = r; const ok = SEES[r] || SEES.court; for (const q of placed) q.root.visible = ok.includes(q.room); };      // things in rooms you cannot see from here are not drawn
-  function place(root, { at, room = null, envI = 0.8, shadow = true, solid: hard = false }) { const r = room || roomAt(at.x, at.y, at.z), lit = litCopy(root, at, r); if (hard) solid(root); for (const m of lit.mats) { m.userData.envI = envI; dynMats.push(m); } root.traverse((o) => { if (o.isMesh) { o.castShadow = shadow && prefs.quality !== 'low'; } }); scene.add(root); placed.push({ root, room: r, light: lit.light, mats: lit.mats }); shadows.dirty(); warmSoon();      /* lower cost: only the building and you cast sun shadows */ if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(r); applyEnv(); return { root, ...lit }; }
-  async function loadModel(path) { const g = await parse(await get(path)); return g; }
+  let viewRoom = null; const showFor = (r) => { viewRoom = r; courtSeen = true; const ok = SEES[r] || SEES.court; for (const q of placed) q.root.visible = ok.includes(q.room); };      // things in rooms you cannot see from here are not drawn
+  // A side room that opens straight onto the court (one wall between them, with its door and any window in it) sees the court
+  // only through that wall. When the wall is wholly outside the view, nothing of the court can be on the screen, so the court's
+  // things are not drawn either (in the operating room they were up to 130 k triangles of potted plants behind the wall). Lamps
+  // stay as they are: the number of lamps shining is part of every lit shader. tools/or_monitors_check.py compares the picture.
+  const PORTAL = {}; for (const n of ['or', 'studio', 'procedure', 'preop', 'regional']) { const r = L.rooms[n], c = L.rooms.court; if (!r || !c || !(SEES[n] || []).includes('court')) continue; const x0 = Math.max(r.x0, c.x0) - 0.8, x1 = Math.min(r.x1, c.x1) + 0.8, z0 = Math.max(r.z0, c.z0) - 0.8, z1 = Math.min(r.z1, c.z1) + 0.8; if (x0 < x1 && z0 < z1) PORTAL[n] = new THREE.Box3(new THREE.Vector3(x0, -0.2, z0), new THREE.Vector3(x1, Math.max(r.h || 3, 3) + 0.4, z1)); }
+  const NOPORTAL = new URLSearchParams(location.search).has('noportal'); let courtSeen = true; const frus = new THREE.Frustum(), frusM = new THREE.Matrix4();
+  function cullCourt() { const pb = !NOPORTAL && PORTAL[viewRoom]; let see = true; if (pb) { camera.updateMatrixWorld(); frus.setFromProjectionMatrix(frusM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); see = frus.intersectsBox(pb); }
+    if (see === courtSeen) return; courtSeen = see; for (const q of placed) { if (q.room !== 'court') continue; if (q.lit === undefined) { q.lit = false; q.root.traverse((o) => { if (o.isLight) q.lit = true; }); } if (!q.lit) q.root.visible = see; } }
+  function place(root, { at, room = null, envI = 0.8, shadow = true, solid: hard = false }) { const r = room || roomAt(at.x, at.y, at.z), lit = litCopy(root, at, r); clearCost(root); fresh.add(root); if (hard) solid(root); for (const m of lit.mats) { m.userData.envI = envI; dynMats.push(m); } root.traverse((o) => { if (o.isMesh) { o.castShadow = shadow && prefs.quality !== 'low'; } }); scene.add(root); placed.push({ root, room: r, light: lit.light, mats: lit.mats }); shadows.dirty(); warmSoon();      /* lower cost: only the building and you cast sun shadows */ if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(r); applyEnv(); return { root, ...lit }; }
+  async function loadModel(path) { const g = await parse(await get(path)); clearCost(g.scene); return g; }      /* before it is first drawn, so no shader is made twice */
   /** Carry something already placed to another spot (a patient from a bay to the table): it takes the light and the reflections of where it now is. */
   function move(root, { at, room = null }) { const q = placed.find((p) => p.root === root); if (!q) return false; if (solids.has(root)) solid(root); q.room = room || roomAt(at.x, at.y, at.z); if (q.light) lightAt(q.light, at, q.room); for (const m of q.mats || []) m.userData.room = q.room; shadows.dirty(); if (viewRoom) root.visible = (SEES[viewRoom] || SEES.court).includes(q.room); applyEnv(); return true; }
   /** Take something out of the level for good and free what it held (never a room's shared reflection). */
@@ -320,20 +333,36 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   // Rooms you could not see were never drawn, so their programs were compiled and their textures uploaded in the frame you first
   // looked through the door (a quarter-second stall on the way into the court). They are made while loading instead, and again in
   // the background shortly after something new is placed (a patient brought in, the equipment arriving).
-  const warmed = new WeakSet(); let warmT = 0, warming = null;
+  // ------------------------------------------------------------------ clear plastic on the lower-cost graphics
+  // A material with transmission (the IV catheter hub and cannula, the dressing film, the port's valve, the IV line, a syringe
+  // barrel) makes three draw the whole opaque scene a second time, into its own multisampled picture, every frame, for a few
+  // square centimeters of plastic: in the operating room that was 197 of 410 draw calls a frame (measured 28 Nov 2026, EMULATED
+  // phone, 'low'). On 'low' such a part is drawn as ordinary see-through plastic instead (blended, no refraction), and gets its
+  // own look back when the quality is raised. Nothing is hidden.
+  function clearCost(root = scene) { const low = prefs.quality === 'low' && !NOCLEAR; let n = 0;
+    root.traverse((o) => { if (!o.isMesh || !o.material) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshPhysicalMaterial) continue; const u = m.userData;
+      if (low && m.transmission > 0) { u.ovClear = { transmission: m.transmission, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite }; m.opacity = Math.min(m.opacity, 0.3 + 0.6 * (1 - m.transmission)); m.transmission = 0; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; n++; }
+      else if (!low && u.ovClear) { Object.assign(m, u.ovClear); delete u.ovClear; m.needsUpdate = true; n++; } } });
+    return n; }
+  const warmed = new WeakSet(); let warmT = 0, warming = null, clearT = 0;
   async function warm(first = false) {
     if (new URLSearchParams(location.search).has('nowarm')) return;      // for A/B runs (tools/perf_probe.py)
     // A room's lamps are hidden with the room's things, and the number of lamps shining is part of every lit shader: compile once for
     // each set of rooms that can be in view, as the walk will show them; where the pool is in view, also as its mirror draws them (into
     // a picture of its own: no tone mapping, linear color, so shaders of their own). Each set is shown only for the synchronous part of
     // the compile and put back before anything is drawn; the waiting for the compiles happens afterwards.
-    const was = viewRoom, side = new THREE.WebGLRenderTarget(4, 4), waits = [];
+    clearCost(); const was = viewRoom, side = new THREE.WebGLRenderTarget(4, 4), waits = [];
     // three's own compileAsync throws from a timer (and never settles) when a material is disposed while it waits, as when a patient
     // is changed: so compile() here, and wait for the programs with a guard and a time limit of our own
     const ready = (mats) => new Promise((res) => { const t0 = performance.now(); (function check() { for (const m of mats) { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } if (!mats.size || performance.now() - t0 > 6000) res(); else setTimeout(check, 10); })(); });
     const compile = (rt) => { const cur = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { waits.push(ready(renderer.compile(scene, camera))); } finally { renderer.setRenderTarget(cur); } };
     const restore = () => { if (was) showFor(was); else { viewRoom = null; for (const q of placed) q.root.visible = true; } };
-    try { for (const r of Object.keys(SEES)) { showFor(r); compile(null); if (water.mesh.isReflector && SEES[r].includes('forecourt')) compile(side); } } catch (e) { console.warn('warm-up compile', e); } finally { restore(); }
+    // After loading, only what was placed since the last warm-up is compiled, and only for the sets of rooms it can be seen from:
+    // compiling the whole building for every set again took 430 ms in one frame when a case began (EMULATED phone, CPU 4x slower).
+    const news = first ? [] : [...fresh].filter((root) => root.parent && placed.some((q) => q.root === root)); fresh.clear(); let lit = false; for (const root of news) root.traverse((o) => { if (o.isLight) lit = true; });
+    const only = !first && news.length && !lit && !NOINCR ? new Set(news.map((root) => placed.find((q) => q.root === root).room)) : null;
+    const compileNew = (rt) => { const cur = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { for (const root of news) waits.push(ready(renderer.compile(root, camera, scene))); } finally { renderer.setRenderTarget(cur); } };
+    try { for (const r of Object.keys(SEES)) { if (only && !SEES[r].some((x) => only.has(x))) continue; showFor(r); (only ? compileNew : compile)(null); if (water.mesh.isReflector && SEES[r].includes('forecourt')) (only ? compileNew : compile)(side); } } catch (e) { console.warn('warm-up compile', e); } finally { restore(); }
     await Promise.all(waits);
     // While loading only: one draw of everything, culling off, behind the veil, so every mesh's buffers are on the graphics card and
     // the driver has built its pipeline for each shader as drawn to the screen before the walk starts.
@@ -350,10 +379,10 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   const head = new THREE.Vector3(), want = new THREE.Vector3(), dir = new THREE.Vector3(), tmpV = new THREE.Vector3();
   function step(dt) {
     // --- move
-    let ix = 0, iz = 0; if (enabled && !cam.glide) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a') || keys.has('arrowleft')) ix -= 1; if (keys.has('d') || keys.has('arrowright')) ix += 1; ix += stick.x; iz -= stick.y;
+    let ix = 0, iz = 0; if (enabled && !cam.glide) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a') || keys.has('arrowleft')) ix -= 1; if (keys.has('d') || keys.has('arrowright')) ix += 1; { const k = thumbCurve(stick.x, stick.y, 1.35); ix += stick.x * k; iz -= stick.y * k; }
       const gp = pad(); ix += gp.lx; iz -= gp.ly; if (gp.lx || gp.ly) moveTo = null;
       const turn = (keys.has('q') ? 1 : 0) - (keys.has('r') ? 1 : 0); if (turn) cam.yaw += turn * 2.1 * dt;      /* W/S or up/down walk, A/D or left/right step sideways, the mouse (or the right stick) looks; Q turns left and R turns right */
-      const rx = look.x + gp.rx, ry = look.y + gp.ry; if (rx || ry) { const mag = Math.min(1, Math.hypot(rx, ry)), gain = mag * mag / Math.max(mag, 1e-4) * 2.4 * prefs.sens * dt; cam.yaw -= rx * gain; cam.pitch = THREE.MathUtils.clamp(cam.pitch - ry * gain * 0.75, -1.25, 0.9); } }      /* a stick is a turning speed, not a position: the further you push, the faster the view goes round */
+      const lk = thumbCurve(look.x, look.y, 1), rx = look.x * lk + gp.rx, ry = look.y * lk + gp.ry; if (rx || ry) { const mag = Math.min(1, Math.hypot(rx, ry)), gain = mag * mag / Math.max(mag, 1e-4) * (touch ? 2.0 : 2.4) * prefs.sens * dt; cam.yaw -= rx * gain; cam.pitch = THREE.MathUtils.clamp(cam.pitch - ry * gain * 0.75, -1.25, 0.9); } }      /* a stick is a turning speed, not a position: the further you push, the faster the view goes round */
     let wx = 0, wz = 0, top = keys.has('shift') ? 1.15 : 2.05;
     if (ix || iz) { const m = Math.min(1, Math.hypot(ix, iz)), a = Math.atan2(ix, iz), f = cam.yaw - a; wx = Math.sin(f) * m; wz = Math.cos(f) * m; }
     else if (moveTo && enabled) { const dx = moveTo.x - P.x, dz = moveTo.z - P.z, d = Math.hypot(dx, dz); moveTo.t += dt; if (d < 0.12 || moveTo.t > 14) { const s = moveTo.then; moveTo = null; if (s && d < 0.5) use(s); } else { const m = Math.min(1, d / 0.7 + 0.25); wx = dx / d * m; wz = dz / d * m; } }
@@ -382,11 +411,12 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     pulseT += dt; for (const s of stations) { const on = invited === s.key; s.pulse.material.opacity += ((on ? (prefs.motion ? 0.55 + 0.35 * Math.sin(pulseT * 2.2) : 0.8) : 0) - s.pulse.material.opacity) * Math.min(1, dt * 4); s.pulse.visible = s.pulse.material.opacity > 0.01; if (on && prefs.motion) s.pulse.scale.setScalar(1 + 0.05 * Math.sin(pulseT * 2.2)); }
     // --- exposure follows the room, slowly, the way eyes do
     const er = rooms.find((r) => r.name === (cam.glide ? roomAt(camera.position.x, camera.position.y, camera.position.z, 0.3) : P.room)); exposure += (EXPOSURE * (er ? er.exposure : 1) - exposure) * Math.min(1, dt * 1.6); renderer.toneMappingExposure = exposure;
-    { const vr = roomAt(camera.position.x, camera.position.y, camera.position.z, 0.3); if (vr !== viewRoom) showFor(vr); }
+    { const vr = roomAt(camera.position.x, camera.position.y, camera.position.z, 0.3); if (vr !== viewRoom) showFor(vr); cullCourt(); }
+    clearT += dt; if (clearT > 1.5) { clearT = 0; if (clearCost()) warmSoon(); }      /* a part made after loading (a syringe drawn up) is found within a second and a half */
     water.time.value += dt; sound.listen({ x: P.x, z: P.z, room: P.room, pool: L.pool, dt }); api.onFrame && api.onFrame(dt);
     saveT += dt; if (saveT > 4 && enabled) { saveT = 0; state.game.pos = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(2) }; }
   }
-  function loop() { if (!running) return; raf = requestAnimationFrame(loop); const t = performance.now(), dt = Math.min(clock.getDelta(), 0.05); step(dt); renderer.render(scene, camera); frame++; times.push(performance.now() - t); if (times.length > 240) times.shift();
+  function loop() { if (!running) return; raf = requestAnimationFrame(loop); const t = performance.now(), dt = Math.min(clock.getDelta(), 0.05); step(dt); if (!api.covered) renderer.render(scene, camera); frame++;      /* covered: a full-screen view is over the room (js/monitor_big.js); the room keeps running but is not drawn */ times.push(performance.now() - t); if (times.length > 240) times.shift();
     if (prefs.diag && els.diag && frame % 20 === 0) { const s = api.stats(); els.diag.textContent = `${s.fps} fps · ${s.cpuMs} ms cpu · ${s.calls} calls · ${(s.tris / 1000).toFixed(0)}k tris · ${renderer.domElement.width}×${renderer.domElement.height}`; } }
   let fpsT = performance.now(), fpsN = 0, fps = 0; const fpsTick = () => { fpsN++; const n = performance.now(); if (n - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (n - fpsT)); fpsN = 0; fpsT = n; } };
   const VIEWS = {    // fixed camera positions for review screenshots: [eye, look, fov]
@@ -399,6 +429,13 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   el.addEventListener('pointerleave', () => { api.tooltip(null); api.onHover && api.onHover([]); });
   const api = {
     renderer, scene, camera, level: L, prefs, place, move, unplace, solid, unsolid, free, nearestFree, actors, loadModel, lightAt, newLight, patchDynamic, setScreen, signs, roomAt, stations, P, boxes, dynMats, captureRooms,
+    /** For checks: is the court being left undrawn from here, and does drawing it change a single pixel of this view? Draws the
+     *  view twice into a picture of its own (as it is, then with the court's things shown) and counts the pixels that differ. */
+    courtCull() { const W = renderer.domElement.width, H = renderer.domElement.height, rt = new THREE.WebGLRenderTarget(W, H), a = new Uint8Array(W * H * 4), b = new Uint8Array(W * H * 4), hid = courtSeen ? [] : placed.filter((q) => q.room === 'court' && !q.lit && !q.root.visible), cur = renderer.getRenderTarget();
+      try { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.readRenderTargetPixels(rt, 0, 0, W, H, a); for (const q of hid) q.root.visible = true; renderer.render(scene, camera); renderer.readRenderTargetPixels(rt, 0, 0, W, H, b); }
+      finally { for (const q of hid) q.root.visible = false; renderer.setRenderTarget(cur); rt.dispose(); }
+      let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 2 || Math.abs(a[i + 1] - b[i + 1]) > 2 || Math.abs(a[i + 2] - b[i + 2]) > 2) n++; return { culled: !courtSeen, hiddenRoots: hid.length, pixels: W * H, differ: n }; },
+    covered: false, thumbCurve: (x, y, p = 1.35) => thumbCurve(x, y, p),
     get cam() { return cam; }, get enabled() { return enabled; }, get locked() { return locked; }, get firstPerson() { return eyes(); }, onRoom: null, onFrame: null,
     /** Called when a movement key is pressed while a panel holds the camera (js/places.js closes the panel). */
     onWalkAway: null,
@@ -440,7 +477,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     bookmark(name, { person = null } = {}) { const v = VIEWS[name]; if (!v) return false; enabled = false; hideWalker = !person; if (person) { P.x = person[0]; P.z = person[1]; P.yaw = person[2] || 0; }
       camera.position.set(...v[0]); camera.lookAt(new THREE.Vector3(...v[1])); camera.fov = v[2]; camera.updateProjectionMatrix(); cam.glide = { hold: true }; const r = rooms.find((q) => q.name === roomAt(v[0][0], v[0][1], v[0][2], 0.3)); exposure = EXPOSURE * (r ? r.exposure : 1); return true; },
     views: Object.keys(VIEWS),
-    setPref(k, v) { prefs[k] = v; if (k === 'view') cam.dist = v === 'first' ? 0 : 3.3; if (k === 'quality') { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr)); sun.shadow.mapSize.set(Q().shadow, Q().shadow); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; size(); } if (k === 'diag' && els.diag) els.diag.hidden = !v; },
+    setPref(k, v) { prefs[k] = v; if (k === 'view') cam.dist = v === 'first' ? 0 : 3.3; if (k === 'quality') { clearCost(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr)); sun.shadow.mapSize.set(Q().shadow, Q().shadow); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; size(); } if (k === 'diag' && els.diag) els.diag.hidden = !v; },
     stats() { const s = [...times].sort((a, b) => a - b), q = (p) => s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2) : 0; return { fps, cpuMs: q(0.5), cpuP95: q(0.95), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, loadMs: Math.round(api.loadMs), bytes: bytes.n, pixels: [renderer.domElement.width, renderer.domElement.height], quality: prefs.quality }; },
     toast(html, seconds = 5) { if (!els.toast) return; els.toast.innerHTML = html; els.toast.classList.add('on'); clearTimeout(api._tt); api._tt = setTimeout(() => els.toast.classList.remove('on'), seconds * 1000); },
     dispose() { api.pause(); ro.disconnect(); removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); renderer.dispose(); renderer.domElement.remove(); },

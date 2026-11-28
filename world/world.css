@@ -271,3 +271,66 @@ body[data-bay="1"] #world .hud, body[data-bay="1"] #world .stick, body[data-bay=
 #nxKitReview a { color: #9cc8ef; } #nxKitReview code { font-size: 11px; word-break: break-all; }
 .nx-standin-labor, .nx-standin-tag { color: #ffd9a8; }
 #nxKitReview button.row.go, #nxKitReview button.row.go b { color: #10161a; }
+
+/* ---- phone layout of the world's panels (pilot/or-monitors, owner's phone test 28 Nov 2026: the prompt and the notice lay over the
+   place panel by 30-40%, the menu button was 42 px high, and the case panel's step list was pushed off its own bottom).
+   Sizes measured EMULATED at 871 x 553 landscape and 390 x 844 portrait with a 34 px bottom safe area; tools/or_monitors_check.py. */
+.mark { min-height: 44px; }      /* a finger-sized target at every size (it was 42 px high under 820 px) */
+.toast:not(.on), .prompt:not(.on) { visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s linear .3s; }      /* a faded notice is gone, not an invisible box over a panel */
+.toast.on, .prompt.on { visibility: visible; }
+.place, .case .body, .case .said, .welcome { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }      /* a panel scrolls inside itself with one finger and never drags the room or the page behind it */
+#desk { overflow: hidden; grid-template-columns: minmax(0, 1fr); } #desk header span { overflow: hidden; text-overflow: ellipsis; } #desk iframe { display: block; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+/* while a case runs or a place panel is open, the station prompt ("Tap · Operating room") is not offered: it lay over the picture
+   the hands work in (the IV port's plunger at 844 x 390) and over the panel's own buttons */
+body[data-case] #wPrompt, #world:has(#wPlace:not([hidden])) #wPrompt { display: none; }
+/* a notice sits in the part of the picture a panel on the right leaves free */
+@media (min-width: 821px) {
+  #world:has(#wPlace:not([hidden])) .toast, body[data-case] #world .toast { left: calc((100vw - min(400px, 46vw) - 28px) / 2); max-width: calc(100vw - min(400px, 46vw) - 52px); }
+  #world:has(#wPlace:not([hidden])) .prompt, body[data-case] #world .prompt { left: calc((100vw - min(400px, 46vw) - 28px) / 2); max-width: calc(100vw - min(400px, 46vw) - 52px); }
+}
+@media (max-width: 820px) {      /* a panel is a sheet at the bottom: the notice stays above it, the caption and prompt too */
+  :root { --sheet: 56%; } .case { height: 54%; }      /* the sheet heights stay as they were: the hands' framing (js/handshow.js) is fitted to the picture above them */
+  #world:has(#wPlace:not([hidden])) .soundcap, body[data-case] #world .soundcap { bottom: calc(var(--sheet) + 18px + var(--sab)); }
+  #world:has(#wPlace:not([hidden])) .prompt, body[data-case] #world .prompt { bottom: calc(var(--sheet) + 18px + var(--sab)); }
+  .place { max-height: var(--sheet); }
+}
+/* a phone held sideways: little height, so the case panel runs the full height on the right, and its parts are packed so the
+   step list keeps most of it; the menu button moves to the left while a case runs */
+@media (max-height: 600px) and (min-width: 821px) {
+  body[data-case] .mark { right: auto; left: 10px; top: calc(8px + var(--sat)); }
+  .place { top: calc(70px + var(--sat)); right: 10px; width: min(400px, 46vw); max-height: calc(100% - 78px - var(--sat) - var(--sab)); padding: 16px; border-radius: 18px; } .place h2 { font-size: 22px; }
+  .case { top: calc(8px + var(--sat)); right: 8px; bottom: calc(8px + var(--sab)); width: min(400px, 46vw); padding: 10px 12px 8px; border-radius: 18px; }
+  .case[data-view=brief] { max-height: calc(100% - 16px - var(--sat) - var(--sab)); }
+  .case footer .fine { display: none; }
+  body[data-case] .hheld { left: calc((100vw - min(400px, 46vw) - 16px) / 2); }
+}
+/* the running case's panel, packed: name and scenario on one line, clock and speed, where to stand, what you said, the tabs, then the list */
+@media (max-height: 600px) and (min-width: 821px), (max-width: 820px) {
+  .case[data-view=run] { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "head head" "said said" "tabs tabs" "body body" "tell foot"; column-gap: 8px; row-gap: 6px; }
+  .case[data-view=run] > header { grid-area: head; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; row-gap: 4px; }
+  .case[data-view=run] > header small { grid-column: 2; grid-row: 1; margin: 0; font-size: 10px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .case[data-view=run] > header h2 { grid-column: 1; grid-row: 1; font-size: 18px; margin: 0; white-space: nowrap; } .case[data-view=run] > header h2::after { display: none; }
+  .case[data-view=run] > header .top, .case[data-view=run] > header .tabs.views { grid-column: 1 / -1; margin: 0; }
+  .case[data-view=run] .top output { font-size: 20px; }
+  .case[data-view=run] > .said { grid-area: said; margin: 0; max-height: 2.9em; font-size: 13px; padding: 6px 10px; }
+  .case[data-view=run] > .tell { grid-area: tell; } .case[data-view=run] > .tabs { grid-area: tabs; margin: 0; } .case[data-view=run] > .body { grid-area: body; margin: 0 -6px; padding: 2px 6px 4px; }
+  .case[data-view=run] > footer { grid-area: foot; padding-top: 0; border-top: 0; }
+  .case[data-view=run] .tell input { padding: 8px 10px; font-size: 16px; min-height: 44px; }      /* 16 px: iOS does not zoom the page when the field is focused */
+}
+@media (max-width: 820px) { .case[data-view=brief] { top: auto; bottom: calc(10px + var(--sab)); max-height: var(--sheet); } body[data-case] .hheld { bottom: calc(var(--sheet) + 18px + var(--sab)); } }      /* the brief, too, is a sheet at the bottom (it rose to the top, under the menu button) */
+/* every control a finger can reach is at least 44 x 44 px on a touch screen */
+@media (pointer: coarse) {
+  .case .chip, .case .spd button, .case .tabs button, .case .phh, .case .do, .case .row, .place .row, .place .chip, .place button, .hheld button, .htip em button, .goal button, #desk .btn, .monbig button { min-height: 44px; }
+  .case .spd button, .htip em button, .case .chip { min-width: 44px; }
+  .case .tabs button, .case .spd button { padding-top: 4px; padding-bottom: 4px; } .case .spd { padding: 0; gap: 0; }
+  .case .phh { align-items: center; } .case .do { align-items: center; }
+  .case form.grid input, .case form.grid select { min-height: 44px; font-size: 16px; }
+}
+
+/* the monitor and the ventilator, enlarged (js/monitor_big.js): drawn at the device's own resolution, over the whole screen */
+.monbig { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; background: #020405; padding: calc(6px + var(--sat)) 10px calc(8px + var(--sab)); cursor: zoom-out; }
+.monbig header { display: flex; align-items: center; gap: 12px; min-height: 44px; } .monbig header b { font-weight: 500; white-space: nowrap; } .monbig header span { color: var(--dim); font-size: 12.5px; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.monbig header button { margin-left: auto; min-width: 72px; min-height: 44px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.08); font-size: 14px; }
+.monbig .screens { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; } .monbig .screens.side { flex-direction: row; }
+.monbig canvas { display: block; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+@media (max-width: 820px) { .monbig header span { display: none; } }

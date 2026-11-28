@@ -30,10 +30,10 @@ const num = (v, d = 0) => (Number.isFinite(v) ? v.toFixed(d) : '--');
 const MODES = ['Manual / spontaneous', 'Volume control', 'Pressure control', 'Pressure support'];
 
 // ---- what each screen draws
-function standby(S, title) { const { g, w, h } = S; g.fillStyle = '#04070a'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c1318'; g.fillRect(0, 0, w, Math.round(h * 0.076)); label(g, title, 12, Math.round(h * 0.054), Math.round(h * 0.03), '#8fa3ad', { spacing: 2 }); label(g, clock(), w - 12, Math.round(h * 0.054), Math.round(h * 0.032), '#c9d5da', { font: MONO, align: 'right' });
+export function standby(S, title) { const { g, w, h } = S; g.fillStyle = '#04070a'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c1318'; g.fillRect(0, 0, w, Math.round(h * 0.076)); label(g, title, 12, Math.round(h * 0.054), Math.round(h * 0.03), '#8fa3ad', { spacing: 2 }); label(g, clock(), w - 12, Math.round(h * 0.054), Math.round(h * 0.032), '#c9d5da', { font: MONO, align: 'right' });
   label(g, 'STANDBY', w / 2, h * 0.5, Math.round(h * 0.09), '#5f7480', { weight: 300, align: 'center', spacing: 8 }); label(g, 'No patient in the room', w / 2, h * 0.5 + h * 0.07, Math.round(h * 0.034), '#4a5a63', { align: 'center' }); }
 /** The patient monitor with a case running: the engine's numbers, and the app's own traces. A channel that has not been connected shows dashes. */
-function drawMonitor(S, L, blink) {
+export function drawMonitor(S, L, blink) {
   const { g, w, h } = S, m = L.m, s = m.s, mon = m.mon, wv = m.wave; g.fillStyle = '#04070a'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c1318'; g.fillRect(0, 0, w, 38); label(g, L.label || '', 12, 26, 16, '#dfe6e9', { weight: 600 }); label(g, 'CASE ' + m.clock, w - 12, 26, 16, '#c9d5da', { font: MONO, align: 'right' });
   const gas = mon.gas && s.capnogramPresent, low = mon.spo2 && s.spo2 < 90, rows = [['II', '#3ee06a', mon.ecg ? wv.ecg : null, { lo: -0.35, hi: 1.15 }, mon.ecg || mon.spo2 ? num(s.hr) : '--', 'HR  /min', mon.ecg], ['Pleth', low ? '#ff5a4c' : '#4cc9ff', mon.spo2 ? wv.pleth : null, { lo: -0.1, hi: 1.15 }, mon.spo2 && s.pulseSignal !== false ? num(s.spo2) : '--', 'SpO₂  %', mon.spo2], ['CO₂', '#f2d24b', gas ? wv.co2 : null, { lo: -0.08, hi: 1.25, fill: true }, gas ? num(s.etco2) : '--', `etCO₂  mmHg${gas && wv.co2ScaleMax && wv.co2ScaleMax !== 50 ? `  ·  trace 0-${wv.co2ScaleMax}` : ''}`, mon.gas]];      /* the trace's scale steps up past 50 (js/cases.js co2Scales) and says so */
   const top = 46, rh = (h - top - 118) / 3, tw = w - 176;
@@ -47,7 +47,7 @@ function drawMonitor(S, L, blink) {
   if (low) label(g, 'SpO₂ LOW', w - 12, h - 10, 14, blink ? '#ff5a4c' : '#7a2e28', { weight: 700, align: 'right', spacing: 1.5 }); else label(g, L.sub || '', w - 12, h - 10, 12, '#6f7f88', { align: 'right' });
 }
 /** The ventilator display: the machine's settings and what the engine says it is delivering. */
-function drawVent(S, L) {
+export function drawVent(S, L) {
   const { g, w, h } = S, s = L.m.s, wv = L.m.wave; g.fillStyle = '#05080b'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c1318'; g.fillRect(0, 0, w, 34); label(g, (MODES[s.ventMode] || 'Manual').toUpperCase(), 10, 23, 13, '#dfe6e9', { weight: 600, spacing: 1.2 }); label(g, s.airwayDevice === 'intubated' ? 'ETT' : s.airwayDevice === 'mask' ? 'MASK' : 'NO DEVICE', w - 10, 23, 12, '#8fa3ad', { align: 'right', spacing: 1.5 });
   label(g, 'Paw  cmH₂O', 10, 52, 12, '#ffd166'); label(g, 'Ppeak ' + num(s.ppeak), w - 10, 52, 12, '#ffd166', { align: 'right', font: MONO }); trace(g, wv.paw, 10, 58, w - 20, 62, '#ffd166', { lo: -0.08, hi: 0.75, fill: true });
   label(g, 'Flow', 10, 140, 12, '#7be0c3'); label(g, 'MV ' + num(s.mv, 1) + ' L/min', w - 10, 140, 12, '#7be0c3', { align: 'right', font: MONO }); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(10, 179, w - 20, 1); trace(g, wv.flow, 10, 146, w - 20, 66, '#7be0c3', { lo: -1, hi: 1 });
