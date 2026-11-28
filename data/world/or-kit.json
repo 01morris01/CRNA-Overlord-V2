@@ -1,0 +1,105 @@
+{
+  "about": "The operating room's machine checkout and the contents of its airway, drug and emergency carts, read by world/js/or_machine.js and world/js/or_kit_ui.js. Written 28 Nov 2026 by an AI from public sources named per item. Every item carries a label: 'sourced' (the public source is named), 'engineering assumption' (how this simulation shows or records it; not a clinical claim) or 'needs faculty' (a choice an instructor has to make). Nothing here has been reviewed by faculty. These are not NBCRNA or NCE rules.",
+  "review": "unreviewed by faculty",
+  "checkout": {
+    "source": {
+      "title": "2008 Recommendations for Pre-Anesthesia Checkout Procedures",
+      "by": "American Society of Anesthesiologists, Committee on Equipment and Facilities (Sub-Committee on ASA Recommendations for Pre-Anesthesia Checkout); summarized in the APSF Newsletter, Spring 2008",
+      "url": "https://www.asahq.org/standards-and-practice-parameters/2008-asa-recommendations-for-pre-anesthesia-checkout",
+      "readVia": "Item wording and frequencies re-read on 28 Nov 2026 from a teaching copy (https://healthprofessions.udmercy.edu/academics/na/agm/11) because the ASA and APSF pages refused automated reading; check against the ASA document itself (needs faculty).",
+      "note": "The ASA document says each department should write its own checkout for its own machines with the manufacturer; the fifteen items are the essential steps it recommends, not a procedure for this machine."
+    },
+    "simNote": "The simulation has no supply, power, leak, valve, scavenging or sensor faults: every item can only come out normal here. What each item shows is labelled 'engineering assumption'. Item 12 reads the machine's own selector and valve; item 11 reads the simulator's absorbent; item 15 reads the simulator's ventilator settings.",
+    "items": [
+      { "id": "c1", "n": 1, "text": "Verify auxiliary oxygen cylinder and self-inflating manual ventilation device are available and functioning.", "when": "daily and before each case", "label": "sourced", "shows": "A spare oxygen cylinder with a regulator and a self-inflating bag are with the machine; the bag inflates and its valve opens.", "showsLabel": "engineering assumption" },
+      { "id": "c2", "n": 2, "text": "Verify patient suction is adequate to clear the airway.", "when": "daily and before each case", "label": "sourced", "shows": "Suction on; the tubing holds a fingertip.", "showsLabel": "engineering assumption" },
+      { "id": "c3", "n": 3, "text": "Turn on anesthesia delivery system and confirm that AC power is available.", "when": "daily", "label": "sourced", "shows": "Machine on; mains power indicator lit.", "showsLabel": "engineering assumption" },
+      { "id": "c4", "n": 4, "text": "Verify availability of required monitors and check alarms.", "when": "daily and before each case", "label": "sourced", "shows": "Patient monitor and ventilator display present; alarms sound. Which monitors are on the patient is read from the case.", "showsLabel": "engineering assumption" },
+      { "id": "c5", "n": 5, "text": "Verify that pressure is adequate on the spare oxygen cylinder mounted on the anesthesia machine.", "when": "daily", "label": "sourced", "shows": "Cylinder gauge in the adequate range (the simulation has no cylinder model).", "showsLabel": "engineering assumption" },
+      { "id": "c6", "n": 6, "text": "Verify that piped gas pressures are 50 psig or more.", "when": "daily", "label": "sourced", "shows": "Oxygen, air and nitrous oxide pipeline gauges at 50 psig or more (the simulation has no supply model).", "showsLabel": "engineering assumption" },
+      { "id": "c7", "n": 7, "text": "Verify that vaporizers are adequately filled and, if applicable, that the filler ports are tightly closed.", "when": "daily and before each case", "label": "sourced", "shows": "Sevoflurane and isoflurane vaporizers filled; filler caps closed. (The simulator also offers desflurane, which has no vaporizer on this machine's model.)", "showsLabel": "engineering assumption" },
+      { "id": "c8", "n": 8, "text": "Verify that there are no leaks in the gas supply lines between the flowmeters and the common gas outlet.", "when": "daily", "label": "sourced", "shows": "No low-pressure leak (the simulation has none).", "showsLabel": "engineering assumption" },
+      { "id": "c9", "n": 9, "text": "Test scavenging system function.", "when": "daily", "label": "sourced", "shows": "Scavenger connected; its reservoir neither collapses nor overfills.", "showsLabel": "engineering assumption" },
+      { "id": "c10", "n": 10, "text": "Calibrate, or verify calibration of, the oxygen monitor and check the low oxygen alarm.", "when": "daily", "label": "sourced", "shows": "Oxygen sensor reads 21% in room air; the low-oxygen alarm sounds when set above the reading.", "showsLabel": "engineering assumption" },
+      { "id": "c11", "n": 11, "text": "Verify carbon dioxide absorbent is not exhausted.", "when": "daily and before each case", "label": "sourced", "shows": "The simulator's absorbent level, read now.", "showsLabel": "engineering assumption" },
+      { "id": "c12", "n": 12, "text": "Breathing system pressure and leak testing.", "when": "daily and before each case", "label": "sourced", "shows": "Done on the machine's own controls: the selector on BAG and the APL valve closed to 30 cmH2O or more, the Y-piece occluded, the circuit filled; it holds. The simulation has no circuit leak, so a correctly set test always holds. The 30 cmH2O figure follows common manufacturer checkouts, not the ASA document.", "showsLabel": "engineering assumption", "needs": { "selectorBag": true, "aplAtLeast": 30 } },
+      { "id": "c13", "n": 13, "text": "Verify that gas flows properly through the breathing circuit during both inspiration and exhalation.", "when": "daily and before each case", "label": "sourced", "shows": "With a test lung on the Y-piece, the inspiratory and expiratory valves open in turn and the lung fills and empties.", "showsLabel": "engineering assumption" },
+      { "id": "c14", "n": 14, "text": "Document completion of checkout procedures.", "when": "daily and before each case", "label": "sourced", "shows": "Recorded with its time in this case's record once items 1 to 13 are done.", "showsLabel": "engineering assumption", "needs": { "allBefore": 13 } },
+      { "id": "c15", "n": 15, "text": "Confirm ventilator settings and evaluate readiness to deliver anesthesia care (ANESTHESIA TIME OUT).", "when": "immediately before the anesthetic", "label": "sourced", "shows": "The simulator's present ventilator mode, settings and gas flows, for you to confirm.", "showsLabel": "engineering assumption" }
+    ],
+    "rubricLink": "When all fifteen are done, the case's own step 'Machine check confirmed' is pressed for you (the same action the step list's button records). engineering assumption",
+    "scoring": {
+      "status": "PROPOSED, UNREVIEWED: not part of the case's rubric score and not a grade",
+      "rule": "Items done before induction (the first drug given or the vaporizer first turned on), out of 15. Each item counts once; an item done after induction is shown but not counted.",
+      "label": "needs faculty",
+      "questions": [
+        "Should all fifteen count before every case, or only the 'before each case' items when the machine was checked earlier that day?",
+        "Is item 12 a critical item (a case cannot pass without it)?",
+        "Does the student have to read each finding aloud, or is pressing the item enough?"
+      ]
+    }
+  },
+  "airwayCart": {
+    "title": "Airway cart",
+    "where": "The supply cart beside the head of the table (supply cart model by NicolasVB, CC BY 4.0, already credited in the room).",
+    "note": "Choosing an item records it with its time. The simulation does not model blade type, tube size, airway adjunct or LMA: the intubation itself is the simulator's own attempt. Which sizes a cart stocks needs faculty.",
+    "items": [
+      { "id": "handle", "name": "Laryngoscope handle, light checked", "group": "Laryngoscopy", "label": "engineering assumption", "model": "assets/models/airway/laryngoscope_mac.glb" },
+      { "id": "mac3", "name": "Macintosh 3 blade", "group": "Laryngoscopy", "kind": "blade", "label": "needs faculty", "model": null },
+      { "id": "mac4", "name": "Macintosh 4 blade", "group": "Laryngoscopy", "kind": "blade", "label": "needs faculty", "model": "assets/models/airway/laryngoscope_mac.glb" },
+      { "id": "mil2", "name": "Miller 2 blade", "group": "Laryngoscopy", "kind": "blade", "label": "needs faculty", "model": null },
+      { "id": "ett65", "name": "Tracheal tube 6.5", "group": "Tubes", "kind": "tube", "label": "needs faculty", "model": null },
+      { "id": "ett70", "name": "Tracheal tube 7.0", "group": "Tubes", "kind": "tube", "label": "needs faculty", "model": null },
+      { "id": "ett75", "name": "Tracheal tube 7.5", "group": "Tubes", "kind": "tube", "label": "needs faculty", "model": null },
+      { "id": "ett80", "name": "Tracheal tube 8.0", "group": "Tubes", "kind": "tube", "label": "needs faculty", "model": null },
+      { "id": "stylet", "name": "Stylet, in the tube", "group": "Tubes", "kind": "stylet", "label": "engineering assumption", "model": null },
+      { "id": "syr10", "name": "10 mL syringe for the cuff, cuff tested", "group": "Tubes", "kind": "syringe", "label": "engineering assumption", "model": "assets/models/airway/syringe_10ml.glb" },
+      { "id": "opa", "name": "Oral airway (sizes 80, 90, 100 mm)", "group": "Adjuncts", "label": "needs faculty", "model": null },
+      { "id": "npa", "name": "Nasal airway (sizes 28, 30, 32 Fr)", "group": "Adjuncts", "label": "needs faculty", "model": null },
+      { "id": "lma", "name": "Laryngeal mask airway (sizes 3, 4, 5)", "group": "Adjuncts", "label": "needs faculty", "model": null },
+      { "id": "mask", "name": "Face mask, adult (size 5)", "group": "Adjuncts", "label": "engineering assumption", "model": "assets/models/airway/face_mask_adult.glb" },
+      { "id": "biteblock", "name": "Bite block", "group": "Adjuncts", "label": "engineering assumption", "model": "assets/models/airway/bite_block.glb" },
+      { "id": "yankauer", "name": "Yankauer suction, on and within reach", "group": "Suction", "kind": "suction", "label": "engineering assumption", "model": "suction set in the room (by Dwayne.Bar, CC BY 4.0)" }
+    ],
+    "rubricLink": "A blade, a tube, a stylet and the cuff syringe together press the case's own step 'Airway equipment checked: blade light, tube, stylet, syringe' (its own wording); the Yankauer presses 'Suction on and within reach'. engineering assumption"
+  },
+  "emergencyCart": {
+    "title": "Emergency cart",
+    "where": "The emergency cart in the corner of the room (emergency cart model by tutminchai, CC BY 4.0, already credited in the room). In a real room it is near, not at arm's length; here it can be opened from the head of the table.",
+    "note": "Most of these are recorded only: the simulation does not model them. Drugs that the simulator does model are drawn up through the same drug cart as every other drug.",
+    "groups": [
+      { "id": "da", "title": "Difficult airway", "source": "Suggested contents of a portable storage unit for difficult airway management: Apfelbaum JL et al., Practice Guidelines for Management of the Difficult Airway, Anesthesiology 2013;118:251-270, Table 2. Check against the 2022 update (Anesthesiology 2022;136:31-81): needs faculty.", "label": "sourced",
+        "items": [
+          { "id": "vl", "name": "Video laryngoscope", "does": "recorded only" },
+          { "id": "altblades", "name": "Rigid laryngoscope blades of other designs and sizes", "does": "recorded only" },
+          { "id": "bougie", "name": "Tube introducer (bougie)", "does": "recorded only" },
+          { "id": "sga2", "name": "Supraglottic airways, assorted sizes", "does": "recorded only" },
+          { "id": "flex", "name": "Flexible intubation scope", "does": "recorded only" },
+          { "id": "fona", "name": "Emergency invasive airway kit (front of neck access)", "does": "recorded only" },
+          { "id": "co2det", "name": "Exhaled CO2 detector", "does": "recorded only" }
+        ] },
+      { "id": "code", "title": "Code cart", "source": "Contents vary by institution: needs faculty.", "label": "needs faculty",
+        "items": [
+          { "id": "defib", "name": "Defibrillator with pads", "does": "recorded only (the simulation has no defibrillation)" },
+          { "id": "epi", "name": "Epinephrine", "does": "draw", "drug": "Epinephrine" },
+          { "id": "atro", "name": "Atropine", "does": "draw", "drug": "Atropine" },
+          { "id": "bvm", "name": "Self-inflating bag with mask", "does": "recorded only (ventilating with it is not modeled separately: use the circuit bag)" }
+        ] },
+      { "id": "mh", "title": "Malignant hyperthermia cart", "source": "MHAUS (mhaus.org) recommends a stocked MH cart wherever triggering agents are used; its exact list is the institution's and needs faculty. Dantrolene strength from the Ryanodex label as already in data/world/formulary.json.", "label": "needs faculty",
+        "items": [
+          { "id": "dant", "name": "Dantrolene (Ryanodex 250 mg vials)", "does": "draw", "drug": "Dantrolene" },
+          { "id": "swfi", "name": "Sterile water for injection, for reconstitution", "does": "recorded only" },
+          { "id": "cool", "name": "Cold saline and ice for cooling", "does": "recorded only" },
+          { "id": "abg", "name": "Arterial blood gas syringes", "does": "recorded only" }
+        ] }
+    ]
+  },
+  "bag": {
+    "squeezeMlPerSecond": 600,
+    "squeezeNote": "How a press of the Squeeze button becomes a breath: 600 mL for each second it is held, up to 1600 mL; the valve then decides how much reaches the patient (js/cases.js C.squeeze). engineering assumption",
+    "flushLPerMin": 35,
+    "flushNote": "An O2 flush delivers 35 to 75 L/min of oxygen to the common gas outlet, bypassing the vaporizers (Ehrenwerth, Anesthesia Equipment, 3rd ed., as already recorded in assets/models/machine/SOURCES.md): sourced range. Here, while it is held, 35 L/min of oxygen is added to the simulator's fresh gas and the vaporizer's output is diluted in proportion: engineering assumption.",
+    "preoxO2LPerMin": 10,
+    "preoxNote": "With the mask on through the circuit, the case's step 'Mask on, 100% oxygen' (its own wording) is recorded once the flowmeters give oxygen only (inspired oxygen 100% in the simulator) at 10 L/min or more. 10 L/min is the setting the app's own pre-oxygenation step already uses (crisis-sim/ui/simRunner.js preoxygenate); it is needed because the simulator gives 100% inspired oxygen at ANY oxygen-only flow, even 0.2 L/min (it has no circuit volume or rebreathing). engineering assumption; the threshold needs faculty."
+  }
+}
