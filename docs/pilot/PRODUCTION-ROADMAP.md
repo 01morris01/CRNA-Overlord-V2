@@ -58,9 +58,11 @@ Production means a nurse anesthesia program can put its students on this.
 
 ---
 
-## Phase 1: the clinical core works on a phone (in progress, started 28 Nov)
+## Phase 1: the clinical core works on a phone (built; waiting for the owner's phone test)
 
 Three workstreams, each on its own branch from `pilot/integration` (99969de). They are not merged until each has before/after evidence.
+
+**Status, 29 Nov:** all three streams are merged into `pilot/integration` and on staging (http://192.168.1.78:8810/world/). Release candidate `pilot-rc/20261129-0003` (commit b6244f8): 50 of 50 checks ok, emulated phones only. The two RCs before it failed on layout clashes between the merged streams (the machine bar against the menu button, the monitor and the fingertip ring); those are fixed in da938f9 and b6244f8. Not yet done: the owner's repeat phone test, any physical-device result, visual acceptance, faculty review of the checkout, grading and checklists. Known defects carried into the test: plain machine model; most airway kit has no 3D model; the in-room monitor is soft; the patient is low detail from the head of the bed; on an upright phone Drugs and Emergency need a sideways swipe of the bar; the engine gives N2O no effect, FiO2 100% at any O2 flow and no mask leak.
 
 | Stream | Branch | Covers (owner's findings) |
 |---|---|---|
@@ -182,7 +184,7 @@ These are **engineering targets**, to be confirmed by the owner.
 
 ## 11. Order of work
 
-1. **Now:** Phase 0 (owner) and Phase 1 (Claude, three streams running).
+1. **Now:** Phase 0 (owner) and Phase 1 (built and on staging; waiting for the owner's repeat phone test).
 2. Phase 2, the slice to show.
 3. Phase 3, the world. The layout goes to the owner before any build.
 4. Phase 4, the regional lab, alongside Phase 3's Sim Center.

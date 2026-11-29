@@ -1,6 +1,6 @@
 # CRNA Overlord pilot: what is done and what is left
 
-Updated 27 November 2026. Branch `pilot/integration` (local only; nothing is pushed, `main` is untouched, public access is off).
+Updated 29 November 2026. Branch `pilot/integration` (local only; nothing is pushed, `main` is untouched, public access is off).
 **The plan to production is [PRODUCTION-ROADMAP.md](PRODUCTION-ROADMAP.md)** (written 28 November after the owner rejected the phone test: phases 0-8, the definition of production, device budgets, owner decisions). The detailed tracked list is [ROADMAP.md](ROADMAP.md) (58 rows; regenerate with `python3 docs/pilot/roadmap.py`). This page is the short version.
 
 Words used here: **built** = it runs on the Mac. **Visual** = the owner's judgement. **Faculty** = independent clinical review. Nothing below has been reviewed by faculty.
@@ -39,7 +39,7 @@ Evidence for each row is in the private task list (`~/Developer/crna-builds/over
 
 Engineering since then: the three release-check failures resolved (two test races and a fixture; one app defect on phones); phone look-drag fixed (emulated only); PaCO2 exposed in the snapshot and debrief with no physiology changed; gated asset route behind a flag; secret check in every release run.
 
-**Staging and the release candidate:** http://192.168.1.78:8810/world/ (home Wi-Fi or tailnet). The current candidate is `pilot-rc/20261127-0314` (commit 57f477b): 47 of 47 checks ok, emulated devices only, no physical-device result, no visual acceptance, no faculty review. Every check result is in the RC report (`ops/RC-REPORT-latest.md`) and on the review page. Registration is closed and the demo exam is on.
+**Staging and the release candidate:** http://192.168.1.78:8810/world/ (home Wi-Fi or tailnet). The current candidate is `pilot-rc/20261129-0003` (commit b6244f8, option 1: the clinical core on a phone, see PRODUCTION-ROADMAP.md Phase 1): 50 of 50 checks ok, emulated devices only, no physical-device result, no visual acceptance, no faculty review. Every check result is in the RC report (`ops/rc/20261129-0003/RC-REPORT.md`). Registration is closed and the demo exam is on.
 
 **Review page (private):** https://claude.ai/artifact/LuvE8UTcBBqdxNyCEBdKSw
 
