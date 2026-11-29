@@ -24,6 +24,10 @@ const CSS = `
 #orKitBar[hidden], #orKit[hidden] { display: none; }
 #orKitBar button { min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line, rgba(255,255,255,.16)); background: var(--glass, rgba(12,14,18,.74)); color: var(--ink, #f4f4f2); font: 500 14px/1 'Inter Tight', system-ui, sans-serif; backdrop-filter: blur(10px); }
 #orKitBar button.on { background: #f4f4f2; color: #0b0d10; }
+/* a phone held sideways: the menu button moves to the top left while a case runs (world.css), so the bar sits under it, clear of the case panel on the right */
+@media (max-height: 600px) and (min-width: 821px) { body[data-case] #orKitBar { top: calc(60px + var(--sat, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); max-width: calc(100vw - min(400px, 46vw) - 36px - env(safe-area-inset-left, 0px)); } }
+/* a phone held upright: one row that scrolls sideways, so it never wraps down over the monitor; the menu button keeps the top right */
+@media (max-width: 820px) { #orKitBar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: calc(100vw - 84px - env(safe-area-inset-left, 0px)); padding-right: 2px; } #orKitBar::-webkit-scrollbar { display: none; } #orKitBar button { flex: none; padding: 0 10px; font-size: 13.5px; white-space: nowrap; } }
 #orKit { position: fixed; z-index: 6; right: calc(8px + env(safe-area-inset-right, 0px)); top: calc(8px + var(--sat, 0px)); bottom: calc(8px + var(--sab, 0px)); width: min(400px, calc(100vw - 16px)); display: flex; flex-direction: column; border-radius: 18px; background: rgba(12,14,18,.92); color: var(--ink, #f4f4f2); font: 400 14.5px/1.35 'Inter Tight', system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.4); backdrop-filter: blur(12px); }
 @media (max-aspect-ratio: 1/1) { #orKit { left: calc(8px + env(safe-area-inset-left, 0px)); width: auto; top: auto; height: min(64vh, calc(100vh - 80px)); } }
 #orKit header { display: flex; align-items: center; gap: 6px; padding: 8px 8px 6px; border-bottom: 1px solid var(--line, rgba(255,255,255,.16)); }
