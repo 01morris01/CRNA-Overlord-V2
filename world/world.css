@@ -302,7 +302,8 @@ body[data-case] #wPrompt, #world:has(#wPlace:not([hidden])) #wPrompt { display: 
   .case { top: calc(8px + var(--sat)); right: 8px; bottom: calc(8px + var(--sab)); width: min(400px, 46vw); padding: 10px 12px 8px; border-radius: 18px; }
   .case[data-view=brief] { max-height: calc(100% - 16px - var(--sat) - var(--sab)); }
   .case footer .fine { display: none; }
-  body[data-case] .hheld { left: calc((100vw - min(400px, 46vw) - 16px) / 2); }
+  body[data-case] .hheld { left: calc((100vw - min(400px, 46vw) - 16px) / 2); display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; max-width: calc(100vw - min(400px, 46vw) - 36px); }      /* one line, as on a phone held upright: what you hold and the way to put it back; the hint is said once (js/hands.js) */
+  body[data-case] .hheld small, body[data-case] .hheld span { display: none; } body[data-case] .hheld b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } body[data-case] .hheld button { margin-top: 0; white-space: nowrap; flex: none; }
 }
 /* the running case's panel, packed: name and scenario on one line, clock and speed, where to stand, what you said, the tabs, then the list */
 @media (max-height: 600px) and (min-width: 821px), (max-width: 820px) {
