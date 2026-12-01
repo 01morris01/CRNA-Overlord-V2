@@ -111,7 +111,8 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
   function refresh() { if (sheet.hidden || !C || body.dataset.tab !== tab) return; const t = document.createElement('div'); try { t.innerHTML = HTML[tab](); } catch (e) { return; }
     for (const sel of ['.live', 'output', '.okt']) { const a = body.querySelectorAll(sel), b = t.querySelectorAll(sel); if (a.length !== b.length) { if (!pressing) paint(); return; } a.forEach((el, i) => { if (el.innerHTML !== b[i].innerHTML) el.innerHTML = b[i].innerHTML; }); } }
   function open(t = tab) { if (!C) return; tab = TABS.some(([k]) => k === t) ? t : 'machine'; sheet.hidden = false; sayEl.hidden = true; paint(); }
-  function close() { sheet.hidden = true; bar.querySelectorAll('[data-ok]').forEach((b) => b.classList.remove('on')); }
+  function close() { sheet.hidden = true; drawer.reset();      // the drawer opens on its tiles next time, never on a dose half entered
+    bar.querySelectorAll('[data-ok]').forEach((b) => b.classList.remove('on')); }
   M.openSheet = open;
   M.on(() => { wantPaint = true; });
 

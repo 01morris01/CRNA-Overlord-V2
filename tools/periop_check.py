@@ -48,6 +48,7 @@ async def main():
                 await pg.click(f'{HUD} [data-a="{i}"]'); await pg.wait_for_timeout(200)
         async def draw(drug, amount, unit):
             await tab("drugs"); [await pg.click(q) for q in drug_ui.draw_taps(drug, amount, unit)]; await pg.wait_for_timeout(220)
+            if await pg.evaluate(drug_ui.STILL_OPEN): await pg.click(drug_ui.CLOSE); await pg.wait_for_timeout(150)      # refused: the reason is on the pad; close the drawer
         async def give(label):                                                  # give the syringe whose label names this drug
             await tab("drugs"); await pg.locator(drug_ui.give_row(label), has_text=label).locator("[data-give]").click(); await pg.wait_for_timeout(220)
         async def say(text):

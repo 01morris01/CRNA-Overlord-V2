@@ -7,6 +7,10 @@ OPEN = '#caseHud [data-tab="drugs"]'
 DD = "#orKit"
 
 
+CLOSE = f"{DD} [data-close]"      # the drawer's own close button; a refused draw leaves the pad open with the reason, as it would for a student
+STILL_OPEN = "!document.getElementById('orKit').hidden"
+
+
 def amount_text(amount):
     """What is typed on the keypad: 2 -> "2", 0.6 -> "0.6", 200.0 -> "200"."""
     a = float(amount)
