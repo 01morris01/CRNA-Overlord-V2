@@ -10,6 +10,7 @@ This checks that the case runs and is recorded truthfully. It does not grade the
 import sys, json, os, asyncio
 import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.async_api import async_playwright
+from ecg_drive import ecg_on_async      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []
 os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
@@ -32,6 +33,7 @@ async def main():
         async def act(*ids):
             if await pg.evaluate("(document.querySelector('#caseHud .body') || {dataset: {}}).dataset.tab") != "steps": await tab("steps")
             for i in ids:
+                if i == "ecg": await ecg_on_async(pg); continue      # the leads go on by hand (tools/ecg_drive.py)
                 if not await pg.query_selector(f'{HUD} [data-a="{i}"]'):
                     ph = await pg.evaluate("(id) => import('/world/js/cases.js').then(m => m.ACTIONS[id][1])", i); await pg.click(f'{HUD} [data-ph="{ph}"]'); await pg.wait_for_timeout(160)
                 await pg.click(f'{HUD} [data-a="{i}"]'); await pg.wait_for_timeout(200)

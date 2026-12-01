@@ -28,6 +28,8 @@ What it checks, at each size (owner's phone test, 28 Nov 2026, pilot/or-monitors
 Exit code 0 only when every line passes."""
 import sys, os, json, time, math
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ecg_drive import ecg_on      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])) if len(sys.argv) > 2 and sys.argv[2].endswith(".json") else None
 PORT = next((a for a in sys.argv[2:] if a.isdigit()), "8091"); B = f"http://127.0.0.1:{PORT}/world/"; R = []; os.makedirs(OUT, exist_ok=True)
@@ -128,7 +130,8 @@ with sync_playwright() as p:
         ok(f"{tag}: holding the cuff, a tap far from any ring keeps it in your hand, moves you nowhere and says to tap a ring", s1["held"] == "nibpcuff" and math.hypot(s1["x"] - s0["x"], s1["z"] - s0["z"]) < 0.05 and "ring" in (said or "") and not pg.evaluate("__ov.periop.case.mon.nibp"), json.dumps({"tap": [round(far[0]), round(far[1])], "moved_m": round(math.hypot(s1["x"] - s0["x"], s1["z"] - s0["z"]), 3), "said": said}))
         pg.evaluate("__ov.hands.back()"); pg.wait_for_timeout(500)
         # ---------------------------------------------------------------- the monitor, enlarged
-        for a in ("spo2", "nibp", "ecg"): pg.evaluate(f"__ov.periop.case.act('{a}')")      # test setup: the sensors on, so the screens show numbers
+        for a in ("spo2", "nibp"): pg.evaluate(f"__ov.periop.case.act('{a}')")
+        ecg_on(pg)      # test setup: the sensors on, so the screens show numbers
         tap_sel('#caseHud [data-view="monitor"]'); pg.wait_for_timeout(2200); pg.screenshot(path=f"{OUT}/{tag}-5-monitor-view.png")
         s0 = pg.evaluate(STATE); q = pg.evaluate("__ov.hands.where('bigscreen:monitor@or')"); tap(q["x"], q["y"]); pg.wait_for_timeout(1200)
         big = pg.evaluate("(() => { const m = __ov.monbig; const f0 = __ov.world.renderer.info.render.frame; return new Promise((res) => setTimeout(() => res({ open: m.open, size: m.size, roomFrames: __ov.world.renderer.info.render.frame - f0, cover: (() => { const r = m.el.getBoundingClientRect(); return [r.width, r.height]; })() }), 600)); })()")

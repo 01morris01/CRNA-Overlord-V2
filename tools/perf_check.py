@@ -6,6 +6,8 @@ fetched and time to first usable frame.
 This is one machine. It says nothing about phones, tablets or other computers."""
 import sys, json, os, platform, subprocess, time
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ecg_drive import ecg_on      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; W, H = (int(v) for v in (sys.argv[4] if len(sys.argv) > 4 else "1440x900").split("x")); B = f"http://127.0.0.1:{PORT}/world/"
 VIEWS = ["arrival", "court", "atrium", "portal", "gallery", "or", "orwork", "oranes", "bay", "preop", "studio"]
 SAMPLE = """(n) => new Promise((res) => { const t = []; let last = performance.now(); function f(now) { t.push(now - last); last = now; if (t.length >= n) { t.shift(); const s = [...t].sort((a, b) => a - b), q = (p) => +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2);
@@ -29,7 +31,8 @@ with sync_playwright() as p:
         # a case running in the operating room: the patient on the table, the monitor and ventilator display redrawn from the engine
         pg.evaluate("localStorage.setItem('overlord_world_mute', '1'); __ov.periop.begin(__ov.periop.byId[__ov.periop.bays.find(Boolean)], { unplanned: true })"); pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=40000); pg.wait_for_timeout(800)   # test setup: bring the first waiting patient in
         pg.click('#caseHud [data-start="list"]'); pg.wait_for_timeout(600)
-        for a in ("spo2", "nibp", "ecg"): pg.click(f'#caseHud [data-a="{a}"]'); pg.wait_for_timeout(150)
+        for a in ("spo2", "nibp"): pg.click(f'#caseHud [data-a="{a}"]'); pg.wait_for_timeout(150)
+        ecg_on(pg)
         run["case"] = {}
         for v in ("patient", "monitor", "worktop"):
             pg.click(f'#caseHud [data-view="{v}"]'); pg.wait_for_timeout(1500); c = pg.evaluate(SAMPLE, 300); st = pg.evaluate("__ov.world.stats()"); run["case"][v] = {**c, "script_ms_median": st["cpuMs"], "script_ms_p95": st["cpuP95"], "draw_calls": st["calls"], "triangles": st["tris"], "canvas_px": st["pixels"]}

@@ -29,6 +29,7 @@
 import sys, asyncio, json, os, time, urllib.request, urllib.error, pathlib
 import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.async_api import async_playwright
+from ecg_drive import ecg_on_async      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 
 OUT = sys.argv[1]; PORT = sys.argv[2] if len(sys.argv) > 2 else "8199"; ONLY = (sys.argv[3] if len(sys.argv) > 3 else "a,b,c,d").split(",")
 ORIGIN = f"http://127.0.0.1:{PORT}"; B = ORIGIN + "/world/"; ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -202,6 +203,7 @@ class Student:
         pg = self.pg
         if await pg.evaluate("(document.querySelector('#caseHud .body') || {dataset: {}}).dataset.tab") != "steps": await self.tab("steps")
         for i in ids:
+            if i == "ecg": await ecg_on_async(pg); continue      # with the list or from memory, the leads go on by hand (tools/ecg_drive.py)
             if mode == "memory": await pg.fill(f"{HUD} [name=q]", PHRASE[i]); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(230)
             else:
                 if not await pg.query_selector(f'{HUD} [data-a="{i}"]'):

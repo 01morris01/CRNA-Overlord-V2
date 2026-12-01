@@ -10,6 +10,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
+from ecg_drive import ecg_on      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8291"; os.makedirs(OUT, exist_ok=True); R = []
 DEVICES = {"landscape-871x553": (871, 553), "landscape-844x390": (844, 390), "portrait-390x844": (390, 844)}
@@ -35,7 +36,7 @@ def run(p, tag, w, h):
     ok(f"{tag}: the strip lies on none of the menu button, the machine bar, the in-reach row, the notice, the caption or the case panel", a.get("shown") and not a["over"], json.dumps(a.get("over")))
     s.ev("__ov.periop.case.act('spo2')"); s.wait(1500); b = s.ev(READ)      # test setup: the oximeter on, through the case's own action
     ok(f"{tag}: with the oximeter on, SpO2 and HR show the engine's values as the monitor rounds them, and NIBP, EtCO2 and RR still read '--'", b["mon"].get("spo2") and abs(int(b["v"]["SpO₂"]["text"]) - b["snap"]["spo2"]) <= 1 and abs(int(b["v"]["HR"]["text"]) - b["snap"]["hr"]) <= 2 and not b["v"]["SpO₂"]["dim"] and b["v"]["NIBP"]["text"].startswith("--") and b["v"]["EtCO₂"]["text"] == "--" and b["v"]["RR"]["text"] == "--", json.dumps({"strip": {k: c["text"] for k, c in b["v"].items()}, "engine": {k: round(v, 1) if isinstance(v, float) else v for k, v in b["snap"].items()}}))
-    s.ev("(() => { const C = __ov.periop.case; C.act('nibp'); C.act('ecg'); })()")      # test setup: the cuff and the leads
+    s.ev("(() => { const C = __ov.periop.case; C.act('nibp'); })()"); ecg_on(s.pg)      # test setup: the cuff and the leads
     for _ in range(40):
         c = s.ev(READ)
         if not c["v"]["NIBP"]["text"].startswith("--"): break
