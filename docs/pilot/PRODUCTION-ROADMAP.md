@@ -76,6 +76,25 @@ Three workstreams, each on its own branch from `pilot/integration` (99969de). Th
 - The owner repeats the phone test, and the device-test steps "clinical", "heavy", "debrief", "save" and "resume" are answered "worked".
 - **Known limit:** sedation with spontaneous breathing (S2) stays blocked by a safeguard. Bag-mask uses only what the engine already models.
 
+### Phase 1b: the owner's retest of 1 December (not accepted)
+
+The owner's words: "monitors aren't easy to read, moving during the sim makes you slide across the room. The menus aren't easy to navigate especially with the drugs, and I couldn't grab a stylet and intubate. Nor could I see an animation to bag mask on the ventilator. not stylet or tube. I couldn't manually grab the face mask, Switching off the and on the vent and see the bevel move. Look at simvanna."
+
+What was found, and the work, in this order:
+
+| # | Finding | Cause found | Work |
+|---|---|---|---|
+| R2 | Sliding across the room | In a case, a tap that missed a thing walked you up to 4 m; letting go coasted about 0.3 m | **Done (6ae35f4):** no walking on a missed tap in a case (you move with the panel's places, at once); walking stops within a step |
+| R7 | No bellows moving when switching BAG/VENT | A bellows model with a volume morph was built on 13 Nov (`assets/models/machine/bellows.glb`) and never loaded | Load it on the workstation; on VENT it falls and rises with each of the engine's own breaths (its breath phase, I:E and measured tidal volume); on BAG it rests up |
+| R5, R6 | No bag-mask animation; the face mask cannot be grabbed | The mask on the face is a code-made torus; the professional mask, reservoir bag and circuit models in `assets/models/airway/` (CC BY, Objaverse) were never wired in; bag and mask were buttons only | Take the real mask from the circuit, place it on a ring at the face (one hand on the mask), press and hold the bag to squeeze (how long you hold is the volume, as now); the bag empties and refills, the bellows/bag follow the engine |
+| R4 | Cannot grab a stylet or tube and intubate | Intubation is step buttons only; no tube or stylet model | Hands-on sequence with the same grammar as the probe and syringe: stylet into the tube, laryngoscope to the mouth, tube to the mouth, stylet out, cuff, circuit to the tube; each step calls the case's existing actions. The tube and stylet are built in code (no professional open model exists; searched 1 Dec) and say so. The view through the laryngoscope stays undrawn until faculty and an anatomical reference approve it (AIRWAY.md) |
+| R1 | Monitors not easy to read | The in-room screen is small on a phone; the full-screen view needs a tap that is not obvious | A vitals strip always on screen during a case (HR, SpO2, BP, EtCO2, RR) beside the free picture, plus the full-screen monitor one tap away from it |
+| R3 | Menus hard, drugs worst | To be measured: taps and screens from "I want propofol" to "given" | A drug drawer of tiles (class, drug, dose presets) with the fewest taps, measured before and after |
+
+SIMVANA Anesthesia (Quest VR) was studied from public sources only (its controls article, store page, a JNAE methods paper). What it suggests for a phone: one grammar for every object (take, place, squeeze, with how long or how hard you press setting the amount); screens you touch directly; a laser or menu only for menus; fine-motor steps (tape, detaching a syringe, mask off the circuit) as single taps because they were its users' pain points; moving between fixed places rather than walking (its learners reported nausea walking in the OR). Nothing of its art or content is used.
+
+**Gate:** as Phase 1, plus the owner's retest of these six points.
+
 ## Phase 2: one complete slice worth showing
 
 One patient, end to end, polished on the phone. Walk in, then pre-op (chart, interview, graded assessment), then OR (machine check, monitors, preoxygenate with the bag-mask, induce, airway, maintain, emerge), then debrief with a grade, then the grade saved to the record.
