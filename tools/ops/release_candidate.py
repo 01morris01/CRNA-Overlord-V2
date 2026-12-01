@@ -202,6 +202,7 @@ try:
          ("OR monitors: placing, reading, phone panels, draw cost (emulated phone)", uv(S3, "tools/or_monitors_check.py", o("or-monitors"), ACCOUNT, PORT), 1500),
          ("OR machine by touch, checkout, bag and mask, carts (EMULATED phone)", uv(S3, "tools/or_machine_check.py", o("or-machine"), ACCOUNT, PORT), 900),
          ("Airway by hand: mask, bag, laryngoscope, tube, stylet, cuff, circuit (EMULATED phone)", uv(S3, "tools/or_airway_check.py", o("or-airway"), ACCOUNT, PORT), 900),
+         ("Vitals strip: visible, placement, channel values, font sizes, tap-to-monitor (EMULATED phone)", uv(S3, "tools/vitals_strip_check.py", o("vitals-strip"), ACCOUNT, PORT), 900),
          ("Pre-op assessment sheet, two patients (EMULATED phone)", uv(S3, "tools/preop_check.py", o("preop"), ACCOUNT, PORT), 900)]
     LOCAL = [("OR case (classic set)", uv(S3, "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
          ("Endoscopy case (classic set)", uv(S3, "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),
