@@ -37,22 +37,23 @@ _STATE = "(() => { const k = __ov.periop.kits.find(q => q.name === 'orEcg'), C =
 
 
 def ecg_on_taps(pg, hud="#caseHud", back_to="patient"):
-    """Stand at the panel's own "Bedside" place, click each lead and then the ring of the site of its own name (or their
-    buttons in the "In reach" row when they are outside the picture), and stand back where you were. Page internals are
+    """Stand at the panel's own "Bedside" place; for each lead, point at it and press F, then point at the ring of the site of
+    its own name and press F (or click their buttons in the "In reach" row when they are outside the picture); stand back
+    where you were. Page internals are
     read to know where a thing is on the screen; nothing is called to perform a step. Raises if the leads did not go on."""
     st = pg.evaluate(_STATE)
     if not st["running"]: pg.click(f'{hud} [data-a="ecg"]'); pg.wait_for_timeout(200); return {"by": "the step list (the lead kit is not running here)"}
     pg.click(f'{hud} [data-view="side"]'); pg.wait_for_timeout(1300)
     def touch(i):
         q = pg.evaluate(_WHERE, i)
-        if q and q["inside"]: pg.mouse.move(q["x"], q["y"]); pg.wait_for_timeout(200); pg.mouse.click(q["x"], q["y"]); pg.wait_for_timeout(600); return "picture"
+        if q and q["inside"]: pg.mouse.move(q["x"], q["y"]); pg.wait_for_timeout(300); pg.keyboard.press("f"); pg.wait_for_timeout(600); return "picture"      # the pointer on the thing and the F key (js/hands.js): with mouse-look on, a click would turn the view instead
         pg.wait_for_timeout(400); b = pg.locator(f'#reachBar button[data-id="{i}"]')
         if b.count() and b.is_visible(): b.scroll_into_view_if_needed(); b.click(); pg.wait_for_timeout(600); return "row"
         raise RuntimeError(f"the ECG leads: {i} is neither in the picture nor offered in the row of things within reach")
     for l in ("RA", "LA", "RL", "LL", "V"):
         if l in (pg.evaluate(_STATE)["st"]["placed"] or {}).values(): continue
         touch("ecg:" + l)
-        if pg.evaluate(_STATE)["held"] != "ecg:" + l: raise RuntimeError(f"the ECG leads: a click on the {l} lead did not pick it up")
+        if pg.evaluate(_STATE)["held"] != "ecg:" + l: raise RuntimeError(f"the ECG leads: pointing at the {l} lead and pressing F did not pick it up")
         touch("ecg@ecg" + l)
     pg.wait_for_timeout(500); st = pg.evaluate(_STATE)
     if not (st["st"]["allOn"] and st["st"]["trace"] and st["done"]): raise RuntimeError("the ECG leads did not go on: " + str(st))

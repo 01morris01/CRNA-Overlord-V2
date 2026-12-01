@@ -150,7 +150,7 @@ class Case:
         pg = self.pg
         if pg.evaluate("(document.querySelector('#caseHud .body') || {dataset: {}}).dataset.tab") != "steps": self.tab("steps")
         for i in ids:
-            if i == "ecg": ecg_on_taps(pg, HUD); continue      # the leads go on by hand, with the pointer: the Bedside place, a click on each lead and on its ring (tools/ecg_drive.py)
+            if i == "ecg": ecg_on_taps(pg, HUD); continue      # the leads go on by hand: the Bedside place, then the pointer on each lead and on its ring with the F key (tools/ecg_drive.py)
             if not pg.query_selector(f'{HUD} [data-a="{i}"]'):
                 for ph in pg.eval_on_selector_all(f"{HUD} [data-ph]", "els => els.map(e => e.dataset.ph)"):      # look in each folded phase, as a student would
                     pg.click(f'{HUD} [data-ph="{ph}"]'); pg.wait_for_timeout(160)
