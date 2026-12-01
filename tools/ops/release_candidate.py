@@ -201,6 +201,7 @@ try:
          ("Goal line does not block look-drag (emulated touch)", uv(S3, "tools/goal_touch_check.py", o("goal-touch"), PORT, ACCOUNT), 600),
          ("OR monitors: placing, reading, phone panels, draw cost (emulated phone)", uv(S3, "tools/or_monitors_check.py", o("or-monitors"), ACCOUNT, PORT), 1500),
          ("OR machine by touch, checkout, bag and mask, carts (EMULATED phone)", uv(S3, "tools/or_machine_check.py", o("or-machine"), ACCOUNT, PORT), 900),
+         ("Drug drawer: taps, screens and scrolls to give a drug, three phone sizes (EMULATED phone)", uv(S3, "tools/drug_flow_check.py", o("drug-flow"), ACCOUNT, PORT), 900),
          ("Pre-op assessment sheet, two patients (EMULATED phone)", uv(S3, "tools/preop_check.py", o("preop"), ACCOUNT, PORT), 900)]
     LOCAL = [("OR case (classic set)", uv(S3, "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
          ("Endoscopy case (classic set)", uv(S3, "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),

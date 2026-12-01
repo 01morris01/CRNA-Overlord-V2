@@ -8,6 +8,7 @@ step list, drawing and giving syringes, the machine form, the views, walking out
 the patient does; the check waits on the patient's state, never on a timer. It records a video of the run.
 This checks that the case runs and is recorded truthfully. It does not grade the clinical choices and does not judge how it looks."""
 import sys, json, os, asyncio
+import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.async_api import async_playwright
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []
 os.makedirs(OUT, exist_ok=True)
@@ -35,9 +36,9 @@ async def main():
                     ph = await pg.evaluate("(id) => import('/world/js/cases.js').then(m => m.ACTIONS[id][1])", i); await pg.click(f'{HUD} [data-ph="{ph}"]'); await pg.wait_for_timeout(160)
                 await pg.click(f'{HUD} [data-a="{i}"]'); await pg.wait_for_timeout(200)
         async def draw(drug, amount, unit):
-            await tab("drugs"); await pg.select_option(f"{HUD} [name=drug]", drug); await pg.fill(f"{HUD} [name=amt]", str(amount)); await pg.select_option(f"{HUD} [name=unit]", unit); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(220)
+            await tab("drugs"); [await pg.click(q) for q in drug_ui.draw_taps(drug, amount, unit)]; await pg.wait_for_timeout(220)
         async def give(label):
-            await tab("drugs"); await pg.locator(f"{HUD} .syr", has_text=label).locator("[data-give]").click(); await pg.wait_for_timeout(220)
+            await tab("drugs"); await pg.locator(drug_ui.give_row(label), has_text=label).locator("[data-give]").click(); await pg.wait_for_timeout(220)
             done = await pg.evaluate("(d) => __ov.periop.case.syringes.filter(q => q.drug === d).every(q => q.given)", label)
             if not done:      # evidence for a push that did not land: what the panel showed and what the case held
                 await shot(f"give-failed-{label}"); open(f"{OUT}/give-failed-{label}.html", "w").write(await pg.inner_html(HUD))

@@ -21,6 +21,7 @@ pre-oxygenate from the flowmeters and squeezes become the engine's own mask vent
 and the emergency cart open from the room and from the bar, record what is taken and draw a drug; the debrief shows the
 checkout; nothing overflows; no script errors. It checks that this works and is recorded, not how it looks."""
 import sys, json, os
+import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []; os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
@@ -161,7 +162,7 @@ with sync_playwright() as p:
         loc = pg.locator(f'#orKit [data-pick="airway:{i}"]'); loc.scroll_into_view_if_needed(); loc.tap(); pg.wait_for_timeout(200)
     shot("m10-airway-cart"); d = pg.evaluate("({ kit: !!__ov.periop.case.done.airwaykit, suction: !!__ov.periop.case.done.suction })")
     ok("taking a blade, a tube, a stylet and the cuff syringe presses the case's 'Airway equipment checked' step; the Yankauer presses 'Suction on'", d["kit"] and d["suction"], json.dumps(d))
-    pg.tap('#orKitBar [data-ok="drugs"]'); pg.wait_for_timeout(400); tapsheet('[data-drug="Propofol"]'); pg.locator("#orKit [name=amt]").fill("200"); pg.wait_for_timeout(100); pg.locator("#orKit form.dose button").tap(); pg.wait_for_timeout(600); shot("m11-drug-drawer")
+    pg.tap('#orKitBar [data-ok="drugs"]'); pg.wait_for_timeout(400); tapsheet('[data-drug="Propofol"]'); [tapsheet(q.replace("#orKit ", "")) for q in drug_ui.draw_taps("Propofol", 200, "mg")[1:-1]]; shot("m11-drug-drawer"); pg.locator('#orKit [data-draw="cart"]').tap(); pg.wait_for_timeout(600)      # the dose pad (world/js/drug_drawer.js): keypad, unit, "Draw up and label only"
     ok("the drug drawer draws propofol 200 mg into a labeled syringe through the case's own C.draw", pg.evaluate("__ov.periop.case.syringes.some(s => s.drug === 'Propofol' && Math.abs(s.totalMg - 200) < 1e-6)"), pg.inner_text("#orKit .say")[:120])
     we = where("cart:emergency")
     pg.tap('#orKitBar [data-ok="emergency"]'); pg.wait_for_timeout(400); shot("m12-emergency-cart")
