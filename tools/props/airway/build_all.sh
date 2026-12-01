@@ -13,6 +13,7 @@ $B "$T/build_mask.py" -- "$RAW"
 $B "$T/build_bag.py" -- "$RAW"
 $B "$T/build_laryngoscope.py" -- "$TEX" "$RAW"
 $B "$T/build_circuit.py" -- "$RAW"
+$B "$T/build_ett.py" -- "$RAW"
 $B "$T/build_iv.py" -- "$SRC/sourcing/69f883fdc4b54b51aca2864eb4b9c646/69f883fdc4b54b51aca2864eb4b9c646.glb" "$RAW"
 $B "$T/build_face_items.py" -- "$RAW"
 $B "$T/build_machine.py" -- "$TEX" "$RAW"
@@ -23,6 +24,7 @@ $F "$RAW/face_mask_adult.raw.glb" "$A/face_mask_adult.glb" --nodes mask,dome,cus
 $F "$RAW/reservoir_bag_3l.raw.glb" "$A/reservoir_bag_3l.glb" --nodes reservoir_bag_3l,bag,neck
 $F "$RAW/laryngoscope_mac.raw.glb" "$A/laryngoscope_mac.glb" --nodes laryngoscope,handle,blade,grip,hinge,blade_tip
 $F "$RAW/circuit_parts.raw.glb" "$A/circuit_parts.glb" --nodes elbow,y_piece,filter,in,out,exp --strip-suffix in,out,exp --max-tris 30000
+$F "$RAW/ett_75.raw.glb" "$A/ett_75.glb" --nodes ett,tube,marks,cuff,pilot,pilot_balloon_mesh,connector,stylet,conn,mouth,tip,cuff_center,pilot_balloon,pilot_valve,grip,stylet_handle --max-tris 40000
 $F "$RAW/iv_port.raw.glb" "$A/iv_port.glb" --nodes iv_port,catheter,extension,port --max-tris 15100
 $F "$RAW/bite_block.raw.glb" "$A/bite_block.glb" --nodes bite_block,block,strap
 $F "$RAW/nasal_cannula_capno.raw.glb" "$A/nasal_cannula_capno.glb" --nodes nasal_cannula_capno,prongs,loopL,loopR

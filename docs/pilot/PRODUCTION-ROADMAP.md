@@ -87,13 +87,29 @@ What was found, and the work, in this order:
 | R2 | Sliding across the room | In a case, a tap that missed a thing walked you up to 4 m; letting go coasted about 0.3 m | **Done (6ae35f4):** no walking on a missed tap in a case (you move with the panel's places, at once); walking stops within a step |
 | R7 | No bellows moving when switching BAG/VENT | A bellows model with a volume morph was built on 13 Nov (`assets/models/machine/bellows.glb`) and never loaded | Load it on the workstation; on VENT it falls and rises with each of the engine's own breaths (its breath phase, I:E and measured tidal volume); on BAG it rests up |
 | R5, R6 | No bag-mask animation; the face mask cannot be grabbed | The mask on the face is a code-made torus; the professional mask, reservoir bag and circuit models in `assets/models/airway/` (CC BY, Objaverse) were never wired in; bag and mask were buttons only | Take the real mask from the circuit, place it on a ring at the face (one hand on the mask), press and hold the bag to squeeze (how long you hold is the volume, as now); the bag empties and refills, the bellows/bag follow the engine |
-| R4 | Cannot grab a stylet or tube and intubate | Intubation is step buttons only; no tube or stylet model | Hands-on sequence with the same grammar as the probe and syringe: stylet into the tube, laryngoscope to the mouth, tube to the mouth, stylet out, cuff, circuit to the tube; each step calls the case's existing actions. The tube and stylet are built in code (no professional open model exists; searched 1 Dec) and say so. The view through the laryngoscope stays undrawn until faculty and an anatomical reference approve it (AIRWAY.md) |
+| R4 | Cannot grab a stylet or tube and intubate | Intubation is step buttons only; no tube or stylet model | Hands-on sequence with the same grammar as the probe and syringe: stylet into the tube, laryngoscope to the mouth, tube to the mouth, stylet out, cuff, circuit to the tube; each step calls the case's existing actions. The tube with its cuff, pilot balloon and stylet is the project's own Blender model (`tools/props/airway/build_ett.py`, built 1 Dec at the owner's request; unaccepted until reviewed). The view through the laryngoscope stays undrawn until faculty and an anatomical reference approve it (AIRWAY.md) |
 | R1 | Monitors not easy to read | The in-room screen is small on a phone; the full-screen view needs a tap that is not obvious | A vitals strip always on screen during a case (HR, SpO2, BP, EtCO2, RR) beside the free picture, plus the full-screen monitor one tap away from it |
 | R3 | Menus hard, drugs worst | To be measured: taps and screens from "I want propofol" to "given" | A drug drawer of tiles (class, drug, dose presets) with the fewest taps, measured before and after |
 
 SIMVANA Anesthesia (Quest VR) was studied from public sources only (its controls article, store page, a JNAE methods paper). What it suggests for a phone: one grammar for every object (take, place, squeeze, with how long or how hard you press setting the amount); screens you touch directly; a laser or menu only for menus; fine-motor steps (tape, detaching a syringe, mask off the circuit) as single taps because they were its users' pain points; moving between fixed places rather than walking (its learners reported nausea walking in the OR). Nothing of its art or content is used.
 
 **Gate:** as Phase 1, plus the owner's retest of these six points.
+
+### XR track: the operating room on the owner's XREAL AURA glasses (asked 1 Dec; not started)
+
+The AURA runs Android XR with Chrome (reported with WebXR at Google I/O 2026; to be confirmed on the owner's own unit). Two routes:
+
+| Route | What it is | Cost | Recommendation |
+|---|---|---|---|
+| A. WebXR in Chrome | The same three.js world opens an immersive session (`renderer.xr`); installed from Chrome as a web app, so it has an icon and opens without the address bar | Small: one code base, the same server, the same checks | **First.** A spike answers whether it runs at all on the device |
+| B. Native Android XR app | A Unity or Jetpack XR rebuild | Large: a second code base; the Unity repo (`crna-sim-unity`) is unfinished | Only if route A fails on the device or the store listing matters |
+
+Route A, in order:
+1. **Spike (needs the glasses in hand):** open staging over HTTPS in the AURA's Chrome (WebXR needs a secure origin: the tailnet address `https://3080-hub.tail9eadeb.ts.net:8811`, so the glasses' puck must be on the tailnet, or a certificate the device trusts on the LAN). Record: does `navigator.xr` exist, which session modes and inputs it offers (hands, the puck's pointer), the frame rate in the operating room.
+2. **OR in XR:** enter at the head of the bed at true scale; move only between the case's fixed places (no walking: SIMVANA's learners reported nausea walking); a pinch or the pointer is a tap, a held pinch is a hold, so the mask, bag, laryngoscope, tube, cuff and circuit work as built for touch; the case panel and the vitals as panels in space.
+3. **Checks:** the WebXR emulator in Chrome for the automated run; the device result is the owner's.
+
+Unknowns to settle in the spike, not assumed here: optical see-through and a 70 degree field of view mean a dark room reads as transparent and wide panels are cut off; the device's GPU budget against the OR's draw cost; whether hand tracking is exposed to the web.
 
 ## Phase 2: one complete slice worth showing
 

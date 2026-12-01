@@ -138,12 +138,12 @@ open(f"{OUT}/unit-test-files.txt", "w").write("\n".join(tests) + "\n")
 # (67-staging-create-accounts.ps1), read once over ssh, and the passwords file there is deleted.
 ISSUED = []
 if health(f"http://{BOX}:8810").get("registration") == "closed":
-    code, out = box_ps(r"C:\3080-hub\win\67-staging-create-accounts.ps1", "-Count", "52", "-Prefix", f"rc-{stamp}")
+    code, out = box_ps(r"C:\3080-hub\win\67-staging-create-accounts.ps1", "-Count", "54", "-Prefix", f"rc-{stamp}")
     code, txt = sh(SSH + ['powershell -NoProfile -Command "Get-ChildItem C:\\hub\\staging-accounts-*.txt | ForEach-Object { Get-Content $_.FullName; Remove-Item $_.FullName -Force }"'])
     # Only this batch: a passwords file left from an earlier run must not hand its (other) accounts to these checks.
     ISSUED = [{"username": l.split()[0], "password": l.split()[1], "issued": True} for l in txt.splitlines() if len(l.split()) == 2 and l.startswith(f"rc-{stamp}-")]
     say(f"    registration is closed: {len(ISSUED)} accounts issued on the box for the checks")
-    if len(ISSUED) < 48: sys.exit("could not issue accounts for the checks")      # 52 since the pre-op, OR machine and OR monitors checks joined the browser checks
+    if len(ISSUED) < 48: sys.exit("could not issue accounts for the checks")      # 54 since the pre-op, OR machine, OR monitors and airway checks joined the browser checks
     # The issue script restarts staging. Wait until it answers, then sign each account in once through the API, so a check
     # that later reports "Wrong username or password" is about the page, not about the account.
     for _ in range(60):
@@ -201,6 +201,7 @@ try:
          ("Goal line does not block look-drag (emulated touch)", uv(S3, "tools/goal_touch_check.py", o("goal-touch"), PORT, ACCOUNT), 600),
          ("OR monitors: placing, reading, phone panels, draw cost (emulated phone)", uv(S3, "tools/or_monitors_check.py", o("or-monitors"), ACCOUNT, PORT), 1500),
          ("OR machine by touch, checkout, bag and mask, carts (EMULATED phone)", uv(S3, "tools/or_machine_check.py", o("or-machine"), ACCOUNT, PORT), 900),
+         ("Airway by hand: mask, bag, laryngoscope, tube, stylet, cuff, circuit (EMULATED phone)", uv(S3, "tools/or_airway_check.py", o("or-airway"), ACCOUNT, PORT), 900),
          ("Pre-op assessment sheet, two patients (EMULATED phone)", uv(S3, "tools/preop_check.py", o("preop"), ACCOUNT, PORT), 900)]
     LOCAL = [("OR case (classic set)", uv(S3, "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),
          ("Endoscopy case (classic set)", uv(S3, "tools/endo_check.py", o("endo"), ACCOUNT, "8252"), 900),

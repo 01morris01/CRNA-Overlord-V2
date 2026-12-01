@@ -144,7 +144,7 @@ export function mountHands({ world, sound = null, layer }) {
   }
 
   const api = {
-    add, remove, clear, take: (id) => take(things.get(id)), back: () => letGo(true), release: () => letGo(false), settle, turn: (id, steps) => turn(things.get(id), steps), say, hand, last: null, said: '',
+    add, remove, clear, take: (id) => take(things.get(id)), use: (id) => act(things.get(id)),      /* use: the same as a tap on the thing (js/reach_bar.js, for things outside the picture) */ back: () => letGo(true), release: () => letGo(false), settle, turn: (id, steps) => turn(things.get(id), steps), say, hand, last: null, said: '',
     get held() { return held; }, get hover() { return hover; }, get picked() { return picked; }, get things() { return things; }, get busy() { return !!grab; },
     /** Switch the hands off (a panel is open) or on. */
     enable(v) { on = !!v; if (!on) { endGrab(); picked = null; } },
