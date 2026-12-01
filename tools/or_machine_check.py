@@ -100,8 +100,15 @@ with sync_playwright() as p:
     tapsheet('[data-agent="Isoflurane"]'); tapsheet('[data-step="dial"][data-d="1"]'); e6 = eng(); said = pg.inner_text("#orKit .say")
     ok("turning isoflurane on while sevoflurane is on is refused (one vaporizer at a time) and says why", e6["agent"] == "Sevoflurane" and "interlock" in said.lower(), said[:160])
     tapsheet("[data-agentoff]"); e7 = eng(); ok("'Vaporizer off' turns the agent off in the engine", e7["dial"] == 0, json.dumps(e7)); shot("m03-vaporizer")
-    tapsheet('[data-mode="1"]'); m1 = eng()["mode"]; tapsheet('[data-mode="0"]'); m0 = eng()["mode"]
+    tapsheet('[data-mode="1"]'); m1 = eng()["mode"]
+    # the bellows (owner, 1 Dec: "switching off and on the vent and see the bellows move"): sampled over two breaths on VENT, then on BAG
+    bel = []; 
+    for _ in range(24): bel.append(pg.evaluate(f"{MK}.state().bellows")); pg.wait_for_timeout(330)
+    tapsheet('[data-mode="0"]'); m0 = eng()["mode"]; pg.wait_for_timeout(400); belBag = pg.evaluate(f"{MK}.state().bellows")
     ok("the selector buttons put the engine's ventilator on VENT (volume) and back to BAG", m1 == 1 and m0 == 0, f"{m1} {m0}")
+    ex = [b["excursion"] for b in bel if b]; vt = max([b["vt"] for b in bel if b] or [0]); low_insp = [b["excursion"] for b in bel if b and b.get("inspiring")]
+    ok("on VENT the bellows falls by the tidal volume during inspiration and rises again in expiration, following the engine's breath", bool(ex) and vt > 0 and (max(ex) - min(ex)) >= 0.7 * vt / 1500 and max(ex) > 0.97 and bool(low_insp) and all(b["mode"] == "vent" for b in bel if b), json.dumps({"range": [min(ex or [0]), max(ex or [0])], "vt_mL": vt, "expected_drop": round(vt / 1500, 3), "source": (bel[-1] or {}).get("source")}))
+    ok("on BAG the ventilator stops and the bellows rests full", bool(belBag) and belBag["mode"] == "bag" and belBag["excursion"] == 1, json.dumps(belBag))
     sheet_y = pg.locator('#orKit [data-hold="flush"]').bounding_box(); o2b = eng()["o2"]
     touch("touchStart", sheet_y["x"] + sheet_y["width"] / 2, sheet_y["y"] + sheet_y["height"] / 2); pg.wait_for_timeout(1200); during = eng(); touch("touchEnd", 0, 0); pg.wait_for_timeout(400); after = eng()
     ok("holding the sheet's O2 flush adds 35 L/min of oxygen to the engine while held and puts the flow back on release", during["o2"] >= o2b + 34.9 and abs(after["o2"] - o2b) < 1e-6, json.dumps({"before": o2b, "during": during["o2"], "after": after["o2"]}))
