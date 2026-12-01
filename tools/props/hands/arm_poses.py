@@ -66,10 +66,17 @@ def shapes(thing, param=None, thick=False):
         return [dict(type='box', name='sheet', c=(0, 0, 0), half=(LABEL['w'] / 2 * MM, LABEL['h'] / 2 * MM, LABEL['t'] / 2 * MM), rnd=0, mat='label')]
     if thing.startswith('barrel_'):
         D = syringe_dims(thing[7:]); return [dict(type='cyl', name='barrel', z0=-0.03, z1=0.03, r=D['R'] * MM + 0.00012, mat='label')]      # the labeled part of a barrel: its axis is Z, the label faces -Y
+    if thing in AIRWAY_THINGS:
+        import arm_airway; return arm_airway.shapes(thing, param, thick)                     # the airway items (arm_airway.py)
     return []
 
 
+AIRWAY_THINGS = ('mask', 'laryngoscope', 'bag', 'ett')
+
+
 def sdf(sh, p):
+    if sh['type'] in ('mesh', 'capsule', 'torus', 'ell'):
+        import arm_airway; return arm_airway.sdf(sh, p)
     if sh['type'] == 'cyl': return sd_cyl(p, sh['z0'], sh['z1'], sh['r'], sh.get('c', (0, 0)))
     if sh['type'] == 'plate': return sd_plate(p, sh['a'], sh['b'], sh['n'], sh['zc'], sh['half'])
     return sd_box(p, sh['c'], sh['half'], sh.get('rnd', 0))
@@ -387,6 +394,8 @@ def solve_all(rigs, only=None, log=print):
              ('valve', lambda: solve_pinch(L, 'valve', 'valve', lat(L, (0.034, -0.056, -0.108), False), 'collar', pinch0, log, fingers=(2,), z_at=0.0115)),
              ('label_carry', lambda: solve_pinch(L, 'label_carry', 'label', carry_frame(L), 'sheet', pinch0, log, fingers=(2,), sheet=True, sheet_at=(0.0, 0.0035))),
              ('rest_L', lambda: rest_pose(L)), ('rest_R', lambda: rest_pose(R))]
+    import arm_airway                                               # the airway poses (added 1 Dec 2026): mask_ce, laryngoscope_grip, bag_squeeze, ett_pencil
+    jobs += [(n, lambda side=side, fn=fn: fn(rigs[side], log)) for n, (side, fn) in arm_airway.JOBS.items()]
     for name, fn in jobs:
         if only and name not in only: continue
         try: poses[name] = fn()

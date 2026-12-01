@@ -13,7 +13,8 @@ for name, P in d['poses'].items():
                 if v < 0.0: bad.append((name, k.get('mL'), c, v))
             elif not (0.0 <= v <= 1.0): bad.append((name, k.get('mL'), c, v))
 d['made_by'] = 'tools/props/hands/build_arms.py (arm_poses.py); do not edit by hand'
-d['pose_key'] = 'param: m from the flange center to the rear face of the thumb press (syringe poses); q: each hand bone local rotation (x, y, z, w) as the glTF node stores it; grip: the held thing frame in the wrist bone frame, row-major; gaps: mm reached by the solve'
+d['pose_key'] = ('param: m from the flange center to the rear face of the thumb press (syringe poses), the squeeze morph weight 0..1 (bag_squeeze); q: each hand bone local rotation (x, y, z, w) as the glTF node stores it; '
+                 'grip: the held thing frame in the wrist bone frame, row-major (mask_ce: face_mask_adult root = seat; laryngoscope_grip: laryngoscope_mac `grip`; bag_squeeze: reservoir_bag_3l `squeeze_center`; ett_pencil: the tube frame in arm_airway.py); gaps: mm reached by the solve')
 json.dump(d, open(dst, 'w'), separators=(',', ':'))
 print('wrote', os.path.basename(dst) + ':', len(d['poses']), 'poses,', sum(len(P['keys']) for P in d['poses'].values()), 'keys;', os.path.getsize(dst), 'bytes')
 if bad: print('NOT AT CONTACT:', bad); sys.exit(1)
