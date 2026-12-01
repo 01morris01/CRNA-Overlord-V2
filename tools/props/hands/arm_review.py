@@ -27,8 +27,22 @@ def prim(sh, M, name):
     mat = bpy.data.materials.get('rv_' + sh.get('mat', 'obj'))
     if not mat:
         mat = bpy.data.materials.new('rv_' + sh.get('mat', 'obj')); mat.use_nodes = True; b = mat.node_tree.nodes['Principled BSDF']
-        b.inputs['Base Color'].default_value = {'obj': (0.85, 0.87, 0.86, 1), 'dark': (0.08, 0.08, 0.09, 1), 'label': (0.9, 0.78, 0.1, 1), 'glass': (0.7, 0.8, 0.85, 1)}[sh.get('mat', 'obj')]; b.inputs['Roughness'].default_value = 0.4
-    if sh['type'] == 'cyl':
+        b.inputs['Base Color'].default_value = {'obj': (0.85, 0.87, 0.86, 1), 'dark': (0.08, 0.08, 0.09, 1), 'label': (0.9, 0.78, 0.1, 1), 'glass': (0.7, 0.8, 0.85, 1),
+                                               'steel': (0.62, 0.63, 0.65, 1), 'jaw': (0.80, 0.55, 0.45, 1)}[sh.get('mat', 'obj')]; b.inputs['Roughness'].default_value = 0.4
+    if sh['type'] == 'mesh':                                    # an airway item as the game draws it (arm_airway.py): its own triangles
+        me = bpy.data.meshes.new(name); me.from_pydata([tuple(map(float, v)) for v in sh['V']], [], [tuple(map(int, f)) for f in sh['F']]); me.update()
+        for p_ in me.polygons: p_.use_smooth = True
+        o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.matrix_world = M
+    elif sh['type'] == 'capsule':                               # the mandible stand-in: a cylinder with round ends
+        a, b = Vector(sh['a']), Vector(sh['b']); d = b - a
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=sh['r'], depth=d.length); o = bpy.context.object
+        o.matrix_world = M @ Matrix.Translation((a + b) / 2) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        for e in (a, b):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=sh['r'], segments=32, ring_count=16); q = bpy.context.object; q.matrix_world = M @ Matrix.Translation(e); q.data.materials.append(mat); q.name = name + 'e'
+    elif sh['type'] == 'torus':                                 # a wire loop about X (the stylet's loop)
+        bpy.ops.mesh.primitive_torus_add(major_radius=sh['R'], minor_radius=sh['r'], major_segments=48, minor_segments=12); o = bpy.context.object
+        o.matrix_world = M @ Matrix.Translation(sh['c']) @ Matrix.Rotation(math.radians(90), 4, 'Y')
+    elif sh['type'] == 'cyl':
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=sh['r'], depth=sh['z1'] - sh['z0']); o = bpy.context.object
         o.matrix_world = M @ Matrix.Translation((sh.get('c', (0, 0))[0], sh.get('c', (0, 0))[1], (sh['z0'] + sh['z1']) / 2))
     elif sh['type'] == 'plate':
@@ -36,6 +50,13 @@ def prim(sh, M, name):
     else:
         bpy.ops.mesh.primitive_cube_add(size=2); o = bpy.context.object; o.matrix_world = M @ Matrix.Translation(sh['c']) @ Matrix.Diagonal((*sh['half'], 1))
     o.name = name; o.data.materials.append(mat); return o
+
+
+# views in the held item's frame (airway items): mask from above the face (its +Z) and from the patient's left (+X); the
+# laryngoscope from the side of its blade's flange (+X) and from behind the handle (-Z); the bag from its thumb side (+Z) and
+# from beside it (+X); the tube from its side (+X) and from above its curve (+Y)
+THING_VIEWS = {'mask': ((0.15, -0.35, 1.0), (1.0, -0.25, 0.45)), 'laryngoscope': ((1.0, 0.2, 0.1), (-0.2, 0.3, -1.0)), 'bag': ((0.3, 0.1, 1.0), (1.0, 0.2, 0.2)),
+               'ett': ((1.0, 0.1, 0.0), (0.1, 1.0, 0.0))}
 
 
 def render(out, rigs, info, outdir, names=None):
@@ -64,7 +85,20 @@ def render(out, rigs, info, outdir, names=None):
             for j, sh in enumerate(arm_poses.shapes(P['thing'], K.get('param')) if P['thing'] else []):
                 if not sh.get('ghost'): made.append(prim(sh, G, 'rv%d' % j))
             c = G.translation
+            if P['thing'] in arm_poses.AIRWAY_THINGS:                 # the airway items are large or held far from their origin: aim between the fingers and the item's frame
+                fc = sum(((ao.matrix_world @ ao.pose.bones[b + '.' + s_].head) for b in ('finger1-3', 'finger2-2', 'finger3-2', 'finger4-2')), Vector()) / 4; c = fc * 0.6 + c * 0.4
             for vi, (d, dist) in enumerate((((0.3 * rig.s, 0.9, 0.5), 0.42), ((-0.9 * rig.s, -0.2, 0.2), 0.42), ((0.1, -0.6, -0.8), 0.42), ((0.9 * rig.s, 0.1, 0.3), 0.42))):
                 shot(os.path.join(outdir, '%s_k%02d_v%d.png' % (name, ki, vi)), tuple(c), d, dist)
-            for o in made: bpy.data.objects.remove(o)
+            for vi, d in enumerate(THING_VIEWS.get(P['thing'], ())):       # and as the room would see it: directions in the item's own frame
+                shot(os.path.join(outdir, '%s_k%02d_w%d.png' % (name, ki, vi)), tuple(c), tuple(G.to_3x3() @ Vector(d)), 0.45)
+            for o in [o for o in bpy.data.objects if o.name.startswith('rv')]: bpy.data.objects.remove(o)      # with the capsules' end spheres
         out['R' if s_ == 'L' else 'L'][0].hide_render = False
+
+
+if __name__ == '__main__':
+    # alone on the .blend that build_arms.py saved:  blender -b ARMS.blend --python arm_review.py -- ARMS.raw.json OUTDIR [pose ...]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import arm_rig
+    argv = sys.argv[sys.argv.index('--') + 1:]; info = json.load(open(argv[0]))
+    out = {s_: (bpy.data.objects['sleeve_arm_' + s_], bpy.data.objects['arm_' + s_]) for s_ in ('L', 'R')}
+    rigs = {s_: arm_rig.from_blender(out[s_][1], out[s_][0], s_) for s_ in ('L', 'R')}
+    render(out, rigs, info, argv[1], argv[2:] or None)
