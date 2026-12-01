@@ -4,7 +4,8 @@ Authored: the open laryngoscope found (CarlosBe0305, CC BY) was checked and not 
    blender -b --factory-startup --python tools/props/airway/build_laryngoscope.py -- TEXDIR OUTDIR
 
 Frame (meters, glTF): origin = the hinge pin center; +Y up the handle; the open blade runs along +Z (forward) from the heel
-and its tip curves down (-Y), away from the handle, as a Macintosh blade does; the flange is on the +X side (the user's left
+and its tip curves toward the handle side (+Y), the hollow of the curve facing the handle as on a real Macintosh blade
+(fixed 2026-12-01: the first build had the blade mirrored, tip curving away from the handle); the flange is on the +X side (the user's left
 when looking along the blade). Nodes: laryngoscope (root) > handle, blade (pivot on the hinge pin) > lamp; empties hinge,
 grip (left-hand grip: on the handle axis low near the blade, +Y up the handle, +Z toward the blade), blade_tip (child of
 blade, +Z along the tip). Fold: rotate `blade` about its local X; 0 = open (90 degrees to the handle), -90 deg = folded
@@ -155,13 +156,22 @@ def build(texdir, outdir):
     body, sp, N_, T_ = blade_mesh(steel)
     hl = heel(steel)
     tube, lens, lens_pt, lens_dir = light_guide(sp, N_, tube_mat, lamp_mat)
+    # The blade above is drawn with its tip curving away from the handle and its web rising toward it: the wrong way up.
+    # On a real Macintosh blade the curve's hollow faces the handle (the tip bends toward the handle side) and the web and
+    # flange rise away from it, with the flange still on the user's left. Mirror the blade body and its light guide (not the
+    # heel, whose slot must stay on the pin) across the plane y = MIRROR_Y, which keeps the spatula next to the pin.
+    MY = -14.0
+    Mi = Matrix.Translation((0, MY * MM, 0)) @ Matrix.Diagonal((1, -1, 1, 1)) @ Matrix.Translation((0, -MY * MM, 0))
+    for o in (body, tube, lens): kit.xform(o, Mi)
+    mir = lambda v: Vector((v.x, 2 * MY - v.y, v.z))
+    sp = [mir(q) for q in sp]; lens_pt = Vector((lens_pt.x, 2 * MY * MM - lens_pt.y, lens_pt.z))
     blade = item.part('blade', [body, hl, tube], pivot=(0, 0, 0))
     lamp = item.part('lamp', [lens], parent='blade', pivot=tuple(lens_pt))
     item.empty('hinge', at=(0, 0, 0), z=(0, 0, 1), y=(0, 1, 0))
     tip = sp[-1]; tdir = (sp[-1] - sp[-3]).normalized()
     item.empty('blade_tip', at=tuple(tip * MM), z=tuple(tdir), y=(0, 1, 0), parent='blade')
     item.empty('grip', at=(0, 0.062, 0), z=(0, 0, 1), y=(0, 1, 0))
-    chord = (sp[-1] - Vector((0, -24.0, -8.0))).length
+    chord = (sp[-1] - mir(Vector((0, -24.0, -8.0)))).length
     info = {'blade': 'Macintosh 4 (adult large)', 'blade_length_heel_to_tip_mm': round(chord, 1), 'handle_diameter_mm': specs.LARYNGOSCOPE['handle_d'],
             'handle_length_mm': 158.0, 'fold': 'rotate blade about local X: 0 open, -90 deg folded', 'lamp': 'material lamp_led, emissive; set emissiveIntensity 0 when folded',
             'tris': {k: kit.tris(o) for k, o in item.parts.items() if o.type == 'MESH'}}
