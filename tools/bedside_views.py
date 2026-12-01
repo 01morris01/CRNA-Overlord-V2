@@ -15,6 +15,8 @@ The case panel and hints are hidden for the pictures only (CSS); nothing about t
 Writes OUT_DIR/<view>.jpg (1600 x 1000) and OUT_DIR/views.json (camera numbers, frame time, renderer counts)."""
 import sys, json, os, asyncio, time
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ecg_drive import ecg_on_async      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 A = [a for a in sys.argv[1:] if not a.startswith('--')]
 OUT = A[0]; ACC = json.load(open(A[1])); PORT = A[2] if len(A) > 2 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"
 STAGE = sys.argv[sys.argv.index('--stage') + 1] if '--stage' in sys.argv else 'setup'
@@ -49,7 +51,8 @@ async def main():
         await pg.click(f'{HUD} [data-start="list"]'); await pg.wait_for_timeout(1500)
         if STAGE == 'procedure':
             await pg.evaluate("__ov.periop.case.setSpeed && __ov.periop.case.setSpeed(8)")
-            for a in ("ppe", "timeout", "spo2", "nibp", "ecg", "preox"):
+            await ecg_on_async(pg)      # the leads go on by hand (tools/ecg_drive.py)
+            for a in ("ppe", "timeout", "spo2", "nibp", "preox"):
                 ph = await pg.evaluate("(id) => import('/world/js/cases.js').then(m => m.ACTIONS[id][1])", a)
                 await pg.click(f'{HUD} [data-ph="{ph}"]'); await pg.wait_for_timeout(150); await pg.click(f'{HUD} [data-a="{a}"]'); await pg.wait_for_timeout(300)
         # pictures only: the case panel, hints and toasts are hidden

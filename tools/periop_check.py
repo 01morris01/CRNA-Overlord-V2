@@ -13,6 +13,7 @@
 import sys, asyncio, json, os, shutil, glob
 import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.async_api import async_playwright
+from ecg_drive import ecg_on_async      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []
 os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
@@ -43,6 +44,7 @@ async def main():
         async def act(*ids):                                                    # press a step's button, opening its phase first if it is folded
             if await pg.evaluate("(document.querySelector('#caseHud .body') || {dataset: {}}).dataset.tab") != "steps": await tab("steps")
             for i in ids:
+                if i == "ecg": await ecg_on_async(pg); continue      # the leads go on by hand (tools/ecg_drive.py)
                 if not await pg.query_selector(f'{HUD} [data-a="{i}"]'):
                     ph = await pg.evaluate("(id) => import('/world/js/cases.js').then(m => m.ACTIONS[id][1])", i); await pg.click(f'{HUD} [data-ph="{ph}"]'); await pg.wait_for_timeout(160)
                 await pg.click(f'{HUD} [data-a="{i}"]'); await pg.wait_for_timeout(200)
@@ -196,8 +198,8 @@ async def main():
             await pg.click(f'#wPlace [data-in="{rsi}"]'); await pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=30000); await pg.wait_for_timeout(1200); await pg.click(f'{HUD} [data-start="memory"]'); await pg.wait_for_timeout(900)
             mem = await pg.evaluate("({ steps: document.querySelectorAll('#caseHud [data-a]').length, text: document.querySelector('#caseHud .body').innerText.toLowerCase(), kind: __ov.periop.case.kind, unplanned: __ov.periop.run.unplanned })")
             ok("'From memory' shows no step list: the room waits for what you say", mem["steps"] == 0 and "from memory" in mem["text"] and mem["kind"] == "rsi" and mem["unplanned"], json.dumps(mem)[:160])
-            await say("gloves and eye protection on, then time out"); await say("pulse ox on and bp cuff and ekg leads"); await say("baseline vitals"); d = await pg.evaluate("Object.keys(__ov.periop.case.done)")
-            ok("several steps said in one breath are each done, in order", all(k in d for k in ["ppe", "timeout", "spo2", "nibp", "ecg", "baseline"]), json.dumps(d))
+            await say("gloves and eye protection on, then time out"); await say("pulse ox on and bp cuff and ekg leads"); ecg_said = await pg.evaluate("({ done: !!__ov.periop.case.done.ecg, said: __ov.periop.case.lastSay })"); await ecg_on_async(pg); await say("baseline vitals"); d = await pg.evaluate("Object.keys(__ov.periop.case.done)")
+            ok("several steps said in one breath are each done, in order; saying the ECG leads does not put them on (they go on by hand)", all(k in d for k in ["ppe", "timeout", "spo2", "nibp", "ecg", "baseline"]) and not ecg_said["done"] and "by hand" in ecg_said["said"], json.dumps([d, ecg_said]))
             await say("machine check, suction on, check the blade light, iv is running"); await say("sniffing position"); await say("preoxygenate"); await pg.click(f'{HUD} [data-speed="8"]')
             await until("(() => { const s = __ov.periop.case.runner.snapshot(); return s.eto2 > 90 && s.t > 185; })()", 90); await say("end tidal oxygen"); await say("cricoid pressure on")
             await say("give 2 mg/kg of propofol"); await say("succinylcholine 1.5 mg/kg"); g = await pg.evaluate("__ov.periop.case.given.map(q => [q.drug, Math.round(q.totalMg)])")

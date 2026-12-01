@@ -27,6 +27,7 @@ This is a check of what happens, not of clinical content and not of how it looks
 expected to work did; the things a new student would stumble on are printed as NOTE lines and written to the results file."""
 import sys, os, json, math, time, urllib.request
 import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
+from ecg_drive import ecg_on_taps      # the five ECG leads, put on by hand (world/js/or_ecg.js)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from walk_common import STATE, GRID, plan, to_grid, ang
 from scipy import ndimage as ndi
@@ -149,6 +150,7 @@ class Case:
         pg = self.pg
         if pg.evaluate("(document.querySelector('#caseHud .body') || {dataset: {}}).dataset.tab") != "steps": self.tab("steps")
         for i in ids:
+            if i == "ecg": ecg_on_taps(pg, HUD); continue      # the leads go on by hand, with the pointer: the Bedside place, a click on each lead and on its ring (tools/ecg_drive.py)
             if not pg.query_selector(f'{HUD} [data-a="{i}"]'):
                 for ph in pg.eval_on_selector_all(f"{HUD} [data-ph]", "els => els.map(e => e.dataset.ph)"):      # look in each folded phase, as a student would
                     pg.click(f'{HUD} [data-ph="{ph}"]'); pg.wait_for_timeout(160)
