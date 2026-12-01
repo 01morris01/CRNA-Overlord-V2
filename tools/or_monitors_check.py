@@ -11,7 +11,7 @@ touch through the browser's touch emulation (CDP Input.dispatchTouchEvent).
 What it checks, at each size (owner's phone test, 28 Nov 2026, pilot/or-monitors):
   placing   - holding the oximeter probe, a tap 34 px off a fingertip ring clips it on and does not move you;
             - holding the cuff, a tap far from any ring keeps it in your hand, moves you nowhere and says to tap a ring;
-            - with empty hands a tap on the floor still walks you there (tap-to-walk is kept for empty hands).
+            - during a case a tap on the floor moves you nowhere and says how to move (owner, 1 Dec: taps that missed walked you across the room).
   panels    - the device-test page's own controls check (world/js/device_test_core.js controlChecks, the same list of controls)
               passes with a panel and a notice up, with the case brief, with the running case, and holding something;
             - every button and field in the case panel, the place panel and the held-item chip is at least 44 x 44 px;
@@ -148,15 +148,15 @@ with sync_playwright() as p:
         # ---------------------------------------------------------------- thumbs
         tc = pg.evaluate("[0.1, 0.25, 0.5, 0.75, 1].map((m) => +(__ov.world.thumbCurve(m, 0) * m).toFixed(3))")
         ok(f"{tag}: the walking stick does nothing at a 10% push, rises gently, and reaches the same top speed at a full push", tc[0] == 0 and tc[1] < 0.15 and tc[2] < 0.5 and abs(tc[4] - 1) < 1e-6, f"share of top speed (2.05 m/s) at 10/25/50/75/100% push: {tc} (before: [0.1, 0.25, 0.5, 0.75, 1])")
-        # ---------------------------------------------------------------- empty hands: a tap on the floor still walks (from the door, where the floor is open)
+        # ---------------------------------------------------------------- empty hands, during a case: a tap on the floor moves you nowhere and says how to move (from the door, where the floor is open)
         tap_sel('#caseHud [data-view="door"]'); pg.wait_for_timeout(1500); hud = pg.evaluate("(() => { const r = document.getElementById('caseHud').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()")
         fl = pg.evaluate("""async (hud) => { const THREE = await import('three'), w = __ov.world, c = w.camera; for (let d = 1.0; d <= 7; d += 0.25) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, x = w.P.x + Math.cos(a) * d, z = w.P.z + Math.sin(a) * d; if (!w.free(x, z) || w.roomAt(x, 1, z) === 'outside') continue; let clear = true; for (let t = 0.3; t <= 1; t += 0.05) if (!w.free(w.P.x + (x - w.P.x) * t, w.P.z + (z - w.P.z) * t)) clear = false; if (!clear) continue;      /* a straight walk with nothing in the way */
             const v = new THREE.Vector3(x, 0, z).project(c), sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; if (v.z >= 1 || sx < 20 || sy < 20 || sx > innerWidth - 20 || sy > innerHeight - 60) continue; if (sx > hud[0] - 30 && sx < hud[2] + 30 && sy > hud[1] - 30 && sy < hud[3] + 30) continue;      /* clear of the panel by more than a fingertip: the browser's touch adjustment gives a tap near a button to the button */
             const e = document.elementFromPoint(sx, sy); if (!e || e.tagName !== 'CANVAS') continue; if (__ov.hands.list().some((t) => t.front && t.usable && Math.hypot(t.x - sx, t.y - sy) < 70)) continue; return [sx, sy, x, z]; } return null; }""", hud)
         if fl:
-            s0 = pg.evaluate(STATE); tap(fl[0], fl[1]); pg.wait_for_timeout(2600); s1 = pg.evaluate(STATE); mv = math.hypot(s1["x"] - s0["x"], s1["z"] - s0["z"])
-            ok(f"{tag}: with empty hands, a tap on the floor still walks you toward it", mv > 0.3, json.dumps({"tap": [round(fl[0]), round(fl[1])], "floor": [round(fl[2], 2), round(fl[3], 2)], "moved_m": round(mv, 2)}))
-        else: ok(f"{tag}: with empty hands, a tap on the floor still walks you toward it", False, "no open floor on screen from here")
+            s0 = pg.evaluate(STATE); tap(fl[0], fl[1]); pg.wait_for_timeout(2600); s1 = pg.evaluate(STATE); mv = math.hypot(s1["x"] - s0["x"], s1["z"] - s0["z"]); said = pg.evaluate("document.getElementById('wToast') ? document.getElementById('wToast').textContent : ''")
+            ok(f"{tag}: with empty hands during a case, a tap on open floor moves you nowhere and says to use the places in the panel", mv < 0.05 and "places in the panel" in said, json.dumps({"tap": [round(fl[0]), round(fl[1])], "floor": [round(fl[2], 2), round(fl[3], 2)], "moved_m": round(mv, 2), "said": said[:120]}))
+        else: ok(f"{tag}: with empty hands during a case, a tap on open floor moves you nowhere and says to use the places in the panel", False, "no open floor on screen from here")
         ok(f"{tag}: no page errors", not errs, json.dumps(errs[:3])); br.close()
         before_calls = None
         # ---------------------------------------------------------------- the old path, for the draw-call comparison (A/B in one run)

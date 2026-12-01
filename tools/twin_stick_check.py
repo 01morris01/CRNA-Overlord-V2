@@ -82,8 +82,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300); a = st(); touch("touchStart", {1: (590, 300)}); touch("touchMove", {1: (520, 300)}); touch("touchMove", {1: (440, 270)}); touch("touchEnd", {}); pg.wait_for_timeout(200); b1 = st()
     check("dragging the picture still looks round, away from the sticks", abs(ang(b1["yaw"] - a["yaw"])) > 0.2 and dist(a, b1) < 0.02, f"turned {math.degrees(ang(b1['yaw'] - a['yaw'])):.0f} degrees")
     # tap the floor to walk
-    pg.evaluate("__ov.world.cam.pitch = -0.5"); pg.wait_for_timeout(300); a = st(); touch("touchStart", {1: (590, 640)}); touch("touchEnd", {}); pg.wait_for_timeout(1500); b1 = st()
-    check("tapping the floor still walks you there", dist(a, b1) > 0.5, f"walked {dist(a, b1):.2f} m")
+    pg.evaluate("__ov.world.cam.pitch = -0.5"); pg.wait_for_timeout(300); a = st()
+    goal = pg.evaluate("""async () => { const THREE = await import('three'), c = __ov.world.camera, r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(590 / innerWidth * 2 - 1, -(640 / innerHeight) * 2 + 1), c); const t = -r.ray.origin.y / r.ray.direction.y; const p = r.ray.origin.clone().addScaledVector(r.ray.direction, t); return { x: p.x, z: p.z }; }""")
+    touch("touchStart", {1: (590, 640)}); touch("touchEnd", {}); pg.wait_for_timeout(1500); b1 = st(); miss = math.hypot(b1["x"] - goal["x"], b1["z"] - goal["z"]); far = math.hypot(a["x"] - goal["x"], a["z"] - goal["z"])
+    check("tapping the floor still walks you there, and you stop where you tapped instead of sliding past it", dist(a, b1) > 0.3 and miss < 0.2, f"walked {dist(a, b1):.2f} m toward a spot {far:.2f} m away; stopped {miss:.2f} m from it")
     pg.evaluate("__ov.world.cam.pitch = -0.1"); pg.wait_for_timeout(400)
     pg.screenshot(path=f"{OUT}/ipad-two-sticks.png")
     # the sticks must leave when a panel holds the camera
