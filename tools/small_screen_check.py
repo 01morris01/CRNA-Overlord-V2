@@ -4,6 +4,7 @@ It checks that the layout fits, that the touch controls exist and move the walke
 pre-op bay and a running case fit and respond.
 Emulation is not a real device: it says nothing about a phone's graphics speed, memory, heat or real touch handling."""
 import sys, json, os
+import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []; os.makedirs(OUT, exist_ok=True)
 def ok(name, cond, detail=""):
@@ -58,7 +59,7 @@ with sync_playwright() as p:
         # ---- your own arms on the syringe task at this size (added 24 Nov 2026; tools/hands_check.py measures contact and joints)
         SHOWJS = "__ov.periop.kits.find(q => q.name === 'drugs').show"
         if pg.evaluate(f"!!({SHOWJS})"):
-            pg.tap('#caseHud [data-view="worktop"]'); pg.wait_for_timeout(1500); pg.tap('#caseHud [data-tab="drugs"]'); pg.wait_for_timeout(300); pg.select_option("#caseHud [name=drug]", "Propofol"); pg.fill("#caseHud [name=amt]", "200"); pg.select_option("#caseHud [name=unit]", "mg"); pg.tap("#caseHud form[data-f=draw] button")
+            pg.tap('#caseHud [data-view="worktop"]'); pg.wait_for_timeout(1500); pg.tap('#caseHud [data-tab="drugs"]'); pg.wait_for_timeout(300); [pg.tap(q) for q in drug_ui.draw_taps("Propofol", 200, "mg")]
             pg.wait_for_function(f"{SHOWJS}.state().phase === 'draw' && {SHOWJS}.state().settled.R && {SHOWJS}.state().settled.L", timeout=12000); pg.wait_for_timeout(300); pg.screenshot(path=f"{OUT}/{tag}-7b-case-arms.jpg", type="jpeg", quality=85)
             hm = pg.evaluate(HANDS_ON_SCREEN % (SHOWJS, SHOWJS))
             ok(f"{tag}: drawing a syringe up shows your own arms with both hands, the syringe and the vial wholly inside the open picture (above the panel, inside the safe-area insets)", hm["inside"], json.dumps({k: hm[k] for k in ("window", "open", "view", "hands", "things", "fov", "plan")}))

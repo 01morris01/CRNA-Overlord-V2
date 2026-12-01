@@ -7,6 +7,7 @@ IV port). Everything goes through the real UI of the running game; what is test 
 
 Emulation only: a Chrome window on this computer at a phone's or tablet's size with touch emulation. Not a real device."""
 import json
+import drug_ui
 
 WORLD = "window.__ov && __ov.world && __ov.places && __ov.periop && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className"
 KIT = "__ov.periop.kits.find(q => q.name === 'drugs')"; SHOW = KIT + ".show"; H = "#caseHud"
@@ -79,7 +80,8 @@ class Session:
     def worktop(self): self.pg.click(f'{H} [data-view="worktop"]'); self.wait(1500)
 
     def draw(self, drug="Propofol", amt="200", unit="mg"):
-        pg = self.pg; pg.click(f'{H} [data-tab="drugs"]'); self.wait(250); pg.select_option(f"{H} [name=drug]", drug); pg.fill(f"{H} [name=amt]", str(amt)); pg.select_option(f"{H} [name=unit]", unit); pg.click(f"{H} form[data-f=draw] button")
+        pg = self.pg; pg.click(f'{H} [data-tab="drugs"]'); self.wait(250)      # the Drugs tab opens the drug drawer (world/js/drug_drawer.js)
+        for q in drug_ui.draw_taps(drug, amt, unit): pg.click(q)      # its tile, the dose on the keypad, the unit, "Draw up and label only": the syringe goes to the worktop for the hands
 
     def wait_stage(self, stage, timeout=9000): self.pg.wait_for_function(SHOW + f".state().stage === '{stage}'", timeout=timeout)
     def wait_gone(self, timeout=12000): self.pg.wait_for_function(SHOW + ".state().stage === 'none' && !" + SHOW + ".state().shown.R && !" + SHOW + ".state().shown.L", timeout=timeout)

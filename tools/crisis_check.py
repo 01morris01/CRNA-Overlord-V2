@@ -11,6 +11,7 @@
    Every action is a click, a key or typing. Page internals are read to confirm results, never to act, except where a line
    says "test setup". The simulated clock runs at the panel's own 8x setting; waits are on the patient's state."""
 import sys, asyncio, json, os, shutil, glob, re
+import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.async_api import async_playwright
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8211"; B = f"http://127.0.0.1:{PORT}/world/"; R = []
 os.makedirs(OUT, exist_ok=True)
@@ -81,10 +82,10 @@ async def main():
         await act("hypervent"); t = await pg.evaluate("document.querySelector('#caseHud .body').dataset.tab"); ok("'Hyperventilate' opens the Machine tab instead of setting anything for you", t == "machine", t)
         await pg.fill(f"{HUD} [name=rr]", "26"); await pg.fill(f"{HUD} [name=tv]", "650"); await pg.click(f"{HUD} form[data-f=vent] button.on"); await pg.wait_for_timeout(300)
         await until(f"__ov.periop.case.runner.snapshot().mv > {base['mv']} * 2", 30); s = await S(); ok("the ventilator form raises minute ventilation in the engine to more than twice the start", s["mv"] > base["mv"] * 2 and s["rr"] == 26, json.dumps(s))
-        await tab("drugs"); await pg.select_option(f"{HUD} [name=drug]", "Propofol"); await pg.fill(f"{HUD} [name=amt]", "1"); await pg.select_option(f"{HUD} [name=unit]", "mg/kg"); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(300); await pg.locator(f"{HUD} .syr", has_text="Propofol").locator("[data-give]").click(); await pg.wait_for_timeout(300)
+        await tab("drugs"); [await pg.click(q) for q in drug_ui.draw_taps("Propofol", 1, "mg/kg")]; await pg.wait_for_timeout(300); await tab("drugs"); await pg.locator(drug_ui.give_row("Propofol"), has_text="Propofol").locator("[data-give]").click(); await pg.wait_for_timeout(300)
         await act("surgeon", "charcoal"); await act("dantrolene"); t = await pg.evaluate("document.querySelector('#caseHud .body').dataset.tab"); ok("'Dantrolene' opens the Drugs tab without choosing a dose", t == "drugs", t)
-        await pg.select_option(f"{HUD} [name=drug]", "Dantrolene"); await pg.fill(f"{HUD} [name=amt]", "2.5"); await pg.select_option(f"{HUD} [name=unit]", "mg/kg"); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(300)
-        await pg.locator(f"{HUD} .syr", has_text="Dantrolene").locator("[data-give]").click(); await pg.wait_for_timeout(300); g = await pg.evaluate("__ov.periop.case.given.filter(q => q.drug === 'Dantrolene').map(q => q.totalMg)")
+        [await pg.click(q) for q in drug_ui.draw_taps("Dantrolene", 2.5, "mg/kg")]; await pg.wait_for_timeout(300)
+        await tab("drugs"); await pg.locator(drug_ui.give_row("Dantrolene"), has_text="Dantrolene").locator("[data-give]").click(); await pg.wait_for_timeout(300); g = await pg.evaluate("__ov.periop.case.given.filter(q => q.drug === 'Dantrolene').map(q => q.totalMg)")
         vol = await pg.evaluate("__ov.periop.case.syringes.find(q => q.drug === 'Dantrolene').volMl")
         ok("dantrolene 2.5 mg/kg is drawn up for this patient's weight and given: 190 mg, 3.8 mL at the labelled 50 mg/mL", len(g) == 1 and abs(g[0] - 190) < 0.01 and abs(vol - 3.8) < 0.01, f"{g} {vol}"); await shot("c07-dantrolene-given")
         await pg.fill(f"{HUD} [name=q]", "send a blood gas"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(400); line = await said()
@@ -149,12 +150,12 @@ async def main():
         await pg.click(f'{HUD} [data-view="monitor"]'); got = await until(f"(() => {{ const C = __ov.periop.case, s = C.runner.snapshot(); return C.drill.onsetAt != null && s.ppeak >= {ab['ppeak']} + 4 && s.hr >= {ab['hr']} + 10; }})()", 120); s = await S(); await shot("a02-first-signs")
         ok("anaphylaxis: with nothing done, airway pressure and heart rate rise and the pressure falls, unannounced", got and s["ana"] is True and s["map"] < ab["map"] - 5 and "Handover taken" in await said(), f'{json.dumps(ab)[:120]} -> {json.dumps(s)[:160]}')
         await act("declare", "help", "stoptrigger"); st = await pg.evaluate("__ov.periop.case.runner.crisisState().anaphylaxis.allergenStopped"); ok("anaphylaxis: stopping the cefazolin reaches the engine", st is True)
-        await act("epinephrine"); await pg.select_option(f"{HUD} [name=drug]", "Epinephrine"); await pg.fill(f"{HUD} [name=amt]", "50"); await pg.select_option(f"{HUD} [name=unit]", "mcg"); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(300)
-        await pg.locator(f"{HUD} .syr", has_text="Epinephrine").locator("[data-give]").click(); await pg.wait_for_timeout(300); await act("o2high", "fluid"); m0 = (await S())["map"]; extra = 0
+        await act("epinephrine"); [await pg.click(q) for q in drug_ui.draw_taps("Epinephrine", 50, "mcg")]; await pg.wait_for_timeout(300)
+        await tab("drugs"); await pg.locator(drug_ui.give_row("Epinephrine"), has_text="Epinephrine").locator("[data-give]").click(); await pg.wait_for_timeout(300); await act("o2high", "fluid"); m0 = (await S())["map"]; extra = 0
         for _ in range(4):                                                      # the protocol: reassess two minutes after a bolus; 200 mcg if the pressure has not answered
             t = (await S())["t"]; await until(f"(() => {{ const s = __ov.periop.case.runner.snapshot(); return s.map > 65 || s.t > {t} + 120; }})()", 60)
             if (await S())["map"] > 65: break
-            await tab("drugs"); await pg.select_option(f"{HUD} [name=drug]", "Epinephrine"); await pg.fill(f"{HUD} [name=amt]", "200"); await pg.select_option(f"{HUD} [name=unit]", "mcg"); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(250); await pg.locator(f"{HUD} .syr", has_text="Epinephrine").locator("[data-give]").click(); await pg.wait_for_timeout(250); extra += 1
+            await tab("drugs"); [await pg.click(q) for q in drug_ui.draw_taps("Epinephrine", 200, "mcg")]; await pg.wait_for_timeout(250); await tab("drugs"); await pg.locator(drug_ui.give_row("Epinephrine"), has_text="Epinephrine").locator("[data-give]").click(); await pg.wait_for_timeout(250); extra += 1
         s = await S(); await shot("a03-after-epinephrine")
         ok("anaphylaxis: after 50 mcg of epinephrine IV, escalated to 200 mcg only if the pressure had not answered at two minutes, the mean pressure is above 65", s["map"] > 65 and s["arrest"] is False, f"{m0} -> {s['map']}, {extra} escalation dose(s) for this attempt's patient")
         await pg.click(f'{HUD} [data-speed="8"]'); got = await until("(() => { const C = __ov.periop.case; return C.drill.resolvedAt != null; })()", 200); await act("tryptase", "secondline", "legs", "surgeon"); await act("handoff")

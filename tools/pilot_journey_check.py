@@ -26,6 +26,7 @@ panel's own 8x setting. A video of device A is recorded.
 This is a check of what happens, not of clinical content and not of how it looks. Exit code 0 means every step that was
 expected to work did; the things a new student would stumble on are printed as NOTE lines and written to the results file."""
 import sys, os, json, math, time, urllib.request
+import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from walk_common import STATE, GRID, plan, to_grid, ang
 from scipy import ndimage as ndi
@@ -154,8 +155,8 @@ class Case:
                     if pg.query_selector(f'{HUD} [data-a="{i}"]'): break
             pg.click(f'{HUD} [data-a="{i}"]'); pg.wait_for_timeout(200)
     def draw(self, drug, amount, unit):
-        pg = self.pg; self.tab("drugs"); pg.select_option(f"{HUD} [name=drug]", drug); pg.fill(f"{HUD} [name=amt]", str(amount)); pg.select_option(f"{HUD} [name=unit]", unit); pg.click(f"{HUD} form[data-f=draw] button"); pg.wait_for_timeout(220)
-    def give(self, label): self.tab("drugs"); self.pg.locator(f"{HUD} .syr", has_text=label).locator("[data-give]").click(); self.pg.wait_for_timeout(220)
+        pg = self.pg; self.tab("drugs"); [pg.click(q) for q in drug_ui.draw_taps(drug, amount, unit)]; pg.wait_for_timeout(220)
+    def give(self, label): self.tab("drugs"); self.pg.locator(drug_ui.give_row(label), has_text=label).locator("[data-give]").click(); self.pg.wait_for_timeout(220)
     def vent(self, **kw):
         pg = self.pg; self.tab("machine")
         for k, v in kw.items():

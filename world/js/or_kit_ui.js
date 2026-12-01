@@ -14,25 +14,26 @@
  *  Contents and their labels (sourced / engineering assumption / needs faculty) are in data/world/or-kit.json.
  */
 import * as THREE from 'three';
+import { makeDrawer, DRAWER_CSS } from './drug_drawer.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const TAG = { sourced: 'sourced', 'engineering assumption': 'assumption', 'needs faculty': 'needs faculty' };
 const tag = (l) => (l ? `<i class="okt ${l === 'sourced' ? 's' : l === 'needs faculty' ? 'f' : 'a'}">${esc(TAG[l] || l)}</i>` : '');
-const TABS = [['machine', 'Machine'], ['check', 'Check'], ['bag', 'Bag'], ['airway', 'Airway'], ['drugs', 'Drugs'], ['emergency', 'Emergency']];
+const TABS = [['drugs', 'Drugs'], ['emergency', 'Emergency'], ['machine', 'Machine'], ['check', 'Check'], ['bag', 'Bag'], ['airway', 'Airway']];      // drugs first: on a phone held upright the bar scrolls sideways and its last buttons are off the screen (owner's phone test, 1 Dec 2026)
 const CSS = `
 #orKitBar { position: fixed; z-index: 5; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(8px + var(--sat, 0px)); display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100vw - 190px - env(safe-area-inset-left, 0px)); pointer-events: auto; }      /* clear of the wordmark at the top right */
 #orKitBar[hidden], #orKit[hidden] { display: none; }
-#orKitBar button { min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line, rgba(255,255,255,.16)); background: var(--glass, rgba(12,14,18,.74)); color: var(--ink, #f4f4f2); font: 500 14px/1 'Inter Tight', system-ui, sans-serif; backdrop-filter: blur(10px); }
+#orKitBar button { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line, rgba(255,255,255,.16)); background: var(--glass, rgba(12,14,18,.74)); color: var(--ink, #f4f4f2); font: 500 14px/1 'Inter Tight', system-ui, sans-serif; backdrop-filter: blur(10px); }
 #orKitBar button.on { background: #f4f4f2; color: #0b0d10; }
 /* a phone held sideways: the top of the picture shows the patient's hands and the rings for the probe and the cuff, so while a case runs the bar is one row along the bottom, left of the case panel (the walking sticks are hidden during a case), and the card for what you hold rises above it (world.css .hheld) */
-@media (max-height: 600px) and (min-width: 821px) { body[data-case] #orKitBar { top: auto; bottom: calc(8px + var(--sab, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: calc(100vw - min(400px, 46vw) - 36px - env(safe-area-inset-left, 0px)); } body[data-case] #orKitBar::-webkit-scrollbar { display: none; } body[data-case] #orKitBar button { flex: none; padding: 0 10px; font-size: 13.5px; white-space: nowrap; } body[data-case]:has(#orKitBar:not([hidden])) .hheld { bottom: calc(14px + 48px + var(--sab, 0px)); } }
+@media (max-height: 600px) and (min-width: 821px) { body[data-case] #orKitBar { top: auto; bottom: calc(8px + var(--sab, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: calc(100vw - min(400px, 46vw) - 36px - env(safe-area-inset-left, 0px)); } body[data-case] #orKitBar::-webkit-scrollbar { display: none; } body[data-case] #orKitBar button { flex: none; padding: 0 10px; font-size: 13.5px; white-space: nowrap; } body[data-case]:has(#orKitBar:not([hidden])) .hheld { bottom: calc(14px + 52px + var(--sab, 0px)); } }
 /* a phone held upright: one row that scrolls sideways, so it never wraps down over the monitor; the menu button keeps the top right */
 @media (max-width: 820px) { #orKitBar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: calc(100vw - 84px - env(safe-area-inset-left, 0px)); padding-right: 2px; } #orKitBar::-webkit-scrollbar { display: none; } #orKitBar button { flex: none; padding: 0 10px; font-size: 13.5px; white-space: nowrap; } }
 #orKit { position: fixed; z-index: 6; right: calc(8px + env(safe-area-inset-right, 0px)); top: calc(8px + var(--sat, 0px)); bottom: calc(8px + var(--sab, 0px)); width: min(400px, calc(100vw - 16px)); display: flex; flex-direction: column; border-radius: 18px; background: rgba(12,14,18,.92); color: var(--ink, #f4f4f2); font: 400 14.5px/1.35 'Inter Tight', system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.4); backdrop-filter: blur(12px); }
 @media (max-aspect-ratio: 1/1) { #orKit { left: calc(8px + env(safe-area-inset-left, 0px)); width: auto; top: auto; height: min(64vh, calc(100vh - 80px)); } }
 #orKit header { display: flex; align-items: center; gap: 6px; padding: 8px 8px 6px; border-bottom: 1px solid var(--line, rgba(255,255,255,.16)); }
 #orKit nav { display: flex; gap: 4px; overflow-x: auto; flex: 1; scrollbar-width: none; }
-#orKit nav button, #orKit .x { min-height: 40px; padding: 0 11px; border-radius: 12px; border: 0; background: transparent; color: var(--dim, #a4a8b0); font: 500 14px/1 'Inter Tight', system-ui, sans-serif; white-space: nowrap; }
+#orKit nav button, #orKit .x { min-height: 44px; padding: 0 11px; border-radius: 12px; border: 0; background: transparent; color: var(--dim, #a4a8b0); font: 500 14px/1 'Inter Tight', system-ui, sans-serif; white-space: nowrap; }
 #orKit nav button.on { background: rgba(255,255,255,.12); color: var(--ink, #f4f4f2); }
 #orKit .x { flex: none; min-width: 44px; color: var(--ink, #f4f4f2); font-size: 20px; }
 #orKit .okb { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 8px 12px 14px; }
@@ -52,6 +53,9 @@ const CSS = `
 #orKit button.it { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; padding: 8px 12px; text-align: left; font-size: 14.5px; } #orKit button.it.on { border-color: #c6f36b; } #orKit button.it.on::after { content: 'taken'; color: #c6f36b; font-size: 12px; }
 #orKit .okt { font-style: normal; font-size: 10.5px; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; margin-left: 6px; white-space: nowrap; } #orKit .okt.s { background: rgba(198,243,107,.16); color: #c6f36b; } #orKit .okt.a { background: rgba(255,255,255,.1); color: #c9ccd2; } #orKit .okt.f { background: rgba(255,138,107,.16); color: #ff8a6b; }
 #orKit form.dose { display: grid; grid-template-columns: 1fr 86px; gap: 6px; margin: 8px 0; } #orKit form.dose input, #orKit form.dose select { min-height: 44px; border-radius: 11px; border: 1px solid var(--line, rgba(255,255,255,.16)); background: rgba(255,255,255,.06); color: var(--ink, #f4f4f2); font: 500 16px/1 'Inter Tight', system-ui, sans-serif; padding: 0 10px; } #orKit form.dose button { grid-column: 1 / -1; }
+/* the drug drawer (js/drug_drawer.js) wants room: on a phone held sideways it spans the screen above the bar; held upright it rises higher */
+@media (max-height: 600px) and (min-width: 821px) { body[data-case] #orKit[data-tab="drugs"] { left: calc(8px + env(safe-area-inset-left, 0px)); width: auto; bottom: calc(60px + var(--sab, 0px)); } body[data-case] #orKit[data-tab="drugs"] header { padding-top: 4px; padding-bottom: 4px; } body[data-case] #orKit[data-tab="drugs"] .okb { padding-top: 6px; padding-bottom: 8px; } }
+@media (max-aspect-ratio: 1/1) { #orKit[data-tab="drugs"] { height: min(74vh, calc(100vh - 72px)); } }
 #orKit .say { margin: 6px 0 0; padding: 8px 10px; border-left: 3px solid #c6f36b; background: rgba(255,255,255,.04); border-radius: 8px; font-size: 13.5px; } #orKit .say.no { border-color: #ff8a6b; }
 `;
 
@@ -64,8 +68,9 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
   document.body.append(bar, sheet);
   const body = sheet.querySelector('.okb'), sayEl = sheet.querySelector('.say');
   let pressing = false; sheet.addEventListener('pointerdown', () => { pressing = true; }, true); addEventListener('pointerup', () => { pressing = false; }, true); addEventListener('pointercancel', () => { pressing = false; }, true);
-  let ctx = null, C = null, tab = 'machine', agentUI = null, drug = null, dirtyT = 0, wantPaint = false, held = null, things = [];
+  let ctx = null, C = null, tab = 'machine', agentUI = null, dirtyT = 0, wantPaint = false, held = null, things = [];
   const snap = () => C.runner.snapshot();
+  const drawer = makeDrawer({ getC: () => C }); st.textContent += DRAWER_CSS;
   const said = (r) => { if (!r || !r.say) return; sayEl.hidden = false; sayEl.textContent = r.say; sayEl.classList.toggle('no', r.ok === false); };
 
   // ------------------------------------------------------------------ what each tab shows
@@ -92,23 +97,22 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
   function airwayHTML() { const A = DATA.airwayCart || { items: [] }, groups = [...new Set(A.items.map((q) => q.group))];
     return `<p class="fine">${esc(A.note || '')}</p>${groups.map((g) => `<h4>${esc(g)}</h4>${A.items.filter((q) => q.group === g).map((q) => `<button type="button" class="it${M.picked('airway', q.id) ? ' on' : ''}" data-pick="airway:${q.id}"><span>${esc(q.name)}${tag(q.label)}</span></button>`).join('')}`).join('')}
       <p class="fine">${esc(A.rubricLink || '')}</p><p class="fine">The case's own steps: airway equipment ${C.done.airwaykit ? 'checked ✓' : 'not yet checked'}; suction ${C.done.suction ? 'on ✓' : 'not yet on'}.</p>`; }
-  function drugsHTML() { const shelf = [...C.shelf.values()].sort((a, b) => a.name.localeCompare(b.name)), d = drug && C.shelf.get(drug);
-    const drawn = C.syringes.filter((q) => !q.given);
-    return `${drawn.length ? `<h4>Drawn up</h4>${drawn.map((q) => `<div class="r" style="grid-template-columns: 1fr 80px"><b>${esc(q.label)}</b><button type="button" class="s" data-give="${q.id}">Give</button></div>`).join('')}<p class="fine">Or pick a syringe up from the worktop and push it at the IV port yourself.</p>` : ''}
-      ${d ? `<h4>${esc(d.name)}</h4><form class="dose" data-f="draw"><input name="amt" inputmode="decimal" placeholder="Dose" aria-label="Dose" required><select name="unit" aria-label="Unit">${['mg', 'mcg', 'g', 'mg/kg', 'mcg/kg'].map((u) => `<option${u === d.unit ? ' selected' : ''}>${u}</option>`).join('')}</select><button class="big hot">Draw up and label</button></form><p class="fine">${C.weightKg} kg.${d.mgPerMl ? ` ${d.mgPerMl} mg/mL.` : ''}${d.tier === 'recorded' ? ' Recorded only: the simulator does not model it.' : ''} Whether a dose is right is yours to decide.</p><button type="button" class="big" data-drug="">Back to the drawer</button>` : `<h4>The drawer</h4>${shelf.map((q) => `<button type="button" class="it" data-drug="${esc(q.name)}"${q.tier === 'refused' ? ' disabled' : ''}><span>${esc(q.name)}${q.mgPerMl ? ` <span class="fine">${q.mgPerMl} mg/mL</span>` : ''}${q.tier === 'recorded' ? ' <span class="fine">recorded only</span>' : q.tier === 'refused' ? ' <span class="fine">not available here</span>' : ''}</span></button>`).join('')}`}
-      <p class="fine">Strengths from the US labels in data/world/formulary.json (not reviewed by faculty or a pharmacist).</p>`; }
-  function emergencyHTML() { const E = DATA.emergencyCart || { groups: [] };
-    return `<p class="fine">${esc(E.note || '')}</p>${E.groups.map((g) => `<h4>${esc(g.title)} ${tag(g.label)}</h4>${g.items.map((q) => `<button type="button" class="it${M.picked('emergency', q.id) ? ' on' : ''}" data-pick="emergency:${q.id}"><span>${esc(q.name)} <span class="fine">${q.does === 'draw' ? (C.shelf.get(q.drug) && C.shelf.get(q.drug).tier !== 'refused' ? 'draw up' : 'not on this shelf') : esc(q.does)}</span></span></button>`).join('')}<p class="fine">${esc(g.source)}</p>`).join('')}`; }
+  const drugsHTML = () => drawer.html();      // the drug drawer: js/drug_drawer.js
+  function emergencyHTML() { const E = DATA.emergencyCart || { groups: [] }, drugs = E.groups.flatMap((g) => g.items.filter((q) => q.does === 'draw').map((q) => ({ ...q, group: g })));
+    const item = (q) => `<button type="button" class="it${M.picked('emergency', q.id) ? ' on' : ''}" data-pick="emergency:${q.id}"><span>${esc(q.name)}${q.tagHtml || ''} <span class="fine">${q.does === 'draw' ? (C.shelf.get(q.drug) && C.shelf.get(q.drug).tier !== 'refused' ? 'draw up' : 'not on this shelf') : esc(q.does)}</span></span></button>`;
+    // the cart's drugs first, each from its own drawer of the cart (named beside it), so a drug is not below the airway kit
+    return `<p class="fine">${esc(E.note || '')}</p>${drugs.length ? `<h4>Drugs on this cart</h4>${drugs.map((q) => item({ ...q, name: `${q.name} · ${q.group.title}`, tagHtml: tag(q.group.label) })).join('')}` : ''}${E.groups.map((g) => `<h4>${esc(g.title)} ${tag(g.label)}</h4>${g.items.filter((q) => q.does !== 'draw').map(item).join('')}<p class="fine">${esc(g.source)}</p>`).join('')}`; }
   const HTML = { machine: machineHTML, check: checkHTML, bag: bagHTML, airway: airwayHTML, drugs: drugsHTML, emergency: emergencyHTML };
   function paint() { wantPaint = false; if (sheet.hidden || !C) return; const a = document.activeElement; if (a && sheet.contains(a) && /^(INPUT|SELECT)$/.test(a.tagName)) return; const y = body.scrollTop, same = body.dataset.tab === tab;
-    try { body.innerHTML = HTML[tab](); } catch (e) { body.innerHTML = `<p class="fine">${esc(e.message)}</p>`; } body.dataset.tab = tab; body.scrollTop = same ? y : 0;
+    try { body.innerHTML = HTML[tab](); } catch (e) { body.innerHTML = `<p class="fine">${esc(e.message)}</p>`; } body.dataset.tab = tab; sheet.dataset.tab = tab; body.scrollTop = same ? y : 0;
     sheet.querySelectorAll('nav [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); bar.querySelectorAll('[data-ok]').forEach((b) => b.classList.toggle('on', !sheet.hidden && b.dataset.ok === tab)); }
   /** The readings change under a still sheet: only the live boxes and the values are rewritten, never the buttons, so a tap that
    *  has begun is never lost to a repaint (a tap is a press and a release on the SAME element). */
   function refresh() { if (sheet.hidden || !C || body.dataset.tab !== tab) return; const t = document.createElement('div'); try { t.innerHTML = HTML[tab](); } catch (e) { return; }
     for (const sel of ['.live', 'output', '.okt']) { const a = body.querySelectorAll(sel), b = t.querySelectorAll(sel); if (a.length !== b.length) { if (!pressing) paint(); return; } a.forEach((el, i) => { if (el.innerHTML !== b[i].innerHTML) el.innerHTML = b[i].innerHTML; }); } }
   function open(t = tab) { if (!C) return; tab = TABS.some(([k]) => k === t) ? t : 'machine'; sheet.hidden = false; sayEl.hidden = true; paint(); }
-  function close() { sheet.hidden = true; bar.querySelectorAll('[data-ok]').forEach((b) => b.classList.remove('on')); }
+  function close() { sheet.hidden = true; drawer.reset();      // the drawer opens on its tiles next time, never on a dose half entered
+    bar.querySelectorAll('[data-ok]').forEach((b) => b.classList.remove('on')); }
   M.openSheet = open;
   M.on(() => { wantPaint = true; });
 
@@ -117,6 +121,7 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
   const STEP = { tv: ['setTidalVolume', 50, 50, 1500], rr: ['setRespiratoryRate', 1, 4, 40], peep: ['setPeep', 1, 0, 20], pi: ['setPressureAbovePeep', 1, 5, 40] }, SNAPK = { tv: 'ventSetTV', rr: 'ventSetRR', peep: 'ventSetPeep', pi: 'ventSetPressure' };
   sheet.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !C) return; const d = b.dataset; let r = null;
     if ('close' in d) return close(); if (d.tab) { tab = d.tab; sayEl.hidden = true; return paint(); }
+    if (tab === 'drugs' && b.closest('.ddw')) { const q = drawer.handle(b); if (!q) return; if (q.done) return drew(q); if (q.r) said(q.r); else if (q.act === 'pick' || q.act === 'back') sayEl.hidden = true; return paint(); }
     if (d.step) { const k = d.step, dir = +d.d; if (k === 'o2' || k === 'air' || k === 'n2o') r = M.stepFlow(k, dir); else if (k === 'dial') r = M.stepDial(agentUI || M.agent().agent, dir); else if (k === 'apl') r = M.stepApl(dir); else if (STEP[k]) { const [key, by, lo, hi] = STEP[k], cur = +snap()[SNAPK[k]] || 0; r = M.setVent({ [key]: Math.min(hi, Math.max(lo, Math.round((cur + dir * by) / by) * by)) }); } }
     else if (d.agent) { agentUI = d.agent; }
     else if ('agentoff' in d) { const a = M.agent(); r = M.setDial(a.agent, 0); }
@@ -124,11 +129,13 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
     else if (d.check) { const q = M.check(d.check); if (q && q.ok) { const c = M.checked(d.check); if (c) c.say = q.shows; } r = q ? { ok: q.ok, say: q.shows } : null; }
     else if ('maskon' in d) r = M.maskOn(); else if ('maskoff' in d) r = M.maskOff();
     else if (d.pick) { const [cart, id] = d.pick.split(':'); r = pick(cart, id); }
-    else if (d.drug != null) { drug = d.drug || null; }
-    else if (d.give) { r = C.give(d.give); ctx.syringes(); ctx.dirty(); }
     else return;
     if (r) said(r); paint(); });
-  sheet.addEventListener('submit', (e) => { e.preventDefault(); if (!C || !drug) return; const f = e.target, r = C.draw(drug, f.amt.value, f.unit.value); ctx.syringes(); ctx.dirty(); said(r); if (r.ok) { M.pick('drugs', { id: 'draw:' + drug, name: `${drug} drawn up: ${r.syringe ? r.syringe.label : ''}` }); drug = null; } if (document.activeElement) document.activeElement.blur(); paint(); });
+  /** A syringe was drawn up or given from the drawer: the case's own reply is said, and the drawer closes so the room is seen
+   *  (the hands draw it up and label it on the worktop, js/kit_drugs.js; the monitor shows what the drug does). */
+  function drew(q) { ctx.syringes(); ctx.dirty(); said(q.r); if (q.drawn) M.pick('drugs', { id: 'draw:' + q.name, name: `${q.name} drawn up: ${q.drawn.syringe ? q.drawn.syringe.label : ''}` });
+    if (q.r && q.r.say && world.toast) world.toast(esc(q.r.say), 4); close(); }
+  addEventListener('keydown', (e) => { if (sheet.hidden || tab !== 'drugs' || !C || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea, select'))) return; if (drawer.keydown(e)) { e.preventDefault(); e.stopImmediatePropagation(); paint(); } }, true);      // a computer's keyboard on the open dose pad (capture: the room's own number keys change where you stand)
   // the two buttons you hold: pressed on the button, let go anywhere (the sheet repaints while you hold)
   sheet.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-hold]'); if (!b || !C) return; e.preventDefault(); held = b.dataset.hold; b.classList.add('held'); const r = held === 'flush' ? M.flushStart() : M.squeezeStart(); if (r && r.ok === false) { said(r); held = null; b.classList.remove('held'); } });
   const letGo = () => { if (!held) return; const h = held; held = null; const r = h === 'flush' ? M.flushEnd() : M.squeezeEnd(); if (r && r.say) said(r); wantPaint = true; };
@@ -141,7 +148,7 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
       if (!C.done.airwaykit && has('blade') && has('tube') && has('stylet') && has('syringe')) { const r = C.act('airwaykit'); ctx.dirty(); return r; }
       return { ok: true, say: `${it.name}: taken. Recorded; the simulation does not model it.` }; }
     if (cart === 'emergency') { let it = null; for (const g of (DATA.emergencyCart || {}).groups || []) { it = g.items.find((q) => q.id === id) || it; } if (!it) return null;
-      if (it.does === 'draw') { const sh = C.shelf.get(it.drug); M.pick('emergency', it, 'opened in the drug drawer'); if (sh && sh.tier !== 'refused') { drug = it.drug; tab = 'drugs'; return { ok: true, say: `${it.drug}: choose the dose and draw it up.` }; } return { ok: false, say: `${it.drug} is not on this room's shelf.` }; }
+      if (it.does === 'draw') { const sh = C.shelf.get(it.drug); M.pick('emergency', it, 'opened in the drug drawer'); if (sh && sh.tier !== 'refused') { drawer.pick(it.drug); tab = 'drugs'; return { ok: true, say: `${it.drug}: choose the dose and draw it up.` }; } return { ok: false, say: `${it.drug} is not on this room's shelf.` }; }
       M.pick('emergency', it); return { ok: true, say: `${it.name}: ${it.does}.` }; }
     return null; }
 
@@ -153,11 +160,11 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
     if (m) { const at = new THREE.Vector3(0.4, 0.66, 0.3); things.push(hands.add({ id: 'cart:drugs', group: 'case', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.12, reach: 1.8, whileHolding: false, label: 'Drug drawer', verb: 'Open it', use: () => open('drugs') })); } }
 
   const kit = { name: 'orKitUI', open, close, get tab() { return tab; },
-    begin(c) { ctx = c; C = c.C; if (!C) return; periop.orKit = kit; tab = 'machine'; drug = null; agentUI = null; things = []; cartThings(); },
+    begin(c) { ctx = c; C = c.C; if (!C) return; periop.orKit = kit; tab = 'machine'; drawer.reset(); agentUI = null; things = []; cartThings(); },
     end() { for (const t of things) hands.remove(t.id); things = []; close(); bar.hidden = true; ctx = null; C = null; held = null; },
     update(dt) { if (!C || !ctx) return; const hud = document.getElementById('caseHud'), show = !!(ctx.run && ctx.run.started && hud && !hud.hidden); if (bar.hidden === show) bar.hidden = !show; if (!show && !sheet.hidden) close();
       dirtyT += dt; if (!sheet.hidden && !held && !pressing) { if (wantPaint) { dirtyT = 0; paint(); } else if (dirtyT > 0.4) { dirtyT = 0; refresh(); } } },
-    state() { return { open: !sheet.hidden, tab, bar: !bar.hidden }; } };
+    state() { return { open: !sheet.hidden, tab, bar: !bar.hidden, drawer: drawer.state() }; } };
   periop.orKit = kit;
   return kit;
 }

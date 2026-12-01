@@ -60,9 +60,12 @@ const CSS = `
 /* phone portrait: a row directly above the case sheet, full width; the held-item card sits above it (and above the in-reach row when that shows: js/reach_bar.js) */
 @media (max-width: 820px) {
   #vitalsStrip { left: 0; right: 0; bottom: calc(var(--sheet, 56%) + var(--sab, 0px)); border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; justify-content: space-around; }
-  #vitalsStrip .vs-ch { padding: 4px 6px; }
-  body[data-case]:has(#vitalsStrip:not([hidden])) .hheld { bottom: calc(var(--sheet, 56%) + 56px + var(--sab, 0px)); }
-  body[data-case]:has(#vitalsStrip:not([hidden])) #world .soundcap, body[data-case]:has(#vitalsStrip:not([hidden])) #world .prompt { bottom: calc(var(--sheet, 56%) + 62px + var(--sab, 0px)); }
+  /* one slim line (label beside the number): the picture above the sheet is small, and three stacked lines left no room for the hands and the
+     syringe during a push (hands_check, 1 Dec). The row is 28 px; its tap area reaches 20 px above it, so it is still a fingertip tall. */
+  #vitalsStrip { min-height: 28px; overflow: visible; } #vitalsStrip::before { content: ''; position: absolute; left: 0; right: 0; top: -20px; height: 20px; }
+  #vitalsStrip .vs-ch { flex-direction: row; align-items: baseline; gap: 4px; padding: 3px 4px; border-right: 0; } #vitalsStrip .vs-sub { display: none; }
+  body[data-case]:has(#vitalsStrip:not([hidden])) .hheld { bottom: calc(var(--sheet, 56%) + 36px + var(--sab, 0px)); }
+  body[data-case]:has(#vitalsStrip:not([hidden])) #world .soundcap, body[data-case]:has(#vitalsStrip:not([hidden])) #world .prompt { bottom: calc(var(--sheet, 56%) + 42px + var(--sab, 0px)); }
 }
 /* phone landscape: a narrow column down the right edge of the picture, beside the case panel. Not along the top: the top of the picture from the
    head of the bed is the patient's hands and the rings for the probe and the cuff (release check of 28 Nov), and the menu button is at the top left. */

@@ -27,6 +27,7 @@
    button for the exam, so the exam's own gate is opened by calling it, to show that it refuses too. The save is never
    written from this script after a scenario's stated fixture."""
 import sys, asyncio, json, os, time, urllib.request, urllib.error, pathlib
+import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.async_api import async_playwright
 
 OUT = sys.argv[1]; PORT = sys.argv[2] if len(sys.argv) > 2 else "8199"; ONLY = (sys.argv[3] if len(sys.argv) > 3 else "a,b,c,d").split(",")
@@ -210,9 +211,9 @@ class Student:
                     if not await pg.evaluate("(id) => !!(__ov.periop.case && __ov.periop.case.done[id])", i): raise
                 await pg.wait_for_timeout(190)
     async def draw(self, drug, amount, unit):
-        pg = self.pg; await self.tab("drugs"); await pg.select_option(f"{HUD} [name=drug]", drug); await pg.fill(f"{HUD} [name=amt]", str(amount)); await pg.select_option(f"{HUD} [name=unit]", unit); await pg.click(f"{HUD} form[data-f=draw] button"); await pg.wait_for_timeout(200)
+        pg = self.pg; await self.tab("drugs"); [await pg.click(q) for q in drug_ui.draw_taps(drug, amount, unit)]; await pg.wait_for_timeout(200)
     async def give(self, label):
-        await self.tab("drugs"); await self.pg.locator(f"{HUD} .syr", has_text=label).locator("[data-give]").first.click(); await self.pg.wait_for_timeout(200)
+        await self.tab("drugs"); await self.pg.locator(drug_ui.give_row(label), has_text=label).locator("[data-give]").first.click(); await self.pg.wait_for_timeout(200)
     async def vent(self, **kw):
         pg = self.pg; await self.tab("machine")
         for k, v in kw.items():
