@@ -43,7 +43,8 @@ export const ID = { px: 96, fovDeg: 15, near: 0.05, far: 0.9 };      // the iden
 export const REGION = { epiglottisMoves: 0.0085, foldSlab: 0.0025, foldHalfWidth: 0.006, arytenoidUp: 0.016, arytenoidHalfWidth: 0.012, arytenoidBehind: 0.004, esophagusRadius: 0.008, tracheaRadius: 0.010 };
 const REG = { tiltStepDeg: 2, tiltMaxDeg: 50, shiftsM: [0, 0.002, 0.004, 0.006, 0.008], incisorDepth: 0.03, noTeeth: { upper: [0, -0.010, 0.008], lower: [0, -0.016, 0.046] } };      // registration: how the turn is searched; where the incisors are assumed on a figure with no teeth mesh
 const PORTAL = { radius: 0.017, halfWidth: 0.016, lipMargin: 0.001, inside: 0.005, backdrop: 0.2 };      // the disc just inside the teeth (m) and the backdrop's radius
-const LIGHT = { ambient: 0.045, lamp: 1.15, cos0: 0.35, cos1: 0.85, fall: 110 };      // display only
+export const EYE = { offset: [-0.022, -0.012, -0.016] };      // metres in the asset's frame: toward the patient's right, and down toward the upper teeth's side of the opening (a display choice; the asset's eye is on the midline, where the hinge block stands)
+const LIGHT = { ambient: 0.03, lamp: 1.9, cos0: 0.3, cos1: 0.8, fall: 260 };      // display only
 
 export async function mountLarynxView({ world }) {
   const g = await world.loadModel('models/airway/larynx_view.glb'), node = g.scene.getObjectByName('larynx_view') || g.scene, mucosa = node.getObjectByName('mucosa'), cap = node.getObjectByName('trachea_cap');
@@ -80,7 +81,7 @@ export async function mountLarynxView({ world }) {
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.directDiffuse *= uAmb; reflectedLight.directSpecular *= uAmb; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * uAmb + material.diffuseColor * uAmb * 0.25; reflectedLight.indirectSpecular *= uAmb;
         { vec3 Lv = uLampPos + vViewPosition; float dl = length(Lv); vec3 Ld = Lv / max(dl, 1e-4); float cone = smoothstep(${LIGHT.cos0.toFixed(2)}, ${LIGHT.cos1.toFixed(2)}, dot(-Ld, uLampDir)), att = 1.0 / (1.0 + dl * dl * ${LIGHT.fall.toFixed(1)}), ndl = max(dot(normal, Ld), 0.0);
-          vec3 lampC = vec3(1.0, 0.96, 0.9) * uLamp * cone * att; reflectedLight.directDiffuse += lampC * ndl * material.diffuseColor * 0.3183;
+          vec3 lampC = vec3(1.0, 0.84, 0.66) * uLamp * cone * att; reflectedLight.directDiffuse += lampC * ndl * material.diffuseColor * 0.3183;
           vec3 Hh = normalize(Ld + normalize(vViewPosition)); reflectedLight.directSpecular += lampC * pow(max(dot(normal, Hh), 0.0), 90.0) * 0.07 * step(0.0, ndl); }`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(0.05, 0.016, 0.016, 1.0);'); };
     mat.customProgramCacheKey = () => 'airway_lamp'; return mat; };
   const mucosaMat = lit(mucosa.material); mucosa.material = mucosaMat; const capMat = cap ? cap.material : null; mucosa.frustumCulled = false; mucosa.castShadow = false; if (cap) cap.castShadow = false;
@@ -165,19 +166,20 @@ export async function mountLarynxView({ world }) {
     /** The lamp: where it is and where it points, in the room. */
     lamp(posW, dirW, on) { lamp.pos.copy(posW); lamp.dir.copy(dirW).normalize(); lamp.on = on ? 1 : 0; },
     /** The operator's eye and what it looks at, in the room; and the field of view that puts `boxM` metres at the teeth across `sidePx` of a picture `canvasH` px high. */
-    eye() { if (!reg) return null; eyeNode.updateWorldMatrix(true, false); const e = eyeNode.getWorldPosition(V()), f = V(0, 0, -1).transformDirection(eyeNode.matrixWorld), dist = e.distanceTo(api.toWorld(A.mouth)); return { pos: e, look: e.clone().addScaledVector(f, dist + 0.1), dir: f, toTeethM: dist }; },
+    /** The eye is the asset's own, moved a little (EYE.offset, in the asset's frame) so that the line of sight passes to the right of the blade's flange and under its hinge, as one sights along a blade with the tongue swept left. `at`: what it looks at (asset frame; default between the mouth and the glottis). */
+    eye(at = null) { if (!reg) return null; const e = api.toWorld(V(...A0.eye).add(V(...EYE.offset))), to = api.toWorld(at ? V(...at) : V(...A.mouth).lerp(V(...A.glottis), 0.35)), f = to.clone().sub(e).normalize(), dist = e.distanceTo(api.toWorld(A.mouth)); return { pos: e, look: to, dir: f, toTeethM: dist }; },
     fovFor(boxM, sidePx, canvasH) { const e = api.eye(), focal = sidePx / (2 * Math.tan(Math.atan((boxM / 2) / e.toTeethM))); return 2 * Math.atan(canvasH / (2 * focal)) * 180 / Math.PI; },
     /** Count what the eye can see. `reference`: the lining alone, epiglottis fully lifted (what each structure shows when nothing is in the way). */
     measure({ reference = false } = {}) { if (!reg) return null; const r = world.renderer, scene = world.scene, was = { rt: r.getRenderTarget(), ov: scene.overrideMaterial, bg: scene.background, xr: r.xr.enabled, sh: r.shadowMap.autoUpdate, col: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), ac: r.autoClear, vis: holder.visible, tv: figTongue.map((t) => t.visible) };
       const infl = mucosa.morphTargetInfluences.slice(), hidden = [], swapped = [], extras = [punch, back, funnel].filter(Boolean), hide = (o) => { if (o.visible) { o.visible = false; hidden.push(o); } };
-      try { eyeNode.updateWorldMatrix(true, false); idCam.position.setFromMatrixPosition(eyeNode.matrixWorld); idCam.quaternion.setFromRotationMatrix(eyeNode.matrixWorld); idCam.updateMatrixWorld(true);
+      try { { const ev = api.eye(A.glottis); idCam.position.copy(ev.pos); idCam.up.copy(V(0, 0, 1).transformDirection(holder.matrixWorld)); idCam.lookAt(ev.look); idCam.updateMatrixWorld(true); }      /* the same eye as the picture's */
         r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, true); holder.visible = true;
         if (reference) { setM('epiglottis_lift', 1); setM('larynx_posterior', 0); setM('epiglottis_lift_mid', 0); setM('epiglottis_down', 0); setM('tongue_compress', 1); setM('tongue_left', 1); setM('mouth_open', 1); }
         else {      // 1: the room in black, without the airway and without the instruments. 2: the portal. 3: the instruments in black (they may be behind the sock, inside the mouth)
           scene.traverse((o) => { if (o.userData.noOcclude || o.name === 'own_arms' || o.name === 'hand') hide(o); }); for (const t of api.tools) hide(t); hide(mucosa); if (cap) hide(cap);
           scene.background = null; scene.overrideMaterial = black; r.render(scene, idCam); scene.overrideMaterial = was.ov; r.autoClear = false;
           punch.visible = true; r.render(punch, idCam); punch.visible = false;
-          for (const t of api.tools) { if (!hidden.includes(t)) continue; t.visible = true; t.traverse((m) => { if (m.isMesh) { swapped.push([m, m.material]); m.material = black; } }); r.render(t, idCam); t.visible = false; }
+          for (const t of api.tools) { if (!hidden.includes(t)) continue; t.visible = true; t.traverse((m) => { if (m.isMesh && m.userData.ghost) hide(m); else if (m.isMesh) { swapped.push([m, m.material]); m.material = black; } });      /* a part drawn as a faint outline (the handle above the hinge) hides nothing */ r.render(t, idCam); t.visible = false; }
           mucosa.visible = true; if (cap) cap.visible = true; }
         for (const o of extras) o.visible = false; mucosa.material = reference ? idRef : idMat; if (cap) cap.material = reference ? capRef : capId; r.autoClear = false; r.render(holder, idCam);
         r.readRenderTargetPixels(rt, 0, 0, ID.px, ID.px, buf);

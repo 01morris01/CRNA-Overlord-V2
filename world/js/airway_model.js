@@ -177,7 +177,7 @@ export function bladeStep(A, inp) {
   }
   if (inp.head !== 'sniff') e = Math.min(e, K('NEUTRAL_HEAD_CAP')); if (inp.scriptedFail) e = Math.min(e, K('SCRIPTED_FAIL_CAP'));
   const post = inp.elm ? K('ELM_GAIN') : 0, tongue = { left: pastTeeth ? clamp(inp.sweep || 0, 0, 1) : 0, compress: contact === 'none' ? 0 : liftN, held: pastTeeth ? clamp((d - D.teeth) / Math.max(0.01, D.vallecula * 0.5 - D.teeth), 0, 1) : 0 };
-  return { contact, teeth, seat: +seat.toFixed(4), depthM: d, lateralM: x, frontM: a, liftN, leverLoss, epiglottis: e, tongue, larynx: { posterior: post, anterior: ant }, pastTeeth, morphs: morphsOf(A, e, post, ant, tongue, { ...inp, pushedDown: contact === 'epiglottis_folded' }) };
+  return { contact, teeth, seat: +seat.toFixed(4), depthM: d, lateralM: x, frontM: a, liftN, leverLoss, epiglottis: e, tongue, larynx: { posterior: post, anterior: ant }, pastTeeth, morphs: morphsOf(A, e, post, ant, tongue, { ...inp, pushedDown: contact === 'epiglottis_folded' || (contact === 'too_deep' && inp.blade !== 'miller') }) };
 }
 function morphsOf(A, e, post, ant, tongue, inp) {
   const m = { epiglottis_lift: e, glottis_open: inp.glottisOpen == null ? K('GLOTTIS_OPEN_RELAXED') : clamp(inp.glottisOpen, 0, 1), larynx_posterior: post - ant };
