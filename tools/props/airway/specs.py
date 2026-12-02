@@ -44,6 +44,26 @@ BAG = dict(volume_l=3.0, length=330.0, neck_len=55.0, neck_id=22.4, squeeze_l=0.
 # ---------------------------------------------------------------------------------------------- laryngoscope
 # Macintosh 4 (adult large): ~155 mm hook-on to tip (vendor tables give Mac 3 ~130-135, Mac 4 ~155); medium handle ~ 28 x 130 mm.
 LARYNGOSCOPE = dict(mac4_len=155.0, handle_d=28.0, handle_len=130.0)
+# Miller 3 (adult straight blade), added 1 Dec 2026. Sourced:
+#   overall      195 mm   Teleflex Rusch single-use Miller blades table, Miller 3: "OVERALL LENGTH 195.0 mm" (teleflex.com, direct
+#                         laryngoscopy page, read 1 Dec 2026); Bound Tree American-profile Miller table, size 3: "195 x 13mm"
+#   tip_w        13.5 mm  the same Teleflex row: "DISTAL WIDTH 13.5 mm" (their TruLite Secure Miller 3 row says 13.7 mm)
+#   inside_h     11 mm    Welch Allyn laryngoscope brochure SM4051 Rev B (2013), Miller table, size 3: "Inside Vertical Measure 11 mm"
+#   inside_len   172 mm   the same Welch Allyn row: "Length Inside Base to Tip 172 mm" (not a build input: the file keeps the Mac's
+#                         24 mm heel block, which gives 195 - 24 = 171 mm)
+# ASSUMED (no published number found; not measured from a product or a drawing): everything else in the dict.
+MILLER3 = dict(overall=195.0, tip_w=13.5, inside_h=11.0, inside_len=172.0,
+               T=1.5,                      # assumed: sheet thickness, as the Mac blade
+               heel_w=14.5,                # assumed: outside width at the heel
+               inside_h_distal=7.5,        # assumed: lumen height where the flange starts to run out
+               fade_from_tip=70.0,         # assumed: the flange starts to run out this far from the tip ...
+               wall_end_from_tip=28.0,     # assumed: ... and is gone this far from the tip
+               ret_frac=0.60,              # assumed: how far the flange returns under the spatula, as a fraction of the width
+               beak_r=50.0, beak_deg=26.0, # assumed: the upturned tip, about 5 mm of rise over the last 22 mm
+               tip_round=6.75, tip_bead=0.7,   # assumed: half-round tip whose edge thickens to 1.7 x the sheet (2.5 mm)
+               heel_len=24.0, heel_h=11.4, # assumed: heel block length as the Mac's; block sits on top of the spatula
+               y0=-10.0,                   # assumed: the tongue surface is 10 mm below the hinge pin
+               guide_d=3.4, lens_from_tip=62.0)   # assumed: light guide diameter (as the Mac's) and where its lens sits
 
 # ---------------------------------------------------------------------------------------------- ascending bellows (machine)
 # Ehrenwerth 3rd ed. Fig 6.17: clear housing, scale 300..1500 mL reading DOWN from the top. Sized here so that 1500 mL is the

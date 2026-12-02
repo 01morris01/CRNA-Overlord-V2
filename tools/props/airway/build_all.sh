@@ -24,6 +24,7 @@ for k in 3ml 5ml 10ml; do $F "$RAW/syringe_$k.raw.glb" "$A/syringe_$k.glb" --nod
 $F "$RAW/face_mask_adult.raw.glb" "$A/face_mask_adult.glb" --nodes mask,dome,cushion,connector,seat,port
 $F "$RAW/reservoir_bag_3l.raw.glb" "$A/reservoir_bag_3l.glb" --nodes reservoir_bag_3l,bag,neck
 $F "$RAW/laryngoscope_mac.raw.glb" "$A/laryngoscope_mac.glb" --nodes laryngoscope,handle,blade,grip,hinge,blade_tip
+$F "$RAW/laryngoscope_miller.raw.glb" "$A/laryngoscope_miller.glb" --nodes laryngoscope,handle,blade,lamp,grip,hinge,blade_tip --max-tris 16000 --max-bytes 80000
 $F "$RAW/circuit_parts.raw.glb" "$A/circuit_parts.glb" --nodes elbow,y_piece,filter,in,out,exp --strip-suffix in,out,exp --max-tris 30000
 $F "$RAW/ett_75.raw.glb" "$A/ett_75.glb" --nodes ett,tube,marks,cuff,pilot,pilot_balloon_mesh,connector,stylet,conn,mouth,tip,cuff_center,pilot_balloon,pilot_valve,grip,stylet_handle --max-tris 40000
 $F "$RAW/ecg_leads.raw.glb" "$MO/ecg_leads.glb" --nodes lead_RA,lead_LA,lead_RL,lead_LL,lead_V,wire_RA,wire_LA,wire_RL,wire_LL,wire_V,holder,park_RA,park_LA,park_RL,park_LL,park_V,yoke_in_RA,yoke_in_LA,yoke_in_RL,yoke_in_LL,yoke_in_V,yoke_trunk --max-tris 20000 --max-bytes 300000
