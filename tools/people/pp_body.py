@@ -16,6 +16,9 @@ HAND_BONES = ['wrist'] + [f'finger{i}-{j}' for i in range(1, 6) for j in range(1
 LEG_BONES = ['upperleg01', 'upperleg02', 'lowerleg01', 'lowerleg02', 'foot'] + [f'toe{i}-{j}' for i in range(1, 6) for j in range(1, 4)]
 
 
+NO_FACE_UNITS = os.environ.get('PP_NO_FACE_UNITS') == '1'      # set by make_chest.py, which needs the body below the neck only and so can run without the face-unit pack
+
+
 def _sides(names):
     return [n + s for n in names for s in ('.L', '.R')]
 
@@ -65,6 +68,8 @@ def create_fitted_human(spec, log=print):
         path = os.path.join(M.system_targets, name + '.target.gz')
         if not os.path.exists(path):
             path = os.path.join(USERDATA, 'targets', name + '.target')
+        if NO_FACE_UNITS and name.startswith('faceunits/') and not os.path.exists(path):
+            continue                                       # make_chest.py: a face unit moves the eyelids only, and the chest is all that is made there
         k = M.Target.load_target(bm, path, weight=0.0)
         k.slider_min, k.slider_max = -2.0, 3.0
         k.value = float(w)
@@ -132,6 +137,8 @@ def add_rig_and_parts(bm, spec, log=print):
             bm.modifiers.remove(m)
     # three movements from the CC0 face-unit pack: each becomes a shape key on the body and on the parts that follow it
     for name in FACE_UNITS:
+        if NO_FACE_UNITS and not os.path.exists(os.path.join(USERDATA, 'targets', 'faceunits', name + '.target')):
+            continue
         M.Target.load_target(bm, os.path.join(USERDATA, 'targets', 'faceunits', name + '.target'), weight=0.0, name=name)
     M.Face.interpolate_targets(bm)
     bpy.context.view_layer.update()

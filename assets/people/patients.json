@@ -263,7 +263,8 @@
    0.9158
   ],
   "bmi": 38.02,
-  "note": "chart: repeat cesarean at term"
+  "note": "chart: repeat cesarean at term",
+  "chest": "p02.chest.glb"
  },
  "p03": {
   "file": "p03.glb",
@@ -392,7 +393,8 @@
    0.8968
   ],
   "bmi": 25.0,
-  "note": "chart: \"Full upper and lower dentures, remove before induction\""
+  "note": "chart: \"Full upper and lower dentures, remove before induction\"",
+  "chest": "p03.chest.glb"
  },
  "p04": {
   "file": "p04.glb",
@@ -525,7 +527,8 @@
    1.0071
   ],
   "bmi": 51.24,
-  "note": "chart: \"full beard\""
+  "note": "chart: \"full beard\"",
+  "chest": "p04.chest.glb"
  },
  "p05": {
   "file": "p05.glb",
@@ -658,7 +661,8 @@
    1.0106
   ],
   "bmi": 25.31,
-  "note": ""
+  "note": "",
+  "chest": "p05.chest.glb"
  },
  "p06": {
   "file": "p06.glb",
@@ -791,7 +795,8 @@
    0.9248
   ],
   "bmi": 24.24,
-  "note": "chart: \"Large goiter, extends below the sternal notch\"; shown only as a thicker neck"
+  "note": "chart: \"Large goiter, extends below the sternal notch\"; shown only as a thicker neck",
+  "chest": "p06.chest.glb"
  },
  "p07": {
   "file": "p07.glb",
@@ -924,7 +929,8 @@
    0.9951
   ],
   "bmi": 30.93,
-  "note": "chart: \"no beard\""
+  "note": "chart: \"no beard\"",
+  "chest": "p07.chest.glb"
  },
  "p08": {
   "file": "p08.glb",
@@ -1057,7 +1063,8 @@
    0.9292
   ],
   "bmi": 21.05,
-  "note": ""
+  "note": "",
+  "chest": "p08.chest.glb"
  },
  "p09": {
   "file": "p09.glb",
@@ -1190,7 +1197,8 @@
    0.9832
   ],
   "bmi": 22.85,
-  "note": ""
+  "note": "",
+  "chest": "p09.chest.glb"
  },
  "p10": {
   "file": "p10.glb",
@@ -1322,7 +1330,8 @@
    0.9124
   ],
   "bmi": 24.09,
-  "note": "chart: \"Wears wig\" after chemotherapy; shown without it, as in theatre"
+  "note": "chart: \"Wears wig\" after chemotherapy; shown without it, as in theatre",
+  "chest": "p10.chest.glb"
  },
  "p11": {
   "file": "p11.glb",
@@ -1455,7 +1464,8 @@
    0.9974
   ],
   "bmi": 29.04,
-  "note": ""
+  "note": "",
+  "chest": "p11.chest.glb"
  },
  "p12": {
   "file": "p12.glb",
@@ -1588,7 +1598,8 @@
    0.9259
   ],
   "bmi": 27.18,
-  "note": ""
+  "note": "",
+  "chest": "p12.chest.glb"
  },
  "p13": {
   "file": "p13.glb",
@@ -1849,7 +1860,8 @@
    0.9
   ],
   "bmi": 38.28,
-  "note": "chart: labor epidural at term"
+  "note": "chart: labor epidural at term",
+  "chest": "p14.chest.glb"
  },
  "p15": {
   "file": "p15.glb",
@@ -1982,7 +1994,8 @@
    0.9239
   ],
   "bmi": 22.48,
-  "note": ""
+  "note": "",
+  "chest": "p15.chest.glb"
  },
  "p16": {
   "file": "p16.glb",
@@ -2115,7 +2128,8 @@
    1.0101
   ],
   "bmi": 22.38,
-  "note": "chart: \"Athletic build\""
+  "note": "chart: \"Athletic build\"",
+  "chest": "p16.chest.glb"
  },
  "p17": {
   "file": "p17.glb",
@@ -2248,7 +2262,8 @@
    0.8986
   ],
   "bmi": 32.07,
-  "note": ""
+  "note": "",
+  "chest": "p17.chest.glb"
  },
  "p18": {
   "file": "p18.glb",
@@ -2381,7 +2396,8 @@
    0.9813
   ],
   "bmi": 27.43,
-  "note": ""
+  "note": "",
+  "chest": "p18.chest.glb"
  },
  "p19": {
   "file": "p19.glb",
@@ -2514,7 +2530,8 @@
    0.9965
   ],
   "bmi": 28.85,
-  "note": ""
+  "note": "",
+  "chest": "p19.chest.glb"
  },
  "p20": {
   "file": "p20.glb",
@@ -2647,7 +2664,8 @@
    0.9146
   ],
   "bmi": 29.36,
-  "note": ""
+  "note": "",
+  "chest": "p20.chest.glb"
  },
  "p21": {
   "file": "p21.glb",
@@ -2780,7 +2798,8 @@
    0.9854
   ],
   "bmi": 31.09,
-  "note": ""
+  "note": "",
+  "chest": "p21.chest.glb"
  },
  "p22": {
   "file": "p22.glb",
@@ -2913,7 +2932,8 @@
    1.0274
   ],
   "bmi": 26.28,
-  "note": ""
+  "note": "",
+  "chest": "p22.chest.glb"
  },
  "p23": {
   "file": "p23.glb",
@@ -3046,7 +3066,8 @@
    0.9425
   ],
   "bmi": 26.4,
-  "note": "chart: \"pale, fatigued\", \"Pale conjunctivae\""
+  "note": "chart: \"pale, fatigued\", \"Pale conjunctivae\"",
+  "chest": "p23.chest.glb"
  },
  "p24": {
   "file": "p24.glb",
@@ -3179,7 +3200,8 @@
    0.8691
   ],
   "bmi": 24.39,
-  "note": ""
+  "note": "",
+  "chest": "p24.chest.glb"
  },
  "p25": {
   "file": "p25.glb",
@@ -3312,7 +3334,8 @@
    0.9964
   ],
   "bmi": 44.0,
-  "note": ""
+  "note": "",
+  "chest": "p25.chest.glb"
  },
  "p26": {
   "file": "p26.glb",
@@ -3578,7 +3601,8 @@
    0.8981
   ],
   "bmi": 27.89,
-  "note": ""
+  "note": "",
+  "chest": "p27.chest.glb"
  },
  "p28": {
   "file": "p28.glb",
@@ -3711,7 +3735,8 @@
    1.0103
   ],
   "bmi": 26.61,
-  "note": "chart: \"Beard trimmed short\""
+  "note": "chart: \"Beard trimmed short\"",
+  "chest": "p28.chest.glb"
  },
  "p29": {
   "file": "p29.glb",
@@ -3844,7 +3869,8 @@
    0.9245
   ],
   "bmi": 19.94,
-  "note": ""
+  "note": "",
+  "chest": "p29.chest.glb"
  },
  "p30": {
   "file": "p30.glb",
@@ -3977,7 +4003,8 @@
    0.9829
   ],
   "bmi": 23.53,
-  "note": "chart: proximal weakness, difficulty rising from chairs"
+  "note": "chart: proximal weakness, difficulty rising from chairs",
+  "chest": "p30.chest.glb"
  },
  "p31": {
   "file": "p31.glb",
@@ -4110,7 +4137,8 @@
    0.9971
   ],
   "bmi": 29.16,
-  "note": "chart: \"neck circ 46 cm, beard\""
+  "note": "chart: \"neck circ 46 cm, beard\"",
+  "chest": "p31.chest.glb"
  },
  "p32": {
   "file": "p32.glb",
@@ -4243,7 +4271,8 @@
    1.027
   ],
   "bmi": 23.56,
-  "note": ""
+  "note": "",
+  "chest": "p32.chest.glb"
  },
  "p33": {
   "file": "p33.glb",
@@ -4376,7 +4405,8 @@
    0.9147
   ],
   "bmi": 25.6,
-  "note": "chart: \"Pale, anxious, diaphoretic\""
+  "note": "chart: \"Pale, anxious, diaphoretic\"",
+  "chest": "p33.chest.glb"
  },
  "p34": {
   "file": "p34.glb",
@@ -4509,7 +4539,8 @@
    0.8815
   ],
   "bmi": 31.32,
-  "note": ""
+  "note": "",
+  "chest": "p34.chest.glb"
  },
  "p35": {
   "file": "p35.glb",
@@ -4642,7 +4673,8 @@
    0.9654
   ],
   "bmi": 27.48,
-  "note": "chart: \"Edentulous upper, lower partial denture (remove)\""
+  "note": "chart: \"Edentulous upper, lower partial denture (remove)\"",
+  "chest": "p35.chest.glb"
  },
  "p36": {
   "file": "p36.glb",
@@ -4775,7 +4807,8 @@
    0.9974
   ],
   "bmi": 29.98,
-  "note": ""
+  "note": "",
+  "chest": "p36.chest.glb"
  },
  "p37": {
   "file": "p37.glb",
@@ -5041,7 +5074,8 @@
    0.9408
   ],
   "bmi": 22.96,
-  "note": ""
+  "note": "",
+  "chest": "p38.chest.glb"
  },
  "p39": {
   "file": "p39.glb",
@@ -5174,7 +5208,8 @@
    0.9988
   ],
   "bmi": 26.57,
-  "note": "chart: \"Abdomen distended\", \"Mild jaundice\" (cirrhosis with ascites)"
+  "note": "chart: \"Abdomen distended\", \"Mild jaundice\" (cirrhosis with ascites)",
+  "chest": "p39.chest.glb"
  },
  "p40": {
   "file": "p40.glb",
@@ -5307,7 +5342,8 @@
    0.9128
   ],
   "bmi": 21.98,
-  "note": ""
+  "note": "",
+  "chest": "p40.chest.glb"
  },
  "p41": {
   "file": "p41.glb",
@@ -5440,7 +5476,8 @@
    0.8989
   ],
   "bmi": 26.56,
-  "note": ""
+  "note": "",
+  "chest": "p41.chest.glb"
  },
  "p42": {
   "file": "p42.glb",
@@ -5573,7 +5610,8 @@
    0.9967
   ],
   "bmi": 32.82,
-  "note": ""
+  "note": "",
+  "chest": "p42.chest.glb"
  },
  "p43": {
   "file": "p43.glb",
@@ -5706,7 +5744,8 @@
    0.923
   ],
   "bmi": 20.75,
-  "note": ""
+  "note": "",
+  "chest": "p43.chest.glb"
  },
  "p44": {
   "file": "p44.glb",
@@ -5839,7 +5878,8 @@
    0.9834
   ],
   "bmi": 25.47,
-  "note": "chart: \"Edentulous upper (denture given to wife), own lower teeth\""
+  "note": "chart: \"Edentulous upper (denture given to wife), own lower teeth\"",
+  "chest": "p44.chest.glb"
  },
  "p45": {
   "file": "p45.glb",
@@ -6105,7 +6145,8 @@
    1.0092
   ],
   "bmi": 28.39,
-  "note": ""
+  "note": "",
+  "chest": "p46.chest.glb"
  },
  "p47": {
   "file": "p47.glb",
@@ -6238,7 +6279,8 @@
    0.9378
   ],
   "bmi": 28.5,
-  "note": "chart: 18 wk pregnant"
+  "note": "chart: 18 wk pregnant",
+  "chest": "p47.chest.glb"
  },
  "p48": {
   "file": "p48.glb",
@@ -6371,7 +6413,8 @@
    0.9872
   ],
   "bmi": 26.15,
-  "note": ""
+  "note": "",
+  "chest": "p48.chest.glb"
  },
  "p49": {
   "file": "p49.glb",
@@ -6504,7 +6547,8 @@
    0.8794
   ],
   "bmi": 24.75,
-  "note": "chart: \"72F frail\""
+  "note": "chart: \"72F frail\"",
+  "chest": "p49.chest.glb"
  },
  "p50": {
   "file": "p50.glb",
@@ -6770,7 +6814,8 @@
    0.9669
   ],
   "bmi": 23.66,
-  "note": "chart: \"Full beard for 10 years\""
+  "note": "chart: \"Full beard for 10 years\"",
+  "chest": "p51.chest.glb"
  },
  "p52": {
   "file": "p52.glb",
@@ -6903,7 +6948,8 @@
    0.9241
   ],
   "bmi": 40.41,
-  "note": ""
+  "note": "",
+  "chest": "p52.chest.glb"
  },
  "p53": {
   "file": "p53.glb",
@@ -7036,7 +7082,8 @@
    0.9247
   ],
   "bmi": 40.41,
-  "note": ""
+  "note": "",
+  "chest": "p53.chest.glb"
  },
  "p54": {
   "file": "p54.glb",
@@ -7169,7 +7216,8 @@
    0.9827
   ],
   "bmi": 22.86,
-  "note": ""
+  "note": "",
+  "chest": "p54.chest.glb"
  },
  "p55": {
   "file": "p55.glb",
@@ -7302,7 +7350,8 @@
    0.9255
   ],
   "bmi": 24.98,
-  "note": ""
+  "note": "",
+  "chest": "p55.chest.glb"
  },
  "p56": {
   "file": "p56.glb",
@@ -7435,6 +7484,7 @@
    0.9435
   ],
   "bmi": 29.05,
-  "note": ""
+  "note": "",
+  "chest": "p56.chest.glb"
  }
 }
