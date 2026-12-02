@@ -54,9 +54,9 @@
    -0.4788
   ],
   "lowerarm01.L": [
-   0.22941,
-   0.06733,
-   -0.31755
+   0.26666,
+   0.12427,
+   -0.29178
   ],
   "lowerarm01.R": [
    -0.27147,
@@ -64,9 +64,9 @@
    -0.3057
   ],
   "wrist.L": [
-   0.24166,
-   -0.0353,
-   -0.1241
+   0.24985,
+   0.33795,
+   -0.24525
   ],
   "wrist.R": [
    -0.21775,
@@ -114,10 +114,10 @@
   "clothPoints": 8438,
   "heldToSkin": 448,
   "liesOrSitsOn": 0,
-  "pushedOutOfSkin": 21,
-  "laidUnderForearmsAndHands": 52,
-  "deepestMm": 22.5,
-  "stillWithin1p5mmOfSkin": 4,
+  "pushedOutOfSkin": 43,
+  "laidUnderForearmsAndHands": 53,
+  "deepestMm": 28.5,
+  "stillWithin1p5mmOfSkin": 1,
   "frames": [
    20,
    60,

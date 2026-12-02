@@ -211,7 +211,8 @@ fitted gown." Unaccepted, for owner review. Nothing here has been reviewed by fa
 - **Poses.** Lying: reclined on the raised back section, hips bent by the slope's angle, legs on the seat, hands on the seat beside
   the thighs. Sitting: knees 17 degrees apart each side with the belly between the thighs, thighs sloping 14 degrees down to the
   knees, back curved 36 degrees in all (the stand-in's 46), each wrist 4 cm above the thigh's own skin (found by a ray). On the
-  side: hips 52 and 58 degrees, upper hand on the upper hip. **All of this is an engineering assumption and needs faculty
+  side: hips 52 and 58 degrees, upper hand on the upper hip, lower hand on the mattress in front of the chest, and a plain pillow
+  shape under the head sized to the gap. **All of this is an engineering assumption and needs faculty
   review**: the numbers were chosen so the body does not pass through itself, not from a positioning reference.
 - **The gown** (`tools/people/labor/gown.py`, five files, 70 to 78 KB each). Cut from her body lying at rest: 82 slices, each the
   convex outline of the trunk and thighs plus ease, so the belly sets the girth; widened 5 cm more toward the hem; split down the
@@ -224,7 +225,7 @@ fitted gown." Unaccepted, for owner review. Nothing here has been reviewed by fa
 - **Not done.** No pre-op holding entry, chart page or roster line exists for her in either content set: the labor room's door is
   the first place a student meets her, and writing a chart for her is clinical content. In the classic set the roster has its own
   labor-epidural patient (p14, M. Espinoza, 34 y, 98 kg), who is a different fictional patient and is not the labor room's. No
-  pillow (on her side the head is unsupported). No fetal monitor belts, IV line or blood-pressure cuff on the body. No face shapes.
+  fetal monitor belts, IV line or blood-pressure cuff on the body. No face shapes (she cannot blink or open her mouth).
 
 | Check | Command | 2 Dec |
 |---|---|---|
