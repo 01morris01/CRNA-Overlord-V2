@@ -1,105 +1,90 @@
-/** The airway by hand, part 2: the breathing circuit, the laryngoscope, the tracheal tube with its stylet, and the cuff.
+/** The airway by hand, part 2: the breathing circuit, two laryngoscopes (Macintosh and Miller), the tracheal tube with its
+ *  stylet, and the cuff. Laryngoscopy and the passing of the tube are ONE interaction with the airway model.
  *
- *  Owner, 1 Dec 2026: "I couldn't grab a stylet and intubate"; "There should only be one bag. and then inspiratory and
- *  expiratory limb that hooks up to a mask and then you take it off after intubation to hook to the ETT. I should be able to
- *  inflate the cuff as well on the ETT." And, the same day, of the first version of this file (take the laryngoscope, tap a
- *  ring at the mouth, the blade jumps into place): "I should have this build where I can move the blade and move the ETT not
- *  just press a button and it does it for me. This should be like VR games are but a website and be made to work on the X real
- *  glasses."
+ *  Owner, 1 Dec 2026: "I should have this build where I can move the blade and move the ETT not just press a button and it
+ *  does it for me." And 2 Dec 2026: "finish the interactive laryngoscopy... My priority is a convincing operator's view with
+ *  anatomically meaningful blade and tube movement... The laryngeal view must respond to the blade's actual position,
+ *  orientation, contact, and tissue displacement... Remove the automatic completion at 30 seconds... Replace the single-point
+ *  placement rule with an anatomical tube path... Blade lift alone must not confer successful placement."
  *
- *  THE LARYNGOSCOPE AND THE TUBE ARE MOVED BY HAND. Neither jumps to a pose; each stays where you leave it.
- *    Input. Everything here reads hand targets from js/or_manip.js (read its header: that is where a WebXR hand or controller
- *      plugs in). A tracked hand (a pose) moves the tool by its own movement in three dimensions. A finger or the mouse has no
- *      depth, so its movement is read like this:
- *        tool in the air      the tip follows the finger on a plane through the mouth that faces you (one to one on the glass);
- *                             away from the mouth the tool is drawn a few centimeters above that plane so it clears the face
- *        tool in the mouth    the drag moves it ALONG ITS PATH. If the path lies across your line of sight (from the bedside) the
- *                             drag follows the path as you see it. If you are looking along it (from the head of the bed, where
- *                             the path runs away from you into the mouth) pushing the finger away from you, up the glass, advances
- *                             and pulling it toward you withdraws: the same distance on the glass as the tool would cover there
- *        the lift             press on the laryngoscope's HANDLE and drag along it (up and away): the whole laryngoscope moves
- *                             along its handle's axis and the jaw rises with it. A press anywhere else moves depth, so one finger
- *                             does both, one after the other. A pose does both at once.
- *      A drag does not have to start on the tool: while a tool is in your hand or in the mouth, a press anywhere on the picture
- *      that is not on another thing moves it by the finger's movement from there (so the finger need not cover the mouth).
- *      With both in play the press moves the tube (your right hand); the laryngoscope stays where your left hand holds it, and
- *      a press on the laryngoscope itself still moves the laryngoscope.
- *    The laryngoscope. Its tip comes to the lips by your drag. From the lips inward the tip is held to a path through the mouth:
- *      over the tongue to the vallecula (BLADE_PATH below). Depth is 0 at the lips and 1 at the path's end; lift is 0 to 1.
- *      Let go and it stays in the mouth, in your left hand. Drawn back past the lips it is in the air again.
- *    The tube. Its tip comes to the right side of the mouth by your drag; from there it is held to its own path: in at the right
- *      of the mouth, beside the blade, down the pharynx and through the glottis into the trachea. The tube is one circular arc
- *      (its ISO 5361 radius of curvature), so the path is that same circle and the tube slides along itself: it follows the path
- *      exactly as a rigid thing, without bending. The depth at the teeth is read from the tube's own anchors and shown in cm.
+ *  THE PARTS
+ *    js/airway_model.js   the anatomy's one state, pure: what the blade's tip is in contact with and what that does to the
+ *                         epiglottis, the tongue and the larynx; where the tube's tip goes and what state the tube is in.
+ *                         EVERY NUMBER IN IT IS AN ASSUMPTION (its ASSUME table; docs/pilot/faculty/airway-interaction-model.md).
+ *    js/or_view.js        the larynx model inside the patient's head, seen through the mouth, lit by the blade's lamp; the
+ *                         operator's eye; and the count of what that eye can see.
+ *    js/or_lx_ui.js       the operator's controls on the picture: BLADE, LIFT, TUBE, AIM, and the assistant's pressure.
+ *    this file            the instruments themselves (the real models, moved through the airway model), the hands' input, the
+ *                         engine's attempt, the record.
  *
- *  The case's own actions come from the movement (js/cases.js; the step list presses the same ones, and then the thing is shown
- *  where the record says it is, at a nominal place):
- *    the blade's tip reaches the lips            -> 'open' (if not yet done): the mouth opens (the figure's jawOpen morph)
- *    the tip passes the teeth                    -> 'blade' (the engine's intubation attempt and its clock start). If the engine
- *                                                   refuses, the tip stops at the teeth and the reason is said
- *    the tube's cuff passes the glottis point,
- *      with the blade in and some lift           -> 'tube'
- *    the blade drawn back past the lips
- *      once the tube is in                       -> 'bladeout'
- *    stylet out, syringe on the pilot balloon and press and hold, circuit elbow onto the tube -> 'stylet', 'cuff', 'circuit' (as before)
- *  Kept refusals: the mask must be off the face first; the blade cannot come out while the engine's attempt is running; the
- *  circuit does not go on with the stylet in.
+ *  THE LARYNGOSCOPE. Its tip is brought to the lips by your drag (as before). From there its tip is on that blade's own
+ *  line through the mouth (bladePath): the Macintosh over the tongue to the vallecula and, if pushed on, over the epiglottis;
+ *  the Miller along the back of the tongue to pass under the epiglottis and, if pushed on, behind the larynx. You move it
+ *  along that line (BLADE up and down), across the mouth (BLADE sideways: it goes in at the right of the tongue and must be
+ *  carried to the middle), along its handle (LIFT), and you can rock the handle back on the upper teeth (LIFT dragged down
+ *  past nothing). The model is told where the tip REALLY is and answers with the contact and the anatomy's response; this file
+ *  draws that. Nothing rises unless the tip is where that blade lifts from AND there is lift.
+ *  THE TUBE. It enters at the right of the mouth. You advance it (TUBE) and steer its tip (AIM); with the stylet in the tip
+ *  goes where you aim, with it out the tube follows its own curve. It may be advanced with no view and no lift: it then goes
+ *  where its aim and the anatomy take it. The tube is drawn as one circle through the teeth and its tip: its own 140 mm
+ *  radius while it is free, flexed once it is in a lumen so that the length between teeth and tip is the length passed (the
+ *  model's meshes are re-bent for that). The centimetre numerals on it are drawn in code (the model has lines only).
+ *  THE VIEW. With the blade in the mouth and you at "Head of bed", the picture is from the operator's eye (js/or_view.js) and
+ *  does not move while you work. Other places to stand (Bedside) show the same instruments from there, for review.
  *
- *  WHAT IS NOT SIMULATED, said on screen where it matters. The view through the laryngoscope is not drawn (it waits for
- *  faculty and an anatomical reference, docs/pilot/AIRWAY.md). Whether the tube passes is the engine's own attempt and its own
- *  clock, not your aim: if the engine ends the attempt with the tube in before your hand has passed it, the tube is shown in
- *  place and the screen says the outcome was the engine's. With the blade out the tube does not enter the mouth, and with the
- *  blade in but no lift it stops at the glottis point; either way the screen says "Without a view the tube's path is not
- *  simulated in this build": no esophageal intubation is simulated and nothing is passed. Depth and lift are NOT scored and no threshold here is a clinical rule; what your hands did
- *  is kept in the case (C.airwayKit.record, and a note on the 'blade' and 'tube' records) for a rubric that faculty have yet to
- *  write. The cuff has no pressure or leak in the engine: the volume is recorded and changes nothing. No hand is drawn on the
- *  laryngoscope or the tube (the arms of js/handshow.js have no pose for them).
+ *  THE ENGINE'S ATTEMPT (crisis-sim). An attempt starts when the blade's tip passes the teeth (or, with no blade, when the tube
+ *  does). The engine's own 30 s completion is not used in this room: the attempt is configured long and ended here with the
+ *  engine's endIntubationAttempt. While it runs the engine gives no breath and its clock records the time.
+ *    succeeded   the tube is tracheal in the model (cuff below the folds, tip above the carina), the cuff has air in it and the
+ *                circuit is on the tube. Only then is the engine given a tube.
+ *    failed      neither the blade nor the tube is past the teeth any more and no tube was left in the trachea: abandoned, or
+ *                the tube was somewhere else and has been taken out. Mask ventilation is possible again.
+ *    A tube in the oesophagus, or with its tip past the carina, or with its cuff at or above the folds, or with its cuff
+ *    down, is NOT given to the engine: the patient stays apnoeic and no capnogram appears, because the engine has no model of
+ *    an oesophageal tube, of one lung, or of a leak. For the oesophagus nothing is said: the monitors are the evidence. For
+ *    the others the screen says what is not simulated, because there the monitors would mislead.
+ *    A scripted failed attempt (the scenario's failedIntubationAttempts, or the instructor's control) no longer fails on a
+ *    timer: the epiglottis will not elevate beyond a low cap, so the view is poor and the passage to the glottis is blocked.
+ *  PAUSED: nothing moves and no control answers. LETTING GO: the instrument stays where it is, held by that hand.
  *
- *  ENGINEERING ASSUMPTIONS, EVERY ONE NEEDING FACULTY (none is from a measurement of this figure or of a patient):
- *    BLADE_PATH      where the mouth, tongue and vallecula are, as offsets from the figure's one mouth landmark (P.lm.mouth) on a
- *                    GENERATED head lying supine: 17 mm from the lips to the teeth, about 95 mm to the vallecula
- *    the tube's path the 12 mm to the right at the lips; the glottis 130 mm along the path from the teeth; the tube's heading at
- *                    the lips; a path that is one circle of 140 mm radius
- *    LIFT_M          30 mm of travel along the handle for full lift; the jaw opening 70% at the lips and the rest with lift
- *    stops           the tube goes no deeper than 26 cm at the teeth and, once the engine has it in, no shallower than the cuff
- *                    past the glottis point (taking it out is the case's own step). These are stops of the display
- *    "some lift"     any lift above 5% counts as a view for the tube: a switch for the display, not a clinical threshold
- *    nominal places  when a step is pressed on the list: blade at depth 1 with half lift, tube at its 22 cm mark
- *    the cuff        the syringe gives 5 mL a second to at most 10 mL
- *  Another blade is one line in BLADES (the model must have the Macintosh model's node names: blade_tip, hinge, grip); a
- *  straight blade also needs its own path (its tip goes under the epiglottis, not into the vallecula).
- *
- *  The tube with its cuff, pilot balloon and stylet is the project's own Blender model (tools/props/airway/build_ett.py; no
- *  professional open model of a cuffed tube could be downloaded without a sign-in, searched 1 Dec 2026). Made in code here:
- *  the two limbs.
+ *  NOT SIMULATED: force and tissue compliance; trauma; gastric insufflation; one-lung ventilation; cuff pressure or leak;
+ *  secretions, blood, fogging; movement of the head by the blade (the figure's head does not extend: js/or_view.js says what
+ *  that costs). Nothing is scored here and no grade of view is shown. Everything your hands did is kept in the record
+ *  (C.airwayKit.record) for a rubric faculty have yet to write.
  */
 import * as THREE from 'three';
 import { mountHandInput, arcFrame, pxToLine } from './or_manip.js';
+import { ASSUME, assumptions, bladeStep, sweepOf, tubeFrom, tubeNew, tubeStep, aimPoint, arcThrough, chordOf, arcOf } from './airway_model.js';
+import { mountLarynxView } from './or_view.js';
+import { mountLxUI } from './or_lx_ui.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-const BLADES = { mac: { file: 'models/airway/laryngoscope_mac.glb', label: 'Macintosh blade' } };      // a second blade: miller: { file: 'models/airway/laryngoscope_miller.glb', label: 'Miller blade' } (and its own path, see above)
+const K = (k) => ASSUME[k][0];
+export const BLADES = { mac: { file: 'models/airway/laryngoscope_mac.glb', label: 'Macintosh blade', id: 'air:scope', home: 'scope' }, miller: { file: 'models/airway/laryngoscope_miller.glb', label: 'Miller blade', id: 'air:scope:miller', home: 'miller' } };
 const PORTS = { insp: [-0.2, 0.84, 0.3], exp: [-0.26, 0.84, 0.3] };      // machine-local: where the limbs join the machine (as js/periop.js ran its two limbs)
-const HOME = { scope: { pos: [-0.17, 0.02, -0.6], basis: [[0, 1, 0], [0, 0, -1], [-1, 0, 0]] }, tube: { pos: [-0.3, 0.014, -0.42], rot: [0, 0.12, 0] }, syringe: { pos: [0.27, 0.012, -0.46], rot: [0, 0.3, 0] } };      // on the mattress (meters from the table center at the mattress top)
+const HOME = { scope: { pos: [-0.17, 0.02, -0.6], basis: [[0, 1, 0], [0, 0, -1], [-1, 0, 0]] }, miller: { pos: [-0.235, 0.02, -0.6], basis: [[0, 1, 0], [0, 0, -1], [-1, 0, 0]] }, tube: { pos: [-0.3, 0.014, -0.42], rot: [0, 0.12, 0] }, syringe: { pos: [0.27, 0.012, -0.46], rot: [0, 0.3, 0] } };      // on the mattress (meters from the table center at the mattress top)
 const CUFF_ML_PER_S = 5, CUFF_MAX_ML = 10, LIMB_R = 0.0115;
-// ---- engineering assumptions (see the header): meters in the patient's own frame, supine: +Y toward the ceiling (the patient's front), +Z toward the feet
-const BLADE_PATH = [[0.004, 0], [-0.010, 0.008], [-0.030, 0.024], [-0.050, 0.044], [-0.070, 0.062]];      // [up, toward the feet] from the mouth landmark: lips, teeth, over the tongue, vallecula
-const TEETH_M = 0.017, LIFT_M = 0.03, LIFT_ANY = 0.05, JAW_AT_LIPS = 0.7;
-const TUBE_IN = { y: [0, 0.2873, 0.9578], z: [0, -0.9578, 0.2873], up: 0.006 }, TUBE_SIDE_M = 0.012, GLOTTIS_M = 0.13, TUBE_MAX_M = 0.26, TUBE_NOMINAL_M = 0.22;      // the tube's heading at the lips (as it was shown in place before), how far right of the middle it enters, the glottis along the path
-const NOMINAL = { depth: 1, lift: 0.5 };
+// ---- how the instruments are shown and driven (display and input choices, not anatomy: the anatomy's numbers are all in js/airway_model.js ASSUME)
+export const SHOW = { JAW_AT_LIPS: 0.75, JAW_MAX: 1.5, LIPS_OUT_M: 0.016, X_ENTRY_M: -0.010, X_MIN_M: -0.016, X_MAX_M: 0.008, BOX_M: 0.062, LEVER_PULL_M: 0.02, TUBE_NOMINAL_M: 0.22, TUBE_APPROACH_M: 0.14, GLOTTIS_OPEN_UNRELAXED: 0.6, VIEW_EVERY_S: 0.2 };
+/*  JAW_MAX: the figures' mouths open about 22 mm between the incisors at their own full jawOpen; a blade's flange does not fit, so the morph is run past 1
+    (37 mm on the bay-1 figure). LIPS_OUT_M: the lips lie this far outside the teeth. X_ENTRY_M: the blade goes in this far to the patient's right of the middle
+    (Cooper p. 49: "on the right side of the tongue"). BOX_M: what the operator's picture frames at the teeth. LEVER_PULL_M: the LIFT control dragged this far
+    below nothing is the full lever angle. GLOTTIS_OPEN_UNRELAXED: the glottis_open morph when the engine's train-of-four ratio is above 0.7 (assumed). */
 // ---- how a hand takes hold (not anatomy)
 const CAPTURE_M = 0.02, REARM_M = 0.035, EXIT_M = 0.012, HOVER_M = 0.045, REACH_M = 1.3, GRAB_M = 0.15, LIFT_GAIN_2D = 0.5, TAP_PX = 8;
-const NO_VIEW = 'Without a view the tube\'s path is not simulated in this build.';
 const CSS = `#byHand { position: fixed; z-index: 4; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(58px + var(--sat, 0px)); max-width: min(330px, calc(100vw - 16px)); padding: 5px 9px; border-radius: 10px; background: var(--glass, rgba(12,14,18,.74)); color: var(--ink, #f4f4f2); font: 500 12px/1.3 'Inter Tight', system-ui, sans-serif; pointer-events: none; backdrop-filter: blur(10px); }
-#byHand[hidden] { display: none; } #byHand b { font-weight: 650; font-variant-numeric: tabular-nums; } #byHand i { display: block; font-style: normal; color: var(--dim, #b9c0c4); font-size: 10.5px; }`;
+#byHand[hidden] { display: none; } #byHand b { font-weight: 650; font-variant-numeric: tabular-nums; } #byHand i { display: block; font-style: normal; color: var(--dim, #b9c0c4); font-size: 10.5px; }
+#byHand.op { transform: translateX(-50%); text-align: center; max-width: min(220px, 52vw); font-size: 11px; padding: 3px 8px; }`;
 
-/** A laryngoscope from a model file: the object, and in its own frame the blade's tip and the line of the handle. */
-async function loadBlade(world, file) { const g = await world.loadModel(file), obj = g.scene; obj.name = 'laryngoscope'; obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.setScalar(1); obj.updateMatrixWorld(true);
+/** A laryngoscope from a model file: the object, and in its own frame the blade's tip, the lamp and the line of the handle. */
+async function loadBlade(world, key) { const g = await world.loadModel(BLADES[key].file), obj = g.scene; obj.name = 'laryngoscope'; obj.userData.blade = key; obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.setScalar(1); obj.updateMatrixWorld(true);
   const at = (n, d) => { const o = obj.getObjectByName(n); return o ? obj.worldToLocal(o.getWorldPosition(V())) : d; }, tip = at('blade_tip', V(0, 0.029, 0.144)), grip = at('grip', V(0, 0.062, 0));
-  return { obj, tip, chord: Math.atan2(tip.y, tip.z), handle: [grip.clone().multiplyScalar(0.55), grip.clone().multiplyScalar(2.5)] }; }      /* chord: the angle of the hinge-to-tip line from the model's +Z toward +Y; handle: the part of the handle a hand lifts by */
+  return { key, obj, tip, lamp: at('lamp', tip.clone().multiplyScalar(0.6)), gripNode: obj.getObjectByName('grip'), chord: Math.atan2(tip.y, tip.z), handle: [grip.clone().multiplyScalar(0.55), grip.clone().multiplyScalar(2.5)] }; }      /* chord: the angle of the hinge-to-tip line from the model's +Z toward +Y; handle: the part of the handle a hand lifts by */
 
 export async function mountTube({ world, hands, periop, airway }) {
-  const [gc, blade, gs, ge, nrm] = await Promise.all([world.loadModel('models/airway/circuit_parts.glb'), loadBlade(world, BLADES.mac.file), world.loadModel('models/airway/syringe_10ml.glb'), world.loadModel('models/airway/ett_75.glb'),
-    new THREE.TextureLoader().loadAsync(new URL('../../assets/models/airway/corrugated_normal.png', import.meta.url).href).catch(() => null)]);
+  const [gc, mac, miller, gs, ge, nrm, view] = await Promise.all([world.loadModel('models/airway/circuit_parts.glb'), loadBlade(world, 'mac'), loadBlade(world, 'miller'), world.loadModel('models/airway/syringe_10ml.glb'), world.loadModel('models/airway/ett_75.glb'),
+    new THREE.TextureLoader().loadAsync(new URL('../../assets/models/airway/corrugated_normal.png', import.meta.url).href).catch(() => null), mountLarynxView({ world })]);
+  const blades = { mac, miller };
   const M = { limb: new THREE.MeshStandardMaterial({ name: 'circuit_limb_hose', color: 0xd3e0e5, roughness: 0.5, transparent: true, opacity: 0.93 }) };
   if (nrm) { nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(60, 1); M.limb.normalMap = nrm; M.limb.normalScale = new THREE.Vector2(1.2, 1.2); }
 
@@ -117,57 +102,107 @@ export async function mountTube({ world, hands, periop, airway }) {
   // ---- the tube: assets/models/airway/ett_75.glb, built in Blender by tools/props/airway/build_ett.py (what is from ISO 5361 / 5356-1 and what is assumed is said there)
   const tube = ge.scene; tube.name = 'tracheal_tube';
   const parts = (() => { const n = (k) => tube.getObjectByName(k), morph = (o) => (o && o.morphTargetDictionary && o.morphTargetDictionary.inflate != null ? o : null); return { top: n('conn'), balloon: n('pilot_balloon'), valve: n('pilot_valve'), stylet: n('stylet'), ring: n('stylet_handle'), mouth: n('mouth'), tip: n('tip'), grip: n('grip'), cuffMesh: morph(n('cuff')), balloonMesh: morph(n('pilot_balloon_mesh')) }; })();
-  const ETT = (() => { let j = {}; try { j = JSON.parse(tube.getObjectByName('ett').userData.ett); } catch (e) { /* the numbers below are the model's own, repeated */ } const cuff = j.cuff || {}; return { R: (j.radius_of_curvature_mm || 140) / 1000, LEN: (j.length_mm || 320) / 1000, cuffTop: ((cuff.distal_shoulder_from_tip_mm || 22) + (cuff.length_mm || 42)) / 1000 }; })();
-  const PAST_M = GLOTTIS_M + ETT.cuffTop;      // the depth at the teeth at which the whole cuff is past the glottis point
+  const TT = (() => { let j = {}; try { j = JSON.parse(tube.getObjectByName('ett').userData.ett); } catch (e) { /* tubeFrom has the model's own numbers as defaults */ } return tubeFrom(j); })(), ETT = { R: TT.R, LEN: TT.len };
   tube.position.set(0, 0, 0); tube.quaternion.identity(); tube.updateMatrixWorld(true);
-  const tipBack = (() => { const p = parts.tip ? tube.worldToLocal(parts.tip.getWorldPosition(V())) : V(0, ETT.R, ETT.R); return ETT.LEN - ETT.R * Math.atan2(p.z, ETT.R - p.y); })();      // the model's tip anchor is this far short of the tube's end (the bevel)
-  const scope = blade.obj, syringe = gs.scene; syringe.name = 'cuff_syringe'; const plunger = syringe.getObjectByName('plunger'), SY = (() => { try { return JSON.parse(syringe.getObjectByName('syringe_10ml').userData.syringe); } catch (e) { return { travel_m_per_mL: 0.0060558 }; } })();
-  for (const o of [scope, syringe, cEnd, tube]) o.traverse((q) => { if (q.isMesh) q.castShadow = false; });
+  const syringe = gs.scene; syringe.name = 'cuff_syringe'; const plunger = syringe.getObjectByName('plunger'), SY = (() => { try { return JSON.parse(syringe.getObjectByName('syringe_10ml').userData.syringe); } catch (e) { return { travel_m_per_mL: 0.0060558 }; } })();
+  for (const o of [mac.obj, miller.obj, syringe, cEnd, tube]) o.traverse((q) => { if (q.isMesh) { q.castShadow = false; } });
+  for (const o of [mac.obj, miller.obj, tube]) o.traverse((q) => { if (q.isMesh) q.renderOrder = view.ORDER.tools; }); view.tools.push(mac.obj, miller.obj, tube);      /* drawn after the mouth's portal (js/or_view.js), so that what is inside the mouth is seen */
+  let scope = mac.obj;      // the laryngoscope in use (the other lies where it lives)
 
-  let ctx = null, C = null, inRoom = false, T = null, st = null, lastP = null, bp = null, tp = null, prev = { inProg: false, tubed: false, tube: false, bladeout: false }, said = { text: '', at: 0 }, anims = [], readout = '', lastAxis = null, restAim = null;
-  const input = mountHandInput({ world }), drags = new Map(), cam = world.camera;
+  // ---- the tube flexes: every mesh of the model is one circular arc of radius R in its YZ plane from the machine end at the origin (centre (0, R, 0)).
+  // rebend(Rb) moves every vertex to the same place along and around an arc of radius Rb (the straight parts behind the origin are untouched), and the
+  // model's anchors with them. The cuff's inflate morph is turned the same way. Done on the vertices themselves so that everything that reads the tube
+  // (the picture, the identity picture of js/or_view.js, the hands' rays) reads the same shape.
+  const bend = (() => { const R = ETT.R, items = [], anchors = []; let cur = R;
+    tube.traverse((o) => { if (o === tube) return; const idt = o.parent === tube ? o.matrix.equals(new THREE.Matrix4()) : false;
+      if (o.isMesh) { const g = o.geometry, p = g.attributes.position; if (!p || !(o.parent === tube ? idt : o.parent.matrix.equals(new THREE.Matrix4()) && o.matrix.equals(new THREE.Matrix4()))) return; items.push({ g, p0: p.array.slice(), n0: g.attributes.normal ? g.attributes.normal.array.slice() : null, m0: (g.morphAttributes.position || []).map((a) => a.array.slice()) }); }
+      else if (o.parent === tube && !o.children.some((c) => c.isMesh)) anchors.push({ o, p0: o.position.clone(), q0: o.quaternion.clone() }); });
+    const map = (y, z, Rb, out) => { if (z <= 0) { out.y = y; out.z = z; out.d = 0; return out; } const th = Math.atan2(z, R - y), rho = R - Math.hypot(z, R - y), t2 = th * R / Rb; out.y = Rb - (Rb - rho) * Math.cos(t2); out.z = (Rb - rho) * Math.sin(t2); out.d = t2 - th; return out; }, o = { y: 0, z: 0, d: 0 };
+    const turn = (arr, i, d, src) => { const c = Math.cos(d), s = Math.sin(d), y = src[i + 1], z = src[i + 2]; arr[i] = src[i]; arr[i + 1] = y * c + z * s; arr[i + 2] = -y * s + z * c; };      /* the tube's tangent turns by -d about X (the arc opens toward +Y) */
+    return { get radius() { return cur; }, to(Rb) { Rb = clamp(Rb, 0.06, 50); if (Math.abs(1 / Rb - 1 / cur) < 2e-3) return false; cur = Rb;
+        for (const it of items) { const a = it.g.attributes.position.array, n = it.g.attributes.normal ? it.g.attributes.normal.array : null; for (let i = 0; i < a.length; i += 3) { map(it.p0[i + 1], it.p0[i + 2], Rb, o); a[i + 1] = o.y; a[i + 2] = o.z; if (n) turn(n, i, -o.d, it.n0); it.m0.forEach((m0, k) => turn(it.g.morphAttributes.position[k].array, i, -o.d, m0)); }
+          it.g.attributes.position.needsUpdate = true; if (n) it.g.attributes.normal.needsUpdate = true; (it.g.morphAttributes.position || []).forEach((m) => { m.needsUpdate = true; }); it.g.computeBoundingSphere(); it.g.computeBoundingBox(); }
+        for (const an of anchors) { map(an.p0.y, an.p0.z, Rb, o); an.o.position.set(an.p0.x, o.y, o.z); an.o.quaternion.copy(an.q0).premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), o.d)); } tube.updateMatrixWorld(true); return true; } }; })();
+  /** A point of the tube's centre line s metres from its machine end, in the model's own frame, at its present bend. */
+  const onTube = (s, out = V()) => { const Rb = bend.radius, th = s / Rb; return out.set(0, Rb * (1 - Math.cos(th)), Rb * Math.sin(th)); };
+  // ---- the numerals the model does not have (assets flagged: "depth lines without numerals"): the centimetres from the tip, drawn at each of the model's own marks, three round the tube
+  const numerals = (() => { const grp = new THREE.Group(); grp.name = 'tube_numerals'; const list = [];
+    for (const m of TT.marks) { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 40; const g = cv.getContext('2d'); g.fillStyle = '#10161c'; g.font = '700 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(Math.round(m * 100)), 32, 22);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      for (const a of [0, 2.1, -2.1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.0078, 0.0049), mat); q.renderOrder = view.ORDER.tools + 1; q.userData.noOcclude = true; grp.add(q); list.push({ q, s: ETT.LEN - m + 0.0052, a }); } }
+    tube.add(grp); const f = new THREE.Matrix4(), r = TT.od / 2 + 0.0002;
+    return { place() { for (const { q, s, a } of list) { arcFrame(s, bend.radius, f); const c = Math.cos(a), sn = Math.sin(a), out = V(sn, c, 0).transformDirection(f), along = V(0, 0, 1).transformDirection(f); q.position.setFromMatrixPosition(f).addScaledVector(out, r); q.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, V().crossVectors(out, along), out)); } } }; })(); numerals.place();
+
+  let ctx = null, C = null, inRoom = false, T = null, st = null, lastP = null, A = view.A, paths = {}, prev = { inProg: false, tubed: false, tube: false, bladeout: false, blade: false, circuit: false, stylet: false, cuff: false }, said = { text: '', at: 0 }, anims = [], readout = '', lastAxis = null, restAim = null;
+  let pendingTube = false, last = bladeStep(A, {}), op = null, live = true, selfAct = false, viewT = 0, report = null, armShow = null;
+  const input = mountHandInput({ world }), drags = new Map(), cam = world.camera, ui = mountLxUI({ host: document.getElementById('world') || document.body, world });
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const chip = document.createElement('div'); chip.id = 'byHand'; chip.hidden = true; chip.setAttribute('aria-live', 'polite'); (document.getElementById('world') || document.body).appendChild(chip);
-  const blank = () => ({ circuitAt: 'mask', styletIn: true, syringeDocked: false, cuffMl: 0, inflating: null, jaw: 0,
-    scope: { where: 'home', depth: 0, lift: 0, tip: V(), armed: true, out: 0, pose: false }, tube: { where: 'home', depth: 0, tip: V(), armed: true, out: 0, pose: false }, record: { blade: null, tube: null, bladeout: null, maxLift: 0 } });
+  // ---- a ruler for the lift, in the picture: it stands still beside the handle while the handle's green band moves along it
+  const ruler = (() => { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = 'rgba(8,12,16,.78)'; g.fillRect(0, 0, 96, 256); g.strokeStyle = '#f4f4f2'; g.fillStyle = '#f4f4f2'; g.lineWidth = 4; g.font = '600 26px system-ui, sans-serif'; g.textBaseline = 'middle';
+    for (let i = 0; i <= 3; i++) { const y = 236 - i * 72; g.beginPath(); g.moveTo(6, y); g.lineTo(40, y); g.stroke(); g.fillText(i + (i === 3 ? ' cm' : ''), 46, y); } g.font = '700 20px system-ui, sans-serif'; g.save(); g.translate(18, 128); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('LIFT', 0, -2); g.restore();
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.0135, 0.036), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false })); m.name = 'lift_ruler'; m.renderOrder = 60; m.userData.noOcclude = true; m.visible = false;
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.0016), new THREE.MeshBasicMaterial({ color: 0x7fd1ff, depthTest: false, toneMapped: false })); mark.renderOrder = 61; mark.userData.noOcclude = true; mark.name = 'lift_mark'; mark.visible = false; return { m, mark }; })();
+  const blank = () => ({ manual: true, circuitAt: 'mask', styletIn: true, syringeDocked: false, cuffMl: 0, inflating: null, jaw: 0, elm: false, tubeIn: false, disclosed: '',
+    scope: { blade: 'mac', where: 'home', s: 0, x: SHOW.X_ENTRY_M, lift: 0, lever: 0, entryX: null, tip: V(), armed: true, out: 0, pose: false }, tube: { where: 'home', m: tubeNew(), aim: [0, 0], approach: SHOW.TUBE_APPROACH_M, tip: V(), armed: true, out: 0, pose: false },
+    record: { blade: null, tube: null, bladeout: null, maxLift: 0, maxLeverRad: 0, dentalContacts: 0, elmUsed: false, attempts: [], events: [] } });
   const tableV = () => (ctx ? ctx.TABLE : V(world.level.stations.or.table[0], 0.9, world.level.stations.or.table[1]));
-  function ensure() { if (inRoom) return; inRoom = true; const Tb = world.level.stations.or.table, at = V(Tb[0], 1.0, Tb[1] - 0.8); for (const o of [scope, syringe, cEnd, tube, ...limbs]) world.place(o, { at, room: 'or', envI: 0.5, shadow: false }); }
-  const snap = () => C.runner.snapshot(), tubed = () => !!C && snap().airwayDevice === 'intubated', inProg = () => !!C && !!snap().intubationInProgress;
-  const placed = () => !!st && st.tube.where === 'mouth' && st.tube.depth >= PAST_M - 1e-6;
-  const hasView = () => !!st && st.scope.where === 'mouth' && st.scope.depth >= bladePath().teeth - 1e-6 && st.scope.lift > LIFT_ANY && inProg();
+  function ensure() { if (inRoom) return; inRoom = true; const Tb = world.level.stations.or.table, at = V(Tb[0], 1.0, Tb[1] - 0.8); for (const o of [mac.obj, miller.obj, syringe, cEnd, tube, ruler.m, ruler.mark, ...limbs]) world.place(o, { at, room: 'or', envI: 0.5, shadow: false }); }
+  const snap = () => C.runner.snapshot(), tubed = () => !!C && snap().airwayDevice === 'intubated', inProg = () => !!C && !!snap().intubationInProgress, B = () => blades[st.scope.blade];
+  const inLumen = () => !!st && st.tube.where === 'mouth' && st.tube.m.route !== 'pharynx', placed = inLumen;
   function refuse(text) { const now = performance.now(); if (said.text === text && now - said.at < 3000) return; said = { text, at: now }; ctx.say(text, false); }
+  const note = (id, text) => { if (C.done[id]) C.done[id].note = text; }, log = (what, more = {}) => { st.record.events.push({ t: +C.runner.simTime.toFixed(1), what, ...more }); if (st.record.events.length > 400) st.record.events.shift(); };
 
-  // ---- the paths, in the patient's own frame (see the header: engineering assumptions)
-  function bladePath() { const m = ctx.P.lm.mouth; if (bp && bp.key.distanceToSquared(m) < 1e-10) return bp; const curve = new THREE.CatmullRomCurve3(BLADE_PATH.map(([y, z]) => V(m.x, m.y + y, m.z + z)), false, 'centripetal'); curve.arcLengthDivisions = 240; const L = curve.getLength(), E = curve.getPointAt(0), d0 = curve.getPointAt(0.03 / L).sub(E).normalize();
-    const P = { key: m.clone(), curve, L, E, d0, teeth: TEETH_M / L, at: (s, out = V()) => curve.getPointAt(clamp(s, 0, 1), out), tan: (s, out = V()) => curve.getTangentAt(clamp(s, 0, 1), out) };
-    /** The blade's line (hinge to tip) at a depth: through the lips to the tip, easing from the line of approach over the first 3 cm. The angle to turn the model by, about the patient's left-right axis. */
-    P.chord = (s, out = V()) => P.at(s, out).sub(E).addScaledVector(d0, Math.max(0, 0.03 - clamp(s, 0, 1) * L)).normalize(); P.turn = (s) => { const c = P.chord(s, s1); return blade.chord - Math.atan2(c.y, c.z); }; bp = P; return bp; }
-  function tubePath() { const m = ctx.P.lm.mouth; if (tp && tp.key.distanceToSquared(m) < 1e-10) return tp; const R = ETT.R, F0 = new THREE.Matrix4().makeBasis(V(1, 0, 0), V(...TUBE_IN.y), V(...TUBE_IN.z)).setPosition(m.x, m.y + TUBE_IN.up, m.z), ph = GLOTTIS_M / R;
-    const G = V(0, R * (1 - Math.cos(ph)), R * Math.sin(ph)).applyMatrix4(F0), tG = V(0, Math.sin(ph), Math.cos(ph)).transformDirection(F0), psi = Math.asin(TUBE_SIDE_M / (R * (1 - Math.cos(ph))));
-    const turn = (a) => new THREE.Matrix4().makeTranslation(G.x, G.y, G.z).multiply(new THREE.Matrix4().makeRotationAxis(tG, a)).multiply(new THREE.Matrix4().makeTranslation(-G.x, -G.y, -G.z)).multiply(F0);      /* turned about the path's own line at the glottis, so the glottis stays in the middle and the lips end moves to one side */
-    let F = turn(psi); if (V().setFromMatrixPosition(F).x > m.x) F = turn(-psi);      /* the patient's right is -X */
-    tp = { key: m.clone(), F, E: V().setFromMatrixPosition(F), tan: V().setFromMatrixColumn(F, 2).normalize(), G }; return tp; }
+  // ---- the two blades' lines through the mouth, in the airway model's frame (the anatomy is the asset's; the mouth is the figure's)
+  function bladePath(kind) { if (paths[kind]) return paths[kind]; const a = (p) => V(...p), u = a(A.u), w = a(A.w), m = a(A.mouth), lips = m.clone().addScaledVector(u, -SHOW.LIPS_OUT_M), deep = m.clone().addScaledVector(u, A.depth.deep + 0.008).addScaledVector(w, A.aFront(A.eso));
+    const seat = kind === 'miller' ? a(A.epi0).addScaledVector(u, K('MILLER_CAPTURE_FULL_M') + 0.002).addScaledVector(w, -K('MILLER_POSTERIOR_M') - 0.001 - Math.max(0, A.aFront(A.epi0))) : a(A.vall0);
+    const pts = kind === 'miller' ? [lips, m, m.clone().lerp(seat, 0.5).addScaledVector(w, 0.002), a(A.epi0).addScaledVector(u, -0.006).addScaledVector(w, -K('MILLER_POSTERIOR_M') - 0.002 - Math.max(0, A.aFront(A.epi0))), seat, deep]
+      : [lips, m, m.clone().lerp(seat, 0.5).addScaledVector(w, 0.006), seat, seat.clone().addScaledVector(u, 0.010).addScaledVector(w, -0.006), deep];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); curve.arcLengthDivisions = 400; const L = curve.getLength(), at = (s, out = V()) => curve.getPointAt(clamp(s / L, 0, 1), out), tan = (s, out = V()) => curve.getTangentAt(clamp(s / L, 0, 1), out);
+    let seatS = 0, best = 1e9, teethS = L; for (let i = 0; i <= 800; i++) { const s = L * i / 800, p = at(s, s1), d = p.distanceTo(seat); if (d < best) { best = d; seatS = s; } if (teethS === L && A.dAlong(p.toArray()) >= K('TEETH_IN_M')) teethS = s; }
+    return (paths[kind] = { kind, curve, L, at, tan, lips, seat, seatS, teethS, u, w }); }
   const rootQ = new THREE.Quaternion(), toW = (v) => ctx.P.root.localToWorld(v), toL = (v) => ctx.P.root.worldToLocal(v), dirW = (v) => v.applyQuaternion(ctx.P.root.getWorldQuaternion(rootQ)), dirL = (v) => v.applyQuaternion(ctx.P.root.getWorldQuaternion(rootQ).invert());
-  /** A tool in the air is drawn above the plane its tip is moved on, by more the farther it is from the mouth, so that it clears the nose and the brow. */
   const hover = (tip, E, out = V()) => out.copy(tip).setY(Math.max(tip.y, E.y) + HOVER_M * smooth(CAPTURE_M, 0.075, Math.hypot(tip.x - E.x, tip.z - E.z)));
-  const X = V(1, 0, 0), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), s1 = V(), s2 = V();
-  const handleAxis = (th, out = V()) => out.set(0, Math.cos(th), Math.sin(th));
-  /** Where the laryngoscope is, in the patient's frame: turned about the patient's left-right axis so its hinge-to-tip line is the blade's line, its tip on the path (or in the air), moved along its handle by the lift. */
-  function scopePose(pos, q) { const sc = st.scope, P = bladePath(), mouth = sc.where === 'mouth', th = P.turn(mouth ? sc.depth : 0), tip = mouth ? P.at(sc.depth) : sc.pose ? sc.tip.clone() : hover(sc.tip, P.E);
-    q.setFromAxisAngle(X, th); pos.copy(tip).addScaledVector(handleAxis(th), mouth ? sc.lift * LIFT_M : 0).sub(blade.tip.clone().applyQuaternion(q)); }
-  function tubePose(pos, q) { const tb = st.tube, P = tubePath(), mouth = tb.where === 'mouth'; m1.copy(P.F).multiply(m2.copy(arcFrame(ETT.LEN - (mouth ? tb.depth : 0), ETT.R)).invert());
-    if (!mouth) { const tip = tb.pose ? tb.tip : hover(tb.tip, P.E); m1.premultiply(m2.makeTranslation(tip.x - P.E.x, tip.y - P.E.y, tip.z - P.E.z)); } m1.decompose(pos, q, s2); }
-  /** The tube's depth at the teeth (m), measured on the tube itself: along its arc from its tip anchor to the point of the path at the teeth. */
-  function depthOnTube() { if (!st || st.tube.where !== 'mouth' || !parts.tip) return null; const c = toL(parts.tip.getWorldPosition(V())).distanceTo(tubePath().E), back = st.tube.depth < tipBack; return 2 * ETT.R * Math.asin(clamp(c / (2 * ETT.R), 0, 1)) * (back ? -1 : 1) + tipBack; }
-  const tipW = (tool) => (tool === 'scope' ? scope.localToWorld(blade.tip.clone()) : parts.tip.getWorldPosition(V()));
+  const X = V(1, 0, 0), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), s1 = V(), s2 = V(), q1 = new THREE.Quaternion();
+  const REGM = () => view.holder.matrix;      // the airway model's frame in the patient's frame (js/or_view.js register)
+  const aToL = (v) => v.applyMatrix4(REGM()), lToA = (v) => v.applyMatrix4(m2.copy(REGM()).invert()), aDirToL = (v) => v.transformDirection(REGM()), lDirToA = (v) => v.transformDirection(m2.copy(REGM()).invert());
+  /** The laryngoscope in the airway model's frame: where its tip bears with no lift (tip0), where its tip is, the handle's axis, and the model's own place and turn. */
+  function scopeGeom(sc = st.scope, over = {}) { const P = bladePath(sc.blade), b = blades[sc.blade], s = over.s ?? sc.s, x = over.x ?? sc.x, lift = over.lift ?? sc.lift, lever = over.lever ?? sc.lever;
+    const tip0 = P.at(s).add(V(x, 0, 0)), c = tip0.clone().sub(P.lips).sub(V(x * 0.6, 0, 0)).addScaledVector(P.u, Math.max(0, 0.03 - s)).normalize(), psi = b.chord - Math.atan2(c.y, c.z) - lever, q = new THREE.Quaternion().setFromAxisAngle(X, psi), h = V(0, 1, 0).applyQuaternion(q);
+    const tip = tip0.clone().addScaledVector(h, lift * K('LIFT_M')); return { P, tip0, tip, h, psi, q, pos: tip.clone().sub(b.tip.clone().applyQuaternion(q)) }; }
+  /** Where the laryngoscope is to be drawn, in the patient's frame. */
+  function scopePose(pos, q) { const sc = st.scope, mouth = sc.where === 'mouth', g = scopeGeom(sc, mouth ? {} : { s: 0, x: SHOW.X_ENTRY_M, lift: 0, lever: 0 }); m1.compose(g.pos, g.q, s2.set(1, 1, 1)).premultiply(REGM());
+    if (!mouth) { const E = lipsL('scope'), tip = sc.pose ? sc.tip : hover(sc.tip, E); m1.premultiply(m2.makeTranslation(tip.x - E.x, tip.y - E.y, tip.z - E.z)); } m1.decompose(pos, q, s2); }
+  /** The lips' point for a tool, in the patient's frame: where its tip is caught and goes onto its line. */
+  const lipsL = (tool) => (tool === 'scope' ? aToL(bladePath(st.scope.blade).lips.clone().add(V(SHOW.X_ENTRY_M, 0, 0))) : aToL(V(...A.tubeEntry).addScaledVector(V(...A.u), -SHOW.LIPS_OUT_M)));
+  /** The tube in the airway model's frame: the model's matrix that puts its tip at `tip` and the point L back along it at the teeth point, on the circle arcThrough gives. */
+  const fm = new THREE.Matrix4(), fw = new THREE.Matrix4(), e1 = V(), e2 = V(), e3 = V();
+  function tubeMatrix(tipA, L, out) { const E = V(...A.tubeEntry), Rb = bend.radius, Lr = Math.max(L, 0.03), ch = chordOf(Lr, Rb); let dir = tipA.clone().sub(E); if (dir.length() < 0.004 || L < 0.03) dir = V(...aimPoint(A, st.tube.aim, st.styletIn).p).sub(E); dir.normalize();
+    const Ew = tipA.clone().addScaledVector(dir, -ch), c = arcThrough(A, Ew.toArray(), tipA.toArray(), Rb), a = onTube(ETT.LEN - Lr, V()), b = onTube(ETT.LEN, V()), cm = V(0, Rb, 0);
+    const frame = (o, p, cc, M) => { e1.copy(p).sub(o).normalize(); e2.copy(cc).sub(o); e2.addScaledVector(e1, -e2.dot(e1)).normalize(); e3.crossVectors(e1, e2); return M.makeBasis(e1, e2, e3).setPosition(o); };
+    frame(a, b, cm, fm); frame(Ew, tipA, V(...c.centre), fw); return out.copy(fw).multiply(fm.invert()); }
+  function tubePose(pos, q) { const tb = st.tube, mouth = tb.where === 'mouth';
+    if (mouth) { bend.to(tb.m.bendR || ETT.R) && numerals.place(); tubeMatrix(V(...(tb.m.tip || A.tubeEntry)), tb.m.L, m1).premultiply(REGM()); }
+    else { bend.to(ETT.R) && numerals.place(); const E = V(...A.tubeEntry), t0 = E.clone().addScaledVector(V(...A.u), -SHOW.LIPS_OUT_M); tubeMatrix(t0, 0, m1).premultiply(REGM()); const El = lipsL('tube'), tip = tb.pose ? tb.tip : hover(tb.tip, El); m1.premultiply(m2.makeTranslation(tip.x - El.x, tip.y - El.y, tip.z - El.z)); }
+    m1.decompose(pos, q, s2); }
+  const tipW = (tool) => (tool === 'scope' ? scope.localToWorld(B().tip.clone()) : tube.localToWorld(onTube(ETT.LEN)));
 
   // ---- where things live
   function home(obj, key, fast = false) { const Tb = tableV(), h = HOME[key], pos = [Tb.x + h.pos[0], Tb.y + h.pos[1], Tb.z + h.pos[2]], quat = h.basis ? new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...h.basis[0]), V(...h.basis[1]), V(...h.basis[2]))) : new THREE.Quaternion().setFromEuler(new THREE.Euler(...h.rot)); if (fast) { world.scene.attach(obj); obj.position.set(...pos); obj.quaternion.copy(quat); obj.scale.setScalar(1); } else hands.settle(obj, world.scene, { pos, quat, scale: 1 }, 0.25); }
-  /** The tube waits on the patient's upper chest, where it is easy to see and reach from the head of the bed (a display choice). */
-  function tubeHome(fast = false) { const P = ctx && ctx.P, c = P && (P.lm.chest || null); if (!c) return home(tube, 'tube', fast); const pos = P.lm.mouth.clone().lerp(c, 0.8); pos.y = c.y + 0.035; pos.x -= 0.06; const rot = [0, 0.5, Math.PI / 2];
+  /** The tube waits on the patient's upper chest, where it is easy to see and reach from the head of the bed (a display choice). It lies ON what is there: the
+   *  height is measured on the figure as it is drawn now (a ray cast down on its visible meshes), not taken from the chest landmark, which is on the gown
+   *  (with the chest bared for the monitors the tube used to float about 6 cm above the skin). */
+  const rcH = new THREE.Raycaster();
+  function tubeHome(fast = false) { const P = ctx && ctx.P, c = P && (P.lm.chest || null); if (!c) return home(tube, 'tube', fast); bend.to(ETT.R) && numerals.place(); const pos = P.lm.mouth.clone().lerp(c, 0.8); pos.x -= 0.06;
+    const meshes = []; P.root.traverse((o) => { if (o.isMesh && o.visible && !isTool(o)) meshes.push(o); }); let top = null;
+    for (const [dx, dz] of [[0, 0], [0.05, 0.03], [0.02, 0.09], [0.06, 0.12], [-0.03, 0.05]]) { rcH.set(toW(V(pos.x + dx, c.y + 0.4, pos.z + dz)), dirW(V(0, -1, 0))); rcH.far = 0.8; const h = rcH.intersectObjects(meshes, false)[0]; if (h) top = Math.max(top ?? -9, toL(h.point.clone()).y); }
+    pos.y = (top ?? c.y) + TT.od / 2 + 0.003; const rot = [0, 0.5, Math.PI / 2];
     if (fast) { P.root.add(tube); tube.position.copy(pos); tube.rotation.set(...rot); tube.scale.setScalar(1); if (T && T.tube) T.tube.home = { parent: P.root, pos: pos.clone(), quat: tube.quaternion.clone(), scale: V(1, 1, 1) }; } else hands.settle(tube, P.root, { pos: pos.toArray(), rot, scale: 1 }, 0.25); }
+  const isTool = (o) => { for (let q = o; q; q = q.parent) if (q === mac.obj || q === miller.obj || q === tube || q === view.holder || q === syringe || q === cEnd) return true; return false; };
   const stopDrags = (tool) => { for (const [id, d] of drags) if (d.tool === tool) drags.delete(id); };
-  function sendHome(tool) { const s = st[tool]; stopDrags(tool); anims = anims.filter((a) => a.tool !== tool); if (T && hands.held === T[tool]) hands.release(); Object.assign(s, { where: 'home', depth: 0, out: 0, armed: true, pose: false }); if (tool === 'scope') { s.lift = 0; home(scope, 'scope'); } else tubeHome(); }
+  const thingOf = (tool) => (!T ? null : tool === 'scope' ? T[st.scope.blade === 'miller' ? 'miller' : 'scope'] : T.tube);
+  function sendHome(tool) { const s = st[tool]; stopDrags(tool); anims = anims.filter((a) => a.tool !== tool); if (T && hands.held === thingOf(tool)) hands.release(); Object.assign(s, { where: 'home', out: 0, armed: true, pose: false });
+    if (tool === 'scope') { Object.assign(s, { s: 0, lift: 0, lever: 0, x: SHOW.X_ENTRY_M, entryX: null }); home(scope, B().key === 'miller' ? 'miller' : 'scope'); } else { s.m = tubeNew(); s.aim = [0, 0]; s.approach = SHOW.TUBE_APPROACH_M; Object.assign(st, { styletIn: true, syringeDocked: false, cuffMl: 0, tubeIn: false }); setBalloon(0); setPlunger(0); tubeHome(); } }
   function setPlunger(ml) { if (plunger) plunger.position.z = -(SY.travel_m_per_mL || 0.006) * ml; }
   function setBalloon(ml) { const k = Math.min(1, ml / CUFF_MAX_ML); for (const m of [parts.cuffMesh, parts.balloonMesh]) if (m) m.morphTargetInfluences[m.morphTargetDictionary.inflate] = k; }
   /** Stand the circuit's end on a connector: its own +Y along the connector's axis, turned about that axis so the Y-piece leads toward the machine. */
@@ -188,7 +223,7 @@ export async function mountTube({ world, hands, periop, airway }) {
     let y = null; for (const dx of [0.2, -0.2, 0.15, -0.15]) { y = cast(m.x + dx, m.z); if (y != null) break; } if (y == null) { top = { P, key: m.clone(), y: null }; return top; }
     const edge = (fx, fz) => { let k = 0, on = 0; for (; k < 70 && k - on < 4; k++) { const h = cast(m.x + fx * (k + 1) * 0.02, m.z + fz * (k + 1) * 0.02); if (h != null && h > y - 0.05) on = k + 1; } return on * 0.02; };      /* how far the top goes on, in 2 cm steps, to the patient's left, right, and beyond the head (a gap of under 8 cm between two sections of the top is not its edge) */
     // the crown of the head, measured on the figure when it is light enough to cast rays on (rays down along the middle line, beyond the eyes, in 1 cm steps); otherwise the landmark estimate
-    let crown = Math.min(P.lm.eyeL.z, P.lm.eyeR.z) - HEAD.crown, tris = 0; const body = []; P.root.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh && o !== scope && !/^(laryngoscope|tracheal_tube)$/.test((o.parent || {}).name || '')) { let own = true; for (let q = o; q && q !== P.root; q = q.parent) if (q === scope || q === tube) own = false; if (own) { body.push(o); tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } } });
+    let crown = Math.min(P.lm.eyeL.z, P.lm.eyeR.z) - HEAD.crown, tris = 0; const body = []; P.root.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh && !isTool(o)) { body.push(o); tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
     if (body.length && tris < 200000) { const z = Math.min(P.lm.eyeL.z, P.lm.eyeR.z); let last = null; for (let k = 4; k < 30; k++) { rcD.set(toW(V(m.x, 1.5, z - k * 0.01)), V(0, -1, 0)); if (rcD.intersectObjects(body, false).some((h) => toL(h.point.clone()).y > y + 0.03)) last = k; else if (last != null && k - last > 2) break; } if (last != null) crown = z - (last + 1) * 0.01; }
     top = { P, key: m.clone(), y, x1: m.x + edge(1, 0), x0: m.x - edge(-1, 0), z0: m.z - edge(0, -1), crown }; return top; }
   /** The way for both limbs, in the patient's frame: [points], and which of them lie on the table (those are kept side by side, not one on the other). */
@@ -207,34 +242,57 @@ export async function mountTube({ world, hands, periop, airway }) {
     [[limbs[0], 1], [limbs[1], -1]].forEach(([mesh, sg]) => { const pts = W.map((q, i) => { const p = toW(q.p.clone()); if (i < 2) return p.addScaledVector(half, sg); if (i >= n - 2) return p.addScaledVector(halfB, sg);
         const t = W[Math.min(n - 1, i + 1)].p.clone().sub(W[i - 1].p).setY(0).normalize(), side = dirW(V(-t.z, 0, t.x)), k = Math.sign(side.dot(half)) || 1; return p.addScaledVector(side, sg * k * (LIMB_R + 0.003)); }); runLimb(mesh, pts); }); }
 
-  // ---- what the movement does: every change of depth or lift, from a finger, a pose or "Do it for me", goes through these
-  const note = (id, text) => { if (C.done[id]) C.done[id].note = text; };
-  /** The tool's tip has come to its place at the mouth: from here it is on its path. False (and said) when refused. */
+  // ---- the anatomy answers: the blade's real pose into the model, the model's morphs onto the lining, the lamp, the count of what the eye sees
+  function evalBlade() { const sc = st.scope, inMouth = sc.where === 'mouth', s = C ? snap() : {}, base = { elm: st.elm, head: C && C.done.sniff ? 'sniff' : 'neutral', glottisOpen: s.tofRatio != null && s.tofRatio > 0.7 ? SHOW.GLOTTIS_OPEN_UNRELAXED : K('GLOTTIS_OPEN_RELAXED'), jaw: clamp(st.jaw / SHOW.JAW_MAX, 0, 1), scriptedFail: !!(C && C.runner.intubationAttemptStatus && inProg() && C.runner.intubationAttemptStatus().scriptedFailure) };
+    if (inMouth) { const g = scopeGeom(sc); last = bladeStep(A, { ...base, blade: sc.blade, tip: g.tip.toArray(), handle: g.h.toArray(), liftM: sc.lift * K('LIFT_M'), lever: sc.lever, sweep: sc.entryX == null ? 0 : sweepOf(sc.entryX, sc.x) }); } else last = bladeStep(A, base);
+    last.glottisOpen = base.glottisOpen; last.head = base.head; last.scriptedFail = base.scriptedFail; return last; }
+  const tubeArgs = (dL) => ({ dL, aim: st.tube.aim, stylet: st.styletIn, epiglottis: last.epiglottis, glottisOpen: last.glottisOpen });
+
+  // ---- the engine's attempt
+  function startAttempt(by) { if (tubed()) { refuse('The tube is already in.'); return false; } if (inProg()) return true; let ok = false, r = null;
+    if (by === 'blade') { r = ctx.act('blade'); ok = !!r && r.ok !== false && inProg(); if (ok) { st.record.blade = { t: C.runner.simTime, by: 'hand', blade: st.scope.blade }; note('blade', `by hand, ${BLADES[st.scope.blade].label}`); } }
+    else { r = C.runner.intubate(); ok = !!r && r.ok !== false; if (ok) ctx.say('The tube is in the mouth with no laryngoscope. The clock is running: no breath is given while it is there.'); else refuse('Cannot pass a tube now' + (r && r.reason ? ': ' + r.reason : '') + '.'); }
+    if (ok) { const n = snap().intubationAttemptCount; st.record.attempts.push({ n, startedAt: +C.runner.simTime.toFixed(1), by, blade: by === 'blade' ? st.scope.blade : null, outcome: 'in_progress' }); log('attempt_started', { n, by }); st.disclosed = ''; } return ok; }
+  function endAttempt(outcome, reason, sayText) { const a = st.record.attempts.at(-1); st.endSay = sayText == null ? '' : sayText; const r = C.runner.endIntubationAttempt({ outcome, reason }); if (!r || r.ok === false) { delete st.endSay; return r; }
+    if (r.outcome !== outcome) st.endSay = 'The attempt has failed.'; if (a) Object.assign(a, { outcome: r.outcome, reason, endedAt: +C.runner.simTime.toFixed(1), seconds: +(+r.durationSec).toFixed(1) }); log('attempt_ended', { outcome: r.outcome, reason, seconds: +(+r.durationSec).toFixed(1) }); return r; }
+
+  // ---- what the movement does: every change, from a control, a finger on the picture, a tracked hand or "Do it for me", goes through these
+  /** The tool's tip has come to its place at the mouth: from here it is on its line. False (and said) when refused. */
   function enterMouth(tool) { const s = st[tool]; if (airway.onFace) { s.armed = false; refuse('Take the mask off the face first.'); return false; }
-    if (tool === 'tube' && st.scope.where !== 'mouth' && !tubed()) { s.armed = false; refuse(NO_VIEW); return false; }      /* no blade in the mouth: the tube does not go in, and nothing is made up about where it would go */
-    if (tool === 'scope' && !C.done.open) ctx.act('open'); Object.assign(s, { where: 'mouth', depth: 0, out: 0 }); if (tool === 'scope') s.lift = 0; if (T && hands.held === T[tool]) hands.release(); return true; }
+    if (tool === 'scope' && !C.done.open) ctx.act('open'); Object.assign(s, { where: 'mouth', out: 0 }); if (tool === 'scope') Object.assign(s, { s: 0, lift: 0, lever: 0, x: SHOW.X_ENTRY_M, entryX: null }); else { s.m = tubeNew(); tubeStep(A, TT, s.m, tubeArgs(0)); }
+    if (T && hands.held === thingOf(tool)) hands.release(); log(tool + '_at_the_lips'); return true; }
   /** Back out past the lips, into the air and into your hand. False (and said) when refused. */
-  function leaveMouth(tool) { const s = st[tool], E = tool === 'scope' ? bladePath().E : tubePath().E;
-    if (tool === 'scope') { if (inProg()) { refuse('The tube is not through the cords yet: hold the view.'); return false; } if (tubed() && C.done.blade && !C.done.bladeout) { ctx.act('bladeout'); st.record.bladeout = { t: C.runner.simTime, tubeDepthCm: +(st.tube.depth * 100).toFixed(1) }; } s.lift = 0; }
-    else if (tubed()) { refuse('The tube is in: taking it out is the case\'s own step (Extubate).'); return false; }
-    Object.assign(s, { where: 'air', depth: 0, out: 0, armed: false }); s.tip.copy(E); if (!hands.carry('air:' + tool)) sendHome(tool); return true; }
-  function scopeTo(depth, lift) { const sc = st.scope, P = bladePath(); if (lift != null) { sc.lift = clamp(lift, 0, 1); st.record.maxLift = Math.max(st.record.maxLift, +sc.lift.toFixed(3)); } if (depth == null) return;
-    let to = clamp(depth, 0, 1); const from = sc.depth;
-    if (from < P.teeth && to >= P.teeth && !inProg()) { const r = ctx.act('blade'); if (!r || r.ok === false) to = Math.max(from, P.teeth - 0.01);      /* the engine refuses (not induced, the tube already in): the tip stops at the teeth and the case has said why */
-      else { st.record.blade = { t: C.runner.simTime, by: 'hand' }; note('blade', 'by hand'); ctx.say(`${r.say} The view through the laryngoscope is not drawn in this build.`); } }
-    sc.depth = to; }
-  function tubeTo(depth) { const tb = st.tube, was = tb.depth >= PAST_M, isIn = tubed(), view = hasView(); let x = Math.max(0, depth);
-    if (isIn && x < PAST_M) { x = PAST_M; refuse('The tube is in: taking it out is the case\'s own step (Extubate).'); }
-    const cap = view || isIn || was ? TUBE_MAX_M : GLOTTIS_M;      /* without a view the tip goes no further than the glottis point: nothing beyond it is simulated */
-    if (x > cap) { if (cap === GLOTTIS_M) refuse(st.scope.where === 'mouth' && st.scope.lift > LIFT_ANY && C.done.blade && !inProg() ? 'The engine\'s attempt has ended: take the blade out past the lips and start again.' : NO_VIEW); x = cap; }
-    tb.depth = x; if (x >= PAST_M && !was) { let r = null; if (!C.done.tube) r = ctx.act('tube'); st.record.tube = { t: C.runner.simTime, by: 'hand', depthCm: +(x * 100).toFixed(1), bladeDepth: +st.scope.depth.toFixed(3), lift: +st.scope.lift.toFixed(3) };
-      note('tube', `by hand: ${(x * 100).toFixed(1)} cm at the teeth, blade lift ${Math.round(st.scope.lift * 100)}% (recorded, not scored)`); prev.tube = !!C.done.tube; if (r && r.ok !== false) ctx.say(`${r.say} The cuff is past the glottis point of this build's path. Whether the tube is in is the engine's own attempt.`); } }
-  /** Move a tool along its path by a distance (m; depth) and along the handle (m; lift). Pulling back past the lips takes it out. */
-  function moveScope(dDepth, dLift) { const sc = st.scope, P = bladePath(); if (dLift) scopeTo(null, sc.lift + dLift / LIFT_M); if (!dDepth) return; const s = sc.depth + dDepth / P.L;
-    if (s < 0) { sc.out += -s * P.L; scopeTo(0, null); if (sc.out > EXIT_M && !leaveMouth('scope')) sc.out = 0; return; } sc.out = 0; scopeTo(s, null); }
-  function moveTube(d) { const tb = st.tube, x = tb.depth + d; if (x < 0) { tb.out += -x; tubeTo(0); if (tb.out > EXIT_M && !leaveMouth('tube')) tb.out = 0; return; } tb.out = 0; tubeTo(x); }
-  /** In the air: the tip goes where the hand takes it; at its place at the mouth it goes onto its path (true). */
-  function moveAir(tool, delta) { const s = st[tool], E = tool === 'scope' ? bladePath().E : tubePath().E; s.tip.add(delta); const off = s.tip.clone().sub(E); if (off.length() > 0.45) s.tip.copy(E).addScaledVector(off.normalize(), 0.45);
+  function leaveMouth(tool) { const s = st[tool], E = lipsL(tool);
+    if (tool === 'scope') { if ((inLumen() || tubed()) && C.done.blade && !C.done.bladeout) { selfAct = true; try { ctx.act('bladeout'); } finally { selfAct = false; } st.record.bladeout = { t: C.runner.simTime, tubeDepthCm: +(st.tube.m.L * 100).toFixed(1) }; } Object.assign(s, { lift: 0, lever: 0, s: 0, entryX: null }); log('blade_out'); }
+    else { if (tubed()) { refuse('The tube is in: taking it out is the case\'s own step (Extubate).'); return false; } s.m = tubeNew(); st.tubeIn = false; log('tube_out'); }
+    Object.assign(s, { where: 'air', out: 0, armed: false }); s.tip.copy(E); if (!hands.carry(thingOf(tool).id)) sendHome(tool); evalBlade(); return true; }
+  /** The lift control: up lifts along the handle; down, past nothing, rocks the handle back on the upper teeth. dM: metres of hand along the handle. */
+  function liftBy(dM) { const sc = st.scope, full = K('LEVER_FULL_RAD') * 1.5, perM = K('LEVER_FULL_RAD') / SHOW.LEVER_PULL_M;
+    if (dM > 0) { const un = Math.min(sc.lever, dM * perM); sc.lever -= un; dM -= un / perM; sc.lift = clamp(sc.lift + dM / K('LIFT_M'), 0, 1); } else { const dn = Math.min(sc.lift * K('LIFT_M'), -dM); sc.lift = clamp(sc.lift - dn / K('LIFT_M'), 0, 1); sc.lever = clamp(sc.lever + (-dM - dn) * perM, 0, full); }
+    st.record.maxLift = Math.max(st.record.maxLift, +sc.lift.toFixed(3)); st.record.maxLeverRad = Math.max(st.record.maxLeverRad, +sc.lever.toFixed(3)); }
+  /** Move the laryngoscope: along its line (m), along its handle (m), across the mouth (m, + toward the patient's left), and/or rock it (radians). Drawn back past the lips it comes out. */
+  function moveScope(dS = 0, dLiftM = 0, dX = 0, dLever = 0) { const sc = st.scope, P = bladePath(sc.blade), before = last; if (sc.where !== 'mouth') return;
+    if (dLiftM) liftBy(dLiftM); if (dLever) sc.lever = clamp(sc.lever + dLever, 0, K('LEVER_FULL_RAD') * 1.5); if (dX) sc.x = clamp(sc.x + dX, SHOW.X_MIN_M, SHOW.X_MAX_M);
+    if (dS) { let s = sc.s + dS; if (s < 0) { sc.out += -s; s = 0; if (sc.out > EXIT_M) { sc.s = 0; leaveMouth('scope'); return; } } else sc.out = 0; s = Math.min(s, P.L);
+      if (sc.s < P.teethS && s >= P.teethS) { if (!startAttempt('blade')) s = Math.max(sc.s, P.teethS - 0.001); else { sc.entryX = sc.x; ctx.say(`${C.lastSay} Look into the mouth: the picture is from where you stand.`); } }      /* refused (not induced, the tube already in): the tip stops at the teeth and the case has said why */
+      if (s < P.teethS) sc.entryX = null; sc.s = s; }
+    evalBlade(); if (last.contact !== before.contact) log('blade_contact', { contact: last.contact, blade: sc.blade }); if (last.teeth && !before.teeth) { st.record.dentalContacts++; log('dental_contact'); refuse('The blade is bearing on the upper teeth.'); }
+    if (st.tube.where === 'mouth' && st.tube.m.route === 'pharynx') { const b0 = st.tube.m.state; tubeStep(A, TT, st.tube.m, tubeArgs(0)); if (st.tube.m.state !== b0) onTubeState(b0); } }      /* a tube waiting in the pharynx meets what the blade has just moved */
+  /** Advance (or withdraw) the tube by a length through the teeth. */
+  function moveTube(d) { const tb = st.tube, m = tb.m; if (tb.where !== 'mouth' || !d) return; const before = m.state, L0 = m.L, Lg = m.L - m.q;
+    if (m.L + d < 0) { tb.out += -(m.L + d); if (tb.out > EXIT_M) { if (leaveMouth('tube')) return; tb.out = 0; } } else tb.out = 0;
+    if (tubed() && m.route === 'trachea') { const lo = Lg + TT.cuff1 + 0.002, hi = Lg + A.tracheaLen - 0.002; if (m.L + d < lo) { d = lo - m.L; refuse('The tube is in: taking it out is the case\'s own step (Extubate).'); } else if (m.L + d > hi) { d = hi - m.L; refuse('The tip is at the carina of this build\'s model: with the circuit on, the tube goes no deeper here.'); } }
+    if (m.route !== 'pharynx' && d < 0 && m.L + d < Lg) { if (st.circuitAt === 'tube') { refuse('Take the circuit off the tube before you draw it back.'); return; } if (st.cuffMl > 0.2) { refuse('The cuff has air in it: this build does not draw an inflated cuff back through the larynx. Syringe on the pilot balloon, press and hold, to let it down.'); d = Lg - m.L; } }
+    if (L0 < SHOW.TUBE_TEETH_M && L0 + d >= SHOW.TUBE_TEETH_M && !inProg() && !tubed() && !startAttempt('tube')) d = SHOW.TUBE_TEETH_M - 0.001 - L0;
+    tubeStep(A, TT, m, tubeArgs(d)); st.tubeIn = m.route !== 'pharynx'; if (m.state !== before) onTubeState(before); else if (m.blocked && d > 1e-5 && m.L <= L0 + 1e-6) refuse('The tube meets resistance and will not advance.'); if (m.stop && d > 0) refuse('The tube goes no farther in this build\'s model.'); }
+  function onTubeState(before) { const m = st.tube.m, now = m.state, seen = !!(report && report.foldsSeen); log('tube_state', { from: before, to: now, depthCm: m.depthCm, aim: st.tube.aim.map((v) => +v.toFixed(2)), stylet: st.styletIn, epiglottis: +last.epiglottis.toFixed(2), foldsSeen: seen, blade: st.scope.where === 'mouth' ? st.scope.blade : null });
+    if (now.startsWith('blocked:')) refuse('The tube meets resistance and will not advance.');
+    if (m.route === 'trachea' && !/^(between_folds|cuff_at_folds|tracheal|mainstem)/.test(before)) { st.record.tube = { t: C.runner.simTime, by: 'hand', seen, blade: st.scope.where === 'mouth' ? st.scope.blade : null, lift: +st.scope.lift.toFixed(2), epiglottis: +last.epiglottis.toFixed(2), aim: st.tube.aim.slice() };
+      if (!C.done.tube) { selfAct = true; try { const r = ctx.act('tube'); if (r && r.ok !== false) { const t = seen ? 'The tube passes between the vocal folds, in view.' : 'The tube advances. You did not see it pass between the folds.'; ctx.say(t, seen); note('tube', `by hand${seen ? ', seen to pass' : ', not seen to pass'} (recorded, not scored)`); } } finally { selfAct = false; } prev.tube = !!C.done.tube; } }
+    st.record.tubeNow = { state: now, depthCm: m.depthCm, cuffBelowFoldsCm: m.cuffBelowFoldsM == null ? null : +(m.cuffBelowFoldsM * 100).toFixed(1), tipToCarinaCm: m.tipToCarinaM == null ? null : +(m.tipToCarinaM * 100).toFixed(1) }; }
+  function setAim(x, y) { const tb = st.tube; tb.aim = [clamp(x, -1, 1), clamp(y, -1, 1)]; if (tb.where === 'mouth') { const b0 = tb.m.state; tubeStep(A, TT, tb.m, tubeArgs(0)); if (tb.m.state !== b0) onTubeState(b0); } }
+  /** In the air: the tip goes where the hand takes it; at its place at the mouth it goes onto its line (true). */
+  function moveAir(tool, delta) { const s = st[tool], E = lipsL(tool); s.tip.add(delta); const off = s.tip.clone().sub(E); if (off.length() > 0.45) s.tip.copy(E).addScaledVector(off.normalize(), 0.45);
     const d = s.tip.distanceTo(E); if (!s.armed && d > REARM_M) s.armed = true; return s.armed && d < CAPTURE_M && enterMouth(tool); }
 
   // ---- hands: taking hold. A press is asked here first (js/or_manip.js); what is not ours goes on to the hands' own press-and-hold and to looking round
@@ -242,138 +300,210 @@ export async function mountTube({ world, hands, periop, airway }) {
   const facing = (E) => ({ p: toW(E.clone()), n: cam.getWorldDirection(V()) });
   const onPlane = (ray, pl) => { const k = ray.dir.dot(pl.n); if (Math.abs(k) < 1e-5) return null; const t = pl.p.clone().sub(ray.origin).dot(pl.n) / k; return t > 0 ? ray.origin.clone().addScaledVector(ray.dir, t) : null; };
   /** Take a tool into the air under a hand: from where it lies or from your hand. With a finger, it keeps its place on the glass and goes to the plane through the mouth. */
-  function toAir(tool, t) { const s = st[tool], E = tool === 'scope' ? bladePath().E : tubePath().E; if (s.where === 'mouth' || s.where === 'air') return true; if (!hands.carry('air:' + tool)) return false; const obj = tool === 'scope' ? scope : tube; obj.updateWorldMatrix(true, true); const w = tipW(tool);
+  function toAir(tool, t) { const s = st[tool], E = lipsL(tool), th = thingOf(tool); if (s.where === 'mouth' || s.where === 'air') return true; if (!hands.carry(th.id)) return false; const obj = tool === 'scope' ? scope : tube; obj.updateWorldMatrix(true, true); const w = tipW(tool);
     if (t.pose) s.tip.copy(toL(w)); else { const pl = facing(E), q = sp(w), ins = world.insets || {}, pad = 44, x = clamp(q.x, (ins.l || 0) + pad, innerWidth - (ins.r || 0) - pad), y = clamp(q.y, (ins.t || 0) + pad, innerHeight - (ins.b || 0) - pad), hit = q.front ? onPlane(input.rayAt(x, y), pl) : null; s.tip.copy(toL(hit || pl.p)); }      /* where it is on the glass, brought inside the open picture if your hand held it at the edge */
-    s.where = 'air'; s.pose = !!t.pose; s.armed = true; ctx.P.root.attach(obj); if (T && hands.said === T[tool].holdHint && world.toast) world.toast('', 0.01); return true; }      /* the hint said when it was picked up lies over the face on an upright phone: it goes as soon as the drag begins (the line at the top of the picture says the same) */
+    s.where = 'air'; s.pose = !!t.pose; s.armed = true; ctx.P.root.attach(obj); if (T && hands.said === th.holdHint && world.toast) world.toast('', 0.01); return true; }
   const sp = (v) => input.screenOf(v), zonePx = (t) => (t.pointerType === 'touch' ? 30 : 18);
-  const onHandle = (t) => st.scope.where === 'mouth' && pxToLine(t.screen.x, t.screen.y, blade.handle.map((p) => sp(scope.localToWorld(p.clone())))) < zonePx(t);
-  const onScope = (t) => st.scope.where === 'mouth' && pxToLine(t.screen.x, t.screen.y, [sp(scope.localToWorld(blade.tip.clone().multiplyScalar(0.4))), sp(scope.localToWorld(V())), sp(scope.localToWorld(blade.handle[0].clone()))]) < zonePx(t);
-  const onTube = (t) => st.tube.where === 'mouth' && pxToLine(t.screen.x, t.screen.y, [0, 0.25, 0.5, 0.75, 1].map((k) => sp(tube.localToWorld(V().setFromMatrixPosition(arcFrame(k * Math.max(0.02, ETT.LEN - st.tube.depth - 0.01), ETT.R)))))) < zonePx(t);
-  const busyTool = (tool) => [...drags.values()].some((d) => d.tool === tool);
-  input.claim = (t) => { if (!ctx || !C || !st || !T || !ctx.P || !world.enabled || !near()) return false; let d = null;
-    if (t.pose) { let best = GRAB_M; for (const tool of ['scope', 'tube']) { if (busyTool(tool)) continue; const s = st[tool], grip = tool === 'scope' ? scope.localToWorld(blade.handle[0].clone().lerp(blade.handle[1], 0.5)) : ((s.where === 'mouth' ? parts.top : parts.grip) || tube).getWorldPosition(V()), dist = grip.distanceTo(t.pose.pos);
-        if (dist < best && (s.where !== 'home' || !hands.held)) { best = dist; d = { tool, mode: 'pose' }; } }
-      if (!d || (st[d.tool].where === 'home' && T[d.tool].onTake() === false) || !toAir(d.tool, t)) return false; anims = anims.filter((a) => a.tool !== d.tool); drags.set(t.id, d); return true; }
-    const pk = hands.peek({ clientX: t.screen.x, clientY: t.screen.y }), h = hands.held, mine = h === T.scope ? 'scope' : h === T.tube ? 'tube' : null;
-    if (pk && !h && !pk.far && (pk.id === 'air:scope' || pk.id === 'air:tube')) d = { tool: pk.id.slice(4), mode: 'free', pending: true };      /* a press on a tool where it lies: a tap picks it up, a drag picks it up and moves it */
+  const onHandle = (t) => st.scope.where === 'mouth' && pxToLine(t.screen.x, t.screen.y, B().handle.map((p) => sp(scope.localToWorld(p.clone())))) < zonePx(t);
+  const onScope = (t) => st.scope.where === 'mouth' && pxToLine(t.screen.x, t.screen.y, [sp(scope.localToWorld(B().tip.clone().multiplyScalar(0.4))), sp(scope.localToWorld(V())), sp(scope.localToWorld(B().handle[0].clone()))]) < zonePx(t);
+  const onTubeLine = (t) => st.tube.where === 'mouth' && pxToLine(t.screen.x, t.screen.y, [0, 0.25, 0.5, 0.75, 1].map((k) => sp(tube.localToWorld(onTube(k * Math.max(0.02, ETT.LEN - st.tube.m.L - 0.01)))))) < zonePx(t);
+  const busyTool = (tool) => [...drags.values()].some((d) => d.tool === tool) || ui.active().some((p) => (tool === 'scope' ? p === 'blade' || p === 'lift' : p === 'tube' || p === 'aim'));
+  const mineOf = (h) => (!h || !T ? null : h === T.scope || h === T.miller ? 'scope' : h === T.tube ? 'tube' : null);
+  input.claim = (t) => { if (!ctx || !C || !st || !T || !ctx.P || !live || (!world.enabled && !t.pose) || !near()) return false; let d = null;
+    if (t.pose) { let best = GRAB_M; for (const tool of ['scope', 'tube']) { if (busyTool(tool)) continue; const s = st[tool], cands = tool === 'scope' ? (s.where === 'home' ? ['mac', 'miller'] : [s.blade]) : [null];
+        for (const bk of cands) { const b = bk && blades[bk], grip = tool === 'scope' ? b.obj.localToWorld(b.handle[0].clone().lerp(b.handle[1], 0.5)) : ((s.where === 'mouth' ? parts.top : parts.grip) || tube).getWorldPosition(V()), dist = grip.distanceTo(t.pose.pos);
+          if (dist < best && (s.where !== 'home' || !hands.held)) { best = dist; d = { tool, mode: 'pose', blade: bk }; } } }
+      if (!d) return false; const th = d.tool === 'scope' && st.scope.where === 'home' ? T[d.blade === 'miller' ? 'miller' : 'scope'] : thingOf(d.tool); if ((st[d.tool].where === 'home' && th.onTake() === false) || !toAir(d.tool, t)) return false; anims = anims.filter((a) => a.tool !== d.tool); drags.set(t.id, d); return true; }
+    const pk = hands.peek({ clientX: t.screen.x, clientY: t.screen.y }), h = hands.held, mine = mineOf(h);
+    if (pk && !h && !pk.far && (pk.id === 'air:scope' || pk.id === 'air:scope:miller' || pk.id === 'air:tube')) d = { tool: pk.id === 'air:tube' ? 'tube' : 'scope', mode: 'free', pending: true, id: pk.id };      /* a press on a tool where it lies: a tap picks it up, a drag picks it up and moves it */
     else if (pk || (h && !mine)) return false;
     else if (onHandle(t)) d = { tool: 'scope', mode: 'lift' };
     else if (onScope(t)) d = { tool: 'scope', mode: 'depth' };
-    else if (onTube(t) || (!mine && st.tube.where === 'mouth' && !tubed())) d = { tool: 'tube', mode: 'depth' };
+    else if (onTubeLine(t) || (!mine && st.tube.where === 'mouth' && !tubed() && st.scope.where !== 'mouth')) d = { tool: 'tube', mode: 'depth' };
     else if (mine) d = { tool: mine, mode: 'free' };
+    else if (st.tube.where === 'mouth' && !tubed()) d = { tool: 'tube', mode: 'depth' };
     else if (st.scope.where === 'mouth') d = { tool: 'scope', mode: 'depth' };
     if (!d || busyTool(d.tool)) return false; d.moved = 0; if (d.mode === 'free' && !d.pending && !toAir(d.tool, t)) return false; anims = anims.filter((a) => a.tool !== d.tool); drags.set(t.id, d); return true; };
   /** A finger's movement along a line of the room, in meters: as the line is seen if it lies across the line of sight, otherwise away from you is along it. */
   function along(t, pr, atW, axisW, minSeen) { const a = sp(atW), b = sp(atW.clone().addScaledVector(axisW, 0.02)), vx = (b.x - a.x) / 0.02, vy = (b.y - a.y) / 0.02, len = Math.hypot(vx, vy), ppm = input.pxPerMeter(atW), dx = t.screen.x - pr.screen.x, dy = t.screen.y - pr.screen.y, seen = len >= minSeen * ppm;
     lastAxis = { seen, pxPerM: Math.round(seen ? len : ppm) }; return seen ? (dx * vx + dy * vy) / (len * len) : -dy / ppm; }
+  /** The tube's line of travel now, in the airway model's frame. */
+  const tubeDir = () => { const m = st.tube.m, E = V(...A.tubeEntry); if (m.route === 'esophagus') return V(...A.esoDir); if (m.route === 'trachea') return V(...A.tracheaDir); return V(...aimPoint(A, st.tube.aim, st.styletIn).p).sub(E).normalize(); };
   input.on((type, t, pr) => { if (type === 'start') return; const d = drags.get(t.id); if (!d || !st || !ctx) { drags.delete(t.id); return; }
-    if (type !== 'move') { drags.delete(t.id); if (d.pending && type === 'end') hands.use('air:' + d.tool); return; }      /* a tap on a tool where it lies is the hands' own pick-up */
-    const s = st[d.tool];
-    if (d.pending) { d.moved += Math.hypot(t.screen.x - pr.screen.x, t.screen.y - pr.screen.y); if (d.moved < TAP_PX) return; d.pending = false; if (T[d.tool].onTake() === false || !toAir(d.tool, t)) { drags.delete(t.id); return; } }
+    if (type !== 'move') { drags.delete(t.id); if (d.pending && type === 'end') hands.use(d.id); return; }      /* a tap on a tool where it lies is the hands' own pick-up */
+    if (!live) return; const s = st[d.tool];
+    if (d.pending) { d.moved += Math.hypot(t.screen.x - pr.screen.x, t.screen.y - pr.screen.y); if (d.moved < TAP_PX) return; d.pending = false; if (T[d.id === 'air:scope:miller' ? 'miller' : d.id === 'air:tube' ? 'tube' : 'scope'].onTake() === false || !toAir(d.tool, t)) { drags.delete(t.id); return; } }
     if (d.mode === 'pose') { const dl = dirL(t.pose.pos.clone().sub(pr.pose.pos)); s.pose = true;
       if (s.where === 'air') moveAir(d.tool, dl);
       else if (s.where !== 'mouth') drags.delete(t.id);
-      else if (d.tool === 'tube') moveTube(dl.dot(tubePath().tan));
-      else { const P = bladePath(), tn = P.tan(s.depth), ax = handleAxis(P.turn(s.depth)), c = tn.dot(ax), k = 1 - c * c || 1, pt = dl.dot(tn), pa = dl.dot(ax); moveScope((pt - c * pa) / k, (pa - c * pt) / k); }      /* the hand's movement resolved onto the path's line and the handle's line */
+      else { const da = lDirToA(dl.clone().normalize()).multiplyScalar(dl.length());
+        if (d.tool === 'tube') { const dir = tubeDir(), adv = da.dot(dir); if (st.tube.m.route === 'pharynx') { const side = da.clone().addScaledVector(dir, -adv), reach = Math.max(0.03, V(...aimPoint(A, st.tube.aim, st.styletIn).p).sub(V(...A.tubeEntry)).length()), k = reach / Math.max(0.01, reach - chordOf(st.tube.m.L, ETT.R)); setAim(st.tube.aim[0] + Math.min(k, 6) * side.x / K('AIM_SPAN_LAT_M'), st.tube.aim[1] + Math.min(k, 6) * side.dot(V(...A.aimFwd)) / K('AIM_SPAN_AP_M')); } moveTube(adv); }      /* the tip goes where the hand goes: what the hand moves across its line of travel re-aims it */
+        else { const g = scopeGeom(), tn = g.P.tan(s.s), c = tn.dot(g.h), k = 1 - c * c || 1, pt = da.dot(tn), pa = da.dot(g.h); moveScope((pt - c * pa) / k, (pa - c * pt) / k, da.x); } }      /* the hand's movement resolved onto the blade's line, the handle's line and across the mouth */
       return; }
     s.pose = false;
-    if (s.where === 'air') { const pl = facing(d.tool === 'scope' ? bladePath().E : tubePath().E), a = onPlane(pr.ray, pl), b = onPlane(t.ray, pl); if (a && b && moveAir(d.tool, dirL(b.sub(a)))) d.mode = 'depth'; return; }
+    if (s.where === 'air') { const pl = facing(lipsL(d.tool)), a = onPlane(pr.ray, pl), b = onPlane(t.ray, pl); if (a && b && moveAir(d.tool, dirL(b.sub(a)))) d.mode = 'depth'; return; }
     if (s.where !== 'mouth') { drags.delete(t.id); return; }
-    if (d.tool === 'tube') { const P = tubePath(); moveTube(along(t, pr, toW(P.E.clone()), dirW(P.tan.clone()), 0.5)); if (s.where === 'air') d.mode = 'free'; return; }
-    const P = bladePath();
-    if (d.mode === 'lift') moveScope(0, along(t, pr, scope.localToWorld(blade.handle[1].clone()), dirW(handleAxis(P.turn(s.depth))), 0.3) * LIFT_GAIN_2D);
-    else { moveScope(along(t, pr, toW(P.at(s.depth)), dirW(P.tan(s.depth)), 0.5), 0); if (s.where === 'air') d.mode = 'free'; } });
+    if (d.tool === 'tube') { moveTube(along(t, pr, view.toWorld(st.tube.m.tip || A.tubeEntry), view.dirToWorld(tubeDir()), 0.5)); if (s.where === 'air') d.mode = 'free'; return; }
+    const g = scopeGeom();
+    if (d.mode === 'lift') moveScope(0, along(t, pr, scope.localToWorld(B().handle[1].clone()), view.dirToWorld(g.h.clone()), 0.3) * LIFT_GAIN_2D);
+    else { moveScope(along(t, pr, view.toWorld(g.tip0.clone()), view.dirToWorld(g.P.tan(s.s)), 0.5), 0); if (s.where === 'air') d.mode = 'free'; } });
   { const g0 = world.onGrab, b0 = world.grabbing; world.onGrab = (e) => input.pointerDown(e) || (g0 ? g0(e) : false); world.grabbing = () => input.busy || (b0 ? b0() : false); }
 
-  /** "Do it for me" and the step list: a tool goes along its own path at a steady rate. `quiet` moves it without the case's actions (the list has already pressed them). */
-  function glide(tool, to, quiet) { anims = anims.filter((a) => a.tool !== tool); stopDrags(tool); const s = st[tool]; if (s.where !== 'mouth') { if (T && hands.held === T[tool]) hands.release(); Object.assign(s, { where: 'mouth', depth: 0, out: 0, pose: false }); if (tool === 'scope') s.lift = 0; ctx.P.root.attach(tool === 'scope' ? scope : tube); } anims.push({ tool, to, quiet }); }
+  // ---- the operator's controls (js/or_lx_ui.js): each reports a movement; the same functions as every other hand
+  ui.on.blade = (dS, dX) => { if (live && st && st.scope.where === 'mouth') { anims = anims.filter((a) => a.tool !== 'scope'); moveScope(dS, 0, dX); } };
+  ui.on.lift = (dM) => { if (live && st && st.scope.where === 'mouth') { anims = anims.filter((a) => a.tool !== 'scope'); moveScope(0, dM); } };
+  ui.on.tube = (dM) => { if (!live || !st) return; const tb = st.tube; anims = anims.filter((a) => a.tool !== 'tube');
+    if (tb.where === 'mouth') { moveTube(dM); return; }
+    if (tb.where === 'home' || tb.where === 'hand') { if (dM <= 0) return; if (hands.held && hands.held !== T.tube) { refuse('Your hand is full: put that down first.'); return; } if (!hands.carry('air:tube')) return; tb.where = 'air'; tb.pose = true; tb.armed = true; tb.approach = SHOW.TUBE_APPROACH_M; ctx.P.root.attach(tube); log('tube_taken', { by: 'the TUBE control' }); }
+    if (tb.where === 'air') { tb.pose = true; tb.approach = clamp(tb.approach - dM, 0, SHOW.TUBE_APPROACH_M + 0.02); const E = lipsL('tube'); tb.tip.copy(E).add(aDirToL(V(...A.u).negate().add(V(-0.25, 0, 0)).normalize()).multiplyScalar(tb.approach)); if (tb.approach <= 0 && !enterMouth('tube')) tb.approach = 0.02; } };      /* in the operator's view the tube comes to the mouth along the way the right hand brings it: from the right and from outside */
+  ui.on.aim = (x, y) => { if (live && st) setAim(x, y); };
+  ui.on.elm = () => { if (!live || !st) return; st.elm = !st.elm; st.record.elmUsed = st.record.elmUsed || st.elm; log('external_laryngeal_pressure', { on: st.elm, by: 'assistant (assisted action)' }); ctx.say(st.elm ? 'An assistant presses on the larynx from outside (assisted).' : 'The assistant lets go of the larynx.'); evalBlade(); };
+  ui.on.end = (pad) => { if (st) log('let_go', { control: pad }); };
+
+  /** "Do it for me" and the step list: the same movements made for you at a steady rate, through the same functions (so the same model, the same refusals). */
+  function assist(tool, to) { anims = anims.filter((a) => a.tool !== tool); stopDrags(tool); const s = st[tool];
+    if (s.where !== 'mouth' && !to.out) { if (airway.onFace) { refuse('Take the mask off the face first.'); return false; } if (T && hands.held === thingOf(tool)) hands.release(); ctx.P.root.attach(tool === 'scope' ? scope : tube); s.pose = false; s.tip.copy(lipsL(tool)); if (!enterMouth(tool)) return false; }
+    anims.push({ tool, to }); log('assisted', { tool, to: to.out ? 'out' : 'in' }); return true; }
+  const glottisAim = () => [0, clamp(V(...A.glottis).sub(V(...A.eso)).dot(V(...A.aimFwd)) / K('AIM_SPAN_AP_M'), -1, 1)];
   function runAnims(dt) { for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i], s = st[a.tool]; if (s.where !== 'mouth') { anims.splice(i, 1); continue; }
-      if (a.tool === 'tube') { const nd = s.depth + clamp(a.to.depth - s.depth, -dt * 0.12, dt * 0.12); if (a.quiet) s.depth = nd; else { tubeTo(nd); if (Math.abs(s.depth - nd) > 1e-6) { anims.splice(i, 1); continue; } } if (Math.abs(s.depth - a.to.depth) < 1e-5) anims.splice(i, 1); continue; }
-      const P = bladePath(), step = dt * 0.09 / P.L;
-      if (a.to.out) { const nl = Math.max(0, s.lift - dt * 1.5); if (a.quiet) s.lift = nl; else scopeTo(null, nl); if (s.depth <= 1e-4) { anims.splice(i, 1); if (leaveMouth('scope') && st.scope.where === 'air') sendHome('scope'); continue; } const nd = Math.max(0, s.depth - step); if (a.quiet) s.depth = nd; else scopeTo(nd, null); continue; }
-      const nd = s.depth + clamp(a.to.depth - s.depth, -step, step), nl = s.lift + clamp(a.to.lift - s.lift, -dt * 1.5, dt * 1.5);
-      if (a.quiet) { s.depth = nd; s.lift = nl; } else { scopeTo(nd, nl); if (s.depth < nd - 1e-6) { anims.splice(i, 1); continue; } }      /* refused at the teeth: it stops there */
-      if (Math.abs(s.depth - a.to.depth) < 1e-4 && Math.abs(s.lift - a.to.lift) < 1e-3) anims.splice(i, 1); } }
+      if (a.tool === 'tube') { const L0 = s.m.L; if (a.to.aim) setAim(...a.to.aim); moveTube(clamp(a.to.L - s.m.L, -dt * 0.09, dt * 0.09)); if (s.where !== 'mouth' || Math.abs(s.m.L - a.to.L) < 1e-4 || Math.abs(s.m.L - L0) < 1e-7) anims.splice(i, 1); continue; }
+      const P = bladePath(s.blade);
+      if (a.to.out) { if (s.lift > 0 || s.lever > 0) { moveScope(0, -dt * 0.045); s.lever = Math.max(0, s.lever - dt); continue; } const s0 = s.s; moveScope(-dt * 0.08); if (s.where !== 'mouth') { anims.splice(i, 1); if (st.scope.where === 'air') sendHome('scope'); } else if (s0 <= 1e-5) moveScope(-EXIT_M); continue; }
+      const s0 = s.s, tx = 0; if (Math.abs(s.s - P.seatS) > 1e-4 || Math.abs(s.x - tx) > 1e-4) { moveScope(clamp(P.seatS - s.s, -dt * 0.07, dt * 0.07), 0, s.s >= P.teethS ? clamp(tx - s.x, -dt * 0.012, dt * 0.012) : 0); if (Math.abs(s.s - s0) < 1e-7 && s.s < P.teethS) anims.splice(i, 1); continue; }      /* refused at the teeth: it stops there */
+      if (s.lift < (a.to.lift ?? 1) - 1e-3) { moveScope(0, dt * 0.03); continue; } anims.splice(i, 1); } }
+
+  // ---- the operator's view: where the picture is taken from while the blade is in the mouth and you stand at the head
+  function openRect() { const ins = world.insets || { l: 0, t: 0, r: 0, b: 0 }, x0 = ins.l || 0, x1 = innerWidth - (ins.r || 0), yA = ins.t || 0, yB = innerHeight - (ins.b || 0), xs = [x0 + (x1 - x0) * 0.2, (x0 + x1) / 2, x0 + (x1 - x0) * 0.8]; let best = [yA, yA], run = null;
+    const free = (y) => xs.every((x) => { const e = document.elementFromPoint(x, y); return !e || e.tagName === 'CANVAS' || !!e.closest('#lxUI, #byHand'); });
+    for (let y = yA + 2; y <= yB; y += 4) { if (free(y) && y < yB - 2) { run = run || [y, y]; run[1] = y; } else { if (run && run[1] - run[0] > best[1] - best[0]) best = run; run = null; } } if (run && run[1] - run[0] > best[1] - best[0]) best = run;
+    return { x0, x1, y0: best[0], y1: best[1] + 4 }; }
+  function opView(on) { if (!on) { if (op) { op = null; ui.show(false); chip.classList.remove('op'); chip.style.top = chip.style.left = ''; ruler.m.visible = ruler.mark.visible = false; world.release(); if (ctx && ctx.P && periop && periop.place === 'patient') { const f = toW(ctx.P.lm.nose.clone()); world.standLook(ctx.TABLE.x, ctx.TABLE.z - 1.26, [f.x, f.y, f.z]); } } return; }
+    const e = view.eye(); if (!e) return; const r = openRect(), sig = [innerWidth, innerHeight, r.x0, r.x1, r.y0, r.y1].join(','); if (op && op.sig === sig) return;
+    const side = Math.max(120, Math.min(r.x1 - r.x0 - 150, r.y1 - r.y0)), fov = clamp(view.fovFor(SHOW.BOX_M, side, innerHeight), 8, 70), first = !op; op = { sig, fov, rect: r, eye: e.pos.toArray(), look: e.look.toArray(), at: performance.now() };
+    world.view(op.eye, op.look, fov, first ? 0.55 : 0); ui.layout(r); ui.show(true); chip.classList.add('op'); chip.style.top = (r.y0 + 4) + 'px'; chip.style.left = Math.round((r.x0 + r.x1) / 2) + 'px'; }
 
   const behind = () => cam.getWorldPosition(V()).addScaledVector(cam.getWorldDirection(tv), -0.3);      // out of the picture and within reach: offered only in the "In reach" row (js/reach_bar.js), never as a ring on the picture
-  const kit = { name: 'orTube', input, blades: BLADES,
-    begin(c) { ctx = c; C = c.C; ensure(); st = C.airwayKit ||= blank(); Object.assign(st, blank()); lastP = c.P; bp = tp = null; anims = []; drags.clear(); prev = { inProg: false, tubed: false, tube: !!(C && C.done.tube), bladeout: !!(C && C.done.bladeout) }; setPlunger(0); setBalloon(0);
-      home(scope, 'scope', true); tubeHome(true); home(syringe, 'syringe', true); c.own('tube'); c.own('circuit'); c.own('scope'); c.own('jaw');
-      if (!hands || !C || !c.P) return; const act = (id) => c.act(id);
-      T = {
-        scope: hands.add({ id: 'air:scope', group: 'case', kind: 'take', obj: scope, pad: 0.05, reach: 1.6, hand: { pos: [-0.02, -0.02, 0.02], rot: [0.4, 0.2, 0.2], scale: 0.9 }, label: () => `Laryngoscope, ${BLADES.mac.label}`, verb: 'Pick up', holdHint: 'Drag it: bring the blade\'s tip to the mouth.', when: () => st.scope.where === 'home',
-          onTake: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } st.scope.where = 'hand'; return true; }, onBack: () => { stopDrags('scope'); Object.assign(st.scope, { where: 'home', depth: 0, lift: 0, out: 0, armed: true }); } }),
+  const kit = { name: 'orTube', input, ui, view, blades: BLADES,
+    begin(c) { ctx = c; C = c.C; ensure(); st = C.airwayKit ||= blank(); Object.assign(st, blank()); lastP = null; paths = {}; anims = []; drags.clear(); op = null; report = null; live = true; prev = { inProg: false, tubed: false, tube: !!(C && C.done.tube), bladeout: !!(C && C.done.bladeout), blade: !!(C && C.done.blade), circuit: !!(C && C.done.circuit), stylet: !!(C && C.done.stylet), cuff: !!(C && C.done.cuff) }; setPlunger(0); setBalloon(0); scope = mac.obj;
+      home(mac.obj, 'scope', true); home(miller.obj, 'miller', true); home(syringe, 'syringe', true); c.own('tube'); c.own('circuit'); c.own('scope'); c.own('jaw');
+      if (!hands || !C || !c.P) { home(tube, 'tube', true); return; } const act = (id) => c.act(id);
+      view.register(c.P, SHOW.JAW_MAX); A = view.A; lastP = c.P; tubeHome(true); evalBlade();
+      // the engine's attempt is ended here, by what the hands do, and not by its 30 s timer (see the header). The scenario's own scripted failures are kept.
+      try { const s0 = C.runner.intubationAttemptStatus(); C.runner.configureIntubationAttempts({ failedIntubationAttempts: s0.failedIntubationAttempts, attemptDurationSeconds: 86400 }); } catch (e) { console.warn('airway: the engine has no operator-ended attempt', e); st.manual = false; }
+      // ---- the case's own actions, when the step list or a spoken word asks for them: the same movements, made for you (labelled as such in what is said)
+      C.hooks.tube = () => { if (selfAct) return null; if (inLumen() && st.tube.m.route === 'trachea') return { say: 'The tube is already through the cords.' }; if (tubed()) return null; if (!inProg()) return { ok: false, say: 'There is no laryngoscopy under way: the blade goes in first.' };
+        if (!(report && report.foldsSeen) && st.scope.where === 'mouth' && !anims.some((a) => a.tool === 'scope')) return { ok: false, say: 'The vocal folds are not in view: the tube is not passed for you without a view. Improve the view, or pass it yourself.' };
+        pendingTube = true; return { ok: false, say: 'Passing the tube for you (assisted): watch it go.' }; };
+      C.hooks.bladeout = () => { if (selfAct) return null; if (st.scope.where !== 'mouth') return tubed() || inLumen() ? null : { ok: false, say: 'The blade is not in the mouth.' }; assist('scope', { out: true }); return { ok: false, say: inLumen() || tubed() ? 'Taking the blade out for you (assisted), tube held.' : 'Taking the blade out for you (assisted). No tube has been passed.' }; };
+      const noBreath = { chest: 'No chest rise.', breath: 'No breath sounds over the lungs.', mist: 'No misting in the tube.', epigastric: 'Nothing to report over the stomach: this build does not simulate sounds there.' };
+      for (const id of Object.keys(noBreath)) C.hooks[id] = () => (!tubed() && inLumen() ? { ok: false, say: noBreath[id] } : null);
+      T = {};
+      for (const bk of ['mac', 'miller']) { const b = blades[bk], key = bk === 'miller' ? 'miller' : 'scope';
+        T[key] = hands.add({ id: BLADES[bk].id, group: 'case', kind: 'take', obj: b.obj, pad: 0.05, reach: 1.6, hand: { pos: [-0.02, -0.02, 0.02], rot: [0.4, 0.2, 0.2], scale: 0.9 }, label: () => `Laryngoscope, ${BLADES[bk].label}`, verb: 'Pick up', holdHint: 'Drag it: bring the blade\'s tip to the mouth.', when: () => !(st.scope.blade === bk && st.scope.where !== 'home'),
+          onTake: () => { if (st.scope.where !== 'home' && st.scope.blade !== bk) { c.say(`Your left hand has the ${BLADES[st.scope.blade].label}: put it back first.`, false); return false; } if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } if (st.scope.blade !== bk) { st.scope.blade = bk; scope = b.obj; log('blade_chosen', { blade: bk }); } st.scope.where = 'hand'; return true; },
+          onBack: () => { stopDrags('scope'); Object.assign(st.scope, { where: 'home', s: 0, lift: 0, lever: 0, out: 0, armed: true, entryX: null }); } }); }
+      Object.assign(T, {
         tube: hands.add({ id: 'air:tube', group: 'case', kind: 'take', obj: tube, pad: 0.05, reach: 1.6, hand: { pos: [0, -0.02, -0.06], rot: [0.3, 0.3, -1.2], scale: 0.9 }, label: () => 'Tracheal tube, stylet in', verb: 'Pick up', holdHint: 'Drag it: bring its tip to the right side of the mouth.', when: () => st.tube.where === 'home',
-          onTake: () => { st.tube.where = 'hand'; return true; }, onBack: () => { stopDrags('tube'); Object.assign(st.tube, { where: 'home', depth: 0, out: 0, armed: true }); } }),
-        // ---- "Do it for me": the same movements, made for you along the same paths with the same actions and refusals. Offered only in the "In reach" row, labelled; by hand is the default
-        scopeAuto: hands.add({ id: 'air:scope@auto', group: 'case', kind: 'place', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · blade in', verb: 'Do it for me', takes: (h) => h === T.scope, when: () => near() && !tubed(),
-          put: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } if (!C.done.open) act('open'); glide('scope', NOMINAL, false); return true; } }),
+          onTake: () => { st.tube.where = 'hand'; return true; }, onBack: () => { stopDrags('tube'); Object.assign(st.tube, { where: 'home', out: 0, armed: true, m: tubeNew(), aim: [0, 0] }); Object.assign(st, { styletIn: true, cuffMl: 0, tubeIn: false }); setBalloon(0); } }),
+        // ---- "Do it for me": the same movements, made for you through the same model with the same refusals. Offered only in the "In reach" row, labelled; by hand is the default
+        scopeAuto: hands.add({ id: 'air:scope@auto', group: 'case', kind: 'place', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · blade in', verb: 'Do it for me', takes: (h) => h === T.scope || h === T.miller, when: () => near() && !tubed(),
+          put: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } return assist('scope', { lift: 1 }); } }),
         tubeAuto: hands.add({ id: 'air:tube@auto', group: 'case', kind: 'place', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · tube in', verb: 'Do it for me', takes: (h) => h === T.tube, when: () => near(),
-          put: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } if (!hasView() && !tubed()) { refuse(NO_VIEW); return false; } glide('tube', { depth: TUBE_NOMINAL_M }, false); return true; } }),
-        scopeOutAuto: hands.add({ id: 'air:scope@out', group: 'case', kind: 'press', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · blade out', verb: 'Do it for me', when: () => st.scope.where === 'mouth' && tubed() && near() && !anims.length,
-          use: () => { if (inProg()) { refuse('The tube is not through the cords yet: hold the view.'); return false; } glide('scope', { out: true }, false); return true; } }),
-        stylet: hands.add({ id: 'air:stylet', group: 'case', kind: 'press', pad: 0.04, reach: 1.6, at: () => (placed() ? parts.ring.getWorldPosition(V()) : null), label: () => 'Stylet: hold the tube and take it out', verb: 'Take it out', when: () => placed() && st.styletIn && tubed(),
-          use: () => { const r = act('stylet'); if (r.ok === false) return false; st.styletIn = false; return true; } }),
+          put: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } return assist('tube', { L: SHOW.TUBE_NOMINAL_M, aim: glottisAim() }); } }),
+        scopeOutAuto: hands.add({ id: 'air:scope@out', group: 'case', kind: 'press', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · blade out', verb: 'Do it for me', when: () => st.scope.where === 'mouth' && near() && !anims.length, use: () => assist('scope', { out: true }) }),
+        stylet: hands.add({ id: 'air:stylet', group: 'case', kind: 'press', pad: 0.04, reach: 1.6, at: () => (inLumen() ? parts.ring.getWorldPosition(V()) : null), label: () => 'Stylet: hold the tube and take it out', verb: 'Take it out', when: () => inLumen() && st.styletIn,
+          use: () => { const r = act('stylet'); if (r.ok === false) return false; st.styletIn = false; log('stylet_out', { depthCm: st.tube.m.depthCm }); return true; } }),
         syringe: hands.add({ id: 'air:syringe', group: 'case', kind: 'take', obj: syringe, pad: 0.045, reach: 1.6, hand: { pos: [0, -0.01, 0], rot: [0.2, -0.5, 0.2] }, label: () => '10 mL syringe for the cuff', verb: 'Pick up', holdHint: 'Onto the pilot balloon.', when: () => !st.syringeDocked }),
-        syringeAt: hands.add({ id: 'air:syringe@pilot', group: 'case', kind: 'place', pad: 0.04, reach: 1.6, at: () => (placed() ? parts.valve.getWorldPosition(V()) : null), label: () => 'Onto the pilot balloon\'s valve', verb: 'Put it here', takes: (h) => h === T.syringe, when: () => placed() && tubed(),
-          put: () => { st.syringeDocked = true; hands.settle(syringe, parts.valve, { pos: [0, 0, 0.016], rot: [Math.PI, 0, 0], scale: 1 }, 0.2); c.say('Syringe on the pilot balloon: press and hold it to inflate the cuff.'); return true; } }),
-        cuff: hands.add({ id: 'air:cuff', group: 'case', kind: 'hold', obj: syringe, pad: 0.05, reach: 1.6, label: () => `Cuff: press and hold to inflate (${st.cuffMl.toFixed(1)} mL in)`, verb: 'Inflate', when: () => st.syringeDocked,
-          start: () => { st.inflating = { w0: performance.now(), from: st.cuffMl }; },
-          end: () => { if (!st.inflating) return; st.inflating = null; const ml = st.cuffMl; if (ml <= 0.2) return; if (!C.done.cuff) { const r = act('cuff'); if (C.done.cuff) C.done.cuff.note = `${ml.toFixed(1)} mL by hand; recorded, the simulation has no cuff pressure`; if (r.ok === false) return; }
-            C.runner.logEvent('Airway', `Cuff inflated with ${ml.toFixed(1)} mL of air`, { room: 'machine' }); c.say(`Cuff inflated with ${ml.toFixed(1)} mL. Recorded: the simulation has no cuff pressure or leak.`); st.syringeDocked = false; setPlunger(0); home(syringe, 'syringe'); } }),
-        circuit: hands.add({ id: 'air:circuit', group: 'case', kind: 'take', obj: cEnd, pad: 0.045, reach: 1.6, hand: { pos: [0, 0, 0], rot: [0.3, 0, 0] }, label: () => (st.circuitAt === 'tube' ? 'Breathing circuit, on the tube' : 'Breathing circuit, on the mask'), verb: () => 'Take it off', holdHint: 'Onto the tube or back on the mask.', when: () => st.circuitAt === 'tube' || (tubed() && placed()),
-          onTake: () => { st.circuitAt = 'hand'; return true; }, onBack: () => { st.circuitAt = 'mask'; } }),
-        circuitTube: hands.add({ id: 'air:circuit@tube', group: 'case', kind: 'place', pad: 0.045, reach: 1.6, at: () => (placed() ? parts.top.getWorldPosition(V()) : null), label: () => 'Onto the tube', verb: 'Put it here', takes: (h) => h === T.circuit, when: () => placed() && tubed(),
-          put: () => { if (st.styletIn) { c.say('The stylet is still in the tube: take it out first.', false); return false; } const r = C.done.circuit ? { ok: true } : act('circuit'); if (r.ok === false) return false; st.circuitAt = 'tube'; return true; } }),
+        syringeAt: hands.add({ id: 'air:syringe@pilot', group: 'case', kind: 'place', pad: 0.04, reach: 1.6, at: () => (inLumen() ? parts.valve.getWorldPosition(V()) : null), label: () => 'Onto the pilot balloon\'s valve', verb: 'Put it here', takes: (h) => h === T.syringe, when: () => inLumen(),
+          put: () => { st.syringeDocked = true; st.letDown = st.cuffMl > 0.2; hands.settle(syringe, parts.valve, { pos: [0, 0, 0.016], rot: [Math.PI, 0, 0], scale: 1 }, 0.2); c.say(st.letDown ? 'Syringe on the pilot balloon: press and hold it to let the cuff down.' : 'Syringe on the pilot balloon: press and hold it to inflate the cuff.'); return true; } }),
+        cuff: hands.add({ id: 'air:cuff', group: 'case', kind: 'hold', obj: syringe, pad: 0.05, reach: 1.6, label: () => (st.letDown ? `Cuff: press and hold to let it down (${st.cuffMl.toFixed(1)} mL in)` : `Cuff: press and hold to inflate (${st.cuffMl.toFixed(1)} mL in)`), verb: () => (st.letDown ? 'Let down' : 'Inflate'), when: () => st.syringeDocked,
+          start: () => { st.inflating = { w0: performance.now(), from: st.cuffMl, down: !!st.letDown }; },
+          end: () => { if (!st.inflating) return; const down = st.inflating.down; st.inflating = null; const ml = st.cuffMl; if (!down && ml <= 0.2) return; if (down) { if (ml > 0.2) return; C.runner.logEvent('Airway', 'Cuff let down', { room: 'machine' }); log('cuff_down'); c.say('Cuff let down.'); }
+            else { if (!C.done.cuff) { const r = act('cuff'); if (C.done.cuff) C.done.cuff.note = `${ml.toFixed(1)} mL by hand; recorded, the simulation has no cuff pressure`; if (r.ok === false) return; }
+              C.runner.logEvent('Airway', `Cuff inflated with ${ml.toFixed(1)} mL of air`, { room: 'machine' }); log('cuff_up', { mL: +ml.toFixed(1) }); c.say(`Cuff inflated with ${ml.toFixed(1)} mL. Recorded: the simulation has no cuff pressure or leak.`); }
+            st.syringeDocked = false; setPlunger(0); home(syringe, 'syringe'); } }),
+        circuit: hands.add({ id: 'air:circuit', group: 'case', kind: 'take', obj: cEnd, pad: 0.045, reach: 1.6, hand: { pos: [0, 0, 0], rot: [0.3, 0, 0] }, label: () => (st.circuitAt === 'tube' ? 'Breathing circuit, on the tube' : 'Breathing circuit, on the mask'), verb: () => 'Take it off', holdHint: 'Onto the tube or back on the mask.', when: () => st.circuitAt === 'tube' || inLumen() || tubed(),
+          onTake: () => { if (st.circuitAt === 'tube' && tubed()) { c.say('The circuit is ventilating through the tube: taking it off is not simulated here.', false); return false; } if (st.circuitAt === 'tube') log('circuit_off_the_tube'); st.circuitAt = 'hand'; return true; }, onBack: () => { st.circuitAt = 'mask'; } }),
+        circuitTube: hands.add({ id: 'air:circuit@tube', group: 'case', kind: 'place', pad: 0.045, reach: 1.6, at: () => (inLumen() ? parts.top.getWorldPosition(V()) : null), label: () => 'Onto the tube', verb: 'Put it here', takes: (h) => h === T.circuit, when: () => inLumen(),
+          put: () => { if (st.styletIn) { c.say('The stylet is still in the tube: take it out first.', false); return false; } const r = C.done.circuit ? { ok: true } : act('circuit'); if (r.ok === false) return false; if (C.done.circuit && r.ok === true && !r.say) c.say('Circuit connected.'); st.circuitAt = 'tube'; log('circuit_on_the_tube', { tube: st.tube.m.state }); return true; } }),
         circuitMask: hands.add({ id: 'air:circuit@mask', group: 'case', kind: 'place', pad: 0.045, reach: 1.6, at: () => airway.portWorld(V()), label: () => 'Back onto the mask', verb: 'Put it here', takes: (h) => h === T.circuit, when: () => true, put: () => { st.circuitAt = 'mask'; return true; } }),
-      };
-      kit.things = T; },
-    end() { ctx = null; C = null; T = null; kit.things = null; st = null; anims = []; drags.clear(); chip.hidden = true; readout = ''; if (inRoom) { home(scope, 'scope', true); home(tube, 'tube', true); home(syringe, 'syringe', true); } },
-    update(dt = 0.016) { if (!ctx || !C || !st) return; const s = C.runner.snapshot(), d = C.done, held = hands && hands.held, isIn = s.airwayDevice === 'intubated', prog = !!s.intubationInProgress, P = ctx.P, sc = st.scope, tb = st.tube;
-      if (P && P !== lastP) { lastP = P; bp = tp = null; if (tb.where === 'home') tubeHome(true); }
+      });
+      kit.things = T;
+      if (tubed()) { st.tube.where = 'mouth'; ctx.P.root.attach(tube); const m = st.tube.m = tubeNew(); st.tube.aim = glottisAim(); for (let i = 0; i < 220 && m.L < SHOW.TUBE_NOMINAL_M - 1e-4; i++) tubeStep(A, TT, m, { dL: 0.001, aim: st.tube.aim, stylet: true, epiglottis: 1, glottisOpen: 1 }); Object.assign(st, { tubeIn: true, styletIn: false, cuffMl: 6, circuitAt: 'tube' }); st.record.tube = { t: C.runner.simTime, by: 'handed over with the tube in' }; } },
+    end() { opView(false); view.show(false); ui.show(false); if (C) for (const id of ['tube', 'bladeout', 'chest', 'breath', 'mist', 'epigastric']) delete C.hooks[id]; ctx = null; C = null; T = null; kit.things = null; st = null; anims = []; drags.clear(); chip.hidden = true; readout = ''; ruler.m.visible = ruler.mark.visible = false; if (inRoom) { home(mac.obj, 'scope', true); home(miller.obj, 'miller', true); bend.to(ETT.R) && numerals.place(); home(tube, 'tube', true); home(syringe, 'syringe', true); } },
+    repose() { if (ctx && ctx.P && st) { view.register(ctx.P, SHOW.JAW_MAX); A = view.A; paths = {}; evalBlade(); if (st.tube.where === 'home') tubeHome(true); if (op) { op.sig = ''; } } },
+    update(dt = 0.016, m = null, isLive = true) { if (!ctx || !C || !st) return; live = !!isLive; ui.enabled = live; const s = C.runner.snapshot(), d = C.done, held = hands && hands.held, isIn = s.airwayDevice === 'intubated', prog = !!s.intubationInProgress, P = ctx.P, sc = st.scope, tb = st.tube;
+      if (P && P !== lastP) { lastP = P; view.register(P, SHOW.JAW_MAX); A = view.A; paths = {}; if (tb.where === 'home') tubeHome(true); }
       if (P) {
         // a tool your hand holds in the air, when you have stepped away from the table, rides in your hand as anything taken does
-        for (const tool of ['scope', 'tube']) { const t = st[tool]; if (t.where === 'air' && !busyTool(tool) && !near() && T && held === T[tool]) { const h = T[tool].hand; t.where = 'hand'; hands.settle(tool === 'scope' ? scope : tube, hands.hand, { pos: h.pos, rot: h.rot, scale: h.scale }, 0.2); } }
-        // ---- the record and the picture agree: a step pressed on the list (or the engine's own outcome) puts the thing at a nominal place along its path
-        if (prog && !prev.inProg && !(sc.where === 'mouth' && sc.depth >= bladePath().teeth - 1e-6)) { glide('scope', NOMINAL, true); st.record.blade = { t: s.t, by: 'list' }; }
-        if (!!d.bladeout && !prev.bladeout && sc.where === 'mouth') sendHome('scope');
-        const listTube = !!d.tube && !prev.tube && prog;
-        if (((isIn && !prev.tubed) || listTube) && !placed()) { const mine = tb.where !== 'home' && isIn; glide('tube', { depth: TUBE_NOMINAL_M }, true); st.record.tube ||= { t: s.t, by: listTube ? 'list' : 'engine' }; if (mine) ctx.say('The engine\'s attempt has ended with the tube in: it is shown in place at its 22 cm mark. The outcome is the engine\'s, not your hand\'s.'); }
-        if (!isIn && !prog && tb.where === 'mouth' && (prev.tubed || prev.inProg) && (placed() || anims.some((a) => a.tool === 'tube' && a.quiet))) { Object.assign(st, { styletIn: true, syringeDocked: false, cuffMl: 0 }); setBalloon(0); setPlunger(0); sendHome('tube'); home(syringe, 'syringe'); if (st.circuitAt === 'tube') st.circuitAt = 'mask'; }      /* the attempt failed, or the tube was taken out: the engine has no tube in, so none is shown in */
-        prev = { inProg: prog, tubed: isIn, tube: !!d.tube, bladeout: !!d.bladeout };
-        runAnims(dt);
+        for (const tool of ['scope', 'tube']) { const t = st[tool], th = thingOf(tool); if (t.where === 'air' && !busyTool(tool) && !near() && T && held === th) { const h = th.hand; t.where = 'hand'; hands.settle(tool === 'scope' ? scope : tube, hands.hand, { pos: h.pos, rot: h.rot, scale: h.scale }, 0.2); } }
+        // ---- the step list (or a spoken word) asked for a step: the same movement, made for you
+        if (prog && !prev.inProg && !(sc.where === 'mouth' && last.pastTeeth) && tb.where !== 'mouth' && live) { if (sc.where === 'home' || sc.where === 'hand' || sc.where === 'air') { st.record.blade = { t: s.t, by: 'the step list (assisted)', blade: sc.blade }; note('blade', 'made for you from the step list (assisted)'); assist('scope', { lift: 1 }); } }
+        if (pendingTube && live) { pendingTube = false; if (tb.where !== 'mouth' || tb.m.route === 'pharynx') assist('tube', { L: SHOW.TUBE_NOMINAL_M, aim: glottisAim() }); }
+        if (live) runAnims(dt);
+        // list presses for the stylet, the cuff and the circuit (the case allows them once a tube is down a lumen)
+        if (d.stylet && !prev.stylet && st.styletIn && inLumen()) st.styletIn = false; if (d.cuff && !prev.cuff && st.cuffMl < 0.2 && inLumen() && !st.inflating) st.cuffMl = 6; if (d.cuffdown) st.cuffMl = 0; if (d.circuit && !prev.circuit && inLumen() && !st.styletIn && st.circuitAt !== 'hand') st.circuitAt = 'tube';
+        // ---- the engine's attempt follows the hands
+        evalBlade(); const bladePast = sc.where === 'mouth' && last.pastTeeth, tubePast = tb.where === 'mouth' && tb.m.L >= SHOW.TUBE_TEETH_M, assisting = anims.some((a) => !a.to.out);
+        if (st.manual && prog && !isIn && live) { const cuffUp = st.cuffMl > 0.2 && !st.inflating, on = st.circuitAt === 'tube', ts = tb.where === 'mouth' ? tb.m.state : 'out';
+          if (ts === 'tracheal' && cuffUp && on) { const r = endAttempt('succeeded', `tracheal: cuff ${(tb.m.cuffBelowFoldsM * 100).toFixed(1)} cm below the folds, ${tb.m.depthCm.toFixed(1)} cm at the teeth; cuff inflated; circuit connected`, null); if (r && r.outcome === 'succeeded') { st.record.tube = { ...(st.record.tube || {}), depthCm: tb.m.depthCm, cuffBelowFoldsCm: +(tb.m.cuffBelowFoldsM * 100).toFixed(1), tipToCarinaCm: +(tb.m.tipToCarinaM * 100).toFixed(1) }; note('tube', `${(C.done.tube && C.done.tube.note) || 'by hand'}: ${tb.m.depthCm.toFixed(1)} cm at the teeth (recorded, not scored)`); } }
+          else if (!bladePast && !tubePast && !assisting) { const hadTube = st.record.events.some((e) => e.what === 'tube_state' && e.t >= (st.record.attempts.at(-1) || {}).startedAt); endAttempt('failed', hadTube ? 'the tube was withdrawn; nothing left in the trachea' : 'abandoned: the blade was withdrawn with no tube passed', 'The blade and the tube are out. The attempt is over with no tube in the trachea: ventilate by mask before you try again.'); }
+          else if (on) { const why = ts === 'tracheal' && !cuffUp ? 'The cuff has no air in it: this build does not simulate ventilation past an uninflated cuff, so the engine is not given the tube until the cuff is up.' : /^mainstem/.test(ts) ? `The tube is ${tb.m.depthCm.toFixed(1)} cm at the teeth and its tip is past the carina of this build's model. One-lung ventilation is not simulated: the engine is not given the tube there. Draw it back.` : ts === 'cuff_at_folds' || ts === 'between_folds' ? 'The cuff is not below the vocal folds. Ventilation through a tube in that place is not simulated: the engine is not given the tube there.' : '';
+            if (why && st.disclosed !== ts + cuffUp) { st.disclosed = ts + cuffUp; ctx.say(why, false); log('not_simulated', { tube: ts, cuffUp }); } } }
+        if (isIn && !prev.tubed && !inLumen()) { tb.where = 'mouth'; ctx.P.root.attach(tube); const mm = tb.m = tubeNew(); tb.aim = glottisAim(); for (let i = 0; i < 220 && mm.L < SHOW.TUBE_NOMINAL_M - 1e-4; i++) tubeStep(A, TT, mm, { dL: 0.001, aim: tb.aim, stylet: true, epiglottis: 1, glottisOpen: 1 }); st.tubeIn = true; st.record.tube ||= { t: s.t, by: 'engine' }; ctx.say('The engine has a tube in (not by your hands): it is shown in place.'); }      /* the engine was given a tube by something other than this room (a drill's own start) */
+        if (!isIn && prev.tubed && tb.where === 'mouth') { sendHome('tube'); home(syringe, 'syringe'); if (st.circuitAt === 'tube') st.circuitAt = 'mask'; log('extubated'); }      /* the case's own Extubate: the engine has no tube in, so none is shown in */
+        st.tubeIn = inLumen(); prev = { inProg: prog, tubed: isIn, tube: !!d.tube, bladeout: !!d.bladeout, blade: !!d.blade, circuit: !!d.circuit, stylet: !!d.stylet, cuff: !!d.cuff };
         // ---- draw the two tools where the state says, eased over a few frames
         const k = 1 - Math.exp(-dt * 38);
         for (const [tool, obj, pose] of [['scope', scope, scopePose], ['tube', tube, tubePose]]) { const t = st[tool]; if (t.where !== 'air' && t.where !== 'mouth') continue; if (obj.parent !== P.root) P.root.attach(obj); pose(cp, cq); obj.position.lerp(cp, k); obj.quaternion.slerp(cq, k); obj.scale.setScalar(1); }
-        // the jaw: open once the blade's tip has reached the lips (or the engine has laryngoscopy under way), higher with the lift; a little open round a tube
-        const open = sc.where === 'mouth' || prog, want = open ? JAW_AT_LIPS + (1 - JAW_AT_LIPS) * (sc.where === 'mouth' ? sc.lift : NOMINAL.lift) : isIn ? 0.4 : 0; st.jaw += (want - st.jaw) * (1 - Math.exp(-dt * 9)); if (P.morph) P.morph('jawThrust', sc.where === 'mouth' ? sc.lift : 0);
+        // the jaw: open once the blade's tip has reached the lips, wider with the lift; a little open round a tube
+        const want = sc.where === 'mouth' ? SHOW.JAW_MAX * (SHOW.JAW_AT_LIPS + (1 - SHOW.JAW_AT_LIPS) * Math.max(sc.lift, smooth(0, bladePath(sc.blade).teethS + 0.02, sc.s))) : tb.where === 'mouth' ? 0.5 : 0; st.jaw += (want - st.jaw) * (1 - Math.exp(-dt * 9)); if (P.morph) P.morph('jawThrust', sc.where === 'mouth' ? sc.lift : 0);
+        // ---- the airway model in the head: shown while an instrument is in the mouth; its morphs; the blade's lamp; what the eye can see
+        const anyIn = sc.where === 'mouth' || tb.where === 'mouth'; view.show(anyIn, bladePast); view.morphs(last.morphs);
+        if (sc.where === 'mouth') { const b = B(); scope.updateWorldMatrix(true, false); view.lamp(scope.localToWorld(b.lamp.clone()), scope.localToWorld(b.tip.clone()).sub(scope.localToWorld(b.lamp.clone())), true); } else view.lamp(cam.getWorldPosition(tv), cam.getWorldDirection(V()), false);
+        viewT += dt; if (anyIn && viewT >= SHOW.VIEW_EVERY_S) { viewT = 0; try { report = view.measure(); } catch (e) { report = null; if (!kit.viewErr) { kit.viewErr = String(e); console.warn('airway view', e); } } } else if (!anyIn) report = null;
+        // ---- the operator's view and controls
+        const wantOp = sc.where === 'mouth' && periop && periop.place === 'patient' && !world.xrOn && !!view.registration && world.room === ctx.room; if (wantOp) opView(true); else if (op) opView(false);
+        if (op) { const Pp = bladePath(sc.blade), dep = tb.where === 'mouth' ? `${tb.m.depthCm.toFixed(1)} cm` : tb.where === 'air' ? 'in your hand' : 'drag up: take it';
+          ui.set({ bladeShown: true, liftShown: true, tubeShown: !isIn || tb.where === 'mouth', aimShown: tb.where === 'mouth' && tb.m.route === 'pharynx', elmShown: true, paused: !live, depth: sc.s / Pp.seatS / 1.35, sweep: sc.x / 0.016, lift: sc.lift, lever: sc.lever / K('LEVER_FULL_RAD'), bladeCaption: ui.active().includes('blade') ? 'moving' : 'held', liftCaption: sc.lever > K('LEVER_FREE_RAD') ? 'rocked back' : `${Math.round(sc.lift * 30)} mm` + (ui.active().includes('lift') ? '' : ' · held'), tubeFrac: tb.where === 'mouth' ? tb.m.L / 0.28 : 0, tubeCaption: dep, aim: tb.aim, aimCaption: st.styletIn ? 'stylet in' : 'no stylet', elm: st.elm });
+          // the lift's ruler: it stands beside the handle where the handle was with no lift
+          const g0 = scopeGeom(sc, { lift: 0 }), b = B(), base = g0.pos.clone().add(b.gripNode ? b.gripNode.position.clone().applyQuaternion(g0.q) : V()).add(V(-0.03, 0, 0)), up = g0.h, right = V(-1, 0, 0), nrm = V().crossVectors(right, up); view.holder.updateWorldMatrix(true, false);
+          m1.makeBasis(right, up, nrm).setPosition(base.clone().addScaledVector(up, 0.015)).premultiply(view.holder.matrixWorld); m1.decompose(ruler.m.position, ruler.m.quaternion, s2); ruler.m.visible = true;
+          m1.makeBasis(right, up, nrm).setPosition(base.clone().addScaledVector(up, sc.lift * K('LIFT_M')).add(V(0.004, 0, 0))).premultiply(view.holder.matrixWorld); m1.decompose(ruler.mark.position, ruler.mark.quaternion, s2); ruler.mark.visible = true; } else ruler.m.visible = ruler.mark.visible = false;
       }
-      if (d.stylet && st.styletIn && isIn) st.styletIn = false; if (C.kind === 'emergence' && d.circuit && isIn && !d.stylet) st.styletIn = false;      /* a case handed over with the tube in and connected has no stylet in it */ if (parts.stylet) parts.stylet.visible = st.styletIn;
-      // the cuff
-      if (st.inflating) { st.cuffMl = Math.min(CUFF_MAX_ML, st.inflating.from + (performance.now() - st.inflating.w0) / 1000 * CUFF_ML_PER_S); setPlunger(st.cuffMl); } if (d.cuff && st.cuffMl < 0.2 && isIn && !st.inflating) st.cuffMl = 6;      /* pressed on the list: shown inflated */ if (d.cuffdown) st.cuffMl = 0; setBalloon(st.cuffMl);
-      // the circuit: on the tube once the case has it connected, on the mask otherwise (unless it is in your hand)
-      const show = placed() && isIn; if (st.circuitAt !== 'hand') { if (d.circuit && show) st.circuitAt = 'tube'; else if (st.circuitAt === 'tube' && !show) st.circuitAt = 'mask'; }
+      if (C.kind === 'emergence' && d.circuit && isIn && !d.stylet) st.styletIn = false;      /* a case handed over with the tube in and connected has no stylet in it */ if (parts.stylet) parts.stylet.visible = st.styletIn;
+      // the cuff: the syringe puts air in, or lets it out
+      if (st.inflating) { const dv = (performance.now() - st.inflating.w0) / 1000 * CUFF_ML_PER_S; st.cuffMl = st.inflating.down ? Math.max(0, st.inflating.from - dv) : Math.min(CUFF_MAX_ML, st.inflating.from + dv); setPlunger(st.inflating.down ? st.inflating.from - st.cuffMl : st.cuffMl); } setBalloon(st.cuffMl);
+      // the circuit: on the tube while it is there, on the mask otherwise (unless it is in your hand)
+      if (st.circuitAt === 'tube' && !inLumen()) st.circuitAt = 'mask';
       if (!(held && T && held === T.circuit)) { if (st.circuitAt === 'hand') st.circuitAt = 'mask'; if (st.circuitAt === 'tube') { parts.top.updateWorldMatrix(true, false); seatCircuit(parts.top.getWorldPosition(cp), V(0, 1, 0).applyQuaternion(parts.top.getWorldQuaternion(new THREE.Quaternion())).normalize()); } else { const a = airway.portWorld(cp), ax = airway.portAxis(V()); if (a) seatCircuit(a, ax, restAim); } }
       // the two limbs, from the machine to the Y-piece
-      const m = ctx.machine; if (m) { m.updateMatrixWorld(true); cEnd.updateMatrixWorld(true); const away = V(1, 0, 0).applyQuaternion(cEnd.getWorldQuaternion(new THREE.Quaternion())), bIn = m.localToWorld(V(...PORTS.insp)), bExp = m.localToWorld(V(...PORTS.exp));
+      const mch = ctx.machine; if (mch) { mch.updateMatrixWorld(true); cEnd.updateMatrixWorld(true); const away = V(1, 0, 0).applyQuaternion(cEnd.getWorldQuaternion(new THREE.Quaternion())), bIn = mch.localToWorld(V(...PORTS.insp)), bExp = mch.localToWorld(V(...PORTS.exp));
         if (P && !(held && T && held === T.circuit)) { const w = limbWay(cEnd.getWorldPosition(V()), bIn.clone().lerp(bExp, 0.5), away); restAim = w && w.aim && st.circuitAt === 'mask' && !airway.onFace ? toW(w.aim.clone()) : null; } else restAim = null;      /* lying beside the head, the Y-piece leads the way round the crown, not across the face */
         runLimbs(yIn.getWorldPosition(V()), yExp.getWorldPosition(V()), bIn, bExp, away); }
-      // ---- what your hands are doing, in words (and the tube's depth, read from the tube)
-      let html = ''; if (P && world.enabled) { const lines = [], notes = [], teeth = bladePath().teeth, dm = depthOnTube();
-        if (sc.where === 'hand' || sc.where === 'air') lines.push('<b>Laryngoscope</b>: drag the blade\'s tip to the mouth');
-        else if (sc.where === 'mouth' && sc.depth < teeth - 1e-6) lines.push('<b>Blade</b> at the lips · push away from you to advance');
-        else if (sc.where === 'mouth') { lines.push(`<b>Blade in</b> · lift <b>${Math.round(sc.lift * 100)}%</b> · drag the handle to lift`); notes.push(prog || isIn ? 'the view is not drawn in this build' : 'the engine has no attempt running'); }
-        if (tb.where === 'hand' || tb.where === 'air') lines.push('<b>Tube</b>: drag its tip to the right side of the mouth');
-        else if (tb.where === 'mouth' && dm != null) { lines.push(`<b>Tube ${(dm * 100).toFixed(1)} cm</b> at the teeth${placed() ? ' · cuff past the glottis point' : ''}`); notes.push('the glottis point is an engineering assumption'); }
+      // ---- what your hands are doing, in words. What the tube is IN is not said: the picture, the numerals at the teeth and the monitors are the evidence
+      let html = ''; if (P && (world.enabled || op)) { const lines = [], notes = [], label = BLADES[sc.blade].label.replace(' blade', '');
+        if (sc.where === 'hand' || sc.where === 'air') lines.push(`<b>${label} laryngoscope</b>: drag the blade's tip to the mouth`);
+        else if (sc.where === 'mouth' && !last.pastTeeth) lines.push(`<b>${label} blade</b> at the lips · ${op ? 'BLADE: drag up to advance' : 'push away from you to advance'}`);
+        else if (sc.where === 'mouth') { lines.push(`<b>${label} blade in</b> · lift <b>${Math.round(sc.lift * 30)} mm</b>${sc.lever > K('LEVER_CONTACT_RAD') ? ' · <b>on the upper teeth</b>' : ''}`); if (prog) notes.push(`attempt ${s.intubationAttemptCount}: ${ctx.mmss ? ctx.mmss(C.runner.intubationAttemptStatus().elapsedSec) : Math.round(C.runner.intubationAttemptStatus().elapsedSec) + ' s'}`); if (!live) notes.push('paused'); }
+        if (tb.where === 'hand' || tb.where === 'air') lines.push('<b>Tube</b>: bring its tip to the right side of the mouth');
+        else if (tb.where === 'mouth') { lines.push(`<b>Tube ${tb.m.depthCm.toFixed(1)} cm</b> at the teeth${tb.m.blocked ? ' · resistance' : ''}`); if (!isIn && prog && sc.where !== 'mouth') notes.push(`attempt ${s.intubationAttemptCount} still running`); }
         html = lines.join('<br>') + (notes.length ? `<i>${notes.join(' · ')}</i>` : ''); }
       if (html !== readout) { readout = html; chip.innerHTML = html; chip.hidden = !html; } },
-    /** For checks and for a later rubric. scope.held / tube.held: a hand is on it (in the air, or in the mouth). depth 0 at the lips to 1 at the path's end; depthCm is read from the tube's own anchors. */
-    state() { if (!st) return null; const sc = st.scope, tb = st.tube, dm = depthOnTube(), r3 = (v) => v.toArray().map((x) => +x.toFixed(4)), live = !!ctx && !!ctx.P;
-      return { circuitAt: st.circuitAt, scopeIn: sc.where === 'mouth', tubeShown: placed(), styletIn: st.styletIn, syringeDocked: st.syringeDocked, cuffMl: +st.cuffMl.toFixed(2), limbs: limbs.map((l) => !!(l.geometry.attributes.position && l.geometry.attributes.position.count)), bags: (() => { let n = 0; world.scene.traverse((o) => { if (o.visible && /reservoir_bag$/.test(o.name)) n++; }); return n; })(),
-        scope: { held: sc.where !== 'home', where: sc.where, depth: +sc.depth.toFixed(4), lift: +sc.lift.toFixed(4), inMouth: sc.where === 'mouth', aim: live ? r3(toW(sc.where === 'mouth' ? bladePath().at(sc.depth) : sc.tip.clone())) : null, pastTeeth: live && sc.where === 'mouth' && sc.depth >= bladePath().teeth - 1e-6, tipAt: r3(tipW('scope')), at: r3(scope.getWorldPosition(V())) },
-        tube: { held: tb.where === 'hand' || tb.where === 'air' || (tb.where === 'mouth' && !tubed()), where: tb.where, depthCm: dm == null ? 0 : +(dm * 100).toFixed(2), depthCmState: +(tb.depth * 100).toFixed(2), pastCords: placed(), inMouth: tb.where === 'mouth', aim: live ? r3(toW(tb.where === 'mouth' ? tubePath().E.clone() : tb.tip.clone())) : null, tipAt: r3(tipW('tube')), at: r3(tube.getWorldPosition(V())) },
-        view: live && hasView(), jaw: +st.jaw.toFixed(3), record: st.record, dragging: [...drags.entries()].map(([id, d]) => ({ id, tool: d.tool, mode: d.mode })), axis: lastAxis, readout: chip.hidden ? '' : chip.textContent,
-        geometry: live ? { table: (() => { const t = tableTop(); return t.y == null ? null : { top: +toW(V(0, t.y, 0)).y.toFixed(3), left: +(t.x1 - ctx.P.lm.mouth.x).toFixed(2), right: +(ctx.P.lm.mouth.x - t.x0).toFixed(2), beyondMouth: +(ctx.P.lm.mouth.z - t.z0).toFixed(2), crownToEnd: +(t.crown - t.z0).toFixed(3), eyesToCrown: +(Math.min(ctx.P.lm.eyeL.z, ctx.P.lm.eyeR.z) - t.crown).toFixed(3) }; })(), lips: r3(toW(bladePath().E.clone())), tubeLips: r3(toW(tubePath().E.clone())), glottis: r3(toW(tubePath().G.clone())), bladePathM: +bladePath().L.toFixed(4), bladePath2cm: r3(toW(bladePath().at(0.02 / bladePath().L))), teeth: +bladePath().teeth.toFixed(4), pastCm: +(PAST_M * 100).toFixed(1), handle: blade.handle.map((p) => { const q = sp(scope.localToWorld(p.clone())); return [Math.round(q.x), Math.round(q.y)]; }) } : null }; },
+    /** For checks, for evidence and for a later rubric. Nothing here is shown to the student as a judgment. */
+    state() { if (!st) return null; const sc = st.scope, tb = st.tube, r3 = (v) => v.toArray().map((x) => +x.toFixed(4)), liveP = !!ctx && !!ctx.P, P = liveP ? bladePath(sc.blade) : null, g = liveP ? scopeGeom() : null, m = tb.m, at = (a) => r3(view.toWorld(a));
+      return { circuitAt: st.circuitAt, scopeIn: sc.where === 'mouth', tubeShown: inLumen(), styletIn: st.styletIn, syringeDocked: st.syringeDocked, cuffMl: +st.cuffMl.toFixed(2), elm: st.elm, paused: !live, limbs: limbs.map((l) => !!(l.geometry.attributes.position && l.geometry.attributes.position.count)), bags: (() => { let n = 0; world.scene.traverse((o) => { if (o.visible && /reservoir_bag$/.test(o.name)) n++; }); return n; })(),
+        scope: { blade: sc.blade, held: sc.where !== 'home', heldState: sc.where === 'mouth' ? (busyTool('scope') ? 'moving' : 'held-in-place') : sc.where, where: sc.where, depth: P ? +(sc.s / P.seatS).toFixed(4) : 0, depthM: +sc.s.toFixed(4), x: +sc.x.toFixed(4), lift: +sc.lift.toFixed(4), lever: +sc.lever.toFixed(4), inMouth: sc.where === 'mouth', aim: liveP ? r3(toW(sc.where === 'mouth' ? aToL(g.tip0.clone()) : sc.tip.clone())) : null, pastTeeth: sc.where === 'mouth' && !!last.pastTeeth, tipAt: r3(tipW('scope')), at: r3(scope.getWorldPosition(V())), seatM: P ? +P.seatS.toFixed(4) : null, teethM: P ? +P.teethS.toFixed(4) : null, pathM: P ? +P.L.toFixed(4) : null },
+        millerAt: r3(miller.obj.getWorldPosition(V())), macAt: r3(mac.obj.getWorldPosition(V())),
+        blade: { contact: last.contact, teeth: last.teeth, seat: last.seat, epiglottis: +last.epiglottis.toFixed(4), tongue: last.tongue, larynx: last.larynx, liftN: last.liftN, leverLoss: +(+last.leverLoss).toFixed(3), morphs: last.morphs, head: last.head, glottisOpen: last.glottisOpen, scriptedFail: last.scriptedFail },
+        tube: { held: tb.where === 'hand' || tb.where === 'air' || (tb.where === 'mouth' && !tubed()), heldState: tb.where === 'mouth' ? (busyTool('tube') ? 'moving' : 'held-in-place') : tb.where, where: tb.where, state: tb.where === 'mouth' ? m.state : 'out', route: m.route, blocked: m.blocked, deflected: m.deflected, depthCm: tb.where === 'mouth' ? m.depthCm : 0, depthCmState: tb.where === 'mouth' ? m.depthCm : 0, pastCords: tb.where === 'mouth' && m.route === 'trachea', inMouth: tb.where === 'mouth', aimPad: tb.aim.map((v) => +v.toFixed(3)), cuffBelowFoldsCm: m.cuffBelowFoldsM == null ? null : +(m.cuffBelowFoldsM * 100).toFixed(2), tipToCarinaCm: m.tipToCarinaM == null ? null : +(m.tipToCarinaM * 100).toFixed(2), bendRadiusM: +bend.radius.toFixed(4),
+          aim: liveP ? r3(tb.where === 'mouth' ? view.toWorld(A.tubeEntry) : toW(tb.tip.clone())) : null, tipAt: r3(tipW('tube')), tipModel: m.tip && liveP ? at(m.tip) : null, at: r3(tube.getWorldPosition(V())), od_mm: TT.od * 1000, cuffFromTip_mm: [TT.cuff0 * 1000, TT.cuff1 * 1000], marksAtTeethCm: tb.where === 'mouth' ? +(m.L * 100).toFixed(1) : null },
+        view: report ? { seen: report.seen, fraction: report.fraction, px: report.px, foldsSeen: report.foldsSeen, glottisFraction: report.glottisFraction, reference: report.reference } : null, operator: op ? { fov: +op.fov.toFixed(2), rect: op.rect, eye: op.eye.map((v) => +v.toFixed(4)), camera: r3(cam.getWorldPosition(V())), cameraQuat: cam.getWorldQuaternion(new THREE.Quaternion()).toArray().map((v) => +v.toFixed(5)), controls: ui.rects() } : null,
+        registration: view.registration, larynx: view.state(), attempt: C && C.runner.intubationAttemptStatus ? C.runner.intubationAttemptStatus() : null, manual: st.manual,
+        jaw: +st.jaw.toFixed(3), record: st.record, dragging: [...drags.entries()].map(([id, d]) => ({ id, tool: d.tool, mode: d.mode })).concat(ui.active().map((p) => ({ id: 'control', tool: p === 'blade' || p === 'lift' ? 'scope' : 'tube', mode: p }))), axis: lastAxis, readout: chip.hidden ? '' : chip.textContent, assisted: anims.map((a) => a.tool),
+        geometry: liveP ? { table: (() => { const t = tableTop(); return t.y == null ? null : { top: +toW(V(0, t.y, 0)).y.toFixed(3), left: +(t.x1 - ctx.P.lm.mouth.x).toFixed(2), right: +(ctx.P.lm.mouth.x - t.x0).toFixed(2), beyondMouth: +(ctx.P.lm.mouth.z - t.z0).toFixed(2), crownToEnd: +(t.crown - t.z0).toFixed(3), eyesToCrown: +(Math.min(ctx.P.lm.eyeL.z, ctx.P.lm.eyeR.z) - t.crown).toFixed(3) }; })(),
+          lips: r3(toW(lipsL('scope'))), tubeLips: r3(toW(lipsL('tube'))), glottis: at(A.glottis), vallecula: at(A.vall0), epiglottisTip: at(A.epiTip(last.epiglottis)), carina: at(A.carina), esophagus: at(A.eso), teethPoint: at(A.tubeEntry), bladePath2cm: at(P.at(0.02).add(V(sc.x, 0, 0)).toArray()), handle: B().handle.map((p) => { const q = sp(scope.localToWorld(p.clone())); return [Math.round(q.x), Math.round(q.y)]; }), glottisAim: glottisAim().map((v) => +v.toFixed(3)) } : null }; },
+    assumptions,
   };
   return kit;
 }

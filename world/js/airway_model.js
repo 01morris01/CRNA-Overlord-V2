@@ -111,14 +111,14 @@ const dist = (a, b) => len(sub(a, b)), rotQ = (q, v) => { const [x, y, z, w] = q
 export const vec = { add, sub, mul, dot, len, unit, cross, lerp, dist };
 
 /** The anatomy from the asset's own glTF JSON (the parsed JSON chunk of larynx_view.glb): node translations and rotations, and the root's extras. */
-export function anatomyFromGltf(json) {
+export function anatomyFromGltf(json, override = {}) {
   const nodes = Object.fromEntries((json.nodes || []).map((n) => [n.name, n])), root = nodes.larynx_view || {}, ex = root.extras || {};
   const P = (n) => (nodes[n] ? (nodes[n].translation || [0, 0, 0]).slice() : null), Z = (n) => (nodes[n] && nodes[n].rotation ? unit(rotQ(nodes[n].rotation, [0, 0, 1])) : null);
   const morphs = ((json.meshes || []).find((m) => m.name === 'mucosa') || {}).extras; const lift0 = ex.anchors_at_lift_0 || {};
   return anatomy({ incisors_upper: P('incisors_upper') || [0, 0, 0], incisors_lower: P('incisors_lower'), eye: P('eye'), vallecula: P('vallecula'), vallecula_0: lift0.vallecula, epiglottis_tip: P('epiglottis_tip'), epiglottis_tip_0: lift0.epiglottis_tip,
     glottis_center: P('glottis_center'), anterior_commissure: P('anterior_commissure'), posterior_commissure: P('posterior_commissure'), arytenoid_l: P('arytenoid_l'), arytenoid_r: P('arytenoid_r'), arytenoid_closed_dx_m: ex.arytenoid_closed_dx_m,
     esophagus_inlet: P('esophagus_inlet'), trachea_axis: P('trachea_axis'), trachea_dir: Z('trachea_axis'), carina: P('carina'), bronchus_r: P('bronchus_r'), bronchus_l: P('bronchus_l'), esophagus_axis: P('esophagus_axis'), esophagus_dir: Z('esophagus_axis'), uvula: P('uvula'),
-    morphs: (morphs && morphs.targetNames) || [] });
+    morphs: (morphs && morphs.targetNames) || [], ...override });
 }
 
 /** The anatomy from anchor positions (asset frame, metres). Anything missing that can be assumed is, and A.has says what was really there. */

@@ -1,0 +1,186 @@
+/** or_view.js: the airway as the operator sees it. The larynx model (assets/models/airway/larynx_view.glb, CC BY-SA 4.0: see
+ *  assets/models/airway/SOURCES.md) hung inside the patient's head, lit by the blade's lamp, and measured from the operator's eye.
+ *
+ *  REGISTRATION (register(P)). The asset is one rigid thing: mouth, airway and eye. It is hung on the figure by the two things
+ *  both have: the upper and the lower incisors.
+ *    - The figure's teeth are measured, not assumed: on its `teeth` mesh the vertices that do not move with the jawOpen morph
+ *      are the upper teeth, the ones that do are the lower; the upper incisors' edge is the most caudal upper vertex near the
+ *      midline, the lower incisors' edge is the lower vertex that meets it with the mouth shut, followed to jawOpen = 1.
+ *    - The asset's upper incisors (its origin) are put on the figure's; the asset is turned about the left-right axis so its
+ *      line from upper to lower incisors lies along the figure's. What is left over is reported (state().registration):
+ *      the difference in the size of the opening, and any extra turn that was needed for the line of sight to clear the
+ *      figure's nose and lip (rays are cast from the eye).
+ *    - A figure with no teeth mesh gets the asset at an assumed place from its mouth landmark; registration.how says so.
+ *  CONSEQUENCE, SAID PLAINLY: the asset was built with the head extended 40 degrees (its stand-in for the sniffing position)
+ *  and the figures lie with the head neutral. Matching the MOUTH therefore puts the asset's larynx deeper in the figure's neck
+ *  than the figure's own outside anatomy would have it. Nothing of it is seen except through the mouth, so the picture from
+ *  the eye is consistent; the outside of the neck does not line up with the airway inside it.
+ *
+ *  THE PORTAL. The figures' heads open between the lips when the jaw is open, with teeth and a tongue inside, but behind them the
+ *  skin mesh closes in a shallow sock: there is no throat. So the mouth is made a portal with the stencil buffer (js/institute.js
+ *  asks the renderer for one): a disc just inside the teeth marks the pixels where the inside of the mouth can be seen (the lips,
+ *  the teeth, a hand or an instrument in front of it hide it as they would), the depth there is cleared, and the airway model is
+ *  drawn only in those pixels. The outside of the head is untouched and the airway cannot be seen from anywhere but through the
+ *  mouth. The blade and the tube are drawn after it with the ordinary depth test, so they hide the airway and it hides them.
+ *  The figure's own tongue is hidden while a blade is past the teeth (the blade holds it). A dark funnel stands in for the mouth
+ *  and pharynx the asset does not have yet (not drawn when the asset has a `uvula` anchor, i.e. its own oral cavity).
+ *
+ *  LIGHT. The airway is lit by the blade's lamp alone (a term added to its own material: position and direction from the
+ *  blade model's `lamp` node), with a little ambient so that it is not black before the blade is in.
+ *
+ *  THE VIEW REPORT (measure()). A small picture (ID.px square) is drawn from the asset's `eye` anchor with every structure in
+ *  its own colour and everything else in the room (blade, tube, lips, teeth, nose) in black, and the pixels are counted.
+ *  js/airway_model.js viewReport() turns the counts into what is visible. Which part of the lining is which structure is
+ *  decided per vertex from the asset's own anchors and morphs (REGION below: engineering choices for the report only).
+ *  No grade is produced and nothing is shown to the student from it.
+ */
+import * as THREE from 'three';
+import { anatomyFromGltf, viewReport, STRUCTURES } from './airway_model.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const ID = { px: 96, fovDeg: 15, near: 0.05, far: 0.9 };      // the identity picture: size, field of view (covers about 9 cm at the folds), depth range
+// Which vertices of the lining count as which structure (asset frame, metres; the lining at rest). Engineering choices for the report.
+export const REGION = { epiglottisMoves: 0.0085, foldSlab: 0.004, foldHalfWidth: 0.009, arytenoidUp: 0.016, arytenoidHalfWidth: 0.012, arytenoidBehind: 0.004, esophagusRadius: 0.008, tracheaRadius: 0.013 };
+const REG = { tiltStepDeg: 2, tiltMaxDeg: 50, shiftsM: [0, 0.002, 0.004, 0.006, 0.008], incisorDepth: 0.03, noTeeth: { upper: [0, -0.010, 0.008], lower: [0, -0.016, 0.046] } };      // registration: how the turn is searched; where the incisors are assumed on a figure with no teeth mesh
+const PORTAL = { radius: 0.017, halfWidth: 0.016, lipMargin: 0.001, inside: 0.005, backdrop: 0.2 };      // the disc just inside the teeth (m) and the backdrop's radius
+const LIGHT = { ambient: 0.045, lamp: 1.15, cos0: 0.35, cos1: 0.85, fall: 110 };      // display only
+
+export async function mountLarynxView({ world }) {
+  const g = await world.loadModel('models/airway/larynx_view.glb'), node = g.scene.getObjectByName('larynx_view') || g.scene, mucosa = node.getObjectByName('mucosa'), cap = node.getObjectByName('trachea_cap');
+  if (!mucosa || !mucosa.morphTargetDictionary) throw new Error('larynx_view.glb: no mucosa with morph targets');
+  // the same reader as the node tests use, fed from the loaded scene
+  const json = { nodes: [], meshes: [{ name: 'mucosa', extras: { targetNames: Object.keys(mucosa.morphTargetDictionary) } }] };
+  node.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
+  node.traverse((o) => { if (o === node) { json.nodes.push({ name: 'larynx_view', extras: o.userData }); return; } const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), p = V(), q = new THREE.Quaternion(); m.decompose(p, q, V()); json.nodes.push({ name: o.name, translation: p.toArray(), rotation: q.toArray() }); });
+  const A0 = anatomyFromGltf(json), eyeNode = node.getObjectByName('eye'); let A = A0;
+  const holder = new THREE.Group(); holder.name = 'airway_view'; holder.add(node); node.position.set(0, 0, 0); node.quaternion.identity(); node.scale.setScalar(1); holder.visible = false; holder.matrixAutoUpdate = true;
+
+  // ---- which vertex is which structure
+  const geo = mucosa.geometry, pos = geo.attributes.position, mi = mucosa.morphTargetDictionary.epiglottis_lift, md = geo.morphAttributes.position ? geo.morphAttributes.position[mi] : null, rel = geo.morphTargetsRelative !== false;
+  const ids = new Uint8Array(pos.count), col = new Float32Array(pos.count * 3), p = V(), d = V(), counts = {};
+  const aryY = (A.aryL[1] + A.aryR[1]) / 2, yg = A.glottis[1];
+  for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); let k = 7; if (md) { d.fromBufferAttribute(md, i); if (!rel) d.sub(p); }
+    if (md && d.length() > REGION.epiglottisMoves) k = 1;
+    else if (Math.hypot(p.x - A.eso[0], p.y - A.eso[1], p.z - A.eso[2]) < REGION.esophagusRadius && p.z < A.pc[2] - 0.002) k = 6;
+    else if (p.y < yg - REGION.foldSlab) { const t = (p.x - A.glottis[0]) * A.tracheaDir[0] + (p.y - A.glottis[1]) * A.tracheaDir[1] + (p.z - A.glottis[2]) * A.tracheaDir[2]; k = Math.hypot(p.x - A.glottis[0] - A.tracheaDir[0] * t, p.y - A.glottis[1] - A.tracheaDir[1] * t, p.z - A.glottis[2] - A.tracheaDir[2] * t) < REGION.tracheaRadius ? 5 : 7; }
+    else if (Math.abs(p.y - yg) <= REGION.foldSlab && Math.abs(p.x) <= REGION.foldHalfWidth && p.z >= A.pc[2] - 0.001 && p.z <= A.ac[2] + 0.002) k = p.z > A.glottis[2] ? 4 : 3;
+    else if (p.y > yg + 0.002 && p.y < aryY + (REGION.arytenoidUp - (aryY - yg)) && Math.abs(p.x) <= REGION.arytenoidHalfWidth && p.z <= A.pc[2] + REGION.arytenoidBehind && p.z > A.eso[2] - 0.004) k = 2;
+    ids[i] = k; col[i * 3] = k * 32 / 255; col[i * 3 + 1] = 0; col[i * 3 + 2] = k === 7 ? 0.2 : 1; counts[k] = (counts[k] || 0) + 1; }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const idMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, fog: false }); idMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(0.878, 0.0, 0.2, 1.0);'); };      /* the lining seen from the tissue side (through its cut top edge) is no structure */
+  const black = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false, fog: false, side: THREE.DoubleSide }), capId = new THREE.MeshBasicMaterial({ color: new THREE.Color(5 * 32 / 255, 0, 1), toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const rt = new THREE.WebGLRenderTarget(ID.px, ID.px, { depthBuffer: true, stencilBuffer: true }), buf = new Uint8Array(ID.px * ID.px * 4), idCam = new THREE.PerspectiveCamera(ID.fovDeg, 1, ID.near, ID.far);
+
+  // ---- the lining's material: lit by the lamp alone
+  const lamp = { pos: V(), dir: V(0, 0, -1), on: 0 }, U = { uLampPos: { value: V() }, uLampDir: { value: V(0, 0, -1) }, uLamp: { value: 0 }, uAmb: { value: LIGHT.ambient } };
+  const lit = (m) => { const mat = m.clone(); mat.vertexColors = false; mat.envMapIntensity = 0; mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLampPos; uniform vec3 uLampDir; uniform float uLamp; uniform float uAmb;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directDiffuse *= uAmb; reflectedLight.directSpecular *= uAmb; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * uAmb + material.diffuseColor * uAmb * 0.25; reflectedLight.indirectSpecular *= uAmb;
+        { vec3 Lv = uLampPos + vViewPosition; float dl = length(Lv); vec3 Ld = Lv / max(dl, 1e-4); float cone = smoothstep(${LIGHT.cos0.toFixed(2)}, ${LIGHT.cos1.toFixed(2)}, dot(-Ld, uLampDir)), att = 1.0 / (1.0 + dl * dl * ${LIGHT.fall.toFixed(1)}), ndl = max(dot(normal, Ld), 0.0);
+          vec3 lampC = vec3(1.0, 0.96, 0.9) * uLamp * cone * att; reflectedLight.directDiffuse += lampC * ndl * material.diffuseColor * 0.3183;
+          vec3 Hh = normalize(Ld + normalize(vViewPosition)); reflectedLight.directSpecular += lampC * pow(max(dot(normal, Hh), 0.0), 90.0) * 0.07 * step(0.0, ndl); }`).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(0.05, 0.016, 0.016, 1.0);'); };
+    mat.customProgramCacheKey = () => 'airway_lamp'; return mat; };
+  const mucosaMat = lit(mucosa.material); mucosa.material = mucosaMat; const capMat = cap ? cap.material : null; mucosa.frustumCulled = false; mucosa.castShadow = false; if (cap) cap.castShadow = false;
+  const tw = V(), td = V(), nm = new THREE.Matrix3();
+  mucosa.onBeforeRender = (r, s, cam) => { U.uLampPos.value.copy(lamp.pos).applyMatrix4(cam.matrixWorldInverse); U.uLampDir.value.copy(lamp.dir).transformDirection(cam.matrixWorldInverse); U.uLamp.value = lamp.on * LIGHT.lamp; };
+  // ---- the mouth and pharynx the asset does not have yet: a dark funnel from the teeth to the tongue base
+  // ---- the portal. The figures have a closed sock inside the mouth (part of the skin mesh), a few centimetres deep, so the airway cannot simply be put
+  // behind the lips. A disc just inside the teeth is drawn after the room, twice, with no colour: first where it is not hidden (by lips, teeth, a hand,
+  // anything in front) it marks the stencil; then, where the stencil is marked, it sets the depth to the farthest. After that, and only where the stencil is
+  // marked: a dark backdrop, the funnel and the lining. Then (js/or_tube.js gives them ORDER.tools) the blade and the tube, with the ordinary depth test.
+  const ORDER = { punch: 50, back: 51, funnel: 52, lining: 53, tools: 54 }, inPortal = (m) => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.EqualStencilFunc; m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; return m; };
+  const discG = new THREE.CircleGeometry(PORTAL.radius, 28), punch = new THREE.Group(); punch.name = 'mouth_portal'; punch.userData.noOcclude = true;
+  const markM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); Object.assign(markM, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
+  const farM = inPortal(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); gl_FragDepth = 0.9999995; }', colorWrite: false, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide }));
+  { const a = new THREE.Mesh(discG, markM), b = new THREE.Mesh(discG, farM); a.renderOrder = ORDER.punch; b.renderOrder = ORDER.punch + 0.5; punch.add(a, b); node.add(punch); }
+  const back = new THREE.Mesh(new THREE.SphereGeometry(PORTAL.backdrop, 16, 10), inPortal(new THREE.MeshBasicMaterial({ color: 0x120505, side: THREE.BackSide }))); back.name = 'airway_backdrop'; back.renderOrder = ORDER.back; back.userData.noOcclude = true; node.add(back);
+  let funnel = null; if (!A0.has.uvula) { funnel = new THREE.Mesh(new THREE.CylinderGeometry(PORTAL.radius + 0.001, 0.034, 1, 20, 1, true), inPortal(new THREE.MeshBasicMaterial({ color: 0x1b0808, side: THREE.BackSide }))); funnel.name = 'pharynx_stand_in'; funnel.renderOrder = ORDER.funnel; funnel.userData.noOcclude = true; node.add(funnel); }
+  const idRef = idMat.clone(), capRef = capId.clone();      /* for the reference count: the lining alone, with no portal */
+  inPortal(mucosaMat); inPortal(idMat); inPortal(capId); if (capMat) inPortal(capMat); mucosa.renderOrder = ORDER.lining; if (cap) cap.renderOrder = ORDER.lining; for (const o of [...punch.children, back, funnel]) if (o) { o.castShadow = false; o.frustumCulled = false; }
+  function placePortal() { const u = V(...A.u), at = V(...A.mouth).addScaledVector(u, PORTAL.inside), open = V(...A.incL).sub(V(...A.incU)), half = open.length() / 2; open.addScaledVector(u, -open.dot(u)).normalize(); const zz = u.clone().negate(), xx = V().crossVectors(open, zz).normalize();
+    punch.position.copy(at); punch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, open, zz)); punch.scale.set(PORTAL.halfWidth / PORTAL.radius, Math.max(0.004, half - PORTAL.lipMargin) / PORTAL.radius, 1); back.position.set(...A.glottis);      /* an ellipse: as tall as the figure's own opening between the incisors (less a margin), as wide as the mouth inside the teeth */
+    if (funnel) { const L = A.depth.vallecula - 0.012 - PORTAL.inside; funnel.scale.set(1, L, 1); funnel.position.copy(at).addScaledVector(u, L / 2); funnel.quaternion.setFromUnitVectors(V(0, -1, 0), u); } }
+  const setM = (name, w) => { const i = mucosa.morphTargetDictionary[name]; if (i != null) mucosa.morphTargetInfluences[i] = w; };
+
+  // ---- registration
+  let reg = null, Pn = null, figTongue = [];
+  const R0 = new THREE.Matrix4().makeBasis(V(1, 0, 0), V(0, 0, -1), V(0, 1, 0));      // the asset upright -> the patient supine: asset +Y (head) -> -Z, asset +Z (front) -> +Y
+  const ang = (v) => Math.atan2(v.y, v.z);
+  function register(P, jawAt = 1) { Pn = P; const lm = P.lm, teeth = [], body = []; figTongue = []; P.root.updateWorldMatrix(true, true);
+    P.root.traverse((o) => { if (!o.isMesh || !o.visible) return; for (let q = o; q && q !== P.root; q = q.parent) if (q === holder || /^(laryngoscope|tracheal_tube|airway_view)/.test(q.name)) return; if (/^teeth/i.test(o.name)) teeth.push(o); else if (/^tongue/i.test(o.name)) figTongue.push(o); else if (/^(body|head)/i.test(o.name) || o.isSkinnedMesh) body.push(o); });
+    const toP = (o, v) => P.root.worldToLocal(v.applyMatrix4(o.matrixWorld)); let Uv = null, Lv = null, how = 'assumed from the mouth landmark (the figure has no teeth mesh)', nU = 0, nL = 0;
+    if (teeth.length && P.morph) { const read = () => { const out = []; for (const o of teeth) { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i++) { const v = o.getVertexPosition(i, V()); out.push(toP(o, v)); } } return out; };
+      const saved = teeth.map((o) => (o.morphTargetInfluences ? o.morphTargetInfluences.slice() : null)); P.morph('jawOpen', 0); const p0 = read(); P.morph('jawOpen', jawAt); const p1 = read(); teeth.forEach((o, i) => { if (saved[i]) o.morphTargetInfluences.splice(0, saved[i].length, ...saved[i]); });
+      const mid = (v) => Math.abs(v.x - lm.mouth.x) < 0.006 && v.y > lm.mouth.y - REG.incisorDepth, up = [], lo = [];      /* the incisors are just behind the lips; the same mesh has the molars and the gums deeper in */ for (let i = 0; i < p0.length; i++) { if (!mid(p0[i])) continue; const mv = p0[i].distanceTo(p1[i]); if (mv < 0.0005) up.push(i); else if (mv > 0.002) lo.push(i); }
+      if (up.length > 3 && lo.length > 3) { const zmax = Math.max(...up.map((i) => p0[i].z)), e = up.filter((i) => p0[i].z > zmax - 0.001); Uv = V(); for (const i of e) Uv.add(p0[i]); Uv.multiplyScalar(1 / e.length); Uv.x = lm.mouth.x;
+        const near = lo.slice().sort((a, b) => p0[a].distanceTo(Uv) - p0[b].distanceTo(Uv)).slice(0, 6); Lv = V(); for (const i of near) Lv.add(p1[i]); Lv.multiplyScalar(1 / near.length); Lv.x = lm.mouth.x; nU = up.length; nL = lo.length; how = 'measured on the figure\'s teeth (upper: vertices the jawOpen morph does not move; lower: the ones it does)'; } }
+    if (!Uv) { Uv = lm.mouth.clone().add(V(...REG.noTeeth.upper)); Lv = lm.mouth.clone().add(V(...REG.noTeeth.lower)); }
+    const vF = Lv.clone().sub(Uv), vA = V(...A0.incL).applyMatrix4(R0), psiMouth = ang(vA) - ang(vF);      // the turn that would lay the asset's incisor line along the figure's
+    const openDir = vF.clone().normalize(), place = (ps, sh = 0) => new THREE.Matrix4().makeTranslation(Uv.x + openDir.x * sh, Uv.y + openDir.y * sh, Uv.z + openDir.z * sh).multiply(new THREE.Matrix4().makeRotationX(ps)).multiply(R0);      /* sh: the asset's upper incisors put this far into the opening from the figure's (see below) */
+    // The line of sight decides the turn: the smallest turn (the asset laid down as built is 0) at which (a) rays from the eye to the glottis, the vallecula,
+    // both commissures pass through the portal with nothing of the figure (nose, lips, chin, teeth) in front of it, jaw open.
+    // The arytenoids are not asked for: the line to them grazes the edge of the upper incisors, in the asset as on a patient. The figure's tongue is not
+    // counted (a blade holds it). Searched in steps; the first turn that passes plus one step of margin is used. Nothing of the airway is drawn outside the portal.
+    const rc = new THREE.Raycaster(), toW = (v) => P.root.localToWorld(v), solid = [...body, ...teeth], targets = [A0.glottis, A0.vall0, A0.pc, A0.ac, A0.aryL, A0.aryR, A0.eso, A0.epi1, A0.vall1];
+    const test = (ps, sh) => { const M = place(ps, sh), Mi = new THREE.Matrix4().copy(M).invert(), eye = toW(V(...A0.eye).applyMatrix4(M)), Lf = Lv.clone().applyMatrix4(Mi), mouthA = V(0, Lf.y / 2, Lf.z / 2), uA = V(...A0.vall0).sub(mouthA).normalize(), discA = mouthA.clone().addScaledVector(uA, PORTAL.inside), disc = toW(discA.clone().applyMatrix4(M)), n = toW(discA.clone().add(uA).applyMatrix4(M)).sub(disc).normalize();
+      const through = (to) => { const dir = to.clone().sub(eye), dist = dir.length(); dir.normalize(); const k = dir.dot(n); if (Math.abs(k) < 1e-6) return { ok: false }; const t = disc.clone().sub(eye).dot(n) / k, at = eye.clone().addScaledVector(dir, t), inDisc = t > 0 && t < dist && at.distanceTo(disc) <= PORTAL.radius; rc.set(eye, dir); rc.far = inDisc ? t : dist - 0.002; const h = rc.intersectObjects(solid, false)[0]; return { inDisc, hit: !!h }; };
+      let blocked = 0, shows = 0; for (const t of targets) { const q = through(toW(V(...t).applyMatrix4(M))); if (!q.inDisc || q.hit) blocked++; } return [blocked, 0]; };
+    // The asset's eye was placed so that the line to the back of the larynx just grazes the edge of the upper incisors; the figure's teeth and upper lip have
+    // thickness there. So the asset's upper incisors may also be put a few millimetres into the opening from the figure's (reported as upperIncisorErrorMm).
+    // Chosen: the fewest blocked rays; then the smallest shift; then the smallest turn.
+    let psi = 0, shift = 0, found = false, least = 99; const tried = {};
+    if (A0.eye && solid.length) { if (P.morph) P.morph('jawOpen', jawAt); P.root.updateWorldMatrix(true, true);
+      for (const sh of REG.shiftsM) { const row = tried[(sh * 1000).toFixed(0) + ' mm'] = []; for (let dg = 0; dg <= REG.tiltMaxDeg; dg += REG.tiltStepDeg) { const [bl] = test(dg * Math.PI / 180, sh); row.push(bl); if (bl < least) { least = bl; psi = dg * Math.PI / 180; shift = sh; } } }
+      found = least === 0; }
+    const M = place(psi, shift), Minv = new THREE.Matrix4().copy(M).invert(), lowerA = V(...A0.incL).applyMatrix4(M), eyeP = A0.eye ? V(...A0.eye).applyMatrix4(M) : null, lowerFigA = Lv.clone().applyMatrix4(Minv);
+    A = anatomyFromGltf(json, { incisors_lower: lowerFigA.toArray() }); api.A = A;      // the model's mouth is the FIGURE's mouth: its own lower incisors, in the asset's frame
+    holder.matrixAutoUpdate = false; holder.matrix.copy(M); holder.matrixWorldNeedsUpdate = true; if (holder.parent !== P.root) P.root.add(holder); holder.updateMatrixWorld(true); placePortal();
+    reg = { how, teethVertices: { upper: nU, lower: nL }, upperIncisors: Uv.toArray().map((v) => +v.toFixed(4)), lowerIncisorsFigure: Lv.toArray().map((v) => +v.toFixed(4)), openingFigureMm: +(vF.length() * 1000).toFixed(1), openingAssetMm: +(vA.length() * 1000).toFixed(1),
+      upperIncisorErrorMm: +(shift * 1000).toFixed(1), sightRaysBlocked: least, sightRays: targets.length, lowerIncisorErrorMm: +(lowerA.distanceTo(Lv) * 1000).toFixed(1), lowerIncisorNote: 'the asset\'s own lower-incisor anchor against the figure\'s lower incisors; the interaction model uses the figure\'s',
+      tiltDeg: +(psi * 180 / Math.PI).toFixed(1), tiltToMatchIncisorLineDeg: +(psiMouth * 180 / Math.PI).toFixed(1), sightClear: found, sightRaysBlockedByShiftAndTurnOf2Deg: tried, eyeElevationDeg: eyeP ? +(Math.atan2(eyeP.y - Uv.y, -(eyeP.z - Uv.z)) * 180 / Math.PI).toFixed(1) : null, eyeFromTeethM: eyeP ? +eyeP.distanceTo(Uv).toFixed(3) : null };
+    return reg; }
+
+  const api = { name: 'larynxView', A, A0, holder, tools: [], mucosa, counts,
+    register, get registration() { return reg; },
+    /** Asset frame <-> the room. */
+    toAsset(vWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(vWorld).applyMatrix4(tmpM.copy(holder.matrixWorld).invert()); }, toWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).applyMatrix4(holder.matrixWorld); },
+    dirToAsset(dWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(dWorld).transformDirection(tmpM.copy(holder.matrixWorld).invert()); }, dirToWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).transformDirection(holder.matrixWorld); },
+    get matrixWorld() { holder.updateWorldMatrix(true, false); return holder.matrixWorld; },
+    /** Show the airway (a blade or a tube is in the mouth), and hide the figure's own tongue while a blade holds it. */
+    show(on, bladePast = false) { holder.visible = !!on && !!reg; for (const t of figTongue) t.visible = !(on && bladePast); },
+    ORDER,
+    morphs(m) { for (const k of Object.keys(mucosa.morphTargetDictionary)) if (m[k] != null) setM(k, m[k]); },
+    /** The lamp: where it is and where it points, in the room. */
+    lamp(posW, dirW, on) { lamp.pos.copy(posW); lamp.dir.copy(dirW).normalize(); lamp.on = on ? 1 : 0; },
+    /** The operator's eye and what it looks at, in the room; and the field of view that puts `boxM` metres at the teeth across `sidePx` of a picture `canvasH` px high. */
+    eye() { if (!reg) return null; eyeNode.updateWorldMatrix(true, false); const e = eyeNode.getWorldPosition(V()), f = V(0, 0, -1).transformDirection(eyeNode.matrixWorld), dist = e.distanceTo(api.toWorld(A.mouth)); return { pos: e, look: e.clone().addScaledVector(f, dist + 0.1), dir: f, toTeethM: dist }; },
+    fovFor(boxM, sidePx, canvasH) { const e = api.eye(), focal = sidePx / (2 * Math.tan(Math.atan((boxM / 2) / e.toTeethM))); return 2 * Math.atan(canvasH / (2 * focal)) * 180 / Math.PI; },
+    /** Count what the eye can see. `reference`: the lining alone, epiglottis fully lifted (what each structure shows when nothing is in the way). */
+    measure({ reference = false } = {}) { if (!reg) return null; const r = world.renderer, scene = world.scene, was = { rt: r.getRenderTarget(), ov: scene.overrideMaterial, bg: scene.background, xr: r.xr.enabled, sh: r.shadowMap.autoUpdate, col: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), ac: r.autoClear, vis: holder.visible, tv: figTongue.map((t) => t.visible) };
+      const infl = mucosa.morphTargetInfluences.slice(), hidden = [], swapped = [], extras = [punch, back, funnel].filter(Boolean), hide = (o) => { if (o.visible) { o.visible = false; hidden.push(o); } };
+      try { eyeNode.updateWorldMatrix(true, false); idCam.position.setFromMatrixPosition(eyeNode.matrixWorld); idCam.quaternion.setFromRotationMatrix(eyeNode.matrixWorld); idCam.updateMatrixWorld(true);
+        r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, true); holder.visible = true;
+        if (reference) { setM('epiglottis_lift', 1); setM('larynx_posterior', 0); }
+        else {      // 1: the room in black, without the airway and without the instruments. 2: the portal. 3: the instruments in black (they may be behind the sock, inside the mouth)
+          scene.traverse((o) => { if (o.userData.noOcclude || o.name === 'own_arms' || o.name === 'hand') hide(o); }); for (const t of api.tools) hide(t); hide(mucosa); if (cap) hide(cap);
+          scene.background = null; scene.overrideMaterial = black; r.render(scene, idCam); scene.overrideMaterial = was.ov; r.autoClear = false;
+          punch.visible = true; r.render(punch, idCam); punch.visible = false;
+          for (const t of api.tools) { if (!hidden.includes(t)) continue; t.visible = true; t.traverse((m) => { if (m.isMesh) { swapped.push([m, m.material]); m.material = black; } }); r.render(t, idCam); t.visible = false; }
+          mucosa.visible = true; if (cap) cap.visible = true; }
+        for (const o of extras) o.visible = false; mucosa.material = reference ? idRef : idMat; if (cap) cap.material = reference ? capRef : capId; r.autoClear = false; r.render(holder, idCam);
+        r.readRenderTargetPixels(rt, 0, 0, ID.px, ID.px, buf);
+      } finally { for (const [m, mat] of swapped) m.material = mat; mucosa.material = mucosaMat; if (cap) cap.material = capMat; for (const o of hidden) o.visible = true; for (const o of extras) o.visible = true; mucosa.visible = true; if (cap) cap.visible = true; mucosa.morphTargetInfluences.splice(0, infl.length, ...infl);
+        scene.overrideMaterial = was.ov; scene.background = was.bg; r.setRenderTarget(was.rt); r.setClearColor(was.col, was.a); r.autoClear = was.ac; r.xr.enabled = was.xr; r.shadowMap.autoUpdate = was.sh; holder.visible = was.vis; figTongue.forEach((t, i) => { t.visible = was.tv[i]; }); }
+      const px = Object.fromEntries(STRUCTURES.map((k) => [k, 0])); let other = 0, blocked = 0;
+      for (let i = 0; i < buf.length; i += 4) { if (buf[i + 3] < 128) continue; const k = Math.round(buf[i] / 32); if (buf[i + 2] < 20 && k === 0) { blocked++; continue; } if (k >= 1 && k <= 6) px[STRUCTURES[k - 1]]++; else other++; }
+      if (reference) { api.reference = px; return px; }
+      if (!api.reference) api.measure({ reference: true });
+      return { ...viewReport(px, api.reference), otherLiningPx: other, occluderPx: blocked, reference: api.reference }; },
+    /** For checks: the identity picture as it was last drawn (ID.px square, RGBA rows bottom-up). */
+    lastPicture() { return { px: ID.px, data: Array.from(buf) }; },
+    state() { return { registration: reg, anchorsPresent: A.has, morphs: Object.fromEntries(Object.entries(mucosa.morphTargetDictionary).map(([k, i]) => [k, +mucosa.morphTargetInfluences[i].toFixed(3)])), shown: holder.visible, lamp: lamp.on, structureVertices: Object.fromEntries(STRUCTURES.map((k, i) => [k, counts[i + 1] || 0])), funnel: !!funnel, tongueHidden: figTongue.some((t) => !t.visible) }; },
+  };
+  const tmpM = new THREE.Matrix4();
+  return api;
+}
