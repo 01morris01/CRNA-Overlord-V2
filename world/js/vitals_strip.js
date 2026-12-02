@@ -101,13 +101,13 @@ export function mountVitalsStrip({ world, periop }) {
 
     // HR: ECG if on, else SpO₂ pulse if on; "--" if neither
     const hrOn = mon.ecg || mon.spo2;
-    const hr = hrOn ? fmtNum(s.hr) : '--';
+    const hr = hrOn ? fmtNum((m.shown || s).hr) : '--';      /* m.shown: the steadied values the monitor prints (cases.js) */
     const hrColor = '#3ee06a';
 
     // SpO₂: only when spo2 on and pulseSignal is not false
     const spo2On = mon.spo2 && s.pulseSignal !== false;
-    const spo2 = spo2On ? fmtNum(s.spo2) : '--';
-    const spo2Low = mon.spo2 && s.spo2 < 90;
+    const spo2 = spo2On ? fmtNum((m.shown || s).spo2) : '--';
+    const spo2Low = mon.spo2 && (m.shown || s).spo2 < 90;
     const spo2Color = spo2Low ? '#ff5a4c' : '#4cc9ff';
 
     // NIBP: show when cuff was on; a reading needs m.nibp (the last completed cycle)

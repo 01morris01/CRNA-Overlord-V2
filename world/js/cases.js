@@ -265,6 +265,12 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
   C.setSpeed = (n) => { C.speed = n; runner.speed = n; }; C.start = () => { if (!runner.running) runner.start(); }; C.pause = () => runner.pause();
   /** Call once a frame with real seconds: cycles the cuff, notes events, feeds the trace renderer. Returns what the monitors show. */
   let wasIntubating = false, lastOutcomeCount = 0;
+  /* What a monitor prints. The engine adds a small random wobble to SpO2 and heart rate on every step (patientPhysiology.js), so a value
+     sitting near a half flips between two whole numbers several times a second when it is rounded each frame (owner, 1 Dec 2026: "the numbers
+     for the O2 seem to twitch"). A monitor averages over a few seconds: here a 3-second running average (simulated time), and the printed whole
+     number moves only once that average is more than `band` away from it. Display only: the engine, the record and the debrief keep the raw
+     values. The 3 s and the bands are engineering choices, not a clinical specification. */
+  const stead = {}, steady = (k, v, band) => { if (!Number.isFinite(v)) { delete stead[k]; return v; } const now = T(), q = stead[k] || (stead[k] = { avg: v, out: Math.round(v), t: now }); q.avg += (v - q.avg) * (1 - Math.exp(-Math.max(0, now - q.t) / 3)); q.t = now; if (Math.abs(q.avg - q.out) > band) q.out = Math.round(q.avg); return q.out; };
   C.tick = (dt) => { const s = snap();
     if (runner.v.co2Kinetics !== C.co2) runner.v.co2Kinetics = C.co2;      /* the engine forgets this choice on any reset or reload of its ventilator; the room does not */
     for (const sy of C.syringes) if (sy.heldMg && T() - sy.heldAt > 4) flush(sy);
@@ -272,7 +278,7 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
     if (C.mon.nibp && T() - C.nibpAt > 150) cuff();
     if (s.intubationInProgress) wasIntubating = true;
     if ((wasIntubating && !s.intubationInProgress) || s.intubationAttemptCount > lastOutcomeCount && !s.intubationInProgress) { wasIntubating = false; lastOutcomeCount = s.intubationAttemptCount; C.lastAttempt = { n: s.intubationAttemptCount, outcome: s.lastIntubationOutcome, t: T() }; say(s.lastIntubationOutcome === 'succeeded' ? 'The tube is through the cords.' : 'No view of the cords: the attempt has failed. Oxygenate before you try again.', s.lastIntubationOutcome === 'succeeded'); C.onAttempt && C.onAttempt(C.lastAttempt); }
-    const shown = { ...s, hr: (C.mon.ecg || C.mon.spo2) && !s.arrest ? s.hr : NaN, spo2: C.mon.spo2 && s.pulseSignal !== false ? s.spo2 : NaN };      /* a monitor shows only what has been connected */
+    const shown = { ...s, hr: (C.mon.ecg || C.mon.spo2) && !s.arrest ? steady('hr', s.hr, 1.2) : NaN, spo2: C.mon.spo2 && s.pulseSignal !== false ? steady('spo2', s.spo2, 0.6) : NaN }; C.disp = { hr: shown.hr, spo2: shown.spo2 };      /* a monitor shows only what has been connected */
     const gas = (s.airwayDevice === 'mask' && !!C.done.preox) || (s.airwayDevice === 'intubated' && (!!C.done.circuit || kind === 'emergence'));      /* the gas line samples a sealed mask or a connected circuit, nothing else */
     wave.advance(dt, gas ? shown : { ...shown, capnogramPresent: false }); return { s, shown, wave: wave.snapshot(), mon: { ...C.mon, gas }, nibp: C.nibp, t: T(), clock: mmss(T()) };
   };
