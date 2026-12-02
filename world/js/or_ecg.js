@@ -68,7 +68,7 @@ export async function mountEcg({ world, hands }) {
     box(0.03, 0.006, 0.05, e - 0.011, top + 0.0032, 0); box(0.012, 0.062, 0.05, e + 0.006, top - 0.022, 0); box(0.03, 0.008, 0.05, e - 0.011, top - 0.049, 0); box(0.05, 0.014, 0.03, e + 0.03, top - 0.03, 0);      /* upper jaw on the table, the back of the clamp, lower jaw, and the arm out to the post */
     const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 10), steel); screw.position.set(e - 0.012, top - 0.064, 0); screw.name = 'bar_clamp'; holder.add(screw); const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.007, 14), grey); knob.position.set(e - 0.012, top - 0.081, 0); knob.name = 'bar_clamp'; holder.add(knob); }
   const wire = (name, r, colour) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.55 })); m.name = name; m.userData.r = r; m.userData.a = V(9, 9, 9); m.userData.b = V(9, 9, 9); m.userData.mode = ''; m.frustumCulled = false; root.add(m); return m; };
-  for (const l of ECG_LEADS) wires[l] = wire('lead_wire_' + l, 0.0013, INFO[l].wire); const trunk = wire('ecg_trunk', 0.003, 0x4a4f55);
+  for (const l of ECG_LEADS) wires[l] = wire('lead_wire_' + l, 0.0013, INFO[l].wire); const trunk = wire('ecg_trunk_cable', 0.003, 0x4a4f55);
   root.traverse((q) => { if (q.isMesh) q.castShadow = false; });
 
   let ctx = null, C = null, st = null, sites = null, inRoom = false, T = null, body = [], drapeMs = 0, breathW = 0, laidAt = -9; const settling = {}, laid = {}, rest = {};      // a lead on its way to a site: its wire is laid over the chest once it has arrived

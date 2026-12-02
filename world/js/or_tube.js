@@ -100,7 +100,7 @@ async function loadBlade(world, file) { const g = await world.loadModel(file), o
 export async function mountTube({ world, hands, periop, airway }) {
   const [gc, blade, gs, ge, nrm] = await Promise.all([world.loadModel('models/airway/circuit_parts.glb'), loadBlade(world, BLADES.mac.file), world.loadModel('models/airway/syringe_10ml.glb'), world.loadModel('models/airway/ett_75.glb'),
     new THREE.TextureLoader().loadAsync(new URL('../../assets/models/airway/corrugated_normal.png', import.meta.url).href).catch(() => null)]);
-  const M = { limb: new THREE.MeshStandardMaterial({ color: 0xd3e0e5, roughness: 0.5, transparent: true, opacity: 0.93 }) };
+  const M = { limb: new THREE.MeshStandardMaterial({ name: 'circuit_limb_hose', color: 0xd3e0e5, roughness: 0.5, transparent: true, opacity: 0.93 }) };
   if (nrm) { nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.repeat.set(60, 1); M.limb.normalMap = nrm; M.limb.normalScale = new THREE.Vector2(1.2, 1.2); }
 
   // ---- the circuit's end: elbow (patient side down, at the origin) and Y-piece; the limbs are rebuilt when an end moves
