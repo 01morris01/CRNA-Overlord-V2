@@ -23,6 +23,17 @@ Counts are of `tools/or_airway_check.py` unless a row names another check: 189 a
 | Hands on instruments | The gloved arms and solved poses exist (`arms.json`: `laryngoscope_grip`, `ett_pencil`) | n/a | n/a | **Not drawn.** `handshow.js` now accepts a request for a hand on each instrument, but from the operator's eye both solved poses are 37 to 103 degrees outside the wrist limits, so the arms stay hidden and the held state is shown in words ("held" on each control; `heldState: 'held-in-place'`). Verified: the fallback is reported, and `hands_check` (the syringe task) is unchanged |
 | XR input | No headset asset | The hand-input interface (`or_manip.js` feed) takes 6-DoF poses; the operator's controls are not shown in XR | Yes, the same model: a tracked hand moves the blade along its line, across and along the handle, and steers the tube by the line it travels | synthetic two-hand run `tracked-hand-and-mouse` (11 of 11); `xr_check` 49 of 49. No headset. Levering from a tracked hand's rotation is not read |
 
+## The grade of the view as rendered (added on `pilot/p1e-grades`, 2 Dec 2026)
+
+| Capability | Built | Shown to the student | Basis | Verified |
+|---|---|---|---|---|
+| Grade of the laryngeal view (Cormack-Lehane 1, 3, 4 with Yentis-Lee 2a / 2b) | Yes: `gradeFromView` in `world/js/airway_model.js`, a pure function of the identity picture's counts; in `state().view` and in the record ("view as rendered: grade ...; provisional mapping, not faculty-reviewed") | **No.** Not on the screen, not scored, no threshold or alarm | The definitions are cited; the rule from picture to grade is an engineering assumption (six thresholds): `docs/pilot/faculty/laryngoscopy-view-grading.md` | `tools/airway_model.test.mjs` (2 more tests, 16 in all); `tools/lx_grade_check.py`: 36 of 36 (18 per blade) on the bay-1 figure: every grade produced with each blade by the controls, the lift passing 3, 2b, 2a, 1 in order, shallow, not carried across, levered, pushed on, the assistant's pressure, a tube in front, nothing on the screen, the record. Review pictures: `~/Developer/crna-builds/overlord-pilot/review/lx-grades-20261202/`. `tools/or_airway_check.py` on the same code: 189 of 189; node tests: 348 of 348 |
+
+Changed with it in `world/js/or_view.js`, because the grade is read from the identity picture: the picture is 256 px (was 96);
+each triangle is one structure (ids were blended across triangles before, and the edge of an arytenoid was counted as folds,
+trachea and oesophagus); the reference is taken again when the glottis opens or closes. The counts in older review folders
+were made before these changes.
+
 ## What is not done
 
 - No hand is drawn on either instrument (see the row above). A body model that leans over the patient, or poses solved

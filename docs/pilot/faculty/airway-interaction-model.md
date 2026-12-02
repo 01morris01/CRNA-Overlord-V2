@@ -1,7 +1,8 @@
 # The airway interaction model: every assumption, for faculty review
 
 Status: **provisional, unreviewed by faculty.** Written 2 Dec 2026 with the code (`world/js/airway_model.js`,
-`world/js/or_tube.js`, `world/js/or_view.js`). Nothing here is scored and no grade of laryngeal view is produced or shown.
+`world/js/or_tube.js`, `world/js/or_view.js`). Nothing here is scored and no grade of laryngeal view is shown. (Since `pilot/p1e-grades` the grade the rendered picture maps to is
+recorded as an observation: `laryngoscopy-view-grading.md`.)
 This note lists what the hands-on laryngoscopy does, what in it comes from a source, and every simplification and number
 that does not. Each line marked **assumed** is an engineering choice that needs a faculty decision before it is taught from.
 
@@ -44,7 +45,8 @@ folds, which is the only check made against that source.
    the way (the epiglottis) and what can be seen.
 3. **View.** The picture at "Head of bed" is taken from the larynx model's own eye point. What that eye can see is counted
    in a small picture with each structure in its own colour and everything else (blade, tube, lips, teeth) in black. The
-   counts are kept in the kit's state for evidence. No Cormack-Lehane grade is derived, shown or scored.
+   counts are kept in the kit's state for evidence. From them a grade of the view as rendered is read by a provisional rule and
+   recorded (`laryngoscopy-view-grading.md`); it is not shown to the student and not scored.
 4. **Engine.** An attempt starts when the blade's tip passes the teeth (or the tube does, with no blade). The engine's 30 s
    automatic completion is not used. The attempt ends as *succeeded* only when the tube is tracheal in the model, its cuff has
    air in it and the circuit is on it; it ends as *failed* when neither blade nor tube is past the teeth and no tube was left
@@ -164,9 +166,15 @@ All in one table in `world/js/airway_model.js` (`ASSUME`). Lengths in metres, an
 | `BRONCHUS_LEFT_AIM` | 0.5 | assumed: at the carina the tip takes the left main bronchus only if it is aimed at least this far toward the patient's left; otherwise the right |
 | `BRONCHUS_MAX_M` | 0.03 | assumed: a main bronchus is followed no farther than this past the carina |
 | `TRACHEA_DIAMETER_M` | 0.017 | assumed: tracheal lumen (reported against the tube's outside diameter; not used to block) |
-| `SEEN_MIN_PX` | 6 | assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen |
+| `SEEN_MIN_PX` | 6 | assumed: a structure with fewer visible pixels than this in a 96 x 96 identity picture is reported as not seen (the picture is 256 x 256 now and the number is scaled by its area: viewReport) |
 | `FOLDS_SEEN_FRACTION` | 0.25 | assumed: the vocal folds are reported as seen when a quarter of either half of them (as it shows fully exposed, with nothing in the mouth) is visible; a blade in the mouth hides part of them even in the best view |
 | `SEEN_MIN_FRACTION` | 0.2 | assumed: ... and so is one showing less than this fraction of what it shows fully exposed |
+| `GRADE_EPIGLOTTIS` | 0.1 | assumed: the epiglottis counts as visible for the grade when at least this fraction of what it shows in the reference (lifted, nothing in the way) is visible |
+| `GRADE_ARYTENOIDS` | 0.15 | assumed: the arytenoids count as visible for the grade when at least this fraction of them (as they show fully exposed from the same eye) is visible |
+| `GRADE_ORIGIN` | 0.03 | assumed: any of the vocal folds at all: at least this fraction of the folds' fully exposed pixels. With less than GRADE_2A_CORDS this is read as "the very posterior origin of the cords" (2b) |
+| `GRADE_2A_CORDS` | 0.2 | assumed: "part of the cords visible" (2a) is read as at least this fraction of the folds' fully exposed pixels visible |
+| `GRADE_1_CORDS` | 0.5 | assumed: "most of the glottis visible" (grade 1) is read as at least half of the folds' fully exposed pixels visible, with the opening between them |
+| `GRADE_OPENING` | 0.15 | assumed: ... the opening counts as visible when at least this fraction of the tracheal lumen seen between the folds in the reference is visible |
 
 Display and input choices that are not anatomy are in `world/js/or_tube.js` (`SHOW`), `world/js/or_view.js` (`REGION`: which
 vertices of the lining count as which structure for the view report; `PORTAL`; `LIGHT`) and `world/js/or_lx_ui.js` (`GAIN`).
