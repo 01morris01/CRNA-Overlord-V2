@@ -233,7 +233,9 @@ class Student:
         await d("ppe", "timeout", "spo2", "nibp", "ecg", "baseline", "machine", "suction", "airwaykit", "iv"); await self.draw("Propofol", 2, "mg/kg")
         if rsi: await self.draw("Succinylcholine", 1.5, "mg/kg")
         else: await self.draw("Fentanyl", 100, "mcg"); await self.draw("Rocuronium", 0.6, "mg/kg")
-        await pg.click(f'{HUD} [data-speed="8"]'); await d("sniff", "preox"); await self.until("(() => { const s = __ov.periop.case.runner.snapshot(); return s.eto2 > 90 && s.t > 185; })()"); await d("eto2")
+        await pg.click(f'{HUD} [data-speed="8"]'); await d("sniff", "preox")
+        # three minutes counted from when the patient is actually breathing oxygen: the mask now goes on by hand (js/or_airway.js) and the circuit takes a few breaths to reach it, so "185 s since the case began" came up short of the rubric's three minutes
+        await self.until("(() => { const s = __ov.periop.case.runner.snapshot(); if (s.fio2 >= 0.99 && window.__preoxT0 == null) window.__preoxT0 = s.t; return window.__preoxT0 != null && s.eto2 > 90 && s.t > window.__preoxT0 + 185; })()"); await pg.evaluate("window.__preoxT0 = null"); await d("eto2")
         if rsi:
             await self.give("Propofol"); await d("cricoid"); await self.give("Succinylcholine"); await self.until("(() => { const s = __ov.periop.case.runner.snapshot(); return s.status >= 2 && (s.tof === 0 || s.tofRatio === 0 || s.t > 0); })()"); await pg.wait_for_timeout(7600)      # a minute of the patient's time at 8x for the relaxant
             await d("apnea", "reassess1", "eyes", "callready")
