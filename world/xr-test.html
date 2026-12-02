@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Overlord · XR device test</title>
+<!-- XR device test (1 Dec 2026). For the owner's first try of glasses or a headset: it answers, in plain words, whether
+     this browser on this device can run the game's XR mode, and what it offers. Linked from nowhere in the student pages;
+     reached by typing its address. It does not sign in, sends nothing anywhere and saves nothing: the results are text on
+     this page, to copy. It draws a small scene of its own (nine cubes), not the game.
+     What the page cannot know is said on it: it reports what the browser SAYS and what happened during the test. -->
+<link rel="icon" href="../assets/favicon.svg">
+<script type="importmap">{"imports":{"three":"../vendor/three@0.170.0.module.js"}}</script>
+<style>
+  html, body { margin: 0; background: #0c0e12; color: #eceae5; font: 19px/1.45 -apple-system, "Inter Tight", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 22px 18px 60px; }
+  h1 { font-size: 30px; font-weight: 600; margin: 0 0 6px; } h2 { font-size: 22px; font-weight: 600; margin: 34px 0 10px; }
+  p { margin: 8px 0; } .fine { color: #a9a59c; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; } td { padding: 12px 10px; border-top: 1px solid rgba(255,255,255,.14); vertical-align: top; font-size: 21px; }
+  td:first-child { width: 46%; color: #cfcbc2; } td b { font-size: 26px; font-weight: 600; } td small { display: block; font-size: 16px; color: #a9a59c; margin-top: 3px; }
+  .yes { color: #6fdc8c; } .no { color: #ff8a7a; } .unk { color: #e8b86a; }
+  button { font: inherit; font-size: 22px; font-weight: 600; padding: 18px 26px; min-height: 64px; border-radius: 16px; border: 0; background: #fff; color: #000; margin: 8px 10px 8px 0; cursor: pointer; }
+  button.alt { background: transparent; color: #eceae5; border: 2px solid rgba(255,255,255,.4); } button:disabled { opacity: .35; cursor: default; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 300px; background: #14171c; color: #eceae5; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 14px; font: 15px/1.45 ui-monospace, Menlo, monospace; }
+  #overlay { position: fixed; left: 12px; bottom: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(12,14,18,.8); font-size: 18px; display: none; } #overlay:xr-overlay { display: block; }
+  canvas { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>XR device test</h1>
+  <p>Open this page in the browser of the glasses or headset. It checks whether that browser can show the operating room around you, and what it offers. Nothing is sent anywhere: copy the results at the bottom and send them yourself.</p>
+
+  <h2>1. Before anything is started</h2>
+  <table id="t1"><tr><td>Checking…</td><td></td></tr></table>
+
+  <h2>2. Try it</h2>
+  <p>Each test opens a small scene (nine cubes and a board with the results) for <span id="secs">30</span> seconds, then closes by itself. While it is open: look round, show each hand and pinch, and if there is a controller or a pointer, aim at a cube and press its button. A cube that turns white was selected.</p>
+  <p><button id="goAR" disabled>Start the see-through (AR) test</button><button id="goVR" disabled>Start the closed (VR) test</button></p>
+  <p class="fine" id="status">Waiting for the first checks.</p>
+  <div id="res"></div>
+
+  <h2>3. Copy the results</h2>
+  <p><button id="copy" class="alt">Copy results</button> <span class="fine" id="copied"></span></p>
+  <textarea id="out" readonly aria-label="Results as text"></textarea>
+  <p class="fine">What this page cannot tell: whether the picture looked right, whether black looked clear, whether text was readable, whether your hands lined up with what you saw. Those are yours to say.</p>
+</main>
+<div id="overlay">XR test running. This text is the page laid over the view.</div>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
+const TOTAL = Math.max(10, Math.min(120, +Q.get('t') || 30)), FPS_SECONDS = 10; $('secs').textContent = TOTAL;
+const R = { page: location.origin + location.pathname, when: new Date().toISOString(), userAgent: navigator.userAgent, before: {}, tests: [] };
+const yn = (v) => (v === true ? '<b class="yes">Yes</b>' : v === false ? '<b class="no">No</b>' : '<b class="unk">Not known</b>'), word = (v) => (v === true ? 'yes' : v === false ? 'no' : 'not known');
+const row = (k, v, note = '') => `<tr><td>${k}</td><td>${v}${note ? `<small>${note}</small>` : ''}</td></tr>`;
+
+// ---------------------------------------------------------------- 1. before anything is started
+async function before() {
+  const b = R.before; b.secure = !!window.isSecureContext; b.xr = !!navigator.xr; b.ar = b.vr = b.inline = null; b.emulated = !!(window.IWER || window.__iwer || navigator.webdriver);
+  if (b.xr) for (const [k, m] of [['ar', 'immersive-ar'], ['vr', 'immersive-vr'], ['inline', 'inline']]) { try { b[k] = !!(await navigator.xr.isSessionSupported(m)); } catch (e) { b[k] = false; b[k + 'Error'] = String(e && e.message || e); } }
+  const gl = document.createElement('canvas').getContext('webgl2'); b.webgl2 = !!gl; if (gl) { const d = gl.getExtension('WEBGL_debug_renderer_info'); b.gpu = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }
+  $('t1').innerHTML = (b.emulated ? row('This looks like', '<b class="unk">An automated or emulated browser</b>', 'Not a real device: the answers below describe the emulator.') : '')
+    + row('The page is on a secure address', yn(b.secure), b.secure ? '' : 'XR only works on an address that starts with https:// (or on localhost). Open the game\'s https address instead.')
+    + row('The browser has WebXR', yn(b.xr), b.xr ? '' : b.secure ? 'This browser cannot open an XR view. Try the device\'s own Chrome, updated.' : 'It may appear once the address is secure.')
+    + row('See-through view (AR) offered', yn(b.xr ? b.ar : false), b.ar ? 'The game will use this one first.' : '')
+    + row('Closed view (VR) offered', yn(b.xr ? b.vr : false), b.vr && !b.ar ? 'The game will use this one.' : '')
+    + row('Graphics', b.webgl2 ? `<b class="yes">WebGL 2</b>` : '<b class="no">No WebGL 2</b>', b.gpu || '');
+  $('goAR').disabled = !b.ar; $('goVR').disabled = !b.vr;
+  $('status').textContent = b.ar || b.vr ? 'Ready. Start a test.' : b.xr ? 'This browser has WebXR but offers neither view on this device. The game\'s XR mode will not appear here.' : 'No XR here. The game\'s XR button will not appear on this device and browser.';
+  text();
+}
+
+// ---------------------------------------------------------------- 2. a test
+let renderer = null, scene = null, stage = null, camera = null, board = null, cubes = [], ctrls = [], running = false;
+function setup() {
+  if (renderer) return; const canvas = document.createElement('canvas'); document.body.appendChild(canvas);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.xr.enabled = true; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(60, 1, 0.05, 50);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.4)); stage = new THREE.Group(); scene.add(stage);
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(i / 9, 0.7, 0.55) })); m.position.set(((i % 3) - 1) * 0.32, 1.25 + (Math.floor(i / 3) - 1) * 0.32, -1.3); m.userData.hue = i / 9; stage.add(m); cubes.push(m); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.32, 48), new THREE.MeshBasicMaterial({ color: 0xf0b45a })); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.01, -1.3); stage.add(ring);      // on the floor, if the floor is known
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; board = { c, g: c.getContext('2d'), tex: new THREE.CanvasTexture(c) }; board.tex.colorSpace = THREE.SRGBColorSpace;
+  board.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshBasicMaterial({ map: board.tex, transparent: true })); board.mesh.position.set(0, 1.95, -1.4); stage.add(board.mesh);
+  for (let i = 0; i < 2; i++) { const ray = renderer.xr.getController(i), hand = renderer.xr.getHand(i); ray.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]), new THREE.LineBasicMaterial({ color: 0xffffff })));
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf0b45a })); hand.userData.tip = tip; scene.add(tip, ray, hand); ctrls.push({ ray, hand, tip, src: null }); }
+}
+function paintBoard(lines) { const { g, c, tex } = board; g.clearRect(0, 0, c.width, c.height); g.fillStyle = 'rgba(8,11,14,.88)'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#f4f4f2'; g.textBaseline = 'top'; lines.forEach((l, i) => { g.font = `${i ? 500 : 700} ${i ? 44 : 56}px system-ui, sans-serif`; g.fillText(l, 36, 30 + i * 62); }); tex.needsUpdate = true; }
+
+async function test(mode) {
+  if (running) return; running = true; setup(); $('goAR').disabled = $('goVR').disabled = true; const name = mode === 'immersive-ar' ? 'See-through (AR)' : 'Closed (VR)';
+  const T = { mode, name, asked: ['local-floor', 'bounded-floor', 'unbounded', 'hand-tracking', 'dom-overlay', 'layers'], started: false, error: null, granted: null, spaces: {}, blend: null, overlay: null, inputs: [], selects: 0, squeezes: 0, handJoints: false, fps: null, worstMs: null, frames: 0, seconds: 0, eye: null, views: null, frameRate: null, frameRates: null, headMoved: null, floorKnown: null };
+  R.tests = R.tests.filter((q) => q.mode !== mode); R.tests.push(T); $('status').textContent = `Starting the ${name} test…`;
+  let s = null;
+  for (const init of [{ optionalFeatures: T.asked, domOverlay: { root: $('overlay') } }, { optionalFeatures: T.asked.filter((f) => f !== 'dom-overlay') }, { optionalFeatures: ['local-floor'] }, {}]) { try { s = await navigator.xr.requestSession(mode, init); T.askedOk = init.optionalFeatures || []; break; } catch (e) { T.error = String(e && e.message || e); } }
+  if (!s) { running = false; done(T); return; } T.error = null; T.started = true;
+  T.granted = s.enabledFeatures ? [...s.enabledFeatures] : null; T.blend = s.environmentBlendMode || null; T.overlay = s.domOverlayState ? s.domOverlayState.type : null; T.frameRate = s.frameRate || null; T.frameRates = s.supportedFrameRates ? [...s.supportedFrameRates] : null;
+  for (const sp of ['viewer', 'local', 'local-floor', 'bounded-floor', 'unbounded']) { try { await s.requestReferenceSpace(sp); T.spaces[sp] = true; } catch { T.spaces[sp] = false; } }
+  T.floorKnown = !!T.spaces['local-floor']; const type = T.spaces['local-floor'] ? 'local-floor' : T.spaces.local ? 'local' : 'viewer';
+  try { renderer.xr.setReferenceSpaceType(type); await renderer.xr.setSession(s); } catch (e) { T.error = 'The session opened but could not be drawn: ' + String(e && e.message || e); try { await s.end(); } catch { /* gone */ } running = false; done(T); return; }
+  stage.position.y = type === 'local-floor' ? 0 : -1.5;      // without a known floor the scene is hung from the eyes instead
+  const seen = new Map(), note = (src) => { const kind = src.hand ? 'hand' : src.targetRayMode === 'tracked-pointer' ? 'controller or pointer' : src.targetRayMode; const k = src.handedness + '|' + kind + '|' + [...(src.profiles || [])].join(','); if (!seen.has(k)) { seen.set(k, 1); T.inputs.push({ handedness: src.handedness, kind, profiles: [...(src.profiles || [])], gamepad: !!src.gamepad, buttons: src.gamepad ? src.gamepad.buttons.length : 0 }); } };
+  s.addEventListener('inputsourceschange', () => { for (const src of s.inputSources) note(src); });
+  const rc = new THREE.Raycaster(), hit = (ray) => { rc.ray.origin.setFromMatrixPosition(ray.matrixWorld); rc.ray.direction.set(0, 0, -1).transformDirection(ray.matrixWorld); const h = rc.intersectObjects(cubes, false)[0]; if (h) { h.object.material.color.set(0xffffff); h.object.userData.lit = performance.now(); } };
+  const offs = ctrls.map((c) => { const a = () => { T.selects++; hit(c.ray); }, b = () => { T.squeezes++; }; c.ray.addEventListener('selectstart', a); c.ray.addEventListener('squeezestart', b); return () => { c.ray.removeEventListener('selectstart', a); c.ray.removeEventListener('squeezestart', b); }; });
+  let t0 = 0, last = 0, fpsFrames = 0, worst = 0, head0 = null, far = 0, boardT = 0; const p = new THREE.Vector3();
+  renderer.setAnimationLoop((time, frame) => {
+    if (!t0) { t0 = last = time; } const el = (time - t0) / 1000, gap = time - last; last = time; T.frames++; T.seconds = +el.toFixed(1);
+    if (el <= FPS_SECONDS) { fpsFrames++; if (el > 0.5 && gap > worst) worst = gap; if (el > 0.5) { T.fps = +(fpsFrames / el).toFixed(1); T.worstMs = Math.round(worst); } }
+    for (const src of s.inputSources) note(src);
+    for (const c of ctrls) { const j = c.hand.joints && c.hand.joints['index-finger-tip']; c.tip.visible = !!(j && j.visible); if (c.tip.visible) { T.handJoints = true; j.getWorldPosition(c.tip.position); } }
+    renderer.xr.updateCamera(camera); camera.getWorldPosition(p); if (!head0) head0 = p.clone(); far = Math.max(far, p.distanceTo(head0)); T.headMoved = +far.toFixed(2);
+    if (!T.eye) { const cams = renderer.xr.getCamera().cameras; T.views = cams.length; if (cams[0] && cams[0].viewport) T.eye = [Math.round(cams[0].viewport.z), Math.round(cams[0].viewport.w)]; }
+    for (const m of cubes) { m.rotation.y = el * 0.6; if (m.userData.lit && performance.now() - m.userData.lit > 1500) { m.material.color.setHSL(m.userData.hue, 0.7, 0.55); m.userData.lit = 0; } }
+    if (time - boardT > 250) { boardT = time; paintBoard([`${name} test: ${Math.max(0, Math.ceil(TOTAL - el))} s left`, `Frames a second: ${T.fps ?? '…'}`, `Hands or controllers seen: ${T.inputs.length ? T.inputs.map((q) => q.handedness + ' ' + q.kind).join(', ') : 'none yet'}`, `Selects (trigger or pinch): ${T.selects}`, `Finger joints tracked: ${T.handJoints ? 'yes' : 'not yet'}`, `Floor known: ${T.floorKnown ? 'yes (ring is on the floor)' : 'no'}`, 'Aim at a cube and select: it turns white.']); }
+    renderer.render(scene, camera);
+    if (el >= TOTAL) { renderer.setAnimationLoop(null); s.end().catch(() => {}); }
+  });
+  s.addEventListener('end', () => { renderer.setAnimationLoop(null); offs.forEach((f) => f()); running = false; done(T); });
+}
+function done(T) {
+  const b = R.before; $('goAR').disabled = !b.ar; $('goVR').disabled = !b.vr; $('status').textContent = T.started ? `${T.name} test finished. Results are below. You can run it again, or the other one.` : `${T.name} did not start: ${T.error}`;
+  $('res').innerHTML = R.tests.map((q) => { const g = (f) => (q.granted ? q.granted.includes(f) : null);
+    return `<h2>${q.name}: ${q.started ? 'ran' : 'did not start'}</h2><table>` + (!q.started ? row('What the browser said', `<b class="no">${q.error || 'no reason given'}</b>`) : (q.error ? row('Problem', `<b class="no">${q.error}</b>`) : '')
+      + row('Frames a second (first 10 seconds)', q.fps == null ? yn(null) : `<b class="${q.fps >= 55 ? 'yes' : q.fps >= 30 ? 'unk' : 'no'}">${q.fps}</b>`, `Nine cubes only, so this is the best the device will do; the operating room is far heavier. Longest gap between two frames: ${q.worstMs ?? '?'} ms.${q.frameRate ? ' The device says its rate is ' + q.frameRate + '.' : ''}`)
+      + row('What you see behind the picture', `<b>${q.blend === 'opaque' ? 'Nothing (closed view)' : q.blend === 'additive' ? 'The real room, through the lenses' : q.blend === 'alpha-blend' ? 'The real room, by camera' : 'Not said'}</b>`, q.blend === 'additive' ? 'On lenses like these, black is clear: dark parts of the picture will not show.' : q.blend ? `The browser calls this "${q.blend}".` : '')
+      + row('Picture size for each eye', q.eye ? `<b>${q.eye[0]} × ${q.eye[1]}</b>` : yn(null), q.views ? `${q.views} view${q.views === 1 ? '' : 's'} drawn.` : '')
+      + row('Floor height known', yn(q.spaces['local-floor']), q.spaces['local-floor'] ? 'The game keeps your real height.' : 'The game will put your eyes at standing height instead.')
+      + row('Hand tracking allowed', yn(g('hand-tracking')), q.handJoints ? 'Finger joints were tracked during the test.' : 'No finger joints were seen during the test (hands may not have been in view).')
+      + row('Hands, controllers or pointers seen', q.inputs.length ? `<b class="yes">${q.inputs.length}</b>` : '<b class="no">None</b>', q.inputs.map((i) => `${i.handedness} ${i.kind}${i.gamepad ? ` with ${i.buttons} buttons` : ''}: ${i.profiles.join(', ') || 'no profile named'}`).join('<br>') || 'Nothing to point with appeared. The game needs one.')
+      + row('Selects seen (trigger or pinch)', `<b class="${q.selects ? 'yes' : 'unk'}">${q.selects}</b>`, q.selects ? '' : 'None happened. If you did pinch or press, the game\'s pointing will not work as built.')
+      + row('Head movement followed', q.headMoved == null ? yn(null) : `<b class="${q.headMoved > 0.03 ? 'yes' : 'unk'}">${q.headMoved > 0.03 ? 'Yes' : 'Not seen'}</b>`, `The head moved ${q.headMoved ?? '?'} m from where it started.`)
+      + row('Page laid over the view', yn(q.overlay ? true : g('dom-overlay')), q.overlay ? `Kind: ${q.overlay}.` : 'Usual for glasses and headsets: the game draws its panels in the room instead.')
+      + row('Reference spaces offered', `<b>${Object.entries(q.spaces).filter(([, v]) => v).map(([k]) => k).join(', ') || 'none'}</b>`, 'Refused: ' + (Object.entries(q.spaces).filter(([, v]) => !v).map(([k]) => k).join(', ') || 'none'))
+      + row('Optional features granted', q.granted ? `<b>${q.granted.join(', ') || 'none'}</b>` : yn(null), q.granted ? '' : 'This browser does not say which were granted.')) + '</table>'; }).join('');
+  text();
+}
+function text() {
+  const b = R.before, L = ['OVERLORD XR DEVICE TEST', `When: ${R.when}`, `Page: ${R.page}`, `Browser: ${R.userAgent}`, b.emulated ? 'NOTE: automated or emulated browser, not a real device.' : '', '', 'BEFORE STARTING', `Secure address: ${word(b.secure)}`, `WebXR present: ${word(b.xr)}`, `See-through (immersive-ar) offered: ${word(b.ar)}`, `Closed (immersive-vr) offered: ${word(b.vr)}`, `Inline offered: ${word(b.inline)}`, `WebGL 2: ${word(b.webgl2)}`, `Graphics: ${b.gpu || 'not said'}`];
+  for (const q of R.tests) { L.push('', `${q.name.toUpperCase()} TEST (${q.mode})`, `Started: ${word(q.started)}${q.error ? ' · ' + q.error : ''}`); if (!q.started) continue;
+    L.push(`Frames a second over the first ${FPS_SECONDS} s (nine cubes): ${q.fps ?? 'not measured'} · longest gap ${q.worstMs ?? '?'} ms · ${q.frames} frames in ${q.seconds} s`, `Device frame rate: ${q.frameRate ?? 'not said'}${q.frameRates ? ' (offers ' + q.frameRates.join(', ') + ')' : ''}`, `Blend mode: ${q.blend ?? 'not said'}`, `Views: ${q.views ?? '?'} · each eye ${q.eye ? q.eye.join(' x ') : '?'}`, `Asked for: ${q.asked.join(', ')}`, `Granted: ${q.granted ? q.granted.join(', ') || 'none' : 'not reported by this browser'}`,
+      `Reference spaces: ${Object.entries(q.spaces).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(', ')}`, `Page overlay: ${q.overlay ?? 'none'}`, `Inputs seen: ${q.inputs.length ? q.inputs.map((i) => `[${i.handedness} ${i.kind}${i.gamepad ? ', ' + i.buttons + ' buttons' : ''}: ${i.profiles.join(' / ') || 'no profile'}]`).join(' ') : 'none'}`, `Selects: ${q.selects} · squeezes: ${q.squeezes} · finger joints tracked: ${word(q.handJoints)}`, `Head moved: ${q.headMoved ?? '?'} m`); }
+  $('out').value = L.filter((l, i) => l !== '' || L[i - 1] !== '').join('\n');
+}
+$('goAR').onclick = () => test('immersive-ar'); $('goVR').onclick = () => test('immersive-vr');
+$('copy').onclick = async () => { const o = $('out'); try { await navigator.clipboard.writeText(o.value); $('copied').textContent = 'Copied.'; } catch { o.focus(); o.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } $('copied').textContent = ok ? 'Copied.' : 'Could not copy by itself: the text is selected, copy it by hand.'; } };
+window.__xrtest = R; before();
+</script>
+</body>
+</html>
