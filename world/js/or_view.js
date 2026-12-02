@@ -32,13 +32,14 @@
  *  its own colour and everything else in the room (blade, tube, lips, teeth, nose) in black, and the pixels are counted.
  *  js/airway_model.js viewReport() turns the counts into what is visible. Which part of the lining is which structure is
  *  decided per vertex from the asset's own anchors and morphs (REGION below: engineering choices for the report only).
- *  No grade is produced and nothing is shown to the student from it.
+ *  js/airway_model.js gradeFromView() maps the same counts to a grade of view (a provisional mapping); nothing is shown to the
+ *  student from either.
  */
 import * as THREE from 'three';
 import { anatomyFromGltf, viewReport, STRUCTURES } from './airway_model.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export const ID = { px: 96, fovDeg: 15, near: 0.05, far: 0.9 };      // the identity picture: size, field of view (covers about 9 cm at the folds), depth range
+export const ID = { px: 256, fovDeg: 15, near: 0.05, far: 0.9 };      // the identity picture: size, field of view (covers about 9 cm at the folds: a third of a millimetre to the pixel there), depth range. It was 96 px until the grade of the view was read from it: at 96 the vocal folds fully exposed were 36 pixels in all and one pixel decided between two grades
 // Which vertices of the lining count as which structure (asset frame, metres; the lining at rest). Engineering choices for the report.
 export const REGION = { epiglottisMoves: 0.0085, foldSlab: 0.0025, foldHalfWidth: 0.006, arytenoidUp: 0.016, arytenoidHalfWidth: 0.012, arytenoidBehind: 0.004, esophagusRadius: 0.008, tracheaRadius: 0.010 };
 const REG = { tiltStepDeg: 2, tiltMaxDeg: 50, shiftsM: [0, 0.002, 0.004, 0.006, 0.008], incisorDepth: 0.03, noTeeth: { upper: [0, -0.010, 0.008], lower: [0, -0.016, 0.046] } };      // registration: how the turn is searched; where the incisors are assumed on a figure with no teeth mesh
@@ -62,7 +63,7 @@ export async function mountLarynxView({ world }) {
   const ids = new Uint8Array(pos.count), col = new Float32Array(pos.count * 3), p = V(), d = V(), counts = {};
   const aryY = (A.aryL[1] + A.aryR[1]) / 2, yg = A.glottis[1];
   const own = geo.attributes._structure || geo.attributes._STRUCTURE || null;      /* a later build of the asset says itself which vertex is which structure (its ids 0..6 are the ones used here; tongue and palate count as other lining) */
-  for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); let k = 7; if (own) { const q = Math.round(own.getX(i) * (own.normalized && own.array instanceof Uint8Array ? 1 : 1)); k = q >= 1 && q <= 6 ? q : 7; ids[i] = k; col[i * 3] = k * 32 / 255; col[i * 3 + 1] = 0; col[i * 3 + 2] = k === 7 ? 0.2 : 1; counts[k] = (counts[k] || 0) + 1; continue; } if (md) { d.fromBufferAttribute(md, i); if (!rel) d.sub(p); }
+  for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); let k = 7; if (own) { const q = Math.round(own.getX(i) * (own.normalized && own.array instanceof Uint8Array ? 1 : 1)); k = q >= 1 && q <= 6 ? q : 7; ids[i] = k; col[i * 3] = k * 32 / 255; col[i * 3 + 1] = q === 7 ? 0.5 : q === 8 ? 1 : 0;      /* green says which other lining it is, for a saved picture only (the asset's tongue 0.5, its palate and uvula 1): the counts do not read it */ col[i * 3 + 2] = k === 7 ? 0.2 : 1; counts[k] = (counts[k] || 0) + 1; continue; } if (md) { d.fromBufferAttribute(md, i); if (!rel) d.sub(p); }
     if (md && d.length() > REGION.epiglottisMoves) k = 1;
     else if (Math.hypot(p.x - A.eso[0], p.y - A.eso[1], p.z - A.eso[2]) < REGION.esophagusRadius && p.z < A.pc[2] - 0.002) k = 6;
     else if (p.y < yg - REGION.foldSlab) { const t = (p.x - A.glottis[0]) * A.tracheaDir[0] + (p.y - A.glottis[1]) * A.tracheaDir[1] + (p.z - A.glottis[2]) * A.tracheaDir[2]; k = Math.hypot(p.x - A.glottis[0] - A.tracheaDir[0] * t, p.y - A.glottis[1] - A.tracheaDir[1] * t, p.z - A.glottis[2] - A.tracheaDir[2] * t) < REGION.tracheaRadius ? 5 : 7; }
@@ -70,7 +71,11 @@ export async function mountLarynxView({ world }) {
     else if (p.y > yg + 0.002 && p.y < aryY + (REGION.arytenoidUp - (aryY - yg)) && Math.abs(p.x) <= REGION.arytenoidHalfWidth && p.z <= A.pc[2] + REGION.arytenoidBehind && p.z > A.eso[2] - 0.004) k = 2;
     ids[i] = k; col[i * 3] = k * 32 / 255; col[i * 3 + 1] = 0; col[i * 3 + 2] = k === 7 ? 0.2 : 1; counts[k] = (counts[k] || 0) + 1; }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const idMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, fog: false }); idMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(0.878, 0.0, 0.2, 1.0);'); };      /* the lining seen from the tissue side (through its cut top edge) is no structure */
+  // The ids are per vertex and a triangle whose corners are of two structures would be drawn in every id between them (an arytenoid's edge against the
+  // pharynx, ids 2 and 7, came out as a fringe of pixels counted as folds, trachea and oesophagus: about a tenth of the anterior folds "seen" in every pose).
+  // So the colour is not interpolated: each triangle is wholly the structure of one of its corners (GLSL `flat`).
+  const flatIds = (sh) => { const f = (t) => t.replace(/varying (vec[34]) vColor/g, 'flat varying $1 vColor'); sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', f(THREE.ShaderChunk.color_pars_vertex)); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', f(THREE.ShaderChunk.color_pars_fragment)); };
+  const idMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, fog: false }); idMat.onBeforeCompile = (sh) => { flatIds(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(0.878, 0.0, 0.2, 1.0);'); };      /* the lining seen from the tissue side (through its cut top edge) is no structure */
   const black = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false, fog: false, side: THREE.DoubleSide }), capId = new THREE.MeshBasicMaterial({ color: new THREE.Color(5 * 32 / 255, 0, 1), toneMapped: false, fog: false, side: THREE.DoubleSide });
   const rt = new THREE.WebGLRenderTarget(ID.px, ID.px, { depthBuffer: true, stencilBuffer: true }), buf = new Uint8Array(ID.px * ID.px * 4), idCam = new THREE.PerspectiveCamera(ID.fovDeg, 1, ID.near, ID.far);
 
@@ -99,7 +104,7 @@ export async function mountLarynxView({ world }) {
   { const a = new THREE.Mesh(discG, markM), b = new THREE.Mesh(discG, farM); a.renderOrder = ORDER.punch; b.renderOrder = ORDER.punch + 0.5; punch.add(a, b); node.add(punch); }
   const back = new THREE.Mesh(new THREE.SphereGeometry(PORTAL.backdrop, 16, 10), inPortal(new THREE.MeshBasicMaterial({ color: 0x120505, side: THREE.BackSide }))); back.name = 'airway_backdrop'; back.renderOrder = ORDER.back; back.userData.noOcclude = true; node.add(back);
   let funnel = null; if (!A0.has.uvula) { funnel = new THREE.Mesh(new THREE.CylinderGeometry(PORTAL.radius + 0.001, 0.034, 1, 20, 1, true), inPortal(new THREE.MeshBasicMaterial({ color: 0x1b0808, side: THREE.BackSide }))); funnel.name = 'pharynx_stand_in'; funnel.renderOrder = ORDER.funnel; funnel.userData.noOcclude = true; node.add(funnel); }
-  const idRef = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, fog: false }), capRef = capId.clone(); idRef.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) discard;'); }; idRef.customProgramCacheKey = () => 'airway_id_ref';      /* seen from outside, the asset's own tissue side is not there */
+  const idRef = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, fog: false }), capRef = capId.clone(); idRef.onBeforeCompile = (sh) => { flatIds(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) discard;'); }; idRef.customProgramCacheKey = () => 'airway_id_ref';      /* seen from outside, the asset's own tissue side is not there */
   idMat.customProgramCacheKey = () => 'airway_id';      /* for the reference count: the lining alone, with no portal */
   inPortal(mucosaMat); inPortal(idMat); inPortal(capId); if (capMat) inPortal(capMat); mucosa.renderOrder = ORDER.lining; if (cap) cap.renderOrder = ORDER.lining; for (const o of [...punch.children, back, funnel]) if (o) { o.castShadow = false; o.frustumCulled = false; }
   function placePortal() { const u = V(...A.u), at = V(...A.mouth).addScaledVector(u, PORTAL.inside), open = V(...A.incL).sub(V(...A.incU)), half = open.length() / 2; open.addScaledVector(u, -open.dot(u)).normalize(); const zz = u.clone().negate(), xx = V().crossVectors(open, zz).normalize();
@@ -174,7 +179,7 @@ export async function mountLarynxView({ world }) {
     eye(at = null) { if (!reg) return null; const e = api.toWorld(V(...A0.eye).add(V(...EYE.offset))), to = api.toWorld(at ? V(...at) : V(...A.mouth).lerp(V(...A.glottis), 0.35)), f = to.clone().sub(e).normalize(), dist = e.distanceTo(api.toWorld(A.mouth)); return { pos: e, look: to, dir: f, toTeethM: dist }; },
     fovFor(boxM, sidePx, canvasH) { const e = api.eye(), focal = sidePx / (2 * Math.tan(Math.atan((boxM / 2) / e.toTeethM))); return 2 * Math.atan(canvasH / (2 * focal)) * 180 / Math.PI; },
     /** Count what the eye can see. `reference`: the lining alone, epiglottis fully lifted (what each structure shows when nothing is in the way). */
-    measure({ reference = false } = {}) { if (!reg) return null; const r = world.renderer, scene = world.scene, was = { rt: r.getRenderTarget(), ov: scene.overrideMaterial, bg: scene.background, xr: r.xr.enabled, sh: r.shadowMap.autoUpdate, col: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), ac: r.autoClear, vis: holder.visible, tv: figTongue.map((t) => t.visible) };
+    measure({ reference = false } = {}) { if (!reg) return null; const gi = mucosa.morphTargetDictionary.glottis_open, gk = gi == null ? 1 : +mucosa.morphTargetInfluences[gi].toFixed(2); if (!reference && (!api.reference || api.referenceGlottis !== gk)) api.measure({ reference: true });      /* the reference first, so that the picture left in the buffer is always the one the returned counts were made from; and again whenever the glottis has opened or closed (the folds apart show less of themselves and more of the trachea: a reference made at one opening is not the full exposure of another) */ const r = world.renderer, scene = world.scene, was = { rt: r.getRenderTarget(), ov: scene.overrideMaterial, bg: scene.background, xr: r.xr.enabled, sh: r.shadowMap.autoUpdate, col: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), ac: r.autoClear, vis: holder.visible, tv: figTongue.map((t) => t.visible) };
       const infl = mucosa.morphTargetInfluences.slice(), hidden = [], swapped = [], extras = [punch, back, funnel].filter(Boolean), hide = (o) => { if (o.visible) { o.visible = false; hidden.push(o); } };
       try { { const ev = api.eye(A.glottis); idCam.position.copy(ev.pos); idCam.up.copy(V(0, 0, 1).transformDirection(holder.matrixWorld)); idCam.lookAt(ev.look); idCam.updateMatrixWorld(true); }      /* the same eye as the picture's */
         r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, true); holder.visible = true;
@@ -191,9 +196,8 @@ export async function mountLarynxView({ world }) {
         scene.overrideMaterial = was.ov; scene.background = was.bg; r.setRenderTarget(was.rt); r.setClearColor(was.col, was.a); r.autoClear = was.ac; r.xr.enabled = was.xr; r.shadowMap.autoUpdate = was.sh; holder.visible = was.vis; figTongue.forEach((t, i) => { t.visible = was.tv[i]; }); }
       const px = Object.fromEntries(STRUCTURES.map((k) => [k, 0])); let other = 0, blocked = 0;
       for (let i = 0; i < buf.length; i += 4) { if (buf[i + 3] < 128) continue; const k = Math.round(buf[i] / 32); if (buf[i + 2] < 20 && k === 0) { blocked++; continue; } if (k >= 1 && k <= 6) px[STRUCTURES[k - 1]]++; else other++; }
-      if (reference) { api.reference = px; return px; }
-      if (!api.reference) api.measure({ reference: true });
-      return { ...viewReport(px, api.reference), otherLiningPx: other, occluderPx: blocked, reference: api.reference }; },
+      if (reference) { api.reference = px; api.referenceGlottis = gk; return px; }
+      return { ...viewReport(px, api.reference, ID.px), side: ID.px, otherLiningPx: other, occluderPx: blocked, reference: api.reference }; },
     /** For checks: the identity picture as it was last drawn (ID.px square, RGBA rows bottom-up). */
     lastPicture() { return { px: ID.px, data: Array.from(buf) }; },
     state() { return { registration: reg, anchorsPresent: A.has, morphs: Object.fromEntries(Object.entries(mucosa.morphTargetDictionary).map(([k, i]) => [k, +mucosa.morphTargetInfluences[i].toFixed(3)])), shown: holder.visible, lamp: lamp.on, structureVertices: Object.fromEntries(STRUCTURES.map((k, i) => [k, counts[i + 1] || 0])), structureIdsFrom: own ? 'the asset (_STRUCTURE)' : 'regions round the anchors (js/or_view.js REGION)', funnel: !!funnel, tongueHidden: figTongue.some((t) => !t.visible) }; },

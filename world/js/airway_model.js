@@ -18,7 +18,8 @@
  *    Merck Manual Professional, "Tracheal Intubation": the cuff goes 1 to 2 cm past the cords; the depth at the teeth is
  *      usually 21 to 23 cm in adults; a stylet stops 1 to 2 cm short of the tube's tip.
  *  EVERYTHING ELSE IS A PROVISIONAL SIMULATION ASSUMPTION: every region, gain and tolerance is in ASSUME below with a
- *  comment. Nothing here is scored, and no grade of view is produced.
+ *  comment. Nothing here is scored. gradeFromView (at the end) maps a rendered frame's counts to a grade of view: a recorded
+ *  observation with a provisional rule, shown to no student.
  *
  *  SIMPLIFICATIONS (also listed for faculty in docs/pilot/faculty/airway-interaction-model.md)
  *    - The blade is known to the model by its TIP, the direction of its handle, the lift along the handle and the lever
@@ -95,9 +96,16 @@ export const ASSUME = {
   BRONCHUS_MAX_M: [0.030, 'assumed: a main bronchus is followed no farther than this past the carina'],
   TRACHEA_DIAMETER_M: [0.017, 'assumed: tracheal lumen (reported against the tube\'s outside diameter; not used to block)'],
   // ---- the view report (pixel counts from the eye; js/or_view.js)
-  SEEN_MIN_PX: [6, 'assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen'],
+  SEEN_MIN_PX: [6, 'assumed: a structure with fewer visible pixels than this in a 96 x 96 identity picture is reported as not seen (the picture is 256 x 256 now and the number is scaled by its area: viewReport)'],
   FOLDS_SEEN_FRACTION: [0.25, 'assumed: the vocal folds are reported as seen when a quarter of either half of them (as it shows fully exposed, with nothing in the mouth) is visible; a blade in the mouth hides part of them even in the best view'],
   SEEN_MIN_FRACTION: [0.2, 'assumed: ... and so is one showing less than this fraction of what it shows fully exposed'],
+  // ---- the grade of the view as rendered (gradeFromView below): how a picture is turned into the words of the Cormack-Lehane / Yentis-Lee definitions
+  GRADE_EPIGLOTTIS: [0.10, 'assumed: the epiglottis counts as visible for the grade when at least this fraction of what it shows in the reference (lifted, nothing in the way) is visible'],
+  GRADE_ARYTENOIDS: [0.15, 'assumed: the arytenoids count as visible for the grade when at least this fraction of them (as they show fully exposed from the same eye) is visible'],
+  GRADE_ORIGIN: [0.03, 'assumed: any of the vocal folds at all: at least this fraction of the folds\' fully exposed pixels. With less than GRADE_2A_CORDS this is read as "the very posterior origin of the cords" (2b)'],
+  GRADE_2A_CORDS: [0.20, 'assumed: "part of the cords visible" (2a) is read as at least this fraction of the folds\' fully exposed pixels visible'],
+  GRADE_1_CORDS: [0.50, 'assumed: "most of the glottis visible" (grade 1) is read as at least half of the folds\' fully exposed pixels visible, with the opening between them'],
+  GRADE_OPENING: [0.15, 'assumed: ... the opening counts as visible when at least this fraction of the tracheal lumen seen between the folds in the reference is visible'],
 };
 const K = (k) => ASSUME[k][0];
 /** The table as { name: { value, note } } for documents and for state(). */
@@ -280,10 +288,56 @@ export function arcThrough(A, E, tip, R) {
 // ---------------------------------------------------------------------------------------------------------------------
 // THE VIEW REPORT: what the eye can see, from pixel counts of an identity picture (js/or_view.js renders it; this only counts)
 export const STRUCTURES = ['epiglottis', 'arytenoids', 'folds_posterior', 'folds_anterior', 'trachea', 'esophagus'];
-/** px: visible pixels of each structure now; ref: the same with everything exposed (epiglottis fully lifted, nothing in the way). No grade is derived. */
-export function viewReport(px, ref) {
-  const out = { px: {}, fraction: {}, seen: {} };
-  for (const k of STRUCTURES) { const n = (px && px[k]) || 0, r = (ref && ref[k]) || 0, f = r > 0 ? Math.min(1, n / r) : 0; out.px[k] = n; out.fraction[k] = +f.toFixed(3); out.seen[k] = n >= K('SEEN_MIN_PX') && (k === 'epiglottis' || r === 0 || f >= K(k.startsWith('folds') ? 'FOLDS_SEEN_FRACTION' : 'SEEN_MIN_FRACTION')); }
+/** px: visible pixels of each structure now; ref: the same with everything exposed (epiglottis fully lifted, nothing in the way); side: the picture's side in pixels. No grade is derived here (gradeFromView below). */
+export function viewReport(px, ref, side = 96) {
+  const out = { px: {}, fraction: {}, seen: {} }, minPx = K('SEEN_MIN_PX') * (side / 96) ** 2;      /* SEEN_MIN_PX is said for a 96 px picture; a larger picture has as many more pixels of everything */
+  for (const k of STRUCTURES) { const n = (px && px[k]) || 0, r = (ref && ref[k]) || 0, f = r > 0 ? Math.min(1, n / r) : 0; out.px[k] = n; out.fraction[k] = +f.toFixed(3); out.seen[k] = n >= minPx && (k === 'epiglottis' || r === 0 || f >= K(k.startsWith('folds') ? 'FOLDS_SEEN_FRACTION' : 'SEEN_MIN_FRACTION')); }
   const g = ['folds_posterior', 'folds_anterior', 'trachea'], gs = g.reduce((a, k) => a + out.px[k], 0), gr = g.reduce((a, k) => a + ((ref && ref[k]) || 0), 0);
   out.glottisFraction = gr > 0 ? +Math.min(1, gs / gr).toFixed(3) : 0; out.foldsSeen = out.seen.folds_posterior || out.seen.folds_anterior; return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE GRADE OF THE VIEW AS RENDERED
+/** The grades used, best to worst. Cormack RS, Lehane J. Anaesthesia 1984;39:1105-11 (grades 1, 3, 4) with grade 2 divided as in
+ *  Yentis SM, Lee DJ. Evaluation of an improved scoring system for the grading of direct laryngoscopy. Anaesthesia 1998;53(11):1041-4,
+ *  doi:10.1046/j.1365-2044.1998.00605.x (only its abstract was read):
+ *    1   most of the glottis visible
+ *    2a  part of the cords visible
+ *    2b  only the arytenoids or the very posterior origin of the cords visible
+ *    3   only the epiglottis visible, no part of the glottis
+ *    4   not even the epiglottis visible
+ *  3A / 3B are not used. */
+export const GRADES = ['1', '2a', '2b', '3', '4'];
+export const GRADE_SOURCE = 'Yentis-Lee modification of Cormack-Lehane';
+/** The words that go with a grade wherever it is recorded. */
+export const gradeNote = (g) => `view as rendered: grade ${g} (${GRADE_SOURCE}); provisional mapping, not faculty-reviewed`;
+/** The grade of a rendered frame, from what is VISIBLE in it and nothing else.
+ *  v: the counts of the identity picture drawn from the operator's eye (js/or_view.js measure(), or viewReport()): { px: { structure: visible pixels },
+ *     reference: { structure: the pixels it shows from the same eye fully exposed } } (or { px, fraction } when the fractions are already made).
+ *     A pixel where the blade, the tube, the tongue, the teeth or a lip is in front is not that structure's pixel: js/or_view.js draws those black,
+ *     and the tongue and palate of the lining are "other lining". Nothing about the blade (where it is, its lift, its contact) comes in here.
+ *  THE RULE IS AN ENGINEERING ASSUMPTION (the definitions are in words, of what an operator sees; the numbers that turn a picture into those words
+ *  are ours: ASSUME.GRADE_*). Every quantity is a FRACTION: a structure's visible pixels over the pixels it shows from the same eye fully exposed
+ *  (the reference: epiglottis lifted, nothing in the mouth, the same glottic opening), so the rule does not depend on the picture's size.
+ *    cords = (folds_posterior + folds_anterior) visible / the same in the reference;  opening = trachea (the lumen seen between the folds)
+ *  Read top down, the first that holds:
+ *    1   cords >= GRADE_1_CORDS and opening >= GRADE_OPENING
+ *    2a  cords >= GRADE_2A_CORDS
+ *    2b  arytenoids >= GRADE_ARYTENOIDS, or cords >= GRADE_ORIGIN
+ *    3   epiglottis >= GRADE_EPIGLOTTIS
+ *    4   none of these
+ *  In this asset, from this eye, the folds come into view from their posterior ends forward, so a small fraction of the cords IS their posterior
+ *  origin; the rule does not otherwise ask WHICH part of the cords is seen (said in the faculty note).
+ *  Returns { grade, basis: { cords, opening, arytenoids, epiglottis, posterior, anterior } } (the fractions the grade was read from). */
+export function gradeFromView(v) {
+  const px = (v && v.px) || {}, ref = (v && v.reference) || null, fr = (v && v.fraction) || {}, n = (k) => px[k] || 0, r = (k) => (ref && ref[k]) || 0;
+  const f = (k) => (ref ? (r(k) > 0 ? Math.min(1, n(k) / r(k)) : 0) : Math.max(0, Math.min(1, fr[k] || 0)));
+  const rc = r('folds_posterior') + r('folds_anterior'), cords = ref ? (rc > 0 ? Math.min(1, (n('folds_posterior') + n('folds_anterior')) / rc) : 0) : (f('folds_posterior') + f('folds_anterior')) / 2;      /* without the reference's own counts the two halves are weighed alike */
+  let grade = '4';
+  if (cords >= K('GRADE_1_CORDS') && f('trachea') >= K('GRADE_OPENING')) grade = '1';
+  else if (cords >= K('GRADE_2A_CORDS')) grade = '2a';
+  else if (f('arytenoids') >= K('GRADE_ARYTENOIDS') || cords >= K('GRADE_ORIGIN')) grade = '2b';
+  else if (f('epiglottis') >= K('GRADE_EPIGLOTTIS')) grade = '3';
+  const r3 = (x) => +x.toFixed(3);
+  return { grade, basis: { cords: r3(cords), opening: r3(f('trachea')), arytenoids: r3(f('arytenoids')), epiglottis: r3(f('epiglottis')), posterior: r3(f('folds_posterior')), anterior: r3(f('folds_anterior')) } };
 }

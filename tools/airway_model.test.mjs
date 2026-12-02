@@ -148,3 +148,26 @@ test('the view report counts and does not grade', () => {
   assert.equal(Object.keys(some).some((k) => /grade|cormack/i.test(k)), false);
   const t = assumptions(); assert.ok(Object.values(t).every((q) => typeof q.note === 'string' && /assumed|from the asset|Cooper|Merck/.test(q.note)), 'every number in the table says where it comes from');
 });
+
+// ---- the grade of the view as rendered (Cormack-Lehane 1984 with Yentis-Lee 1998's 2a / 2b): from the visible fractions alone
+import { gradeFromView, gradeNote, GRADES } from '../world/js/airway_model.js';
+test('gradeFromView: each grade from what is visible, and nothing else', () => {
+  const ref = { epiglottis: 400, arytenoids: 900, folds_posterior: 60, folds_anterior: 20, trachea: 160, esophagus: 140 }, g = (px) => gradeFromView({ px, reference: ref }).grade;
+  assert.equal(g({}), '4'); assert.equal(g({ esophagus: 140 }), '4', 'the oesophagus alone is not the epiglottis');
+  assert.equal(g({ epiglottis: 30 }), '4', 'a sliver of epiglottis under the threshold'); assert.equal(g({ epiglottis: 200 }), '3');
+  assert.equal(g({ epiglottis: 200, arytenoids: 100 }), '3', 'arytenoids under their threshold'); assert.equal(g({ epiglottis: 200, arytenoids: 300 }), '2b');
+  assert.equal(g({ arytenoids: 300 }), '2b', 'arytenoids with no epiglottis in the frame are still 2b'); assert.equal(g({ epiglottis: 200, folds_posterior: 6 }), '2b', 'the very posterior origin of the cords');
+  assert.equal(g({ arytenoids: 800, folds_posterior: 20, trachea: 40 }), '2a'); assert.equal(g({ arytenoids: 900, folds_posterior: 39, trachea: 160 }), '2a', 'just under half the cords');
+  assert.equal(g({ arytenoids: 900, folds_posterior: 40, trachea: 160 }), '1'); assert.equal(g({ arytenoids: 900, folds_posterior: 60, folds_anterior: 20, trachea: 160 }), '1');
+  assert.equal(g({ folds_posterior: 60, folds_anterior: 20, trachea: 5 }), '2a', 'the cords with no opening between them seen are not grade 1');
+  assert.deepEqual(GRADES, ['1', '2a', '2b', '3', '4']); assert.match(gradeNote('2b'), /^view as rendered: grade 2b \(Yentis-Lee modification of Cormack-Lehane\); provisional mapping, not faculty-reviewed$/);
+});
+test('gradeFromView: hiding a structure (a blade, a tube, the tongue in front of it) lowers the grade; it takes only counts, so it cannot know the blade', () => {
+  const ref = { epiglottis: 400, arytenoids: 900, folds_posterior: 60, folds_anterior: 20, trachea: 160 }, full = { epiglottis: 150, arytenoids: 900, folds_posterior: 60, folds_anterior: 20, trachea: 160 };
+  assert.equal(gradeFromView({ px: full, reference: ref }).grade, '1');
+  assert.equal(gradeFromView({ px: { ...full, folds_posterior: 14, folds_anterior: 6, trachea: 30 }, reference: ref }).grade, '2a', 'a tube across most of the glottis');
+  assert.equal(gradeFromView({ px: { ...full, folds_posterior: 0, folds_anterior: 0, trachea: 0 }, reference: ref }).grade, '2b');
+  assert.equal(gradeFromView({ px: { epiglottis: 150 }, reference: ref }).grade, '3'); assert.equal(gradeFromView({ px: {}, reference: ref }).grade, '4');
+  assert.equal(gradeFromView.length, 1); assert.equal(gradeFromView({ fraction: { folds_posterior: 0.9, folds_anterior: 0.8, trachea: 1 } }).grade, '1', 'fractions alone will do');
+  const b = gradeFromView({ px: full, reference: ref }).basis; assert.deepEqual(Object.keys(b).sort(), ['anterior', 'arytenoids', 'cords', 'epiglottis', 'opening', 'posterior']);
+});

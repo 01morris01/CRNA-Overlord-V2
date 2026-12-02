@@ -53,12 +53,13 @@
  *
  *  NOT SIMULATED: force and tissue compliance; trauma; gastric insufflation; one-lung ventilation; cuff pressure or leak;
  *  secretions, blood, fogging; movement of the head by the blade (the figure's head does not extend: js/or_view.js says what
- *  that costs). Nothing is scored here and no grade of view is shown. Everything your hands did is kept in the record
+ *  that costs). Nothing is scored here and no grade of view is shown: the grade the rendered picture maps to (js/airway_model.js
+ *  gradeFromView, a provisional mapping) is kept in state().view and in the record as an observation only. Everything your hands did is kept in the record
  *  (C.airwayKit.record) for a rubric faculty have yet to write.
  */
 import * as THREE from 'three';
 import { mountHandInput, arcFrame, pxToLine } from './or_manip.js';
-import { ASSUME, assumptions, bladeStep, sweepOf, tubeFrom, tubeNew, tubeStep, aimPoint, leafHit, arcThrough, chordOf, arcOf } from './airway_model.js';
+import { ASSUME, assumptions, gradeFromView, gradeNote, GRADE_SOURCE, bladeStep, sweepOf, tubeFrom, tubeNew, tubeStep, aimPoint, leafHit, arcThrough, chordOf, arcOf } from './airway_model.js';
 import { mountLarynxView } from './or_view.js';
 import { mountLxUI } from './or_lx_ui.js';
 
@@ -149,7 +150,7 @@ export async function mountTube({ world, hands, periop, airway }) {
   const chip = document.createElement('div'); chip.id = 'byHand'; chip.hidden = true; chip.setAttribute('aria-live', 'polite'); (document.getElementById('world') || document.body).appendChild(chip);
   const blank = () => ({ manual: true, circuitAt: 'mask', styletIn: true, syringeDocked: false, cuffMl: 0, inflating: null, jaw: 0, elm: false, zoom: false, tubeIn: false, tubeCredit: null, disclosed: '',
     scope: { blade: 'mac', where: 'home', s: 0, x: SHOW.X_ENTRY_M, lift: 0, lever: 0, entryX: null, tip: V(), armed: true, out: 0, pose: false }, tube: { where: 'home', m: tubeNew(), aim: [0, 0], approach: SHOW.TUBE_APPROACH_M, tip: V(), armed: true, out: 0, pose: false },
-    record: { blade: null, tube: null, bladeout: null, maxLift: 0, maxLeverRad: 0, dentalContacts: 0, elmUsed: false, attempts: [], events: [] } });
+    record: { blade: null, tube: null, bladeout: null, view: null, maxLift: 0, maxLeverRad: 0, dentalContacts: 0, elmUsed: false, attempts: [], events: [] } });
   const tableV = () => (ctx ? ctx.TABLE : V(world.level.stations.or.table[0], 0.9, world.level.stations.or.table[1]));
   function ensure() { if (inRoom) return; inRoom = true; const Tb = world.level.stations.or.table, at = V(Tb[0], 1.0, Tb[1] - 0.8); for (const o of [mac.obj, miller.obj, syringe, cEnd, tube, ...limbs]) world.place(o, { at, room: 'or', envI: 0.5, shadow: false }); }
   const snap = () => C.runner.snapshot(), tubed = () => !!C && snap().airwayDevice === 'intubated', inProg = () => !!C && !!snap().intubationInProgress, B = () => blades[st.scope.blade];
@@ -255,6 +256,15 @@ export async function mountTube({ world, hands, periop, airway }) {
   function evalBlade() { const sc = st.scope, inMouth = sc.where === 'mouth', s = C ? snap() : {}, base = { elm: st.elm, head: C && C.done.sniff ? 'sniff' : 'neutral', glottisOpen: s.tofRatio != null && s.tofRatio > 0.7 ? SHOW.GLOTTIS_OPEN_UNRELAXED : K('GLOTTIS_OPEN_RELAXED'), mouthOpen: view.registration ? (view.registration.openingFigureMm * clamp(st.jaw / SHOW.JAW_MAX, 0, 1) - 20) / 25 : 0, scriptedFail: !!(C && C.runner.intubationAttemptStatus && inProg() && C.runner.intubationAttemptStatus().scriptedFailure) };
     if (inMouth) { const g = scopeGeom(sc); last = bladeStep(A, { ...base, blade: sc.blade, tip: g.tip.toArray(), handle: g.h.toArray(), liftM: sc.lift * K('LIFT_M'), lever: sc.lever, sweep: sc.entryX == null ? 0 : sweepOf(sc.entryX, sc.x) }); } else last = bladeStep(A, base);
     last.glottisOpen = base.glottisOpen; last.head = base.head; last.scriptedFail = base.scriptedFail; return last; }
+  /** What state().view says: the counts, and the grade of the view AS RENDERED (js/airway_model.js gradeFromView: from these counts alone, a provisional mapping). Shown to no one in the game and scored nowhere. */
+  const viewOut = (r) => ({ seen: r.seen, fraction: r.fraction, px: r.px, foldsSeen: r.foldsSeen, glottisFraction: r.glottisFraction, reference: r.reference, ...gradeOut(r) });
+  const gradeOut = (r) => { const g = gradeFromView(r); return { grade: g.grade, gradeBasis: g.basis, gradeNote: gradeNote(g.grade) }; };
+  /** The view as rendered goes into the record as an OBSERVATION: which grade the picture maps to (provisional), and when that changed, while a blade is past
+   *  the teeth. It is shown nowhere in the game, nothing is scored from it and nothing warns on it. Changes within a second of each other are kept as one. */
+  function noteView() { if (!report || !st || !C || st.scope.where !== 'mouth' || !last.pastTeeth) return; const g = gradeFromView(report).grade, rv = st.record.view ||= { what: 'the grade the rendered picture maps to, from the structures visible in it (' + GRADE_SOURCE + '); an engineering mapping, provisional, not faculty-reviewed; not shown during the attempt and not scored', grade: null, text: '', changes: [] };
+    if (rv.grade === g) return; const t = +C.runner.simTime.toFixed(1), prevC = rv.changes.at(-1), n = snap().intubationAttemptCount; rv.grade = g; rv.text = gradeNote(g);
+    if (prevC && prevC.attempt === n && t - prevC.t < 1) Object.assign(prevC, { t, grade: g }); else { rv.changes.push({ t, grade: g, blade: st.scope.blade, attempt: n }); if (rv.changes.length > 80) rv.changes.shift(); } }
+  const viewOfAttempt = (n) => { const rv = st.record.view, own = rv ? rv.changes.filter((c) => c.attempt === n) : []; return own.length ? { atEnd: gradeNote(own.at(-1).grade), gradesInOrder: own.map((c) => c.grade) } : null; };
   const tubeArgs = (dL) => ({ dL, aim: st.tube.aim, stylet: st.styletIn, epiglottis: last.epiglottis, glottisOpen: last.glottisOpen });
 
   // ---- the engine's attempt
@@ -263,7 +273,7 @@ export async function mountTube({ world, hands, periop, airway }) {
     else { r = C.runner.intubate(); ok = !!r && r.ok !== false; if (ok) ctx.say('The tube is in the mouth with no laryngoscope. The clock is running: no breath is given while it is there.'); else refuse('Cannot pass a tube now' + (r && r.reason ? ': ' + r.reason : '') + '.'); }
     if (ok) { const n = snap().intubationAttemptCount; st.record.attempts.push({ n, startedAt: +C.runner.simTime.toFixed(1), by, blade: by === 'blade' ? st.scope.blade : null, outcome: 'in_progress' }); log('attempt_started', { n, by }); st.disclosed = ''; } return ok; }
   function endAttempt(outcome, reason, sayText) { const a = st.record.attempts.at(-1); st.endSay = sayText == null ? '' : sayText; const r = C.runner.endIntubationAttempt({ outcome, reason }); if (!r || r.ok === false) { delete st.endSay; return r; }
-    if (r.outcome !== outcome) st.endSay = 'The attempt has failed.'; if (a) Object.assign(a, { outcome: r.outcome, reason, endedAt: +C.runner.simTime.toFixed(1), seconds: +(+r.durationSec).toFixed(1) }); log('attempt_ended', { outcome: r.outcome, reason, seconds: +(+r.durationSec).toFixed(1) }); return r; }
+    if (r.outcome !== outcome) st.endSay = 'The attempt has failed.'; if (a) Object.assign(a, { outcome: r.outcome, reason, endedAt: +C.runner.simTime.toFixed(1), seconds: +(+r.durationSec).toFixed(1), viewAsRendered: viewOfAttempt(a.n) }); log('attempt_ended', { outcome: r.outcome, reason, seconds: +(+r.durationSec).toFixed(1) }); return r; }
 
   // ---- what the movement does: every change, from a control, a finger on the picture, a tracked hand or "Do it for me", goes through these
   /** The tool's tip has come to its place at the mouth: from here it is on its line. False (and said) when refused. */
@@ -296,7 +306,7 @@ export async function mountTube({ world, hands, periop, airway }) {
     tubeStep(A, TT, m, tubeArgs(d)); st.tubeIn = m.route !== 'pharynx'; if (m.state !== before) onTubeState(before); else if (m.blocked && d > 1e-5 && m.L <= L0 + 1e-6) refuse('The tube meets resistance and will not advance.'); if (m.stop && d > 0) refuse('The tube goes no farther in this build\'s model.'); }
   function onTubeState(before) { const m = st.tube.m, now = m.state, seen = !!(report && report.foldsSeen); log('tube_state', { from: before, to: now, depthCm: m.depthCm, aim: st.tube.aim.map((v) => +v.toFixed(2)), stylet: st.styletIn, epiglottis: +last.epiglottis.toFixed(2), foldsSeen: seen, blade: st.scope.where === 'mouth' ? st.scope.blade : null });
     if (now.startsWith('blocked:')) refuse('The tube meets resistance and will not advance.');
-    if (m.route !== 'pharynx' && /^(in_mouth|blocked)/.test(before)) { st.record.tube = { t: C.runner.simTime, by: 'hand', route: m.route, seen, blade: st.scope.where === 'mouth' ? st.scope.blade : null, lift: +st.scope.lift.toFixed(2), epiglottis: +last.epiglottis.toFixed(2), aim: st.tube.aim.slice() }; if (st.tubeCredit !== 'tracheal') st.tubeCredit = 'not_tracheal';      /* until the engine is given it */
+    if (m.route !== 'pharynx' && /^(in_mouth|blocked)/.test(before)) { st.record.tube = { t: C.runner.simTime, by: 'hand', route: m.route, seen, viewAsRendered: report && st.scope.where === 'mouth' ? gradeNote(gradeFromView(report).grade) : null, blade: st.scope.where === 'mouth' ? st.scope.blade : null, lift: +st.scope.lift.toFixed(2), epiglottis: +last.epiglottis.toFixed(2), aim: st.tube.aim.slice() }; if (st.tubeCredit !== 'tracheal') st.tubeCredit = 'not_tracheal';      /* until the engine is given it */
       // the list ticks "tube passed" whichever lumen it went down, with the same words: the list and the voice are no tell. Where it went is in the record, and credit is settled at the debrief (js/cases.js)
       if (!C.done.tube) { selfAct = true; try { const r = ctx.act('tube'); if (r && r.ok !== false) { ctx.say('The tube is passed beyond the back of the tongue.'); note('tube', 'by hand (where it went is in the record; credit is settled at the debrief)'); } } finally { selfAct = false; } prev.tube = !!C.done.tube; } }
     st.record.tubeNow = { state: now, depthCm: m.depthCm, cuffBelowFoldsCm: m.cuffBelowFoldsM == null ? null : +(m.cuffBelowFoldsM * 100).toFixed(1), tipToCarinaCm: m.tipToCarinaM == null ? null : +(m.tipToCarinaM * 100).toFixed(1) }; }
@@ -481,7 +491,7 @@ export async function mountTube({ world, hands, periop, airway }) {
         // ---- the airway model in the head: shown while an instrument is in the mouth; its morphs; the blade's lamp; what the eye can see
         const anyIn = sc.where === 'mouth' || tb.where === 'mouth'; view.show(anyIn, bladePast); view.morphs(last.morphs);
         if (sc.where === 'mouth') { const b = B(); scope.updateWorldMatrix(true, false); view.lamp(scope.localToWorld(b.lamp.clone()), scope.localToWorld(b.tip.clone()).sub(scope.localToWorld(b.lamp.clone())), true); } else view.lamp(cam.getWorldPosition(tv), cam.getWorldDirection(V()), false);
-        viewT += dt; if (anyIn && viewT >= SHOW.VIEW_EVERY_S) { viewT = 0; try { report = view.measure(); } catch (e) { report = null; if (!kit.viewErr) { kit.viewErr = String(e); console.warn('airway view', e); } } } else if (!anyIn) report = null;
+        viewT += dt; if (anyIn && viewT >= SHOW.VIEW_EVERY_S) { viewT = 0; try { report = view.measure(); noteView(); } catch (e) { report = null; if (!kit.viewErr) { kit.viewErr = String(e); console.warn('airway view', e); } } } else if (!anyIn) report = null;
         // ---- your hands on the instruments (js/handshow.js: the gloved arms, with the poses solved for the laryngoscope's handle and for the tube): the left on the
         // laryngoscope while it is out of its place, the right on the tube while it is yours to move. Where the arms cannot be drawn, handshow says so
         // (state().hands) and the controls' captions ("held") and the readout carry the held state.
@@ -522,12 +532,17 @@ export async function mountTube({ world, hands, periop, airway }) {
         blade: { contact: last.contact, teeth: last.teeth, seat: last.seat, epiglottis: +last.epiglottis.toFixed(4), tongue: last.tongue, larynx: last.larynx, liftN: last.liftN, leverLoss: +(+last.leverLoss).toFixed(3), morphs: last.morphs, head: last.head, glottisOpen: last.glottisOpen, scriptedFail: last.scriptedFail },
         tube: { held: tb.where === 'hand' || tb.where === 'air' || (tb.where === 'mouth' && !tubed()), heldState: tb.where === 'mouth' ? (busyTool('tube') ? 'moving' : 'held-in-place') : tb.where, where: tb.where, state: tb.where === 'mouth' ? m.state : 'out', route: m.route, blocked: m.blocked, deflected: m.deflected, depthCm: tb.where === 'mouth' ? m.depthCm : 0, depthCmState: tb.where === 'mouth' ? m.depthCm : 0, pastCords: tb.where === 'mouth' && m.route === 'trachea', inMouth: tb.where === 'mouth', aimPad: tb.aim.map((v) => +v.toFixed(3)), cuffBelowFoldsCm: m.cuffBelowFoldsM == null ? null : +(m.cuffBelowFoldsM * 100).toFixed(2), tipToCarinaCm: m.tipToCarinaM == null ? null : +(m.tipToCarinaM * 100).toFixed(2), bendRadiusM: +bend.radius.toFixed(4),
           aim: liveP ? r3(tb.where === 'mouth' ? view.toWorld(A.tubeEntry) : toW(tb.tip.clone())) : null, tipAt: r3(tipW('tube')), tipModel: m.tip && liveP ? at(m.tip) : null, at: r3(tube.getWorldPosition(V())), od_mm: TT.od * 1000, cuffFromTip_mm: [TT.cuff0 * 1000, TT.cuff1 * 1000], marksAtTeethCm: tb.where === 'mouth' ? +(m.L * 100).toFixed(1) : null },
-        view: report ? { seen: report.seen, fraction: report.fraction, px: report.px, foldsSeen: report.foldsSeen, glottisFraction: report.glottisFraction, reference: report.reference } : null, operator: op ? { zoom: st.zoom, boxM: op.boxM, fov: +op.fov.toFixed(2), rect: op.rect, eye: op.eye.map((v) => +v.toFixed(4)), camera: r3(cam.getWorldPosition(V())), cameraQuat: cam.getWorldQuaternion(new THREE.Quaternion()).toArray().map((v) => +v.toFixed(5)), controls: ui.rects() } : null,
+        view: report ? viewOut(report) : null, operator: op ? { zoom: st.zoom, boxM: op.boxM, fov: +op.fov.toFixed(2), rect: op.rect, eye: op.eye.map((v) => +v.toFixed(4)), camera: r3(cam.getWorldPosition(V())), cameraQuat: cam.getWorldQuaternion(new THREE.Quaternion()).toArray().map((v) => +v.toFixed(5)), controls: ui.rects() } : null,
         registration: view.registration, larynx: view.state(), hands: armShow && armShow.heldState ? armShow.heldState() : null, attempt: C && C.runner.intubationAttemptStatus ? C.runner.intubationAttemptStatus() : null, manual: st.manual,
         jaw: +st.jaw.toFixed(3), record: st.record, dragging: [...drags.entries()].map(([id, d]) => ({ id, tool: d.tool, mode: d.mode })).concat(ui.active().map((p) => ({ id: 'control', tool: p === 'blade' || p === 'lift' ? 'scope' : 'tube', mode: p }))), axis: lastAxis, readout: chip.hidden ? '' : chip.textContent, assisted: anims.map((a) => a.tool),
         geometry: liveP ? { table: (() => { const t = tableTop(); return t.y == null ? null : { top: +toW(V(0, t.y, 0)).y.toFixed(3), left: +(t.x1 - ctx.P.lm.mouth.x).toFixed(2), right: +(ctx.P.lm.mouth.x - t.x0).toFixed(2), beyondMouth: +(ctx.P.lm.mouth.z - t.z0).toFixed(2), crownToEnd: +(t.crown - t.z0).toFixed(3), eyesToCrown: +(Math.min(ctx.P.lm.eyeL.z, ctx.P.lm.eyeR.z) - t.crown).toFixed(3) }; })(),
           figureScale: +ctx.P.root.getWorldScale(V()).x.toFixed(4), lips: r3(toW(lipsL('scope'))), tubeLips: r3(toW(lipsL('tube'))), glottis: at(A.glottis), vallecula: at(A.macSeat), seat: at(bladePath(sc.blade).seat.toArray()), epiglottisTip: at(A.epiTip(last.epiglottis)), carina: at(A.carina), esophagus: at(A.eso), teethPoint: at(A.tubeEntry), bladePath2cm: at(P.at(0.02).add(V(sc.x, 0, 0)).toArray()), handle: B().handle.map((p) => { const q = sp(scope.localToWorld(p.clone())); return [Math.round(q.x), Math.round(q.y)]; }), glottisAim: glottisAim().map((v) => +v.toFixed(3)) } : null }; },
     assumptions,
+    /** For review captures and checks only (nothing in the game calls it): count what the eye can see NOW and return the counts with the identity picture
+     *  they were counted from (js/or_view.js: px square, RGBA, rows bottom-up; red = structure id x 32, black = something in the way). `reference`: the lining
+     *  alone with the epiglottis fully lifted and nothing in the mouth, which is what each structure's fraction is taken against. */
+    viewNow({ reference = false } = {}) { if (!st || !view.registration) return null; if (reference) { const px = view.measure({ reference: true }); return { reference: px, picture: view.lastPicture() }; }
+      const r = view.measure(); return r ? { view: viewOut(r), otherLiningPx: r.otherLiningPx, occluderPx: r.occluderPx, picture: view.lastPicture() } : null; },
   };
   return kit;
 }
