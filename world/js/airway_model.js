@@ -72,6 +72,7 @@ export const ASSUME = {
   EPI_BASE_UP_M: [0.008, 'assumed: the leaf\'s base (petiole) is this far above the anterior commissure'],
   EPI_BASE_FWD_M: [0.0025, 'assumed: ... and this far in front of it'],
   EPI_HALF_WIDTH_M: [0.012, 'assumed: half-width of the leaf'],
+  INLET_RADIUS_M: [0.025, 'assumed: the epiglottis stops a tube only where it lies over the laryngeal inlet, within this distance of the middle of the glottis'],
   // ---- the tube and where it is aimed
   TUBE_SIDE_M: [0.012, 'assumed: the tube crosses the teeth this far to the patient\'s right of the middle (as in the first by-hand build)'],
   AIM_SPAN_AP_M: [0.030, 'assumed: full forward aim puts the tip\'s target this far in front of the oesophageal inlet (the glottis is about half way)'],
@@ -220,7 +221,7 @@ export function zoneAt(A, X, F, glottisOpen = 1) {
 export function leafHit(A, e, P0, P1) {
   const B = A.epiBase, a = sub(A.epiTip(e), B), n = unit(cross(a, [1, 0, 0])), den = dot(sub(P1, P0), n); if (Math.abs(den) < 1e-9) return null;
   const t = dot(sub(B, P0), n) / den; if (t <= 0 || t >= 1) return null; const H = lerp(P0, P1, t), along = dot(sub(H, B), a) / dot(a, a);
-  const leaf = along < 0 || along > 1 || Math.abs(H[0] - B[0]) > K('EPI_HALF_WIDTH_M') ? null : { t, along };
+  const leaf = along < 0 || along > 1 || Math.abs(H[0] - B[0]) > K('EPI_HALF_WIDTH_M') || dist(H, A.glottis) > K('INLET_RADIUS_M') ? null : { t, along };      /* only where the leaf lies over the inlet: lifted against the tongue base it is out of the tube's way */
   return leaf || wallHit(A, P0, P1);
 }
 /** The front wall of the larynx below the leaf: from the anterior commissure up to the leaf's base. A path that comes at the glottis from in front of it meets it. */
