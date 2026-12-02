@@ -71,7 +71,7 @@ def shapes(thing, param=None, thick=False):
     return []
 
 
-AIRWAY_THINGS = ('mask', 'laryngoscope', 'bag', 'ett')
+AIRWAY_THINGS = ('mask', 'laryngoscope', 'bag', 'ett', 'ett_mouth')
 
 
 def sdf(sh, p):

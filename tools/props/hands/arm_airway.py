@@ -27,8 +27,11 @@ Poses (keys as in arm_poses.py: q per hand bone, grip = the thing's frame in the
   ett_pencil         RIGHT. Pencil (tripod) grip: thumb pad and index pad on opposite sides of the shaft, the middle finger's
                      last segment under it, the shaft resting in the first web space, at ETT['grip_z'] from the connector's
                      end (two thirds of the way from the tip), the patient end out past the fingertips.
-  ett_hold_left      LEFT. The same pencil grip, contacts and place on the shaft as ett_pencil, solved on the left arm: the
-                     left hand steadying the tube where it leaves the mouth once the laryngoscope is out (added 2 Dec 2026).
+  ett_hold_left      LEFT. Its own grip (2 Dec 2026, replacing ett_pencil mirrored): the tube ACROSS the hand, thumb pad and
+                     index pad pinching the shaft just outside the lips, the hand beside the patient's left cheek over a
+                     STAND-IN for the face (HOLD below), turned part way out so the forearm leaves toward the head of the bed, nothing of the hand on the shaft between the pinch and
+                     the connector. Thing for the solve: `ett_mouth` = ett plus the stand-ins. An engineering assumption
+                     that needs faculty review.
 
 Starting points: each pose's solve starts from T0 (where the thing is put in the hand) and a random search of the thing's
 place near it (seed_thing, seeded by `start`); the starts that reached every contact are fixed in the pose functions."""
@@ -153,6 +156,7 @@ _SH = {}
 
 def shapes(thing, param=None, thick=False):
     key = (thing, None if param is None else round(float(param), 6))
+    if thing == 'ett_mouth' and (thing, bool(thick)) in _SH: return _SH[(thing, bool(thick))]
     if key in _SH: return _SH[key]
     if thing == 'mask':
         # the dome is a 1.3 mm shell: for the solve its inner face is left out, so the space under it (where the face is) reads
@@ -177,6 +181,12 @@ def shapes(thing, param=None, thick=False):
         out = [dict(type='cyl', name='tube', z0=E['shaft'][0] * MM, z1=E['shaft'][1] * MM, r=R, mat='glass'), dict(type='cyl', name='stem', z0=E['stem'][0] * MM, z1=E['stem'][1] * MM, r=E['stem'][2] * MM),
                dict(type='cyl', name='flange', z0=E['flange'][0] * MM, z1=E['flange'][1] * MM, r=E['flange'][2] * MM), dict(type='cyl', name='cone', z0=E['cone'][0] * MM, z1=E['cone'][1] * MM, r=E['cone'][2] * MM),
                dict(type='torus', name='stylet_loop', c=(0, 0, E['loop_c'] * MM), R=E['loop_R'] * MM, r=E['wire'] / 2 * MM, mat='label'), dict(type='cyl', name='stylet', z0=(E['loop_c'] + E['loop_R']) * MM, z1=0.001, r=E['wire'] / 2 * MM, mat='label')]
+    elif thing == 'ett_mouth':
+        # the tube as `ett`, with the stand-ins of ett_hold_left (HOLD): the face and nose, and (for the solve only) a keep-out round the shaft from above the pinch to the connector
+        z = HOLD['z'] * MM; out = list(shapes('ett')) + [dict(type='ell', name='face', c=tuple(np.array(HOLD['face_c']) + (0, 0, z)), r=HOLD['face_r'], mat='jaw'), dict(type='ell', name='midface', c=tuple(np.array(HOLD['mid_c']) + (0, 0, z)), r=HOLD['mid_r'], mat='jaw'),
+                                                       dict(type='capsule', name='nose', a=tuple(np.array(HOLD['nose_a']) + (0, 0, z)), b=tuple(np.array(HOLD['nose_b']) + (0, 0, z)), r=HOLD['nose_r'], mat='jaw')]
+        if thick: out.append(dict(type='cyl', name='keepout', z0=-0.030, z1=z - HOLD['clear_to'] * MM, r=HOLD['clear_r'] * MM, ghost=True))
+        _SH[(thing, bool(thick))] = out; return out
     else: raise KeyError(thing)
     _SH[key] = out; return out
 
@@ -384,7 +394,7 @@ def bag_squeeze(rig, log):
 
 
 def ett_pencil(rig, log, name='ett_pencil', start=2):
-    """Right hand (ett_hold_left: the same grip solved on the LEFT arm; rig.m mirrors every hand-frame point), pencil (tripod) grip on the tube's shaft: thumb pad and index pad on it from opposite sides, the middle
+    """Right hand, pencil (tripod) grip on the tube's shaft: thumb pad and index pad on it from opposite sides, the middle
     finger's last segment under it, the connector end back over the first web space, the patient end out past the fingertips."""
     at = rig.m((0.030, -0.045, -0.125)); ax = at - rig.m((0.050, 0.004, -0.075)); ax = ax / np.linalg.norm(ax); z_at = ETT['grip_z'] * MM     # from over the first web space down to the pads
     T0 = frame(at - ax * z_at, ax, rig.m((0, 1, 0)))
@@ -399,9 +409,50 @@ def ett_pencil(rig, log, name='ett_pencil', start=2):
     return single(rig, 'ett', k)
 
 
+# The face round the tube, for ett_hold_left only: ENGINEERING STAND-INS, not anatomy and not a patient model (the patients'
+# heads are not part of this solve). Frame: the tube's frame moved to the place the hand pinches (HOLD['z'] along the shaft):
+# +X the patient's left, +Y toward the chin, +Z down the tube into the mouth. An ellipsoid for the lips, chin and cheeks and a
+# capsule for the nose, fitted (2 Dec 2026) to one figure of the game as it lies intubated on the table (D. Hensley, bay 1;
+# tube 21.6 cm at the teeth, held 10 mm outside the lips; the figure's skin within about 3 mm of the ellipsoid from the upper
+# lip to under the chin, between the cheeks; a second ellipsoid, `mid`, for the cheekbones and eyes; within about 6 mm over
+# the face). They keep the hand out of the face and give the fingers something to lie toward.
+HOLD = dict(z=110.0, face_c=(0.0096, -0.0278, 0.1130), face_r=(0.0655, 0.1300, 0.0992), mid_c=(0.0146, -0.1000, 0.0561), mid_r=(0.0654, 0.1278, 0.0571), nose_a=(0.014, -0.032, 0.008), nose_b=(0.016, -0.058, -0.010), nose_r=0.013,
+            fingers=(-0.42, 0.89, 0.14), back=(0.62, -0.10, -0.78), clear_r=17.0, clear_to=14.0)
+
+
 def ett_hold_left(rig, log):
-    """Left hand steadying the tube where it leaves the mouth: ett_pencil's grip, contacts and place (ETT['grip_z']) on the left arm."""
-    return ett_pencil(rig, log, name='ett_hold_left', start=int(os.environ.get('ARM_AIRWAY_START', '2')))
+    """LEFT hand steadying the tube where it leaves the mouth, from the head of the bed: its own grip (not ett_pencil mirrored).
+    The tube stands ACROSS the hand: thumb pad and index pad on opposite sides of the shaft, pinching it HOLD['z'] from the
+    connector's end (in the game: about 10 mm outside the lips). The hand comes from the operator's side: the fingers run from
+    beside the patient's left cheek toward the chin (HOLD['fingers'], tube frame: mostly +Y, a little toward the tube), and
+    the hand is turned out, part way between palm-down and thumb-up (HOLD['back']: the back of the hand up and to the
+    patient's left), so the forearm leaves toward the head of the bed and the operator's left shoulder instead of across
+    the neck and chest (the owner's direction, 2 Dec 2026). The other three fingers are loosely curled toward the chin and
+    cheek stand-in, clear of the shaft. No part of the hand is within HOLD['clear_r'] mm of the tube's axis from
+    HOLD['clear_to'] mm above the pinch to the connector (a keep-out in the solve), so the shaft outside the mouth and the
+    connector stay clear. The pilot line is not in the solve.
+    Where the hand lies is an ENGINEERING ASSUMPTION that needs faculty review; the face is a stand-in (HOLD above)."""
+    assert rig.side == 'L'; z_at = HOLD['z'] * MM
+    F = np.array(HOLD['fingers']); F /= np.linalg.norm(F); B = np.array(HOLD['back']); B = B - F * B.dot(F); B /= np.linalg.norm(B)      # tube frame: the way the fingers run, and the back of the hand (up, out of the mouth)
+    Rh = np.c_[np.cross(B, -F), B, -F]                                                               # the hand's axes in the tube's frame (columns: thumb side, back of the hand, toward the wrist)
+    pinch = np.array((0.036, -0.050, -0.112))                                                        # hand frame: between the thumb's and the index finger's pads when they meet
+    T0 = np.eye(4); T0[:3, :3] = Rh.T; T0[:3, 3] = pinch - Rh.T @ np.array((0, 0, z_at))
+    pads = {n: pad_set(rig, n)[0] for n in range(1, 6)}
+    contacts = [('thumb_tube', 1, pads[1], 'tube', 1.5), ('index_tube', 2, pads[2], 'tube', 1.0)]
+    def face(p): return min(float(sd_ellipsoid(p[None], np.array(HOLD[k + '_c']) + (0, 0, z_at), np.array(HOLD[k + '_r']))[0]) for k in ('face', 'mid'))
+    def terms(pr, x, W, P, Po, D, T):
+        c = {n: Po[pr.sub(pads[n])].mean(0) for n in range(1, 6)}; ut = c[1][:2] / (np.linalg.norm(c[1][:2]) + 1e-9); ui = c[2][:2] / (np.linalg.norm(c[2][:2]) + 1e-9)
+        out = list((ut + ui) / 0.3) + [(c[1][2] - z_at) / 0.003, (c[2][2] - z_at) / 0.003]         # thumb and index across the shaft from each other, at the pinch
+        out += list((-T[2, :3] - F) / 0.12) + list((T[1, :3] - B) / 0.25)                           # the hand lies as described: fingers from the left cheek toward the tube, back of the hand up
+        for n in (3, 4, 5):                                                                         # the other fingers: clear of the shaft, lying near the chin and cheek stand-in
+            out += [max(0.0, 0.016 - np.hypot(c[n][0], c[n][1])) / 0.003, (face(c[n]) - 0.007) / 0.005]
+        out += list((np.asarray(x[10:13]) - (45, 50, 25)) / 60) + list((np.asarray(x[14:18]) - (55, 60, 60, 60)) / 60)      # and loosely curled, not held out straight
+        return out
+    #     thing pose          index           middle          ring    little   thumb
+    x0 = [0, 0, 0, 0, 0, 0, 50, 35, 15, 0, 45, 50, 25, 0, 55, 60, 60, 60, 55, 0, 25, 15, 15]
+    x, k, g, _ = solve_hold(rig, 'ett_hold_left', 'ett_mouth', T0, contacts, [terms], x0, log, thumb_seed=seed_thumb(np.array((-0.006, -0.007, z_at)), 'tube'), turn=0.5, shift=0.04, term_w=1.0, rounds=4, finish=1,
+                            start=int(os.environ.get('ARM_AIRWAY_START', '1')))
+    return single(rig, 'ett', k)
 
 
 JOBS = {'mask_ce': ('L', mask_ce), 'laryngoscope_grip': ('L', laryngoscope_grip), 'bag_squeeze': ('R', bag_squeeze), 'ett_pencil': ('R', ett_pencil), 'ett_hold_left': ('L', ett_hold_left)}
