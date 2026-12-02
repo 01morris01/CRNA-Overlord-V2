@@ -11,12 +11,20 @@ This file is adapted from Z-Anatomy, which is itself adapted from BodyParts3D. B
 
 Source: Z-Anatomy "Startup.blend", https://github.com/Z-Anatomy/Models-of-human-anatomy (downloaded 1 December 2026).
 
-Changes made (CC BY-SA 4.0 section 3(a)(1)(B)): the Z-Anatomy laryngeal cartilages (epiglottis, arytenoid, corniculate,
-thyroid, cricoid), trachea, hyoid, pharyngeal constrictors and upper incisors were measured and used, at their own scale and
-place, as the framework for a newly modelled mucosal lining (tongue base to trachea), its generated textures, three morph
-targets and a set of named anchors. None of the Z-Anatomy meshes is reproduced in the file; the soft tissue, colours and
-movements are engineering and artistic assumptions of the Overlord project and have not been clinically reviewed. Built by
-tools/props/airway/build_larynx.py (shape: tools/props/airway/larynx_field.py).
+Changes made (CC BY-SA 4.0 section 3(a)(1)(B)):
+  - REPRODUCED from Z-Anatomy, altered: its 28 teeth (upper and lower incisors, canines, premolars, first and second molars),
+    cut off 3 mm inside the gum, thinned to about 230 triangles each, the upper set turned with the head (40 degrees about the
+    atlanto-occipital joint) and the lower set with the opened jaw. They are the nodes teeth_upper and teeth_lower.
+  - MEASURED from Z-Anatomy and used, at their own scale and place, as the framework for a newly modelled lining: the laryngeal
+    cartilages (epiglottis, arytenoid, corniculate, thyroid, cricoid), hyoid, trachea, the carina and the directions of the
+    main bronchi, the front of the cervical spine, the hard palate, soft palate and uvula, both dental arches, the mandible
+    and maxilla. None of these meshes is reproduced in the file.
+  - NEW, by the Overlord project: the whole mucosal lining from the lips to the first of both main bronchi (lips and a patch
+    of face, gums, tongue, palate, uvula, pillars and tonsils, pharynx, vallecula, the epiglottis's covering, aryepiglottic
+    folds, arytenoid mounds, vestibular and vocal folds, trachea, bronchial stubs, the shut oesophagus), its generated
+    textures (no photographs), eight morph targets, the per-vertex structure ids and the named anchors.
+Every soft-tissue shape, colour and movement is an engineering and artistic assumption of the Overlord project and has not
+been clinically reviewed. Built by tools/props/airway/build_larynx.py (shape: tools/props/airway/larynx_field.py).
 
 ShareAlike: if you remix, transform or build upon larynx_view.glb you must distribute your contribution under CC BY-SA 4.0
 (or a compatible licence) with the two credits above. This licence applies to larynx_view.glb only; the other files in this
