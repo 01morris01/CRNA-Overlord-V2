@@ -93,6 +93,15 @@ What was found, and the work, in this order:
 
 SIMVANA Anesthesia (Quest VR) was studied from public sources only (its controls article, store page, a JNAE methods paper). What it suggests for a phone: one grammar for every object (take, place, squeeze, with how long or how hard you press setting the amount); screens you touch directly; a laser or menu only for menus; fine-motor steps (tape, detaching a syringe, mask off the circuit) as single taps because they were its users' pain points; moving between fixed places rather than walking (its learners reported nausea walking in the OR). Nothing of its art or content is used.
 
+The owner's words on the first pictures of the ECG leads (1 Dec): "it looks like the mask and tubing is going through the patient or under them" and "The ECG leads are not on the patient but on top of the gown."
+
+| Finding | Cause found | Work (branch `pilot/p1c-airfix`) |
+|---|---|---|
+| Mask and tubing through the patient | The mask waited at the patient's LEFT shoulder, 2.6 cm above the head plate and partly inside the shoulder; the machine is at the patient's right, so both limbs ran from there through the neck. The cuff's hose ran from the patient's left through the head to the monitor | The mask waits on the head plate at the patient's right, beside the crown, the circuit leaving away from the patient. The cuff's hose goes off the far edge and round the head end below the table's top. Measured by `tools/or_ecg_check.py` with `tools/fit_measure.js` |
+| ECG leads on the gown | The patient figures have no skin under the gown: `tools/people/make_person.py` removes everything the cloth hides | A second file per adult figure, `assets/people/patients/<id>.chest.glb`, made from the same body by `tools/people/make_chest.py`: the chest's skin, the sheet drawn down to the waist, the gown folded down above it. Shown while the patient is on the table. Electrode sites are looked for on skin only, each pad laid on the plane of the skin under it and riding the breath; the wires are laid over the body, not stretched |
+
+Decisions made in that work that are the owner's to keep or change: women's figures get a towel across the chest (an electrode site it would cover is moved clear of it, `world/js/body.js`); figures under 18 have no uncovered chest and keep the gown; the two lower-chest sites moved from the flank to the front of the lower ribs (still an AI's estimate, not reviewed by faculty). Not done: the posable figure (p25) has its own gown and blanket and keeps them, so its electrodes are still drawn on cloth; there is no pillow under the head (the head lies on the bare head plate).
+
 **Gate:** as Phase 1, plus the owner's retest of these six points.
 
 ### XR track: the operating room on the owner's XREAL AURA glasses (asked 1 Dec; not started)

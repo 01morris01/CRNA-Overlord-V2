@@ -2,6 +2,7 @@
    python3 tools/people/build_people.py p51 p52 p06 p54        (some patients)
    python3 tools/people/build_people.py --all                  (all 56)
    python3 tools/people/build_people.py --manifest             (only re-read the finished files and rewrite patients.json)
+   python3 tools/people/build_people.py --chest --all          (only the uncovered chests, tools/people/make_chest.py: <id>.chest.glb for figures already built)
 Options: --jobs N (how many at once, default 5), --keep-raw (do not delete the uncompressed files),
          --index PATH (or PEOPLE_INDEX=PATH): build a second set of patients from another schedule file with the fields
          id, age, sex, physiology{ageYears, sex, heightCm, weightKg}, e.g. data/pilot-original/index.json. Only that
@@ -82,6 +83,39 @@ def build_one(pid, spec, keep_raw):
     return pid, True, f'{time.time() - t0:.0f}s  ' + ' | '.join(n[:95] for n in notes[:2])
 
 
+def build_chest(pid, spec_fallback):
+    """The uncovered chest of a figure that is already built (tools/people/make_chest.py): <id>.chest.glb beside <id>.glb.
+    The spec is the one the figure was made from (kept in the work folder), so that it is the same body; that is then
+    checked against the landmarks patients.json recorded for the figure, and a chest that is not the same body is refused."""
+    t0 = time.time()
+    sp = os.path.join(WORK, pid + '.spec.json')
+    if not os.path.exists(sp):
+        if spec_fallback is None:
+            return pid, False, 'no spec'
+        json.dump(spec_fallback, open(sp, 'w'), indent=1)
+    skin = os.path.join(WORK, pid + '_tex', 'skin.png')
+    env = dict(os.environ, BLENDER_USER_RESOURCES=os.path.join(PEOPLE, 'blender-user'))
+    log = os.path.join(WORK, pid + '.chest.log')
+    with open(log, 'w') as lf:
+        r = subprocess.run([BLENDER, '-b', '--factory-startup', '--python', os.path.join(HERE, 'make_chest.py'), '--', sp, WORK, skin], stdout=lf, stderr=subprocess.STDOUT, env=env)
+    raw, side = os.path.join(WORK, pid + '.chest.raw.glb'), os.path.join(WORK, pid + '.chest.json')
+    text = open(log, errors='replace').read()
+    if r.returncode != 0 or 'Traceback' in text or not os.path.exists(raw) or not os.path.exists(side) or 'done' not in text.split(f'[{pid}')[-1]:
+        return pid, False, 'make_chest failed:\n' + '\n'.join(text.strip().splitlines()[-12:])
+    s = json.load(open(side)); rec = json.load(open(MANIFEST)).get(pid) if os.path.exists(MANIFEST) else None
+    if not rec:
+        return pid, False, 'no record of the figure in patients.json'
+    off = max(abs(a - b) for k, v in s['landmarks'].items() if k in rec['landmarks'] for a, b in zip(v, rec['landmarks'][k]))
+    if off > 0.001:
+        return pid, False, f'not the same body as the finished figure: a landmark is {off * 1000:.1f} mm away'
+    r = subprocess.run(['sh', os.path.join(HERE, 'finish_people.sh'), WORK, OUT, pid + '.chest'], capture_output=True, text=True)
+    if r.returncode != 0:
+        return pid, False, 'finish failed:\n' + (r.stdout + r.stderr)[-1200:]
+    os.remove(raw)
+    tone = [l.split('] ', 1)[1] for l in text.splitlines() if l.startswith(f'[{pid}') and 'TONE' in l]
+    return pid, True, f'{time.time() - t0:.0f}s  {os.path.getsize(os.path.join(OUT, pid + ".chest.glb"))} bytes, {s["triangles"]} triangles, landmarks within {off * 1000:.2f} mm' + (', towel' if s.get('towel') else '') + ' | ' + ' '.join(tone)[:110]
+
+
 def write_manifest(specs):
     """patients.json: one record per finished file, keyed by patient id."""
     out = {}
@@ -110,6 +144,23 @@ if __name__ == '__main__':
     specs = patient_specs.build()
     skip = {args[args.index(o) + 1] for o in ('--jobs', '--index') if o in args}
     ids = sorted(specs) if '--all' in args else [a for a in args if a in specs and a not in skip]
+    if '--chest' in args:                                      # only the uncovered chests; the figures and their records are left as they are, each record gains "chest"
+        t0 = time.time(); done = []
+        minors = [i for i in ids if float(specs[i].get('ageYears', 99)) < 18]      # a decision made here, not a clinical one: children are not shown with the chest uncovered; they keep the gown
+        ids = [i for i in ids if i not in minors]
+        if minors:
+            print('left in their gowns (under 18): ' + ' '.join(minors))
+        with ThreadPoolExecutor(max_workers=jobs) as ex:
+            for pid, ok, msg in ex.map(lambda i: build_chest(i, specs.get(i)), ids):
+                print(('ok   ' if ok else 'FAIL ') + pid, msg, flush=True)
+                if ok:
+                    done.append(pid)
+        raw = open(MANIFEST).read(); man = json.loads(raw)
+        for pid in done:
+            man[pid]['chest'] = pid + '.chest.glb'
+        open(MANIFEST, 'w').write(json.dumps(man, indent=1) + ('\n' if raw.endswith('\n') else ''))
+        print(f'{len(done)} of {len(ids)} chests in {time.time() - t0:.0f}s; patients.json: {sum(1 for v in man.values() if v.get("chest"))} of {len(man)} figures have one')
+        sys.exit(0 if len(done) == len(ids) else 1)
     if ids and '--manifest' not in args:
         os.makedirs(OUT, exist_ok=True)
         t0 = time.time()

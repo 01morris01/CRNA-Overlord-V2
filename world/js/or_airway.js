@@ -26,7 +26,11 @@ import * as THREE from 'three';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const BAG_ON_ARM = [-0.35, 0.97, 0.40];      // machine-local: where the workstation model's own (coarse) bag hung from the bag arm, found from its vertices
-const MASK_HOME = { pos: [0.21, 0.035, -0.64], rot: [-Math.PI / 2, 0, 0.4] };      // on the mattress beside the right shoulder, dome up (meters from the table center at the mattress top)
+// Where the mask waits (meters from the table center at the table's top): on the head plate at the patient's RIGHT, beside the crown, dome up, its length across the table.
+// The machine stands at the patient's right, so the circuit leaves the mask away from the patient. Until 1 Dec 2026 it lay at the patient's left shoulder, 2.6 cm above the
+// plate and partly inside the shoulder, and the two limbs ran from there through the neck to the machine (owner: "it looks like the mask and tubing is going through the
+// patient or under them"). Measured by tools/or_ecg_check.py: no point of the resting mask is under the patient's surface or below the plate.
+const MASK_HOME = { pos: [-0.215, 0.0095, -0.905], rot: [-Math.PI / 2, 0, Math.PI / 2] };
 const REST_FILL = 0.6, BREATH_FILL = 0.12, SQUEEZE_L = 0.7, REFILL_S = 0.8;
 
 export async function mountAirway({ world, hands, periop, machine }) {

@@ -8,6 +8,12 @@ Everything is done with taps, as a student would: the place is chosen in the cas
 where it is in the picture or on its button in the "In reach" row, and put on a ringed site the same way. Two leads are put
 on each other's sites on purpose. Emulation only: a Chrome window at a phone's size with touch. Not a real device.
 
+Owner, 1 Dec 2026, on the first pictures: "it looks like the mask and tubing is going through the patient or under them" and
+"The ECG leads are not on the patient but on top of the gown." So this check also MEASURES, in the running game
+(tools/fit_measure.js): the chest is uncovered and each electrode is on skin (within 3 mm of it, lying flat, no cloth over
+it), at two moments of the breath; the resting mask, the circuit's end and limbs and the bedside cables are nowhere inside
+the patient or below the table's top; no lead wire is inside the patient or the mask, and each one hangs (is not taut).
+
 What it does not check: whether the sites or the colours are right (they wait for faculty), and nothing about the trace's
 shape (the simulation does not model where a lead is)."""
 import json, math, os, sys
@@ -17,6 +23,7 @@ from hands_drive import Session
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8291"; os.makedirs(OUT, exist_ok=True); R = []
 EK = "__ov.periop.kits.find(q => q.name === 'orEcg')"
+_js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fit_measure.js")).read(); MEASURE = _js[_js.index("*/") + 2:].strip()      # what is where, measured against the figure and the table
 SN = """(() => { const C = __ov.periop.case, live = __ov.exhibits.clinical.live, sh = C.sheet('induction'), it = sh ? sh.items.filter(q => (q.missing || []).some(m => /ECG/i.test(m))) : [];
   const strip = document.querySelector('#vitalsStrip, .vstrip, [data-vitals]');
   return { mon: !!C.mon.ecg, liveMon: !!(live && live.m && live.m.mon && live.m.mon.ecg), hr: live && live.m ? live.m.shown.hr : null, done: !!C.done.ecg, note: C.done.ecg ? C.done.ecg.note : null, said: C.lastSay || '', missingEcg: it.map(q => q.id), room: sh ? sh.items.filter(q => q.by === 'room').reduce((a, q) => a + (q.points || 0), 0) : null, x: __ov.world.P.x, z: __ov.world.P.z } })()"""
@@ -37,14 +44,21 @@ def run(p, tag, w, h, dpr):
     via = []
     def inside(i):
         q = s.where(i); ins = s.ev("__ov.world.insets"); ok_ = q and q.get("front") and 14 < q["x"] - ins["l"] and q["x"] < s.w - ins["r"] - 14 and 14 < q["y"] - ins["t"] and q["y"] < s.h - ins["b"] - 14
-        return bool(ok_) and s.ev("([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.tagName; }", [q["x"], q["y"]]) == "CANVAS"
+        return bool(ok_) and s.ev("([x, y]) => [[0, 0], [0, 18], [0, -18], [18, 0], [-18, 0]].every(([dx, dy]) => { const e = document.elementFromPoint(x + dx, y + dy); return e && e.tagName === 'CANVAS'; })", [q["x"], q["y"]])      # clear of every control by a finger's width, as js/reach_bar.js judges it
     def use(i):
         """Take or put: a tap on it in the open picture, otherwise its button in the row of things within reach."""
         if inside(i): via.append((i, "picture")); s.press_at(i); return
         s.wait(350); b = pg.locator(f'#reachBar button[data-id="{i}"]')
         if b.count() and b.is_visible(): b.scroll_into_view_if_needed(); bb = b.bounding_box(); via.append((i, "row")); via.append((i, f"button {round(bb['width'])}x{round(bb['height'])}")); b.tap(); s.wait(700)
         else: via.append((i, "NOT OFFERED"))
-    p0 = sn(); e0 = ek(); shot("start")
+    p0 = sn(); e0 = ek(); shot("start"); m0 = s.ev(MEASURE)
+    ok(f"{tag}: on the table the patient's chest is uncovered: the gown and the full sheet are not drawn, skin is (the chest), and the site of every electrode is found on skin", e0 and e0["bare"] and "chest" in m0["patientMeshes"] and not ({"gown", "sheet"} & set(m0["patientMeshes"])) and all(v == "chest" or v == "body" for v in e0["on"].values()), json.dumps({"drawn": m0["patientMeshes"], "sites_on": e0 and e0["on"]}))
+    clear = lambda q: q and q["underPatient"] == 0 and q["belowTable"] == 0
+    ok(f"{tag}: the mask where it waits is wholly on the table, no point of it inside the patient or below the table's top; the same for the circuit's end on it",
+       clear(m0.get("mask")) and m0["mask"]["overTable"] == m0["mask"]["n"] and clear(m0.get("circuitEnd")), json.dumps({"mask": m0.get("mask"), "circuitEnd": m0.get("circuitEnd")}))
+    ok(f"{tag}: neither limb of the circuit, nor the oximeter's cable, nor the cuff's hose passes through the patient or the table", all(clear(m0.get(k)) for k in ("limb_inspiratory", "limb_expiratory")) and all(clear(q) for q in m0.get("bedsideCables", [])) and len(m0.get("bedsideCables", [])) == 2,
+       json.dumps({k: [m0[k]["underPatient"], m0[k]["deepestMm"], m0[k]["belowTable"]] for k in ("limb_inspiratory", "limb_expiratory")} | {"cables": [[q["underPatient"], q["deepestMm"], q["belowTable"]] for q in m0.get("bedsideCables", [])]}))
+    ok(f"{tag}: the bar the leads wait on is clamped to the table: its upper jaw lies on the table's top", m0.get("clamp") and m0["clamp"]["onTable"] and -1 <= m0["clamp"]["gapMm"] <= 4, json.dumps(m0.get("clamp")))
     ok(f"{tag}: before any lead is on there is no ECG trace, no lead is on the patient, and the kit is running with its five wires and trunk cable", e0 and e0["active"] and not p0["mon"] and not p0["liveMon"] and not p0["done"] and e0["placed"] == {} and not e0["allOn"] and all(e0["wires"]) and e0["trunk"], json.dumps({"mon": p0["mon"], "placed": e0 and e0["placed"], "wires": e0 and e0["wires"]}))
     # ---- the step list no longer puts the leads on for you
     pg.locator('#caseHud [data-a="ecg"]').scroll_into_view_if_needed(); pg.locator('#caseHud [data-a="ecg"]').tap(); s.wait(600); p1 = sn()
@@ -57,6 +71,8 @@ def run(p, tag, w, h, dpr):
         ok(f"{tag}: the {lead} lead is picked up, the site is ringed, and a tap puts it there: recorded as {lead} on {site}, said in words, " + ("and with the fifth on the trace appears" if last else f"{k + 1} of 5 on and still no trace"),
            hk == "ecg:" + lead and ring and ring["usable"] and held() is None and e["placed"].get(site) == lead and e["count"] == k + 1 and pk["mon"] == last and pk["liveMon"] == last and (last or (f"{lead} lead is on the {WORD[site]}" in pk["said"] and f"{k + 1} of 5" in pk["said"])),
            json.dumps({"held": hk, "placed": e["placed"], "trace": pk["mon"], "said": pk["said"][:90]}))
+    t5 = s.ev("(document.getElementById('wToast').classList.contains('on') ? document.getElementById('wToast').textContent : '')")
+    ok(f"{tag}: once the last lead is on, the notice 'Put it on a ringed place on the chest' is gone", "ringed place" not in t5, t5[:80])
     s.wait(900); p5 = sn(); e5 = ek(); shot("five-on-swapped")
     ok(f"{tag}: with all five on the monitor has the ECG (the record's and the live monitor's channel are on, a heart rate shows)", e5["allOn"] and p5["mon"] and p5["liveMon"] and isinstance(p5["hr"], (int, float)) and p5["hr"] > 0, json.dumps({"allOn": e5["allOn"], "hr": p5["hr"]}))
     ok(f"{tag}: the swapped pair is recorded and said plainly, and 'correct' is false", e5["correct"] is False and sorted(q["lead"] for q in e5["wrong"]) == ["LA", "RA"] and "RA lead is on the left-clavicle site" in p5["said"] and "LA lead is on the right-clavicle site" in p5["said"] and "trace is unchanged" in p5["said"] and "RA, LA" in (p5["note"] or ""), json.dumps({"wrong": e5["wrong"], "said": p5["said"][:200]}))
@@ -70,6 +86,18 @@ def run(p, tag, w, h, dpr):
     ok(f"{tag}: Put it back returns the lead to the bar, and the step stays in the record as done when it was done", held() is None and e7["count"] == 4 and e7["at"]["LA"][1] < 1.08 and abs(e7["at"]["LA"][0] - e0["at"]["LA"][0]) < 0.01 and p7["done"] and not p7["mon"], json.dumps({"LA": e7["at"]["LA"], "home": e0["at"]["LA"]}))
     use("ecg:RA"); use("ecg@ecgRA"); s.wait(600); use("ecg:LA"); use("ecg@ecgLA"); s.wait(1200); p8 = sn(); e8 = ek(); shot("five-on")
     ok(f"{tag}: with RA and LA each moved to the site of its own name all five are on again, 'correct' is true and the trace is back", e8["allOn"] and e8["correct"] is True and e8["wrong"] == [] and p8["mon"] and p8["liveMon"] and e8["placed"] == {"ecgRA": "RA", "ecgLA": "LA", "ecgRL": "RL", "ecgLL": "LL", "ecgV": "V"}, json.dumps({"placed": e8["placed"], "said": p8["said"][:90]}))
+    # ---- measured: each electrode on skin and lying flat, at two moments of the breath; the wires laid, through nothing
+    s.wait(900); mA = s.ev(MEASURE); s.wait(1300); mB = s.ev(MEASURE)
+    def on_skin(q): return q["skinMm"] is not None and abs(q["skinMm"]) <= 3 and q["onMesh"] in ("chest", "body") and q["clothBetweenMm"] is None and q["coveredBy"] is None
+    def flat(q): return all(v is not None and abs(v) <= 5 for v in q["rimMm"])
+    ok(f"{tag}: each of the five electrodes is on the SKIN: its center within 3 mm of the skin under it, no gown, sheet or towel between them or over it", len(mA["leads"]) == 5 and all(on_skin(q) for q in mA["leads"].values()),
+       json.dumps({k: [q["skinMm"], q["onMesh"], q["coveredBy"]] for k, q in mA["leads"].items()}))
+    ok(f"{tag}: each electrode lies flat: six points round its rim are each within 5 mm of the skin (none stands on edge)", all(flat(q) for q in mA["leads"].values()), json.dumps({k: q["rimMm"] for k, q in mA["leads"].items()}))
+    ok(f"{tag}: a moment later in the breath they are still on the skin and flat (they ride the chest)", all(on_skin(q) and flat(q) for q in mB["leads"].values()), json.dumps({k: [q["skinMm"], max(abs(v) for v in q["rimMm"] if v is not None)] for k, q in mB["leads"].items()}))
+    ok(f"{tag}: no lead wire passes through the patient, the table or the resting mask", len(mA["wires"]) == 5 and all(q["underPatient"] == 0 and q["belowTable"] == 0 and q["inMask"] == 0 for m in (mA, mB) for q in m["wires"].values()),
+       json.dumps({k: [q["underPatient"], q["deepestMm"], q["belowTable"], q["inMask"]] for k, q in mA["wires"].items()}))
+    ok(f"{tag}: the lead wires are laid, not stretched: each hangs at least 2 cm below the straight line between its ends, and part of each rests on the patient or the table", all(q["sagMm"] >= 20 and q["restingShare"] >= 0.08 for q in mA["wires"].values()),
+       json.dumps({k: [q["sagMm"], q["restingShare"]] for k, q in mA["wires"].items()}))
     ok(f"{tag}: none of this moved you from the bedside, and laying the wires over the chest cost little", math.hypot(p8["x"] - pb["x"], p8["z"] - pb["z"]) < 0.05 and e8["drapeMs"] < 50, json.dumps({"moved_m": round(math.hypot(p8["x"] - pb["x"], p8["z"] - pb["z"]), 3), "drape_ms": e8["drapeMs"]}))
     ok(f"{tag}: every lead and every site was either tapped in the picture or offered in the row above the panel with a finger-sized button", not any(v == "NOT OFFERED" for _, v in via) and all(int(v.split("x")[1]) >= 44 for _, v in via if v.startswith("button ")), json.dumps(sorted(set(f"{i}: {v}" for i, v in via if not v.startswith("button ")))))
     pg.locator('#caseHud [data-view="patient"]').tap(); s.wait(1400); shot("five-on-head-of-bed")

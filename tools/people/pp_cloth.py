@@ -404,3 +404,74 @@ def drape_patient(body, quads, labels, J, H, seed=1, log=print):
     log(f'CLOTH raster {grid.nx}x{grid.ny} at {cell * 1000:.1f} mm; gown {len(gown[0])} points {len(gown[1])} faces; sheet {len(sheet[0])} points {len(sheet[1])} faces; chest line y {y_top:.3f}, sleeve ends y {y_sleeve:.3f}')
     return {'grid': grid, 'gown': gown, 'sheet': sheet, 'sdf_sheet': sdf_s, 'S': S, 'y_top': y_top, 'y_notch': y_notch, 'y_sleeve': y_sleeve, 'cut': cut,
             'hidden': deep_gown | deep_sheet, 'H_tl': H_tl, 'H_arm': H_arm, 'H_head': H_head, 'H_gown': H_gown, 'k': k}
+
+
+def lowered_drape(body, quads, labels, J, H, cloth, y_low, seed=1, towel=None, log=print):
+    """The same patient with the chest uncovered for the monitors (make_chest.py): the gown untied and folded down to the
+    waist, and the sheet drawn down to `y_low` over it. Returns {'sheet': the lowered sheet, 'fold': the band of folded
+    gown that shows above the sheet's edge, 'towel': a towel laid across the chest when `towel` = (y_from, y_to) is
+    given}. The sheet is made as in drape_patient, without a gown under it."""
+    k, grid, seed = cloth['k'], cloth['grid'], int(seed)
+    X, Y = grid.X, grid.Y
+    is_arm = (labels['armL'][quads].mean(1) + labels['armR'][quads].mean(1)) >= 0.5
+    H_tl, H_arm = cloth['H_tl'], cloth['H_arm']
+    sil_tl, sil_arm = H_tl >= 0, H_arm >= 0
+    step_sheet = 0.0185 * k
+    lift = 0.004 * max(k, 0.5)
+    near_arm = ndi.binary_dilation(sil_arm, iterations=max(1, int(round(grid.px(0.006 * k)))))
+    half_w = np.array([np.abs(grid.xs[row]).max() if row.any() else 0.0 for row in sil_tl])
+    half_w = ndi.gaussian_filter1d(half_w, grid.px(0.02 * k))
+    floor_b = np.where(sil_tl, H_tl + lift, TABLE)
+    on_body = settle(floor_b, np.ones_like(sil_tl), floor_b, grid.px(0.03 * k), grid.px(0.03 * k))
+
+    def band(y0, y1, over_arms, thick, step, wr):
+        """A strip of cloth across the trunk between two lines, lying on the body. The folded gown ends where the arms begin
+        (they lie on top of the sheet beside it); a towel is laid over all of the front and comes to rest on the arms too."""
+        if over_arms:
+            floor = np.where(np.maximum(H_tl, H_arm) >= 0, np.maximum(H_tl, H_arm) + lift, TABLE)
+            lie = settle(floor, np.ones_like(sil_tl), floor, grid.px(0.03 * k), grid.px(0.03 * k))
+            mask = (Y >= y0) & (Y <= y1) & (np.abs(X) <= half_w[:, None] - 0.02 * k)      # to within two centimeters of the trunk's outline seen from above: the side of the chest stays clear (the V5 electrode goes there)
+        else:
+            lie = on_body
+            mask = (Y >= y0) & (Y <= y1) & (np.abs(X) <= half_w[:, None] + 0.004 * k) & ~near_arm
+        Hb = lie + thick + np.where(mask, wrinkles(grid, seed + 7, wr), 0.0)
+        sdf = signed_distance(grid, mask)
+        return mesh_from_region(grid, sdf, Hb, step, hem=0.004 * k, hem_above=0.004 * k), mask, Hb
+
+    fold, fold_mask, H_fold = band(y_low - 0.02 * k, y_low + 0.04 * k, False, 0.007 * max(k, 0.5), 0.011 * k, 0.0022 * k)
+    out = {'fold': fold}
+    if towel:
+        out['towel'], _, _ = band(towel[0], towel[1], True, 0.005 * max(k, 0.5), 0.012 * k, 0.0012 * k)
+
+    rows = np.nonzero(sil_tl.any(1))[0]
+    foot_y = grid.ys[rows[0]]
+    below = Y <= y_low
+    x_body = np.abs(X[sil_tl & below]).max()
+    x_arm = np.abs(X[sil_arm]).max() if sil_arm.any() else 0.0
+    half = max(x_arm + 0.028 * max(k, 0.6), x_body + 0.045 * k)
+    sheet_mask = (np.abs(X) <= half) & below & (Y >= foot_y - 0.085 * k)
+    r_s = int(round(grid.px(1.0 * step_sheet)))
+    near_body = ndi.binary_dilation(sil_tl, iterations=r_s)
+    under = np.where(near_body, ndi.maximum_filter(np.maximum(H_tl, 0), size=2 * r_s + 1), 0.0)
+    floor_s = np.where(near_body, under + 0.0035 * max(k, 0.5), TABLE)
+    floor_s = np.where(fold_mask, np.maximum(floor_s, ndi.maximum_filter(H_fold, size=5) + 0.003), floor_s)      # the sheet lies over the folded gown where they meet
+    loose = settle(floor_s, np.ones_like(sheet_mask), floor_s, grid.px(0.062 * k), grid.px(0.045 * k))
+    outside_s = np.where(Y > y_low, loose, TABLE)
+    S = settle(floor_s, sheet_mask, outside_s, grid.px(0.062 * k), grid.px(0.045 * k))
+    S = S + np.where(sheet_mask, np.clip((S - TABLE) / 0.03, 0, 1) * wrinkles(grid, seed, 0.0016 * k), 0.0)
+    S = np.where(sheet_mask, np.maximum(S, floor_s), S)
+    arm_under = height_map(grid, body, quads[is_arm], from_below=True)
+    lid = ndi.minimum_filter(np.where(arm_under >= 0, arm_under, 9.0), size=5)
+    pressed = lid < 8.0
+    low = np.maximum(TABLE, lid - 0.003)
+    T = S.copy()
+    for _ in range(10):
+        T = ndi.gaussian_filter(np.where(pressed, np.minimum(T, low), T), 1.6)
+    reach_w = ndi.gaussian_filter(ndi.binary_dilation(pressed, iterations=int(round(grid.px(0.035 * k)))).astype(float), grid.px(0.012 * k))
+    S = S * (1 - reach_w) + T * reach_w
+    S = np.maximum(np.where(pressed, np.minimum(S, low), S), TABLE)
+    sdf_s = signed_distance(grid, sheet_mask)
+    out['sheet'] = mesh_from_region(grid, sdf_s, S, step_sheet, hem=0.005 * k, hem_above=0.02 * k)
+    out['sdf_sheet'] = sdf_s
+    log(f'LOWERED sheet to y {y_low:.3f}: {len(out["sheet"][0])} points; folded gown {len(fold[0])} points' + (f'; towel {len(out["towel"][0])} points' if towel else ''))
+    return out

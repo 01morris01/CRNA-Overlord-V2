@@ -73,12 +73,28 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
     const lm = {}; if (own && rec.landmarks) for (const [k, v] of Object.entries(rec.landmarks)) lm[k] = new THREE.Vector3(...v);
     for (const [k, v] of Object.entries({ mouth: [0, 0.262, -0.705], nose: [0, 0.296, -0.74], eyeL: [0.031, 0.28, -0.775], eyeR: [-0.031, 0.28, -0.775], chest: [0, 0.3, -0.3] })) lm[k] ||= new THREE.Vector3(...v);
     const root = new THREE.Group(); root.add(g); const poser = meta ? makePoser(gltf, meta) : null; if (poser && poser.canPose && poser.poses.includes('flat')) poser.set('flat', 0);
-    return { id, root, own, lm, placed: false, poser, meta, hero: !!meta, morphs: morphs.length ? Object.keys(morphs[0].morphTargetDictionary) : [],
+    // The chest uncovered for the monitors (owner, 1 Dec 2026: "The ECG leads are not on the patient but on top of the gown"). The figure's own file has
+    // no skin under its gown (tools/people/make_person.py removes what the cloth hides), so a second file made from the same body by
+    // tools/people/make_chest.py is added: the chest's skin, the sheet drawn down to the waist, the gown folded down above its edge (and, for a
+    // woman, a towel across the chest). The gown and the full sheet are hidden while it shows. A figure without that file stays in its gown.
+    const chestFile = own && !meta && rec && rec.chest ? 'people/patients/' + rec.chest : null, cover = [], extra = []; g.traverse((o) => { if (o.isMesh && /^(gown|sheet)$/.test(o.name)) cover.push(o); });
+    let bareLoad = null, isBare = false; const self = { id, root, own, lm, placed: false, poser, meta, hero: !!meta, morphs: morphs.length ? Object.keys(morphs[0].morphTargetDictionary) : [], canBare: !!chestFile && cover.length === 2, lit: null,
+      get isBare() { return isBare; },
+      /** Fetch the uncovered chest (once). Resolves to whether it can be shown. */
+      prepBare() { if (!self.canBare) return Promise.resolve(false); return (bareLoad ||= world.loadModel(chestFile).then((gl) => { const mats = [], byName = Object.fromEntries(cover.map((o) => [o.material.name, o.material])), body0 = morphs[0];
+        for (const o of [...gl.scene.children]) { o.traverse((q) => { if (!q.isMesh) return; const same = byName[q.material.name]; if (same) { q.material = same; if (/drape/i.test(same.name)) q.userData.drape = true; } else { q.material = q.material.clone(); mats.push(q.material); } q.castShadow = false; q.receiveShadow = true;
+            if (q.morphTargetDictionary) { morphs.push(q); if (body0) for (const [n, i] of Object.entries(q.morphTargetDictionary)) { const j = body0.morphTargetDictionary[n]; if (j !== undefined) q.morphTargetInfluences[i] = body0.morphTargetInfluences[j]; } } });
+          o.visible = false; extra.push(o); g.add(o); }
+        if (self.lit && mats.length) { world.patchDynamic(mats, self.lit.light); for (const m of mats) { m.userData.room = self.lit.mats[0] ? self.lit.mats[0].userData.room : null; m.userData.envI = 0.4; world.dynMats.push(m); self.lit.mats.push(m); } }      /* already in the building: the new skin takes the figure's own light (a figure not yet placed gets it when it is, js/institute.js place) */
+        return true; }).catch((e) => { console.warn('uncovered chest', id, e); self.canBare = false; return false; })); },
+      /** Show the chest uncovered (after prepBare has resolved), or the gown and the full sheet again. */
+      setBare(on) { on = !!on && extra.length > 0; isBare = on; for (const o of cover) o.visible = !on; for (const o of extra) o.visible = on; return on; },
       morph(name, w) { for (const o of morphs) { const i = o.morphTargetDictionary[name]; if (i !== undefined) o.morphTargetInfluences[i] = w; } },
       sheet(hex) { root.traverse((o) => { if (o.isMesh && o.userData.drape) o.material.color.set(hex); }); } };
+    return self;
   }
   /** Lay a person at a spot (a stretcher, the table). Placed once; carried after that, taking the light of where they now are. */
-  function lay(p, at, turn, room) { p.root.position.copy(at); p.root.rotation.y = turn; const mid = at.clone().add(new THREE.Vector3(0, 0.3, 0)); if (p.placed) world.move(p.root, { at: mid, room }); else { world.place(p.root, { at: mid, room, envI: 0.4, shadow: false }); p.placed = true; } p.root.updateMatrixWorld(true); return p; }
+  function lay(p, at, turn, room) { p.root.position.copy(at); p.root.rotation.y = turn; const mid = at.clone().add(new THREE.Vector3(0, 0.3, 0)); if (p.placed) world.move(p.root, { at: mid, room }); else { p.lit = world.place(p.root, { at: mid, room, envI: 0.4, shadow: false }); p.placed = true; } p.root.updateMatrixWorld(true); return p; }
 
   // ---------------------------------------------------------------- pre-op holding: four bays and the day's board
   const bays = [1, 2, 3, 4].map((n) => ({ n, st: ST['bay' + n], p: null, id: null, chart: null }));
@@ -336,9 +352,10 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
     starting = true; ui.close(); let made, chart; const keyNow = PILOT && !drill ? await loadKey(e.id).catch(() => null) : null;
     try { if (drill) { made = await createDrill(drill, { co2: 'stores', seed: drillSeed != null ? drillSeed : (crypto.getRandomValues(new Uint32Array(1))[0] || 1) }); chart = null; e = made.entry; } else [made, chart] = await Promise.all([createCase(e, { sequence, co2: 'stores', team: room === 'endo' ? 'endoscopy' : 'surgery' }), loadChart(e.id).catch(() => null)]); } catch (err) { starting = false; world.toast('The simulator could not start this case: ' + esc(err.message), 7); return false; }
     const n = G.bays.indexOf(e.id), p = n >= 0 && bays[n].p ? bays[n].p : await person(e.id).catch(() => null);
+    if (p && p.prepBare) await p.prepBare();      // the chest uncovered for the monitors, fetched before the room is shown
     await wipe(() => { if (n >= 0) { bays[n].p = null; bays[n].id = null; bays[n].chart = null; G.bays[n] = null; bayScreen(bays[n]); }
       ROOM = room; TABLE.copy(roomTable(room)); api.room = room; G.inOR = drill ? null : { id: e.id, from: n, room }; C = made; P = p; entry = e; lastM = null; run = { drill: drill ? drill.id : null, unplanned, converted, room, mode: null, started: false, rubricSeen: false, held: false, away: false, from: n, chart, allergies: allergyList(chart), startedAt: Date.now(), key: keyNow, decisionRec: PILOT && !drill && !unplanned && !converted ? lastDecision(e.id) : null }; api.case = C; api.away = false;
-      if (P) { lay(P, TABLE.clone(), 0, ROOM); P.sheet(0x4f8496); P.morph('eyesClosed', C.kind === 'emergence' ? 1 : 0); }
+      if (P) { lay(P, TABLE.clone(), 0, ROOM); if (P.setBare) P.setBare(true); P.sheet(0x4f8496); P.morph('eyesClosed', C.kind === 'emergence' ? 1 : 0); }
       if (!drill) startPositions(); if (P) fitProps();
       if (!propsIn) { world.patchDynamic(propMats, propLight); world.scene.add(props); world.adopt(props, ROOM, propMats); propsIn = true; } world.lightAt(propLight, TABLE.clone().add(new THREE.Vector3(0, 0.5, -0.8)), ROOM); world.move(props, { at: TABLE.clone(), room: ROOM });
       if (dressing) dressing.visible = false; syringes(); C.onAttempt = () => dirty(false); H.hidden = false; document.body.dataset.case = '1'; frame(); toHead(); boardScreen(); persist(); ui.goal(); kits('begin', kitCtx()); });
@@ -382,7 +399,7 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
     const how = out.steps === 'memory' ? 'Run from memory.' : out.steps === 'list' ? 'Run with the action list: recorded as assisted.' : 'The action list was opened part-way: recorded as assisted.';
     let again = false; const E = ui.panel('debrief', drillDebriefHTML(d, { how, attemptNo: rec.attempts.length }), () => { ui.wide(false); clear(false); if (again) loadDrill(id).then((def) => begin(null, { drill: def })); });
     ui.wide(true); E.querySelector('[data-m=leave]').onclick = () => { sfx('tap'); ui.close(); }; E.querySelector('[data-m=again]').onclick = () => { sfx('tap'); again = true; ui.close(); }; }
-  function clear(next = true) { if (!C) return; kits('end'); OWNED.clear(); if (hands) hands.clear('case'); C.dispose(); if (rec) try { rec.stop(); } catch (e) { /* not listening */ } if (P) world.unplace(P.root); for (const o of [tube, ...hoseTube, ...hoseMask, scope, maskG, ...tapes]) if (o) o.visible = false; if (scopeHome) scopeHome.visible = true; if (dressing) dressing.visible = true; for (const o of [...syr.children]) syr.remove(o);
+  function clear(next = true) { if (!C) return; kits('end'); OWNED.clear(); if (hands) hands.clear('case'); C.dispose(); if (rec) try { rec.stop(); } catch (e) { /* not listening */ } if (P) { if (P.setBare) P.setBare(false); world.unplace(P.root); } for (const o of [tube, ...hoseTube, ...hoseMask, scope, maskG, ...tapes]) if (o) o.visible = false; if (scopeHome) scopeHome.visible = true; if (dressing) dressing.visible = true; for (const o of [...syr.children]) syr.remove(o);
     C = null; P = null; entry = null; run = null; lastM = null; G.inOR = null; api.case = null; api.away = false; world.release(); world.inset(0, 0, 0, 0); const cl = clinical(); if (cl) cl.live = null; H.hidden = true; H.innerHTML = ''; delete document.body.dataset.case; refresh(); persist();
     api.resync();
     if (next) { const nx = order.find((p) => canRun(p) && !G.bays.includes(p.id) && !last(p.id)), free = G.bays.findIndex((q) => !q); if (nx && free >= 0) setBay(free + 1, nx.id).then(() => { persist(); refresh(); }); } }
