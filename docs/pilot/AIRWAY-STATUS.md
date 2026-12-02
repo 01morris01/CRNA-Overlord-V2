@@ -7,7 +7,7 @@ reviewed by faculty; every number of the model is an assumption (`docs/pilot/fac
 "Verified" means the automated check passed on an emulated phone (a Chrome window at a phone's size with touch): no real
 phone and no headset was used.
 
-Counts are of `tools/or_airway_check.py` unless a row names another check: AIRWAY_COUNTS.
+Counts are of `tools/or_airway_check.py` unless a row names another check: 189 assertions; 189 of 189 on the pilot export (its case patient, a large female figure) on 2 Dec 2026, and on the full repository as the last line of this paragraph says. REPO_LINE.
 
 | Capability | Asset built | Controls | Anatomical interaction | Verified end to end |
 |---|---|---|---|---|
