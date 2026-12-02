@@ -306,6 +306,21 @@ export async function mountHandShow({ world, hands }) {
     else { o.seat = 0; o.local = new THREE.Matrix4(); o.ends = [0, K.valveLen || 0.047]; o.r = 0.006; }
     return (partnerOf[kind] = o); }
 
+  // ------------------------------------------------------------------ a thing held for another kit (holdThing): one arm on an instrument, in a pose solved in arms.json
+  const HOLD = { L: null, R: null }, HOLD_BAD_S = 0.3, HOLD_RETRY_S = 0.5, hP = V(), hQ = Q(), hM = M();
+  /** Draw arm A on its requested thing if the syringe task leaves that arm free and the arm can really reach it. Returns true when it has placed the arm this frame (otherwise the caller eases the arm away). */
+  function holdArm(A, free, calm, dt) { const h = HOLD[A.side]; if (!h) return false; const key = 'hold:' + h.spec.pose, no = (reason) => { h.reason = reason; h.fallback = false; h.ok = false; h.angles = null; h.badT = h.okT = 0; return false; };
+    if (world.prefs.hands === false) return no('hands are switched off'); if (!world.firstPerson) return no('not first person'); if (!free) return no('the syringe task has this hand');
+    const P = POSE[h.spec.pose] && POSE[h.spec.pose].side === A.side ? poseAt(h.spec.pose) : null; let tm = null; try { tm = h.spec.matrixWorld(); } catch { tm = null; }
+    if (!P || !tm) { h.reason = 'no pose'; h.fallback = true; h.ok = false; h.angles = null; return false; }
+    tm.decompose(hP, hQ, t1); hM.compose(hP, hQ, ONE).multiply(P.Ginv).decompose(hP, hQ, t1);      // the wrist bone's target: the thing's frame (its scale left out) times the inverse of the grip
+    const s = solveArm(A, shoulder[A.side], hP, hQ, h.sol); h.ok = s.ok; h.angles = { ext: +s.ext.toFixed(1), dev: +s.dev.toFixed(1), pron: +s.pron.toFixed(1), elbow: +s.elbow.toFixed(1) }; h.reachMm = Math.round(s.reachM * 1000); h.overDeg = +s.over.toFixed(1);
+    h.badT = s.ok ? 0 : h.badT + dt; h.okT = s.ok ? h.okT + dt : 0;
+    if (h.fallback) { if (h.okT >= HOLD_RETRY_S) h.fallback = false; }      // tried again every frame; the arm comes back once the posture has been possible for this long, so it does not flicker at the edge of its range
+    else if (!s.ok && (A.key !== key || h.badT > HOLD_BAD_S)) h.fallback = true;      // never begun in an impossible posture; one already drawn is taken away when it has been impossible this long
+    if (h.fallback) { if (!s.ok || !h.reason) h.reason = s.reach ? 'joint limit' : 'out of reach'; return false; }      // (while a possible posture is being waited on, the reason stays the one it was taken away for)
+    h.reason = ''; hM.compose(hP, hQ, ONE); arm(A, key, hM, calm, dt); fingers(A, key, P, calm, dt); A.poseName = h.spec.pose; return true; }
+
   function late(dt) {
     if (!K) { if (rig.visible) rig.visible = false; return; }
     if (frozen) dt = 0;
@@ -366,10 +381,12 @@ export async function mountHandShow({ world, hands }) {
     // ---- right arm: on the syringe, the thumb where the plunger's press is
     if (row && thingNow.has !== false && want !== 'none' && (want !== 'tray' || prep.k < 0.55)) { const G = geo(row), key = sizeKey(row); if (!(calm && pushing)) R.param = pressBack(row);
       const rollTo = cur && cur.opt && cur.opt.turned && want !== 'tray' ? Math.PI : (want === 'tray' ? thingNow.roll : 0); thingNow.roll = calm || !R.has ? rollTo : thingNow.roll + clamp(rollTo - thingNow.roll, -dt * Math.PI / 0.45, dt * Math.PI / 0.45);
-      const P = poseAt(rightPose + '_' + key, R.param); mc.copy(thingNow.syr).multiply(G.flange); if (thingNow.roll) mc.multiply(ma.makeRotationZ(thingNow.roll)); mc.multiply(P.Ginv); arm(R, 'syringe', mc, calm, dt); fingers(R, rightPose + key, P, calm, dt); R.poseName = rightPose + '_' + key; }
+      const P = poseAt(rightPose + '_' + key, R.param); mc.copy(thingNow.syr).multiply(G.flange); if (thingNow.roll) mc.multiply(ma.makeRotationZ(thingNow.roll)); mc.multiply(P.Ginv); arm(R, 'syringe', mc, calm, dt); fingers(R, rightPose + key, P, calm, dt); R.poseName = rightPose + '_' + key; holdArm(R, false, calm, dt); }
+    else if (holdArm(R, want === 'none', calm, dt)) { /* the right arm is on a thing held for another kit */ }
     else { arm(R, null, null, calm, dt); if (R.has && POSE.rest_R) fingers(R, 'rest', POSE.rest_R, calm, dt); }
-    if (leftTarget && leftKey) { arm(L, leftKey, leftTarget, calm, dt); fingers(L, leftKey, leftPose, calm, dt); L.poseName = leftKey; }
-    else if (prep && prep.carryVial && L.has) { arm(L, null, null, calm, dt); const pt = partner('vial'); if (L.has) { L.Wr.updateWorldMatrix(true, false); prep.vial.matrix.copy(L.Wr.matrixWorld).multiply(pt.pose.G); prep.vial.matrixWorldNeedsUpdate = true; } else prep.vial.visible = false; }
+    if (leftTarget && leftKey) { holdArm(L, false, calm, dt); arm(L, leftKey, leftTarget, calm, dt); fingers(L, leftKey, leftPose, calm, dt); L.poseName = leftKey; }
+    else if (prep && prep.carryVial && L.has) { holdArm(L, false, calm, dt); arm(L, null, null, calm, dt); const pt = partner('vial'); if (L.has) { L.Wr.updateWorldMatrix(true, false); prep.vial.matrix.copy(L.Wr.matrixWorld).multiply(pt.pose.G); prep.vial.matrixWorldNeedsUpdate = true; } else prep.vial.visible = false; }
+    else if (holdArm(L, !prep && !engaged, calm, dt)) { /* the left arm is on a thing held for another kit */ }
     else { arm(L, null, null, calm, dt); if (L.has && POSE.rest_L) fingers(L, 'rest', POSE.rest_L, calm, dt); }
     const show = R.has || L.has || strip.visible || (prep && prep.vial && prep.vial.visible); if (rig.visible !== show) rig.visible = show;
   }
@@ -413,13 +430,21 @@ export async function mountHandShow({ world, hands }) {
     /** A case begins. `k` gives the kit's own things as they are now. */
     begin(k) { K = k; prep = null; stage = 'none'; portT = 0; cur = null; engaged = null; partnerOf.vial = partnerOf.valve = null; const at = camera.getWorldPosition(new THREE.Vector3()), room = k.ctx && k.ctx.room;
       if (!placed) { world.place(root, { at, room, envI: 0.5, shadow: false }); placed = true; root.traverse((o) => { if (o.isMesh) { o.castShadow = false; if (o.isSkinnedMesh) o.frustumCulled = false; } }); } else world.move(root, { at, room }); root.position.set(0, 0, 0); root.quaternion.identity(); root.updateMatrixWorld(true); },
-    end() { endPrep(false); if (engaged) release(true); K = null; rig.visible = false; for (const A of [ARM.L, ARM.R]) { A.has = false; A.key = null; A.node.visible = false; } strip.visible = false; stage = 'none'; setFov(true); },
+    end() { endPrep(false); if (engaged) release(true); HOLD.L = HOLD.R = null; K = null; rig.visible = false; for (const A of [ARM.L, ARM.R]) { A.has = false; A.key = null; A.node.visible = false; } strip.visible = false; stage = 'none'; setFov(true); },
     /** The kit has just put a newly drawn syringe on the tray: show it being drawn up and labeled, if you are standing at the worktop looking toward it. */
     drawn(row) { if (!K || prep || hands.held || world.prefs.hands === false || !world.firstPerson || row.s.givenMg > 0 || row.connected || !sizeKey(row) || !K.makeVial) return false;
       camera.updateMatrixWorld(); const d = t1.copy(row.g.position).distanceTo(camera.getWorldPosition(t2)); t1.project(camera); if (d > NEAR_WORKTOP || Math.abs(t1.x) > 2.6 || Math.abs(t1.y) > 1.6 || t1.z > 1) return false;
       const vol = row.s.volMl || 10, vial = K.makeVial(row.s); if (!vial) return false; vial.matrixAutoUpdate = false; vial.visible = false; rig.add(vial);
       prep = { row, phase: 'reach', t: 0, k: 0, vol, drawS: clamp(vol / DRAW_ML_S, DRAW_MIN_S, DRAW_MAX_S), vial, shownMl: 0, home: { pos: row.g.position.clone(), quat: row.g.quaternion.clone() }, from: M() }; cur = null; thingNow.has = false;
       const G = geo(row); if (G.lab) G.lab.visible = false; row.v.plunger.position.z = row.v.z0; return true; },
+    /** Another kit holds a thing in one hand ('L' or 'R'): draw that arm on it while the syringe task has no use for the arm. spec = { pose (a key of arms.json), label, matrixWorld: () => the world matrix of the frame the pose was solved in }, or null to stop. Call it as often as you like. */
+    holdThing(side, spec) { if (side !== 'L' && side !== 'R') return false; const h = HOLD[side]; if (!spec || !spec.pose || typeof spec.matrixWorld !== 'function') { HOLD[side] = null; return false; }
+      if (h && h.spec.pose === spec.pose) { h.spec = spec; return true; } HOLD[side] = { spec, ok: false, fallback: false, reason: '', angles: null, badT: 0, okT: 0, sol: {} }; return true; },
+    /** What holdThing is showing: per side null (nothing asked for) or { pose, label, shown, ok, fallback, reason, angles }. reason: '' | 'the syringe task has this hand' | 'out of reach' | 'joint limit' | 'hands are switched off' | 'not first person' | 'no pose'. */
+    heldState() { const one = (s) => { const h = HOLD[s], A = ARM[s]; if (!h) return null; const live = !!K; return { pose: h.spec.pose, label: h.spec.label || '', shown: !!(live && rig.visible && A.has && A.key === 'hold:' + h.spec.pose), ok: live && h.ok, fallback: h.fallback, reason: h.reason, angles: live ? h.angles : null, settled: A.k >= 1 && A.poseK >= 1, reachMm: h.reachMm ?? null, overDeg: h.overDeg ?? null }; }; return { L: one('L'), R: one('R') }; },
+    /** For checks: distances (mm; negative = inside) between the glove of the arm that holds a thing for another kit and the meshes under `objs` (objects of the scene), by part of the hand. */
+    heldGaps(side, objs) { const A = ARM[side], h = HOLD[side]; if (!h || !A.has || A.key !== 'hold:' + h.spec.pose) return null; rig.updateMatrixWorld(true); for (const o of objs) o.updateWorldMatrix(true, true); A.Wr.updateWorldMatrix(true, false);
+      return gapsTo(A, objs, A.Wr.matrixWorld, [['thumb', FING(1), -1, 1], ['index', FING(2), -1, 1], ['middle', FING(3), -1, 1], ['ring', FING(4), -1, 1], ['little', FING(5), -1, 1], ['palm', ['wrist', 'metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4'], -1, 1]]); },
     /** For taking pictures: hold the arms' own motion still (the drawing-up and labeling sequence, travel and crossfades). The case and the plunger are not stopped. */
     freeze(v) { frozen = !!v; return frozen; },
     /** Is this syringe being prepared (so it cannot be picked up yet)? */

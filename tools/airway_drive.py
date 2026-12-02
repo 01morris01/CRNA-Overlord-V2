@@ -1,23 +1,24 @@
-"""airway_drive.py: the shared steps for intubating BY HAND in the operating room (world/js/or_tube.js, world/js/or_manip.js),
-for every check that needs a tube put in the way a student now does it.
+"""airway_drive.py: the shared steps for laryngoscopy and intubation BY HAND in the operating room (world/js/or_tube.js,
+world/js/or_lx_ui.js, world/js/or_manip.js), for every check that needs a tube put in the way a student now does it.
 
    from airway_drive import Airway
    a = Airway(session)            # a hands_drive.Session with a running case, at the head of the bed
    a.induce()                     # test setup, said as such: the induction drugs through the case's own calls
-   a.intubate()                   # blade to the mouth, past the teeth, lift; tube to the mouth, past the glottis point; wait for the engine
+   a.intubate()                   # blade to the mouth, in, across, lift; tube in, aimed, through; blade out; stylet, cuff, circuit
 
-Everything is a real press on the picture: on a phone a TOUCH (CDP Input.dispatchTouchEvent: touchStart, touchMove, touchEnd),
-on a desktop the mouse. The driver looks at the picture the way a student does (where the blade's tip is, where the lips
-are: the kit's state() gives both in the room, and the kit's own input.screenOf says where that is on the glass), drags toward
-it in small steps, and reads the state after every step, so a check can assert what happened on the way and not only at the
-end. Nothing here calls the case's actions for the airway: if dragging does not do it, the check fails.
+Everything is a real press on the picture: on a phone a TOUCH (CDP Input.dispatchTouchEvent), on a desktop the mouse. The
+laryngoscope is picked up and its tip dragged to the lips on the picture; from there the picture is the operator's view and
+the instruments are moved with the controls on it (BLADE, LIFT, TUBE, AIM): the driver puts a finger on a control and drags,
+in small steps, reading the kit's state after every step. Nothing here calls the case's actions or the kit's functions for
+the airway: if dragging does not do it, the check fails.
 
 Emulation only: a Chrome window at a phone's size with touch. Not a real device, and not a headset; pose() feeds the kit's
 hand-input interface with a made-up tracked hand (what a WebXR source will feed) so that path is exercised too."""
 import math
 
 TK = "__ov.periop.kits.find(q => q.name === 'orTube')"
-SN = "(() => { const C = __ov.periop.case, s = C.runner.snapshot(); return { dev: s.airwayDevice, prog: !!s.intubationInProgress, attempts: s.intubationAttemptCount, done: Object.keys(C.done), notes: { blade: (C.done.blade || {}).note || '', tube: (C.done.tube || {}).note || '' }, said: C.lastSay, t: s.t } })()"
+SN = "(() => { const C = __ov.periop.case, s = C.runner.snapshot(); return { dev: s.airwayDevice, prog: !!s.intubationInProgress, attempts: s.intubationAttemptCount, outcome: s.lastIntubationOutcome, done: Object.keys(C.done), notes: { blade: (C.done.blade || {}).note || '', tube: (C.done.tube || {}).note || '' }, said: C.lastSay, t: s.t, capno: !!s.capnogramPresent, etco2: s.etco2, spo2: s.spo2, mode: s.ventMode, maskOn: !!C.maskOn, squeezes: C.orKit ? C.orKit.squeezes : 0 } })()"
+GAIN = {"blade": 0.0005, "sweep": 0.00022, "lift": 0.0003, "tube": 0.0009}      # metres of instrument per pixel of finger (world/js/or_lx_ui.js GAIN)
 
 
 class Airway:
@@ -61,34 +62,48 @@ class Airway:
         if self.cdp: self.cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         else: self.pg.mouse.up()
         self.s.wait(120)
+    def tap(self, x, y): self.down(x, y); self.up()
     def clamp(self, x, y):
         x0, y0, x1, y1 = self.open_area(); return (max(x0 + 4, min(x1 - 4, x)), max(y0 + 4, min(y1 - 4, y)))
-    def drag_by(self, dx, dy, steps=None, start=None, sample=None, until=None, lift=True, tag=""):
+    def drag_by(self, dx, dy, steps=None, start=None, sample=None, until=None, lift=True, tag="", wrap=True):
         """Put a finger down at `start` (default: a free point), move it by (dx, dy) in small steps, and let go. After every step `sample(state)`
         is appended to the trace; stops early when until(state) is true. If the finger would leave the open picture it is lifted, put down again
         where it began and the rest of the movement goes on from there (as a hand does on a small screen). Returns the list of states."""
         steps = steps or max(4, int(math.hypot(dx, dy) / 7)); sx, sy = start or self.free_point(); out = []; x, y = sx, sy; self.down(x, y); ux, uy = dx / steps, dy / steps
         for _ in range(steps):
             nx, ny = x + ux, y + uy
-            if (nx, ny) != self.clamp(nx, ny): self.up(); x, y = sx, sy; self.down(x, y); nx, ny = x + ux, y + uy      # out of room: lift the finger and carry on from where it began
+            if wrap and (nx, ny) != self.clamp(nx, ny): self.up(); x, y = sx, sy; self.down(x, y); nx, ny = x + ux, y + uy      # out of room: lift the finger and carry on from where it began
             x, y = nx, ny; self.move(x, y); st = self.tk(); out.append(st); self.trace.append((tag, sample(st) if sample else None))
             if until and until(st): break
         if lift: self.up()
         return out
 
-    # ---- picking up
+    # ---- picking up, putting, pressing, holding: a tap on the thing where it is in the open picture, otherwise its button in the "In reach" row
+    def _inside(self, thing):
+        q = self.s.where(thing); x0, y0, x1, y1 = self.open_area()
+        return q if q and q.get("front") and q.get("usable") and x0 + 10 < q["x"] < x1 - 10 and y0 + 10 < q["y"] < y1 - 10 and self.s.ev("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.tagName === 'CANVAS'; }", [q["x"], q["y"]]) else None
     def take(self, thing):
-        """A tap on the thing where it lies in the open picture, otherwise its button in the "In reach" row. Returns how it was reached."""
-        q = self.s.where(thing); x0, y0, x1, y1 = self.open_area(); how = None
-        if q and q.get("front") and q.get("usable") and x0 + 10 < q["x"] < x1 - 10 and y0 + 10 < q["y"] < y1 - 10 and self.s.ev("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.tagName === 'CANVAS'; }", [q["x"], q["y"]]):
-            self.down(q["x"], q["y"]); self.up(); how = "picture"
+        """Returns how it was reached: 'picture', 'in-reach row', or None when it was not offered."""
+        q = self._inside(thing); how = None
+        if q: self.tap(q["x"], q["y"]); how = "picture"
         else:
             self.s.wait(350); b = self.pg.locator(f'#reachBar button[data-id="{thing}"]')
-            if b.count() and b.is_visible(): b.scroll_into_view_if_needed(); b.tap() if self.s.mobile else b.click(); how = "in-reach row"
-        self.s.wait(500); return how
+            if b.count() and b.is_visible():
+                b.scroll_into_view_if_needed(); bb = b.bounding_box(); self.last_button = (round(bb["width"]), round(bb["height"])); b.tap() if self.s.mobile else b.click(); how = "in-reach row"
+        self.s.wait(550); return how
+    use = take
+    def hold(self, thing, ms):
+        """Press and hold; returns (how, the kit's state while held)."""
+        q = self._inside(thing); how = "picture"
+        if q: x, y = q["x"], q["y"]
+        else:
+            self.s.wait(350); b = self.pg.locator(f'#reachBar button[data-id="{thing}"]')
+            if not (b.count() and b.is_visible()): return (None, self.tk())
+            b.scroll_into_view_if_needed(); bb = b.bounding_box(); x, y = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2; how = "in-reach row"
+        self.down(x, y); self.s.wait(ms); mid = self.tk(); self.up(); self.s.wait(450); return (how, mid)
     def put_back(self): self.s.ev("(() => { const b = document.querySelector('.hheld [data-back]'); if (b) b.click(); })()"); self.s.wait(500)
 
-    # ---- the laryngoscope
+    # ---- the laryngoscope to the lips: dragged on the picture
     def to_mouth(self, tool, max_tries=4, sample=None):
         """Drag the tool you hold so that its tip comes to its place at the mouth: toward where the lips are on the glass, from where the tip is."""
         key = "lips" if tool == "scope" else "tubeLips"; out = []
@@ -98,36 +113,70 @@ class Airway:
             if t["inMouth"]: break
             a = self.screen(t["aim"]); b = self.screen(st["geometry"][key])
             out += self.drag_by(b["x"] - a["x"], b["y"] - a["y"], sample=sample, until=lambda q: q[tool]["inMouth"], tag=tool + " to the mouth")
+        self.s.wait(900); return out      # the picture goes to the operator's eye
+
+    # ---- the operator's controls (the picture is the operator's view): a finger on a control, dragged
+    def controls(self): return (self.tk().get("operator") or {}).get("controls") or {}
+    def pad(self, name, dx=0, dy=0, sample=None, until=None, tag=None, step_px=6, at=None):
+        """A finger put on the control `name` and dragged by (dx, dy) px in steps of about step_px, then lifted. The finger may travel beyond the control's
+        edge (it keeps the control), but never off the glass: a long movement is made in several strokes, as a thumb does it."""
+        out = []; left_x, left_y = dx, dy
+        while abs(left_x) > 0.5 or abs(left_y) > 0.5:
+            c = self.controls().get(name)
+            if not c: raise RuntimeError("the control '%s' is not on the picture" % name)
+            sx, sy = at or (c["x"] + c["w"] / 2, c["y"] + c["h"] / 2 + (c["h"] * 0.25 if (left_y < 0 and not at) else -c["h"] * 0.2 if (left_y > 0 and not at) else 0))
+            room_y = (sy - 8) if left_y < 0 else (self.s.h - 8 - sy); room_x = (sx - 8) if left_x < 0 else (self.s.w - 8 - sx)
+            mx = max(-room_x, min(room_x, left_x)); my = max(-room_y, min(room_y, left_y)); mx = max(-150, min(150, mx)); my = max(-150, min(150, my)); n = max(2, int(math.hypot(mx, my) / step_px)); stop = False
+            self.down(sx, sy)
+            for i in range(1, n + 1):
+                self.move(sx + mx * i / n, sy + my * i / n); st = self.tk(); out.append(st); self.trace.append((tag or name, sample(st) if sample else None))
+                if until and until(st): stop = True; break
+            self.up(); left_x -= mx; left_y -= my
+            if stop: break
         return out
-    def push(self, tool, px, sample=None, until=None, start=None, tag=None, steps=None):
-        """Away from you (up the glass) by px to advance; a negative px pulls back."""
-        return self.drag_by(0, -px, steps=steps, sample=sample, until=until, start=start, tag=tag or (tool + (" in" if px > 0 else " back")))
-    def lift(self, px, sample=None, until=None):
-        """Press on the laryngoscope's handle and drag along it, as it is seen (toward its top)."""
-        g = self.tk()["geometry"]["handle"]; (ax, ay), (bx, by) = g; L = math.hypot(bx - ax, by - ay) or 1; sx, sy = self.clamp(ax + (bx - ax) * 0.45, ay + (by - ay) * 0.45)
-        return self.drag_by((bx - ax) / L * px, (by - ay) / L * px, start=(sx, sy), sample=sample, until=until, tag="lift")
+    def blade(self, m=0.0, across_m=0.0, **kw):
+        """BLADE: advance by m metres (negative withdraws); carry it across by across_m (positive toward the patient's left, the picture's left)."""
+        return self.pad("blade", dx=-across_m / GAIN["sweep"], dy=-m / GAIN["blade"], **kw)
+    def lift(self, m, **kw):
+        """LIFT: m metres along the handle; negative lowers it and, past nothing, rocks the handle back on the upper teeth."""
+        return self.pad("lift", dy=-m / GAIN["lift"], **kw)
+    def tube(self, m, **kw): return self.pad("tube", dy=-m / GAIN["tube"], **kw)
+    def aim(self, left, forward):
+        """AIM: a finger put down on the pad where the tip is to be steered (left and forward, each -1..1) and lifted."""
+        c = self.controls()["aim"]; top, bot = 20, 6; cx = c["x"] + c["w"] / 2; cy = c["y"] + top + (c["h"] - top - bot) / 2
+        self.tap(cx - left * (c["w"] / 2 - 12), cy - forward * ((c["h"] - top - bot) / 2 - 10)); return self.tk()
+    def pressure(self):
+        c = self.controls()["elm"]; self.tap(c["x"] + c["w"] / 2, c["y"] + c["h"] / 2); return self.tk()
 
     # ---- whole steps, for checks that only need the tube in
     def induce(self):
         """TEST SETUP: the induction drugs through the case's own calls, so that the engine allows laryngoscopy."""
         self.s.ev("(() => { const C = __ov.periop.case; for (const [d, mg] of [['Propofol', 200], ['Rocuronium', 50]]) { const r = C.draw(d, mg, 'mg'); if (r.ok) C.give(r.syringe.id); } })()"); self.s.wait(1200)
-    def blade_in(self, lift=0.4):
-        self.take("air:scope"); self.to_mouth("scope"); self.push("scope", 400, until=lambda q: q["scope"]["depth"] > 0.9); self.lift(200, until=lambda q: q["scope"]["lift"] >= lift); return self.tk()
-    def tube_in(self, cm=21.0):
-        self.take("air:tube"); self.to_mouth("tube"); self.push("tube", 900, until=lambda q: q["tube"]["depthCm"] >= cm); return self.tk()
-    def wait_engine(self, fast=True, seconds=80):
-        """TEST SETUP when fast: the clock at 8x while the engine's own attempt runs."""
-        if fast: self.pg.click("#caseHud .spd button:last-child")
-        for _ in range(seconds * 2):
+    def blade_in(self, lift=1.0, which="air:scope"):
+        """Pick the laryngoscope up, bring its tip to the lips, advance it to where this blade lifts from, carry it to the middle, and lift."""
+        self.take(which); self.to_mouth("scope"); q = self.tk()
+        self.blade(m=q["scope"]["seatM"] * 0.6); self.blade(across_m=0.02, until=lambda q: q["scope"]["x"] >= -0.0005)
+        self.blade(m=0.08, until=lambda q: q["scope"]["depth"] >= 0.995, step_px=3); q = self.tk(); self.blade(m=(1 - q["scope"]["depth"]) * q["scope"]["seatM"], step_px=2)
+        if lift > 0: self.lift(0.04, until=lambda q: q["scope"]["lift"] >= lift - 0.02)
+        return self.tk()
+    def tube_in(self, cm=21.5, aim=None):
+        """Take the tube with the TUBE control, bring it to the mouth, aim its tip, and advance it."""
+        self.tube(0.2, until=lambda q: q["tube"]["inMouth"]); g = self.tk()["geometry"]["glottisAim"]; self.aim(*(aim or g))
+        self.tube(0.4, until=lambda q: q["tube"]["depthCm"] >= cm or q["tube"]["blocked"]); return self.tk()
+    def blade_out(self):
+        r = self.lift(-0.04, until=lambda q: q["scope"]["lift"] <= 0.02) + self.blade(m=-0.3, until=lambda q: not q["scope"]["inMouth"]); self.s.wait(900); return r
+    def finish(self, cuff_ms=700):
+        """Stylet out, syringe on the pilot balloon and held, circuit onto the tube. Returns how each was reached."""
+        how = {"stylet": self.use("air:stylet")}; how["syringe"] = self.take("air:syringe"); how["pilot"] = self.use("air:syringe@pilot"); how["cuff"] = self.hold("air:cuff", cuff_ms)[0]
+        how["circuit"] = self.take("air:circuit"); how["onto"] = self.use("air:circuit@tube"); self.s.wait(700); return how
+    def wait_engine(self, seconds=20):
+        for _ in range(seconds * 4):
             q = self.sn()
             if q["dev"] == "intubated" or not q["prog"]: break
-            self.s.wait(500)
-        if fast: self.pg.click("#caseHud .spd button:first-child")
+            self.s.wait(250)
         return self.sn()
-    def blade_out(self):
-        return self.push("scope", -500, until=lambda q: not q["scope"]["inMouth"])
-    def intubate(self):
-        self.blade_in(); self.tube_in(); r = self.wait_engine(); self.blade_out(); self.put_back(); return r
+    def intubate(self, which="air:scope"):
+        self.blade_in(which=which); self.tube_in(); self.blade_out(); self.put_back(); self.finish(); return self.wait_engine()
 
     # ---- a tracked hand (what a WebXR source will feed): poses through the kit's own hand-input interface
     def pose(self, kind, hand_id, pos):
