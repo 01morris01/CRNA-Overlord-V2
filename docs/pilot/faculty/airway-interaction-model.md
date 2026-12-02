@@ -59,8 +59,8 @@ folds, which is the only check made against that source.
   contact is a recorded event, not an injury.
 - The epiglottis has one degree of freedom (the larynx model's own lift morph, a straight-line blend). The same number
   places the leaf that the tube's path is tested against, so the leaf that is drawn is the leaf that blocks.
-- A fallen epiglottis either stops the tube (met near its base) or turns it backward into the oesophageal route (met on
-  its free half). This rule stands in for a soft leaf and has no source.
+- An epiglottis in the way stops a tube that is aimed forward. A tube that is not aimed forward at all slides behind it
+  into the oesophageal route. This rule stands in for a soft leaf and has no source.
 - The tube's tip is a point. Its width is used against the tracheal and bronchial lumens only; at the folds the tip's
   centre must lie inside the opening enlarged by 2 mm (the folds give way).
 - In the mouth and pharynx the tube is the rigid circle of its own 140 mm radius through the teeth and its tip. In a lumen
@@ -74,13 +74,18 @@ folds, which is the only check made against that source.
 - Head position is one switch: if the case's "position for induction" step has not been done, the epiglottis elevates to
   at most 85 %.
 - A scripted failed attempt caps the elevation at 30 %, which hides the folds and blocks the passage to the glottis.
-- **The figure's head is not extended.** The larynx model was built with the head extended 40 degrees; the patients lie
-  with the head neutral. The model is hung on the figure by the upper incisors and turned until the line of sight from
-  its eye reaches the larynx through the figure's open mouth. On the bay-1 figure: turn 18 degrees, the model's upper
-  incisors 2 mm into the opening from the figure's, eye 53 degrees above the table at 0.30 m from the teeth. The model's
-  own lower-incisor anchor is then 31 mm from the figure's lower incisors, so the interaction uses the figure's. The
-  airway inside the head therefore does not line up with the outside of the neck, and the figure's jaw is opened past its
-  own full morph (to 37 mm between the incisors) so that a blade fits.
+- **The figure's head is not extended.** The mouth-to-larynx model was built with the head turned back 40 degrees; the
+  patients lie with the head neutral. The model is hung on the figure by the upper incisors and turned until the line of
+  sight from its eye reaches the larynx through the figure's open mouth. Measured on the bay-1 figure: turn 22 degrees,
+  upper incisors coincident (0 mm), eye 59 degrees above the table at 0.35 m from the teeth, all 9 sight rays clear. The
+  model's own lower-incisor anchor is then 13 mm from the figure's lower incisors (the figure's mouth opens differently),
+  so the interaction uses the figure's lower incisors. The airway inside the head therefore does not line up with the
+  outside of the neck, and the figure's jaw is opened past its own full morph (to 37 mm between the incisors; the model's
+  mouth is set to the same opening) so that a blade fits. The model's own teeth are not drawn; the figure's are.
+- With a too-deep blade nothing is elevated and the larynx is carried forward by an extrapolation of the model's 3 mm
+  larynx_posterior morph (reversed, up to four times): the model has no shape for this.
+- The tongue is drawn pressed forward wherever a blade lies on it and swept left as the Macintosh was carried across; the
+  model's own note applies: its full view rests on an uncited 16 to 25 mm of forward tongue-base travel.
 
 ## What the engine does and does not simulate
 
@@ -129,7 +134,6 @@ All in one table in `world/js/airway_model.js` (`ASSUME`). Lengths in metres, an
 | `EPI_BASE_UP_M` | 0.008 | assumed: the leaf's base (petiole) is this far above the anterior commissure |
 | `EPI_BASE_FWD_M` | 0.0025 | assumed: ... and this far in front of it |
 | `EPI_HALF_WIDTH_M` | 0.012 | assumed: half-width of the leaf |
-| `LEAF_SLIDE_FROM` | 0.5 | assumed: a tip that meets the leaf on its free half (this fraction from the base, or more) slides off backward toward the oesophagus; nearer the base it stops |
 | `TUBE_SIDE_M` | 0.012 | assumed: the tube crosses the teeth this far to the patient's right of the middle (as in the first by-hand build) |
 | `AIM_SPAN_AP_M` | 0.03 | assumed: full forward aim puts the tip's target this far in front of the oesophageal inlet (the glottis is about half way) |
 | `AIM_SPAN_LAT_M` | 0.02 | assumed: full sideways aim puts the target this far to one side |
@@ -151,6 +155,7 @@ All in one table in `world/js/airway_model.js` (`ASSUME`). Lengths in metres, an
 | `BRONCHUS_MAX_M` | 0.03 | assumed: a main bronchus is followed no farther than this past the carina |
 | `TRACHEA_DIAMETER_M` | 0.017 | assumed: tracheal lumen (reported against the tube's outside diameter; not used to block) |
 | `SEEN_MIN_PX` | 6 | assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen |
+| `FOLDS_SEEN_FRACTION` | 0.25 | assumed: the vocal folds are reported as seen when a quarter of either half of them (as it shows fully exposed, with nothing in the mouth) is visible; a blade in the mouth hides part of them even in the best view |
 | `SEEN_MIN_FRACTION` | 0.2 | assumed: ... and so is one showing less than this fraction of what it shows fully exposed |
 
 Display and input choices that are not anatomy are in `world/js/or_tube.js` (`SHOW`), `world/js/or_view.js` (`REGION`: which
