@@ -4,7 +4,7 @@ world/js/or_lx_ui.js, world/js/or_manip.js), for every check that needs a tube p
    from airway_drive import Airway
    a = Airway(session)            # a hands_drive.Session with a running case, at the head of the bed
    a.induce()                     # test setup, said as such: the induction drugs through the case's own calls
-   a.intubate()                   # blade to the mouth, in, across, lift; tube in, aimed, through; blade out; stylet, cuff, circuit
+   a.intubate()                   # blade to the mouth, in, across, lift; tube in, aimed, through; blade out; cuff, stylet, circuit
 
 Everything is a real press on the picture: on a phone a TOUCH (CDP Input.dispatchTouchEvent), on a desktop the mouse. The
 laryngoscope is picked up and its tip dragged to the lips on the picture; from there the picture is the operator's view and
@@ -169,8 +169,8 @@ class Airway:
     def blade_out(self):
         r = self.lift(-0.04, until=lambda q: q["scope"]["lift"] <= 0.02) + self.blade(m=-0.3, until=lambda q: not q["scope"]["inMouth"]); self.s.wait(900); return r
     def finish(self, cuff_ms=700):
-        """Stylet out, syringe on the pilot balloon and held, circuit onto the tube. Returns how each was reached."""
-        how = {"stylet": self.use("air:stylet")}; how["syringe"] = self.take("air:syringe"); how["pilot"] = self.use("air:syringe@pilot"); how["cuff"] = self.hold("air:cuff", cuff_ms)[0]
+        """Syringe on the pilot balloon and held (cuff up), then the stylet out, then the circuit onto the tube (the order the owner directed, 2 Dec 2026). Returns how each was reached."""
+        how = {"syringe": self.take("air:syringe")}; how["pilot"] = self.use("air:syringe@pilot"); how["cuff"] = self.hold("air:cuff", cuff_ms)[0]; self.s.wait(500); how["stylet"] = self.use("air:stylet")
         how["circuit"] = self.take("air:circuit"); how["onto"] = self.use("air:circuit@tube"); self.s.wait(700); return how
     def wait_engine(self, seconds=20):
         for _ in range(seconds * 4):

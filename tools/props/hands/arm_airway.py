@@ -27,6 +27,8 @@ Poses (keys as in arm_poses.py: q per hand bone, grip = the thing's frame in the
   ett_pencil         RIGHT. Pencil (tripod) grip: thumb pad and index pad on opposite sides of the shaft, the middle finger's
                      last segment under it, the shaft resting in the first web space, at ETT['grip_z'] from the connector's
                      end (two thirds of the way from the tip), the patient end out past the fingertips.
+  ett_hold_left      LEFT. The same pencil grip, contacts and place on the shaft as ett_pencil, solved on the left arm: the
+                     left hand steadying the tube where it leaves the mouth once the laryngoscope is out (added 2 Dec 2026).
 
 Starting points: each pose's solve starts from T0 (where the thing is put in the hand) and a random search of the thing's
 place near it (seed_thing, seeded by `start`); the starts that reached every contact are fixed in the pose functions."""
@@ -381,8 +383,8 @@ def bag_squeeze(rig, log):
     return {'side': rig.side, 'thing': 'bag', 'param_name': 'squeeze_weight', 'keys': keys}
 
 
-def ett_pencil(rig, log):
-    """Right hand, pencil (tripod) grip on the tube's shaft: thumb pad and index pad on it from opposite sides, the middle
+def ett_pencil(rig, log, name='ett_pencil', start=2):
+    """Right hand (ett_hold_left: the same grip solved on the LEFT arm; rig.m mirrors every hand-frame point), pencil (tripod) grip on the tube's shaft: thumb pad and index pad on it from opposite sides, the middle
     finger's last segment under it, the connector end back over the first web space, the patient end out past the fingertips."""
     at = rig.m((0.030, -0.045, -0.125)); ax = at - rig.m((0.050, 0.004, -0.075)); ax = ax / np.linalg.norm(ax); z_at = ETT['grip_z'] * MM     # from over the first web space down to the pads
     T0 = frame(at - ax * z_at, ax, rig.m((0, 1, 0)))
@@ -393,8 +395,13 @@ def ett_pencil(rig, log):
         ct = Po[pr.sub(pads[1])].mean(0); ci = Po[pr.sub(pads[2])].mean(0); ut = ct[:2] / (np.linalg.norm(ct[:2]) + 1e-9); ui = ci[:2] / (np.linalg.norm(ci[:2]) + 1e-9)
         return list((ut + ui) / 0.4) + [(ct[2] - z_at) / 0.004, (ci[2] - z_at) / 0.004, max(0.0, 0.6 + T[2, 2]) / 0.05]       # thumb and index across the shaft from each other, at grip_z; the patient end out past the fingertips
     x0 = [0, 0, 0, 0, 0, 0, 35, 40, 15, 0, 45, 55, 25, 0, 65, 75, 70, 75, 45, 0, 25, 15, 10]
-    x, k, g, _ = solve_hold(rig, 'ett_pencil', 'ett', T0, contacts, [terms], x0, log, start=2)
+    x, k, g, _ = solve_hold(rig, name, 'ett', T0, contacts, [terms], x0, log, start=start)
     return single(rig, 'ett', k)
 
 
-JOBS = {'mask_ce': ('L', mask_ce), 'laryngoscope_grip': ('L', laryngoscope_grip), 'bag_squeeze': ('R', bag_squeeze), 'ett_pencil': ('R', ett_pencil)}
+def ett_hold_left(rig, log):
+    """Left hand steadying the tube where it leaves the mouth: ett_pencil's grip, contacts and place (ETT['grip_z']) on the left arm."""
+    return ett_pencil(rig, log, name='ett_hold_left', start=int(os.environ.get('ARM_AIRWAY_START', '2')))
+
+
+JOBS = {'mask_ce': ('L', mask_ce), 'laryngoscope_grip': ('L', laryngoscope_grip), 'bag_squeeze': ('R', bag_squeeze), 'ett_pencil': ('R', ett_pencil), 'ett_hold_left': ('L', ett_hold_left)}

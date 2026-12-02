@@ -11,7 +11,7 @@ const glb = (p) => { const b = readFileSync(new URL(p, root)), n = b.readUInt32L
 const tris = (j) => j.meshes.reduce((a, m) => a + m.primitives.reduce((q, p) => q + (p.indices != null ? j.accessors[p.indices].count : j.accessors[p.attributes.POSITION].count) / 3, 0), 0);
 
 const arms = JSON.parse(readFileSync(new URL('assets/models/hands/arms.json', root), 'utf8')), syr = JSON.parse(readFileSync(new URL('assets/models/airway/syringes.json', root), 'utf8')).sizes;
-const need = ['rest_L', 'rest_R', 'vial', 'valve', 'label_carry', ...['3ml', '5ml', '10ml', '20ml'].flatMap((s) => ['push_' + s, 'draw_' + s, 'label_press_' + s]), 'mask_ce', 'laryngoscope_grip', 'bag_squeeze', 'ett_pencil'];
+const need = ['rest_L', 'rest_R', 'vial', 'valve', 'label_carry', ...['3ml', '5ml', '10ml', '20ml'].flatMap((s) => ['push_' + s, 'draw_' + s, 'label_press_' + s]), 'mask_ce', 'laryngoscope_grip', 'bag_squeeze', 'ett_pencil', 'ett_hold_left'];
 ok('arms.json has every pose the game asks for', need.every((n) => arms.poses[n]), need.filter((n) => !arms.poses[n]).join(', '));
 const HAND = ['metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4', ...[1, 2, 3, 4, 5].flatMap((f) => [1, 2, 3].map((j) => `finger${f}-${j}`))];
 let worstFar = 0, worstNear = 9, bad = [], nkeys = 0;
