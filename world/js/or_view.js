@@ -53,13 +53,15 @@ export async function mountLarynxView({ world }) {
   node.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
   node.traverse((o) => { if (o === node) { json.nodes.push({ name: 'larynx_view', extras: o.userData }); return; } const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), p = V(), q = new THREE.Quaternion(); m.decompose(p, q, V()); json.nodes.push({ name: o.name, translation: p.toArray(), rotation: q.toArray() }); });
   const A0 = anatomyFromGltf(json), eyeNode = node.getObjectByName('eye'); let A = A0;
+  for (const n of ['teeth_upper', 'teeth_lower']) { const t = node.getObjectByName(n); if (t) t.visible = false; }      /* the figure has its own teeth, measured for the registration; the asset's would stand beside them */
   const holder = new THREE.Group(); holder.name = 'airway_view'; holder.add(node); node.position.set(0, 0, 0); node.quaternion.identity(); node.scale.setScalar(1); holder.visible = false; holder.matrixAutoUpdate = true;
 
   // ---- which vertex is which structure
   const geo = mucosa.geometry, pos = geo.attributes.position, mi = mucosa.morphTargetDictionary.epiglottis_lift, md = geo.morphAttributes.position ? geo.morphAttributes.position[mi] : null, rel = geo.morphTargetsRelative !== false;
   const ids = new Uint8Array(pos.count), col = new Float32Array(pos.count * 3), p = V(), d = V(), counts = {};
   const aryY = (A.aryL[1] + A.aryR[1]) / 2, yg = A.glottis[1];
-  for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); let k = 7; if (md) { d.fromBufferAttribute(md, i); if (!rel) d.sub(p); }
+  const own = geo.attributes._structure || geo.attributes._STRUCTURE || null;      /* a later build of the asset says itself which vertex is which structure (its ids 0..6 are the ones used here; tongue and palate count as other lining) */
+  for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); let k = 7; if (own) { const q = Math.round(own.getX(i) * (own.normalized && own.array instanceof Uint8Array ? 1 : 1)); k = q >= 1 && q <= 6 ? q : 7; ids[i] = k; col[i * 3] = k * 32 / 255; col[i * 3 + 1] = 0; col[i * 3 + 2] = k === 7 ? 0.2 : 1; counts[k] = (counts[k] || 0) + 1; continue; } if (md) { d.fromBufferAttribute(md, i); if (!rel) d.sub(p); }
     if (md && d.length() > REGION.epiglottisMoves) k = 1;
     else if (Math.hypot(p.x - A.eso[0], p.y - A.eso[1], p.z - A.eso[2]) < REGION.esophagusRadius && p.z < A.pc[2] - 0.002) k = 6;
     else if (p.y < yg - REGION.foldSlab) { const t = (p.x - A.glottis[0]) * A.tracheaDir[0] + (p.y - A.glottis[1]) * A.tracheaDir[1] + (p.z - A.glottis[2]) * A.tracheaDir[2]; k = Math.hypot(p.x - A.glottis[0] - A.tracheaDir[0] * t, p.y - A.glottis[1] - A.tracheaDir[1] * t, p.z - A.glottis[2] - A.tracheaDir[2] * t) < REGION.tracheaRadius ? 5 : 7; }
@@ -161,7 +163,7 @@ export async function mountLarynxView({ world }) {
       const infl = mucosa.morphTargetInfluences.slice(), hidden = [], swapped = [], extras = [punch, back, funnel].filter(Boolean), hide = (o) => { if (o.visible) { o.visible = false; hidden.push(o); } };
       try { eyeNode.updateWorldMatrix(true, false); idCam.position.setFromMatrixPosition(eyeNode.matrixWorld); idCam.quaternion.setFromRotationMatrix(eyeNode.matrixWorld); idCam.updateMatrixWorld(true);
         r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.autoClear = true; r.clear(true, true, true); holder.visible = true;
-        if (reference) { setM('epiglottis_lift', 1); setM('larynx_posterior', 0); }
+        if (reference) { setM('epiglottis_lift', 1); setM('larynx_posterior', 0); setM('epiglottis_lift_mid', 0); setM('epiglottis_down', 0); }
         else {      // 1: the room in black, without the airway and without the instruments. 2: the portal. 3: the instruments in black (they may be behind the sock, inside the mouth)
           scene.traverse((o) => { if (o.userData.noOcclude || o.name === 'own_arms' || o.name === 'hand') hide(o); }); for (const t of api.tools) hide(t); hide(mucosa); if (cap) hide(cap);
           scene.background = null; scene.overrideMaterial = black; r.render(scene, idCam); scene.overrideMaterial = was.ov; r.autoClear = false;
@@ -179,7 +181,7 @@ export async function mountLarynxView({ world }) {
       return { ...viewReport(px, api.reference), otherLiningPx: other, occluderPx: blocked, reference: api.reference }; },
     /** For checks: the identity picture as it was last drawn (ID.px square, RGBA rows bottom-up). */
     lastPicture() { return { px: ID.px, data: Array.from(buf) }; },
-    state() { return { registration: reg, anchorsPresent: A.has, morphs: Object.fromEntries(Object.entries(mucosa.morphTargetDictionary).map(([k, i]) => [k, +mucosa.morphTargetInfluences[i].toFixed(3)])), shown: holder.visible, lamp: lamp.on, structureVertices: Object.fromEntries(STRUCTURES.map((k, i) => [k, counts[i + 1] || 0])), funnel: !!funnel, tongueHidden: figTongue.some((t) => !t.visible) }; },
+    state() { return { registration: reg, anchorsPresent: A.has, morphs: Object.fromEntries(Object.entries(mucosa.morphTargetDictionary).map(([k, i]) => [k, +mucosa.morphTargetInfluences[i].toFixed(3)])), shown: holder.visible, lamp: lamp.on, structureVertices: Object.fromEntries(STRUCTURES.map((k, i) => [k, counts[i + 1] || 0])), structureIdsFrom: own ? 'the asset (_STRUCTURE)' : 'regions round the anchors (js/or_view.js REGION)', funnel: !!funnel, tongueHidden: figTongue.some((t) => !t.visible) }; },
   };
   const tmpM = new THREE.Matrix4();
   return api;

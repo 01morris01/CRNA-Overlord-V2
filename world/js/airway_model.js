@@ -28,8 +28,8 @@
  *      upper teeth are a recorded contact when the handle is levered, nothing more.
  *    - The epiglottis has ONE degree of freedom (the asset's epiglottis_lift morph, a straight-line blend). The same number
  *      places the leaf that the tube's path is tested against, so what is drawn and what blocks are the same leaf.
- *    - The tongue's displacement is two numbers (swept left, compressed). They drive the asset's tongue morphs when the
- *      asset has them; they do not yet change what blocks the tube.
+ *    - The tongue's displacement is three numbers (held under the blade, swept left, compressed by the lift). They drive the
+ *      asset's tongue morphs when the asset has them; they do not change what blocks the tube.
  *    - The tube's tip is a POINT. In the mouth and pharynx it travels a straight line from where the tube crosses the teeth
  *      (at the right of the mouth) toward the place it is aimed at on a surface through the oesophageal inlet and the
  *      glottis; the tube is otherwise the rigid circular arc of its own radius through the teeth point and the tip, so the
@@ -39,8 +39,8 @@
  *      lumens; at the vocal folds the tip's centre must be inside the opening enlarged by FOLD_GIVE_M (the folds give way).
  *    - Past the folds the tip follows the tracheal axis to the carina and then one main bronchus; past the oesophageal inlet
  *      it follows the oesophageal axis. It cannot leave a lumen it is in except by being drawn back.
- *    - A fallen epiglottis either stops the tip (met near its base) or turns it backward into the oesophageal route (met on
- *      its free half): an assumed rule standing in for a soft leaf.
+ *    - A fallen epiglottis either stops the tip (aimed forward and met near its base) or turns it backward into the
+ *      oesophageal route (met on its free half, or not aimed forward): an assumed rule standing in for a soft leaf.
  *    - No movement of the patient, no swallowing or laryngospasm, no change of the glottis with depth of relaxation unless
  *      the caller passes glottisOpen.
  */
@@ -72,7 +72,7 @@ export const ASSUME = {
   EPI_BASE_UP_M: [0.008, 'assumed: the leaf\'s base (petiole) is this far above the anterior commissure'],
   EPI_BASE_FWD_M: [0.0025, 'assumed: ... and this far in front of it'],
   EPI_HALF_WIDTH_M: [0.012, 'assumed: half-width of the leaf'],
-  LEAF_SLIDE_FROM: [0.5, 'assumed: a tip that meets the leaf on its free half (this fraction from the base, or more) slides off backward toward the oesophagus; nearer the base it stops'],
+  LEAF_SLIDE_FROM: [0.5, 'assumed: a tip that meets the leaf on its free half (this fraction from the base, or more), or that is not aimed forward of the oesophageal inlet at all, slides off backward toward the oesophagus; aimed forward and meeting it nearer the base, it stops'],
   // ---- the tube and where it is aimed
   TUBE_SIDE_M: [0.012, 'assumed: the tube crosses the teeth this far to the patient\'s right of the middle (as in the first by-hand build)'],
   AIM_SPAN_AP_M: [0.030, 'assumed: full forward aim puts the tip\'s target this far in front of the oesophageal inlet (the glottis is about half way)'],
@@ -116,7 +116,7 @@ export function anatomyFromGltf(json, override = {}) {
   const nodes = Object.fromEntries((json.nodes || []).map((n) => [n.name, n])), root = nodes.larynx_view || {}, ex = root.extras || {};
   const P = (n) => (nodes[n] ? (nodes[n].translation || [0, 0, 0]).slice() : null), Z = (n) => (nodes[n] && nodes[n].rotation ? unit(rotQ(nodes[n].rotation, [0, 0, 1])) : null);
   const morphs = ((json.meshes || []).find((m) => m.name === 'mucosa') || {}).extras; const lift0 = ex.anchors_at_lift_0 || {};
-  return anatomy({ incisors_upper: P('incisors_upper') || [0, 0, 0], incisors_lower: P('incisors_lower'), eye: P('eye'), vallecula: P('vallecula'), vallecula_0: lift0.vallecula, epiglottis_tip: P('epiglottis_tip'), epiglottis_tip_0: lift0.epiglottis_tip,
+  return anatomy({ incisors_upper: P('incisors_upper') || [0, 0, 0], incisors_lower: P('incisors_lower'), eye: P('eye'), vallecula: P('vallecula'), vallecula_0: lift0.vallecula, epiglottis_tip: P('epiglottis_tip'), epiglottis_tip_0: lift0.epiglottis_tip, mac_tip_seat_0: lift0.mac_tip_seat, miller_tip_seat_0: lift0.miller_tip_seat, vocal_process_l: P('vocal_process_l'), vocal_process_r: P('vocal_process_r'),
     glottis_center: P('glottis_center'), anterior_commissure: P('anterior_commissure'), posterior_commissure: P('posterior_commissure'), arytenoid_l: P('arytenoid_l'), arytenoid_r: P('arytenoid_r'), arytenoid_closed_dx_m: ex.arytenoid_closed_dx_m,
     esophagus_inlet: P('esophagus_inlet'), trachea_axis: P('trachea_axis'), trachea_dir: Z('trachea_axis'), carina: P('carina'), bronchus_r: P('bronchus_r'), bronchus_l: P('bronchus_l'), esophagus_axis: P('esophagus_axis'), esophagus_dir: Z('esophagus_axis'), uvula: P('uvula'),
     morphs: (morphs && morphs.targetNames) || [], ...override });
@@ -128,8 +128,9 @@ export function anatomy(a) {
   const A = { incU: a.incisors_upper || [0, 0, 0], incL: a.incisors_lower, eye: a.eye || null, vall1: a.vallecula, vall0: a.vallecula_0 || a.vallecula, epi1: a.epiglottis_tip, epi0: a.epiglottis_tip_0 || a.epiglottis_tip, glottis: a.glottis_center, ac: a.anterior_commissure, pc: a.posterior_commissure,
     aryL: a.arytenoid_l, aryR: a.arytenoid_r, aryClosedDx: a.arytenoid_closed_dx_m || 0, eso: a.esophagus_inlet, morphs: a.morphs || [],
     has: { carina: !!a.carina, bronchi: !!(a.bronchus_r && a.bronchus_l), esophagus_axis: !!(a.esophagus_axis && a.esophagus_dir), uvula: !!a.uvula, lift0: !!a.vallecula_0, tongue: (a.morphs || []).includes('tongue_left') } };
+  A.macSeat = a.mac_tip_seat_0 || A.vall0; A.millerSeat = a.miller_tip_seat_0 || null; A.foldHalf = a.vocal_process_l && a.vocal_process_r ? Math.abs(a.vocal_process_l[0] - a.vocal_process_r[0]) / 2 : K('FOLD_HALF_WIDTH_M'); Object.assign(A.has, { seats: !!(a.mac_tip_seat_0 && a.miller_tip_seat_0), vocal_processes: !!(a.vocal_process_l && a.vocal_process_r), epiglottis_mid: A.morphs.includes('epiglottis_lift_mid'), epiglottis_down: A.morphs.includes('epiglottis_down') });      /* a later build of the asset says where each blade's tip seats and where the vocal processes are */
   A.mouth = lerp(A.incU, A.incL, 0.5);                                   // the middle of the mouth opening
-  A.u = unit(sub(A.vall0, A.mouth));                                     // the mouth axis: from the middle of the mouth opening to the vallecula
+  A.u = unit(sub(A.macSeat, A.mouth));                                     // the mouth axis: from the middle of the mouth opening to the vallecula
   A.w = unit(sub([0, 0, 1], mul(A.u, A.u[2])));                           // across it, toward the patient's front (the tongue's side); the upper teeth are on the other side
   A.dAlong = (p) => dot(sub(p, A.mouth), A.u); A.aFront = (p) => dot(sub(p, A.mouth), A.w);
   A.tracheaDir = a.trachea_dir ? unit(a.trachea_dir) : unit(sub(a.trachea_axis || add(A.glottis, [0, -1, -0.22]), A.glottis));
@@ -141,7 +142,7 @@ export function anatomy(a) {
   A.epiBase = add(A.ac, [0, K('EPI_BASE_UP_M'), K('EPI_BASE_FWD_M')]);
   A.epiTip = (e) => lerp(A.epi0, A.epi1, clamp(e, 0, 1));                 // the asset's own straight-line blend
   A.tubeEntry = [-K('TUBE_SIDE_M'), A.mouth[1], A.mouth[2]];
-  A.depth = { teeth: K('TEETH_IN_M'), vallecula: A.dAlong(A.vall0), epiglottisTip: A.dAlong(A.epi0), deep: A.dAlong(A.eso) - K('DEEP_BEFORE_ESO_M'), glottis: A.dAlong(A.glottis) };
+  A.depth = { teeth: K('TEETH_IN_M'), vallecula: A.dAlong(A.macSeat), epiglottisTip: A.dAlong(A.epi0), deep: A.dAlong(A.eso) - K('DEEP_BEFORE_ESO_M'), glottis: A.dAlong(A.glottis) };
   return A;
 }
 
@@ -161,11 +162,13 @@ export function bladeStep(A, inp) {
   if (pastTeeth) {
     if (d >= D.deep) contact = 'too_deep';
     else if (inp.blade === 'miller') {
+      if (A.millerSeat) { seat = 1 - smooth(K('VALL_SEAT_IN_M'), K('VALL_SEAT_OUT_M'), dist(tip0, A.millerSeat)); contact = seat > 0 ? 'epiglottis_captured' : 'tongue'; }      /* the asset says where a straight tip holds the epiglottis: under its tip */
+      else {
       const under = d - D.epiglottisTip, ok = a <= -K('MILLER_POSTERIOR_M') && Math.abs(x) <= K('CAPTURE_HALF_WIDTH_M');
       if (under >= K('MILLER_CAPTURE_START_M') && ok) { contact = 'epiglottis_captured'; seat = smooth(K('MILLER_CAPTURE_START_M'), K('MILLER_CAPTURE_FULL_M'), under); if (seat <= 0) seat = 0.02; }
-      else contact = 'tongue';
+      else contact = 'tongue'; }
     } else {
-      seat = 1 - smooth(K('VALL_SEAT_IN_M'), K('VALL_SEAT_OUT_M'), dist(tip0, A.vall0));
+      seat = 1 - smooth(K('VALL_SEAT_IN_M'), K('VALL_SEAT_OUT_M'), dist(tip0, A.macSeat));
       contact = seat > 0 ? 'vallecula' : d > D.vallecula ? 'epiglottis_folded' : 'tongue';
     }
     if (contact === 'vallecula' || contact === 'epiglottis_captured') e = seat * liftN * (1 - leverLoss);      // Cooper: lifted in the plane of the handle; levering does not lift
@@ -173,12 +176,14 @@ export function bladeStep(A, inp) {
     ant += leverLoss * K('LEVER_AXIS_GAIN');
   }
   if (inp.head !== 'sniff') e = Math.min(e, K('NEUTRAL_HEAD_CAP')); if (inp.scriptedFail) e = Math.min(e, K('SCRIPTED_FAIL_CAP'));
-  const post = inp.elm ? K('ELM_GAIN') : 0, tongue = { left: pastTeeth ? clamp(inp.sweep || 0, 0, 1) : 0, compress: contact === 'none' ? 0 : liftN };
-  return { contact, teeth, seat: +seat.toFixed(4), depthM: d, lateralM: x, frontM: a, liftN, leverLoss, epiglottis: e, tongue, larynx: { posterior: post, anterior: ant }, pastTeeth, morphs: morphsOf(A, e, post, ant, tongue, inp) };
+  const post = inp.elm ? K('ELM_GAIN') : 0, tongue = { left: pastTeeth ? clamp(inp.sweep || 0, 0, 1) : 0, compress: contact === 'none' ? 0 : liftN, held: pastTeeth ? clamp((d - D.teeth) / Math.max(0.01, D.vallecula * 0.5 - D.teeth), 0, 1) : 0 };
+  return { contact, teeth, seat: +seat.toFixed(4), depthM: d, lateralM: x, frontM: a, liftN, leverLoss, epiglottis: e, tongue, larynx: { posterior: post, anterior: ant }, pastTeeth, morphs: morphsOf(A, e, post, ant, tongue, { ...inp, pushedDown: contact === 'epiglottis_folded' }) };
 }
 function morphsOf(A, e, post, ant, tongue, inp) {
   const m = { epiglottis_lift: e, glottis_open: inp.glottisOpen == null ? K('GLOTTIS_OPEN_RELAXED') : clamp(inp.glottisOpen, 0, 1), larynx_posterior: post - ant };
-  if (A.has.tongue) { m.tongue_left = tongue ? tongue.left : 0; m.tongue_compress = tongue ? tongue.compress : 0; if (inp.jaw != null) m.mouth_open = clamp(inp.jaw, 0, 1); }
+  if (A.has.epiglottis_mid) m.epiglottis_lift_mid = 4 * e * (1 - e);      /* the asset's corrective for its straight-line blend */
+  if (A.has.epiglottis_down) m.epiglottis_down = inp.pushedDown ? 1 : 0;
+  if (A.has.tongue) { const held = tongue ? clamp(tongue.held || 0, 0, 1) : 0; m.tongue_compress = held; m.tongue_left = inp.blade === 'miller' ? 0 : held * (tongue ? tongue.left : 0); if (inp.mouthOpen != null) m.mouth_open = clamp(inp.mouthOpen, 0, 1); }      /* the asset's tongue is pressed forward wherever a blade lies on it (its hollow is the blade's place), and swept left as the Macintosh was carried */
   return m;
 }
 /** How far the tongue has been swept: the blade's travel toward the patient's left (+X) since it passed the teeth, as a fraction of SWEEP_FULL_M.
@@ -208,7 +213,7 @@ export function zoneAt(A, X, F, glottisOpen = 1) {
   if (F < K('ESO_ZONE_AP_M')) return ax <= K('ESO_HALF_WIDTH_M') ? 'esophagus' : 'piriform_recess';
   if (F < Fpc - give) return 'arytenoid';
   if (F > Fac + give) return 'anterior_commissure';
-  const half = (K('FOLD_HALF_WIDTH_M') * clamp(glottisOpen, 0, 1)) * clamp((Fac - F) / (Fac - Fpc), 0, 1) + give;      // the opening is a triangle: widest between the vocal processes, a point at the anterior commissure
+  const half = (A.foldHalf * clamp(glottisOpen, 0, 1)) * clamp((Fac - F) / (Fac - Fpc), 0, 1) + give;      // the opening is a triangle: widest between the vocal processes, a point at the anterior commissure
   if (ax <= half) return 'trachea';
   return ax <= K('FOLD_ZONE_HALF_WIDTH_M') ? 'vocal_fold' : 'aryepiglottic_fold';
 }
@@ -242,7 +247,7 @@ export function tubeStep(A, T, s, inp) {
       s.q = q; s.tip = routePoint(A, s, q); s.blocked = null; break;
     }
     let aim = aimPoint(A, s.aim, !!inp.stylet), target = aim.p, hit = leafHit(A, e, E, target), blockAt = Infinity; s.deflected = false;
-    if (hit && hit.along >= K('LEAF_SLIDE_FROM')) { s.deflected = true; target = A.eso; aim = { ...aim, X: 0, F: 0 }; hit = null; }      // off the free half of a fallen leaf, backward
+    if (hit && (hit.along >= K('LEAF_SLIDE_FROM') || aim.F < K('ESO_ZONE_AP_M'))) { s.deflected = true; target = A.eso; aim = { ...aim, X: 0, F: 0 }; hit = null; }      // off the free half of a fallen leaf, or not aimed forward at all: it slides behind the leaf
     if (hit) blockAt = Math.max(0, hit.t * dist(E, target) - T.od / 2);
     const D = dist(E, target), dir = unit(sub(target, E)), c = chordOf(L, R), zone = s.deflected ? 'esophagus' : zoneAt(A, aim.X, aim.F, open);
     if (hit && c >= blockAt) { L = Math.min(L, arcOf(blockAt, R)); s.tip = add(E, mul(dir, blockAt)); s.blocked = 'epiglottis'; break; }
