@@ -21,13 +21,31 @@ export { LAYER_DEPTH_MM } from '../data/neuraxial.js';
 /** Where the wrists go when sitting: a share of the way from hip joint to knee joint, then up (the thigh's skin is 7.5 cm above that line there, and the hand is 3 cm thick) and out (meters). Engineering placement. */
 const ARMS = { sitting: { along: 0.92, up: 0.105, out: 0 } };
 
-export async function createPosedBody({ world, room, table, top, layer }) {
-  const gltf = await world.loadModel('people/hero/p25_lod1.glb'), meta = await fetch(new URL('../../assets/people/hero/p25.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+/** The figures this file can pose. `standIn`: the one skinned figure the build had until 2 Dec (an adult male body made for another
+ *  fictional patient), still used in the procedure room and the regional bay. `labor`: the labor patient herself (tools/people/labor),
+ *  a generated MakeHuman body with the same skeleton, so the woman on the bed before the case, sitting for the needle and lying
+ *  afterwards is one body. reducedSkin: the two repairs below that the stand-in's reduced skin needs. */
+/** The labor patient's joints. ENGINEERING ASSUMPTION, NEEDS FACULTY REVIEW: nothing here is a statement about how a woman at term is
+ *  positioned. The shapes were chosen so that a body with a term belly does not pass through itself: sitting, the knees are apart
+ *  with the belly between the thighs, the thighs slope a little down toward the knees and the back is curved less than the
+ *  stand-in's; on the side, the hips and knees are drawn up less far. A third entry names the axis ('Z': about the trunk's length). */
+const SITTING_LABOR = [['upperleg01.L', -76], ['upperleg01.R', -76], ['lowerleg01.L', 82], ['lowerleg01.R', 82], ['upperleg01.L', -17, 'Z'], ['upperleg01.R', 17, 'Z'], ['spine05', 4], ['spine04', 7], ['spine03', 9], ['spine02', 9], ['spine01', 7], ['neck01', 14], ['head', 10]];
+const LATERAL_LABOR = [['upperleg01.L', -52], ['upperleg01.R', -58], ['lowerleg01.L', 78], ['lowerleg01.R', 78], ['spine05', 3], ['spine04', 6], ['spine03', 8], ['spine02', 8], ['spine01', 6], ['neck01', 16], ['head', 10]];
+export const POSED_FIGURES = {
+  standIn: { id: 'p25', file: 'people/hero/p25_lod1.glb', meta: 'people/hero/p25.json', gowns: 'people/hero/r3', reducedSkin: true, sitting: SITTING, lateral: LATERAL, seatHip: 0.17, lateralKnees: LATERAL_KNEES, arms: ARMS.sitting },
+  labor: { id: 'dalia', file: 'people/labor/dalia.glb', meta: 'people/labor/dalia.json', gowns: 'people/labor', reducedSkin: false, sitting: SITTING_LABOR, lateral: LATERAL_LABOR, seatHip: 0.105, lyingHip: 0.119, lateralKnees: { apart: 0.13, maxDeg: 30 }, arms: { along: 0.8, up: 0.11, out: 0, onSkin: 0.04 }, lateralHand: true, pillow: true, lateralBack: 0.24 } };      // lateralBack: her back 5 cm inside the learner's edge of the mattress (half its width is 0.29)
+
+/** recline: { deg, hingeZ, lateralZ } when the bed the body lies on has its back section raised (the labor room's): `deg` is the
+ *  slope of that section, `hingeZ` where its plane meets the seat's plane (meters toward the feet from the room's table point, so
+ *  negative is toward the head), `lateralZ` how far toward the feet the side-lying body is put so the head is off the slope. */
+export async function createPosedBody({ world, room, table, top, layer, figure = 'standIn', recline = null }) {
+  const FIG = POSED_FIGURES[figure] || POSED_FIGURES.standIn;
+  const gltf = await world.loadModel(FIG.file), meta = await fetch(new URL('../../assets/' + FIG.meta, import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const scene = gltf.scene, poser = makePoser(gltf, meta), root = new THREE.Group(), tilt = new THREE.Group(), skins = [], props = [];
   scene.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; skins.push(o); } if (/__[a-z_]+\d*$/.test(o.name || '')) props.push(o); if (o.isMesh) { o.material = o.material.clone(); const m = o.material, n = m.name + ' ' + o.name; if (/hair|lash|brow/i.test(n) && m.map) { m.transparent = false; m.alphaTest = Math.max(m.alphaTest, 0.3); m.side = THREE.DoubleSide; m.depthWrite = true; } } });
   // Arm weights on the trunk's skin and trunk weights on the arm's skin are cut where one side is small (under 35%): blended weights
   // round the armpit pulled sheets of flank skin out with the arm once the arms were moved off the sides (owner review 26 Nov).
-  for (const sk of skins) { if (!/skin_body/.test(sk.name)) continue; const names = sk.skeleton.bones.map((b) => b.name), si = sk.geometry.attributes.skinIndex, sw = sk.geometry.attributes.skinWeight, isArm = (k) => /upperarm|lowerarm|wrist|finger|metacarpal|shoulder01/.test(names[k]);
+  for (const sk of skins) { if (!FIG.reducedSkin || !/skin_body/.test(sk.name)) continue; const names = sk.skeleton.bones.map((b) => b.name), si = sk.geometry.attributes.skinIndex, sw = sk.geometry.attributes.skinWeight, isArm = (k) => /upperarm|lowerarm|wrist|finger|metacarpal|shoulder01/.test(names[k]);
     for (let v = 0; v < si.count; v += 1) { let arm = 0; for (let j = 0; j < 4; j += 1) if (isArm(si.getComponent(v, j))) arm += sw.getComponent(v, j); if (arm <= 0 || arm >= 1 || (arm > 0.35 && arm < 0.65)) continue;
       let tot = 0; for (let j = 0; j < 4; j += 1) { if (isArm(si.getComponent(v, j)) === arm <= 0.35) sw.setComponent(v, j, 0); tot += sw.getComponent(v, j); } for (let j = 0; j < 4; j += 1) sw.setComponent(v, j, sw.getComponent(v, j) / tot); } sw.needsUpdate = true; }
   // The reduced skin (p25_lod1) was made with the forearms and hands lying on the flanks, and the reduction joined the two surfaces
@@ -35,7 +53,7 @@ export async function createPosedBody({ world, room, table, top, layer }) {
   // not show; with the arm anywhere else they are sheets of skin from the flank to the forearm (owner review 1 Dec: the arms and the
   // gown). Here each point is forearm-and-hand or it is not (never both), the triangles that join the two are not drawn, and neither is
   // a scrap of forearm skin left behind on the trunk.
-  for (const sk of skins) { if (!/skin_body/.test(sk.name) || sk.geometry.userData.nxForearmFreed) continue; const g = sk.geometry, names = sk.skeleton.bones.map((b) => b.name), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, n = si.count, ix = Array.from(g.index.array);
+  for (const sk of skins) { if (!FIG.reducedSkin || !/skin_body/.test(sk.name) || sk.geometry.userData.nxForearmFreed) continue; const g = sk.geometry, names = sk.skeleton.bones.map((b) => b.name), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, n = si.count, ix = Array.from(g.index.array);
     const fore = (k) => /lowerarm|wrist|finger|metacarpal/.test(names[k]), far = (k) => !/arm|shoulder01|clavicle|wrist|finger|metacarpal/.test(names[k]), cls = new Uint8Array(n), hand = new Float32Array(n);      // far: trunk, head and legs
     for (let v = 0; v < n; v += 1) { let f = 0, t = 0; for (let j = 0; j < 4; j += 1) { const k = si.getComponent(v, j), w = sw.getComponent(v, j); if (fore(k)) { f += w; if (!/lowerarm/.test(names[k])) hand[v] += w; } else if (far(k)) t += w; }
       if (f <= 0 || t <= 0) { cls[v] = f > 0.5 ? 1 : 0; continue; } const isFore = f > t; cls[v] = isFore ? 1 : 0; let tot = 0; for (let j = 0; j < 4; j += 1) { const k = si.getComponent(v, j); if (isFore ? far(k) : fore(k)) sw.setComponent(v, j, 0); tot += sw.getComponent(v, j); } for (let j = 0; j < 4; j += 1) sw.setComponent(v, j, sw.getComponent(v, j) / tot); }
@@ -88,41 +106,69 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     if (hinge.lengthSq() > 0.5) spin('lowerarm01.' + side, hinge, -elbow);
     S = P('upperarm01'); const now = P('wrist').sub(S), want = wrist.clone().sub(S), swing = now.angleTo(want) / RAD, ax = new THREE.Vector3().crossVectors(now, want); if (ax.lengthSq() > 1e-10) spin('upperarm01.' + side, ax, swing);
     return { elbow, swing }; }
-  const api = { root, tilt, poser, mattressTop: top, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false };
+  // a pillow under the head when she lies on her side (this figure's file carries no pillow of its own; without one the head hung in the air a shoulder's width above the mattress). A plain flattened shape, sized to the gap.
+  const pillow = FIG.pillow ? new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), new THREE.MeshStandardMaterial({ color: 0xf2f4f5, roughness: 0.92 })) : null; if (pillow) { pillow.name = 'nx_pillow'; pillow.visible = false; tilt.add(pillow); }
+  const api = { root, tilt, poser, mattressTop: top, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false, figure: FIG.id, file: FIG.file };
   const mid = V(table[0], top, table[1]);
   function settle() { tilt.updateMatrixWorld(true); for (const s of skins) { s.skeleton.update(); s.computeBoundingBox(); s.computeBoundingSphere(); } }
   /** side: which side of the stretcher the learner stands on (-1 = the low-x side). The patient sits with the back toward it. */
   api.set = (pose, side = api.side) => { api.side = side; restAll(); for (const p of props) p.visible = false; root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1);
-    if (pose === 'sitting') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg] of SITTING) turn(n, X, deg);      /* from lying flat with the arms at the sides: hips and knees bent, back curved */
+    if (pose === 'sitting') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg, ax] of FIG.sitting) turn(n, ax === 'Z' ? Z : X, deg);      /* from lying flat with the arms at the sides: hips and knees bent, back curved */
       // lying frame -> upright, facing away from the learner: head up, face toward +x when the learner is on the -x side
       root.quaternion.setFromAxisAngle(Y, (side < 0 ? 90 : -90) * RAD).multiply(new THREE.Quaternion().setFromAxisAngle(X, 90 * RAD));
       tilt.updateMatrixWorld(true); const hip = bone('upperleg01.L').getWorldPosition(V()).add(bone('upperleg01.R').getWorldPosition(V())).multiplyScalar(0.5);
-      root.position.add(V(mid.x + side * 0.02 - hip.x, top + 0.17 - hip.y, mid.z - hip.z).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()).invert()));
+      root.position.add(V(mid.x + side * 0.02 - hip.x, top + FIG.seatHip - hip.y, mid.z - hip.z).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()).invert()));
       // the hands rest on the thighs just short of the knees, the arms nearly straight, as someone leaning forward props themselves
       // (26 Nov: the arms had been left pointing back into the hips; 1 Dec: the reach that replaced that twisted them, see prop())
       const up = V(0, 1, 0).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion())); api.arms = {};
       for (const sd of ['L', 'R']) { const hp = W('upperleg01.' + sd), kn = W('lowerleg01.' + sd), out = W('upperarm01.' + sd).sub(W('neck01')).projectOnPlane(up).normalize();
-        api.arms[sd] = prop(sd, hp.lerp(kn, ARMS.sitting.along).addScaledVector(up, ARMS.sitting.up).addScaledVector(out, ARMS.sitting.out)); } }
-    else if (pose === 'lateral') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg] of LATERAL) turn(n, X, deg);
+        const at = hp.lerp(kn, FIG.arms.along).addScaledVector(out, FIG.arms.out);
+        if (FIG.arms.onSkin) { const s = surface(at, up), h = s.clone().sub(at).dot(up); api.arms[sd] = prop(sd, h > 0.02 && h < 0.2 ? s.addScaledVector(up, FIG.arms.onSkin) : at.addScaledVector(up, FIG.arms.up)); }      /* the wrist a hand's thickness above the thigh's own skin there, found by a ray from above (a fixed height put this figure's hands inside her thighs) */
+        else api.arms[sd] = prop(sd, at.addScaledVector(up, FIG.arms.up)); } }
+    else if (pose === 'lateral') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg, ax] of FIG.lateral) turn(n, ax === 'Z' ? Z : X, deg);
       // the upper (right) thigh comes down toward the lower one until the knees are a thigh's thickness apart: turned only about the
       // left-right axis, the upper leg stayed a hip's width above the lower one, held in the air (owner review 1 Dec)
       { const gap = () => { tilt.updateMatrixWorld(true); const ax = W('upperleg01.L').sub(W('upperleg01.R')).normalize(); return Math.abs(W('lowerleg01.L').sub(W('lowerleg01.R')).dot(ax)); }, g0 = gap(); turn('upperleg01.R', Z, 1); const sign = gap() < g0 ? 1 : -1; turn('upperleg01.R', Z, -1);
-        let deg = 0; while (deg < LATERAL_KNEES.maxDeg && gap() > LATERAL_KNEES.apart) { turn('upperleg01.R', Z, sign); deg += 1; }
+        let deg = 0; while (deg < FIG.lateralKnees.maxDeg && gap() > FIG.lateralKnees.apart) { turn('upperleg01.R', Z, sign); deg += 1; }
         // ... and that turn lifts the shin with it, so the thigh is turned about its own length until the upper shin lies level with the lower one
         const rise = () => { tilt.updateMatrixWorld(true); const ax = W('upperleg01.L').sub(W('upperleg01.R')).normalize(); return W('foot.R').sub(W('lowerleg01.R')).dot(ax) - W('foot.L').sub(W('lowerleg01.L')).dot(ax); }, r0 = Math.abs(rise()); twist('upperleg01.R', 'lowerleg01.R', 1); const sg = Math.abs(rise()) < r0 ? 1 : -1; twist('upperleg01.R', 'lowerleg01.R', -1);
-        let tw = 0, last = r0; while (tw < LATERAL_KNEES.maxDeg) { twist('upperleg01.R', 'lowerleg01.R', sg); const r = Math.abs(rise()); if (r > last) { twist('upperleg01.R', 'lowerleg01.R', -sg); break; } last = r; tw += 1; }
+        let tw = 0, last = r0; while (tw < FIG.lateralKnees.maxDeg) { twist('upperleg01.R', 'lowerleg01.R', sg); const r = Math.abs(rise()); if (r > last) { twist('upperleg01.R', 'lowerleg01.R', -sg); break; } last = r; tw += 1; }
         api.legTurns = { towardLowerLegDeg: deg, aboutThighDeg: tw }; }
       // onto the left side with the back toward the learner: the face turns from +Y to the side away from the learner
       root.quaternion.setFromAxisAngle(Y, side < 0 ? 0 : Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(Z, -90 * RAD)); root.position.set(0, 0, 0); tilt.updateMatrixWorld(true);
       // on the mattress, the back 22 cm from the learner's edge, the body centred along the stretcher
       const box = skinBox(), tq = tilt.getWorldQuaternion(new THREE.Quaternion()).invert(), back = (side < 0 ? box.min.x : -box.max.x), ctr = (box.min.z + box.max.z) / 2;
-      root.position.add(V(side < 0 ? mid.x - 0.27 - back : mid.x + 0.27 + back, top + 0.005 - box.min.y, mid.z - ctr).applyQuaternion(tq)); tilt.updateMatrixWorld(true);
-      if (side > 0) { const b2 = skinBox(); root.position.add(V(mid.x + 0.27 - b2.max.x, 0, 0).applyQuaternion(tq)); }
+      const LB = FIG.lateralBack ?? 0.27;      /* how far the back is from the middle of the mattress, toward the learner */
+      root.position.add(V(side < 0 ? mid.x - LB - back : mid.x + LB + back, top + 0.005 - box.min.y, mid.z - ctr).applyQuaternion(tq)); tilt.updateMatrixWorld(true);
+      if (side > 0) { const b2 = skinBox(); root.position.add(V(mid.x + LB - b2.max.x, 0, 0).applyQuaternion(tq)); }
+      // the labor patient's upper (right) hand rests on her upper hip (left where lying flat leaves it, it hung in the air behind her: her trunk is narrower than the stand-in's, which the note above was written for)
+      if (FIG.lateralHand) { tilt.updateMatrixWorld(true); const T = trunk(), up = V(0, 1, 0).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion())); api.arms = { R: prop('R', W('upperleg01.R').addScaledVector(up, 0.12).addScaledVector(T.front, 0.04).addScaledVector(T.up, 0.07)) };
+        // ... and her lower (left) hand lies on the mattress in front of her chest (left where lying flat leaves it, the forearm ran out past the mattress edge and through the rail)
+        const sh = W('upperarm01.L'), ft = T.front.clone().projectOnPlane(up).normalize(); api.arms.L = prop('L', sh.clone().addScaledVector(ft, 0.16).addScaledVector(T.up.clone().projectOnPlane(up).normalize(), -0.2).setY(top + 0.055));      /* measured from her own shoulder, so the pose does not change with where on the bed she is put (the gown is made for the pose) */
+        // that reach can leave the elbow under her, in the mattress: the arm is turned about the line from shoulder to wrist (the wrist stays put) by the least that brings both the elbow and the fingertips onto it
+        { const S0 = W('upperarm01.L'), ax = W('wrist.L').sub(S0).normalize(), low = () => { let y = W('lowerarm01.L').y - 0.03; for (const n of ['finger2-3.L', 'finger3-3.L', 'finger4-3.L', 'finger5-3.L', 'finger1-3.L']) y = Math.min(y, W(n).y); return y; };      /* the lowest of the elbow (less its flesh) and the fingertips */
+          let best = 0, by = low(); for (let k = 1; k <= 16 && by < top + 0.005; k += 1) for (const deg of [5 * k, -5 * k]) { spin('upperarm01.L', ax, deg); const y = low(); spin('upperarm01.L', ax, -deg); if (y > by + 1e-4) { by = y; best = deg; } } if (best) spin('upperarm01.L', ax, best); api.arms.L.turn = best; api.arms.L.lowest = by - top; } }
+      // ... and with the arms where they will stay, she is put on the mattress again: the first placement measured her with the upper arm
+      // still pointing back behind her (that hand was the rearmost point, 27 cm behind the hip joints), which left her whole body
+      // 15 cm nearer the far edge than meant, knees and lower hand past it
+      if (FIG.lateralHand) { const b3 = skinBox(); root.position.add(V(side < 0 ? mid.x - LB - b3.min.x : mid.x + LB - b3.max.x, top + 0.005 - b3.min.y, 0).applyQuaternion(tq)); tilt.updateMatrixWorld(true); }
+      if (recline && recline.lateralZ) root.position.add(V(0, 0, recline.lateralZ).applyQuaternion(tq));      /* the head off the raised back section */
       // both arms stay where lying flat leaves them: the upper (right) one then lies along the upper side with its hand on the hip, and the
       // lower (left) one along the mattress in front of the body. Turning either further tore its skin (26 Nov: the left, forward 35 and 70
       // degrees; 1 Dec: the right, reached out in front of the knees, drew the skin of the flank out with it)
     }
+    else if (recline) { poser.set('flat', 0); for (const p of props) p.visible = false;
+      // lying back on a bed whose back section is raised: the trunk lies on the slope and the legs on the seat, the hips bent by the
+      // slope's angle. Until 2 Dec the body was laid flat here whatever the bed's shape: the head and shoulders were inside the raised
+      // back section and the legs stuck out past the foot of the seat from the knees down.
+      for (const sd of ['L', 'R']) turn('upperleg01.' + sd, X, -recline.deg);
+      root.quaternion.setFromAxisAngle(X, recline.deg * RAD); tilt.updateMatrixWorld(true);
+      const hip = W('upperleg01.L').add(W('upperleg01.R')).multiplyScalar(0.5), h = FIG.lyingHip ?? 0.12;      /* the back's plane and the seat's plane meet h * tan(deg / 2) toward the head from the hip joints */
+      root.position.add(V(mid.x - hip.x, top + h - hip.y, mid.z + recline.hingeZ + h * Math.tan(recline.deg * RAD / 2) - hip.z).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()).invert()));
+      // the hands, which lay on the mattress beside the hips when flat, would now be inside the seat: each is put back on the seat beside its thigh
+      api.arms = {}; for (const sd of ['L', 'R']) { const hp = W('upperleg01.' + sd), out = (sd === 'L' ? 1 : -1); api.arms[sd] = prop(sd, V(hp.x + out * 0.15, top + 0.04, hp.z + 0.13)); } }
     else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat\d*$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
+    if (pillow) { pillow.visible = pose === 'lateral'; if (pillow.visible) { tilt.updateMatrixWorld(true); const hd = W('head'), T = trunk(), h = Math.min(0.14, Math.max(0.03, hd.y - 0.075 - top)), at = hd.clone().addScaledVector(T.up, 0.05); at.x = Math.min(mid.x + 0.08, Math.max(mid.x - 0.08, at.x)); at.y = top + h / 2 - 0.004; pillow.scale.set(0.21, h / 2, 0.15);      /* 42 cm across the bed, 30 cm along it, kept on the mattress */ pillow.position.copy(tilt.worldToLocal(at)); } }
     api.pose = pose; settle(); if (api.setGown) api.setGown(api.gownState); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
   /** Tilt the stretcher top and the body together: positive is head-down. The stretcher piece is turned about the same pivot. */
   /** Move the triangles of a stretcher piece that pass `test(centroid in world space)` into their own group in the scene (geometry is
@@ -207,7 +253,7 @@ export async function createPosedBody({ world, room, table, top, layer }) {
   api.gownState = 'tied'; api.gownFit = null;
   function jointsNow() { tilt.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert(), o = {}; for (const n of ['neck01', 'upperarm01.L', 'upperarm01.R', 'lowerarm01.L', 'lowerarm01.R', 'upperleg01.L', 'lowerleg01.R', 'spine03']) { const b = bone(n); if (b) o[n] = b.getWorldPosition(V()).applyMatrix4(inv); } return o; }
   async function gownFile(pose, state) { const key = pose + ':' + state; if (gownCache.has(key)) return gownCache.get(key);
-    const p = (async () => { try { const [g, meta] = await Promise.all([world.loadModel(`people/hero/r3/gown_${pose}_${state}.glb`), fetch(new URL(`../../assets/people/hero/r3/gown_${pose}_${state}.json`, import.meta.url)).then((r) => (r.ok ? r.json() : null))]);
+    const p = (async () => { try { const [g, meta] = await Promise.all([world.loadModel(`${FIG.gowns}/gown_${pose}_${state}.glb`), fetch(new URL(`../../assets/${FIG.gowns}/gown_${pose}_${state}.json`, import.meta.url)).then((r) => (r.ok ? r.json() : null))]);
       const grp = new THREE.Group(); grp.name = 'r3gown_' + key; for (const k of [...g.scene.children]) { k.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = false; if (o.name === 'gown' && gownMat) o.material = gownMat; else { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; } }); grp.add(k.clone()); }
       return { grp, meta }; } catch (e) { console.warn('gown', key, e); return null; } })(); gownCache.set(key, p); return p; }
   /** Show the simulated gown for the present pose: 'tied' (the two neck ties tied, back closed at the nape) or 'open' (untied, back open). */
@@ -216,14 +262,21 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     if (gownShown) { scene.remove(gownShown); gownShown = null; }
     let ok = false, why = 'no file';
     if (f && f.meta) { const J = jointsNow(); let worst = 0; for (const [n, v] of Object.entries(J)) { const r = f.meta.joints[n]; if (r) worst = Math.max(worst, v.distanceTo(V(...r))); } ok = worst < 0.01; why = ok ? null : `joints ${(worst * 100).toFixed(1)} cm from the pose the gown was made for`; }
-    if (ok) { gownShown = f.grp; scene.add(gownShown); } for (const o of oldGown) o.visible = !ok; wrap.visible = false;
-    api.gownFit = { pose, state: st, used: ok, file: f ? `gown_${want.replace(':', '_')}.glb` : null, why }; return api.gownFit; };
-  api.setWrap = (on) => { if (gownShown) { wrap.visible = false; return; } wrap.visible = !!on; if (!on) return; const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; const k = api.pose === 'lateral' ? 2.5 : 3.1; wrap.position.copy(T.at(api.pose === 'lateral' ? -0.05 : 0)).addScaledVector(T.front, -0.04); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * k, T.len * (api.pose === 'lateral' ? 0.2 : 0.26), half * k); };
+    // A figure with no gown of its own in its file (the labor patient) is never shown without one: if the joints do not match, the
+    // pose's gown is shown anyway and gownFit.why says by how much it is off; if no gown file could be loaded, a plain sheet is
+    // wrapped round the trunk and thighs. (2 Dec: a pose changed after its gown was made, and the body was bare.)
+    const bare = !ok && !oldGown.length, loose = bare && !!(f && f.meta);
+    if (ok || loose) { gownShown = f.grp; scene.add(gownShown); } for (const o of oldGown) o.visible = !ok; wrap.visible = false;
+    if (bare && !loose) { const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; wrap.visible = true; wrap.position.copy(T.at(0.35)).addScaledVector(T.front, 0.03); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * 3.4, T.len * 1.35, half * 3.4); }
+    api.gownFit = { pose, state: st, used: ok || loose, exact: ok, file: f ? `gown_${want.replace(':', '_')}.glb` : null, why, sheet: bare && !loose }; return api.gownFit; };
+  api.setWrap = (on) => { if (gownShown) { wrap.visible = false; return; } if (api.gownFit && api.gownFit.sheet) return; wrap.visible = !!on; if (!on) return; const T = trunk(), half = T.hipL.distanceTo(T.hipR) / 2; const k = api.pose === 'lateral' ? 2.5 : 3.1; wrap.position.copy(T.at(api.pose === 'lateral' ? -0.05 : 0)).addScaledVector(T.front, -0.04); wrap.quaternion.setFromUnitVectors(Y, T.up); wrap.scale.set(half * k, T.len * (api.pose === 'lateral' ? 0.2 : 0.26), half * k); };
   /** Small spheres at named points, for checks and for looking at where the rules put things. */
   const dots = new THREE.Group(); world.scene.add(dots); api.debug = (pts) => { dots.clear(); for (const p of pts || []) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3b6b, depthTest: false })); m.position.copy(p); m.renderOrder = 9; dots.add(m); } };
   api.turn = (name, axis, deg) => { turn(name, axis, deg); settle(); }; api.reach = (...a) => { reach(...a); settle(); }; api.spin = (...a) => { spin(...a); settle(); }; api.trunk = trunk; api.palm = palm; api.bone = bone; api.X = X; api.Y = Y; api.Z = Z;      /* for tuning and checks */
   api.update = (dt) => { void dt; };
   api.dispose = () => { if (api.placed) world.unplace(tilt); world.scene.remove(needle, line, wrap, dots); };
+  // a figure with no gown of its own: the lying gown is loaded before the body is handed over (it is then on her from the first frame she is shown), and the others are started so a change of pose does not wait for them
+  if (!oldGown.length) { await gownFile('supine', 'tied'); for (const [p, sts] of Object.entries(GOWNS)) for (const st of sts) gownFile(p, st); }
   void layer; void Z;
   return api;
 }

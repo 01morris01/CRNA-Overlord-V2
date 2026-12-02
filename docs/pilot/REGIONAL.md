@@ -186,3 +186,50 @@ Report and stills: `~/Developer/crna-builds/overlord-pilot/regional3b/`.
   of points the game's own test finds inside the skin.
 - **Checks.** `regional3_check.py` now uses 3% for every pose and state, counted separately on the front and the back, and
   requires the tied back to be covered over L2-L5: 59 of 59.
+
+# Round 4 (branch `pilot/p1f-labor`, 2 December 2026): the labor patient's own body
+
+Owner, 1 Dec: "The labor patient needs an appropriate pregnant female body, consistent identity before and during the case, and a
+fitted gown." Unaccepted, for owner review. Nothing here has been reviewed by faculty. Stills and notes:
+`~/Developer/crna-builds/overlord-pilot/review/labor-20261202/`.
+
+- **What was wrong (both content sets: the room's code and data are the same in the export).** One name, three bodies. The case is
+  Ms. Dalia Okonjo-Reyes, 29, 165 cm, 78 kg (`world/data/neuraxial.js`). At the door the bed held `people/patients/p02.glb`: the body
+  of R. Delgado, a different fictional patient of the classic roster (30 y, 101 kg, light skin, brown hair), under a sheet. When the
+  case started that figure was removed and the male stand-in p25 took its place (a heavy 58-year-old man built for Dale Swinford),
+  with "Stand-in body: not pregnant, not female" on screen. And the bed in that room has its back section raised 32 degrees, but
+  every body was laid flat: head and shoulders inside the raised section, legs past the foot of the seat from the knees down.
+- **The figure.** `assets/people/labor/dalia.glb` (1.05 MB): MakeHuman via the same generator as the other patients
+  (`tools/people/pp_body.py`), sized to her chart (BMI 28.65 wanted, 28.65 reached), MakeHuman's stock pregnancy shape at 1.55 of
+  its full value (the other pregnant figures use 1.0), exported WITH its skeleton, which has the bone names `neuraxial_pose.js`
+  turns. Girth at the belly's highest point 1.20 m, belly 0.42 m above the mattress lying flat. `tools/people/labor/build.sh`.
+  This Mac CAN build it: the earlier note that figures cannot be built here was about the face-unit pack (blink and jaw shapes),
+  which is still missing; this figure stores no face shapes.
+- **One body.** `ROOMS.labor.figure = 'labor'`: the door shows that figure lying back on the bed, the case poses the same object
+  (`regional3_check.py` checks it is the same object and that no other figure is in the room). If the file cannot be loaded the
+  plain bay figure is shown, never another patient's.
+- **Poses.** Lying: reclined on the raised back section, hips bent by the slope's angle, legs on the seat, hands on the seat beside
+  the thighs. Sitting: knees 17 degrees apart each side with the belly between the thighs, thighs sloping 14 degrees down to the
+  knees, back curved 36 degrees in all (the stand-in's 46), each wrist 4 cm above the thigh's own skin (found by a ray). On the
+  side: hips 52 and 58 degrees, upper hand on the upper hip, lower hand on the mattress in front of the chest, and a plain pillow
+  shape under the head sized to the gap. **All of this is an engineering assumption and needs faculty
+  review**: the numbers were chosen so the body does not pass through itself, not from a positioning reference.
+- **The gown** (`tools/people/labor/gown.py`, five files, 70 to 78 KB each). Cut from her body lying at rest: 82 slices, each the
+  convex outline of the trunk and thighs plus ease, so the belly sets the girth; widened 5 cm more toward the hem; split down the
+  back 5 cm to her right of the spine and joined below the small of the back; scooped neck, armholes, short sleeves that follow
+  the upper arms. Simulated in Blender on the body as the game poses it (20 + 60 + 40 frames, self-collision on). Open for the
+  block it is a CUT SHAPE (a long oval from the nape to 6 cm above the hip joints), not a gown folded aside; on her side the 3.5 cm
+  round the opening is held to the skin, because loose it fell across the spine.
+- **On screen.** The labor room's three notes now say what the figure is: generated for this patient, not reviewed, not obstetric
+  anatomy, positioning an engineering assumption (`LABOR_STAND_IN`, `LABOR_FIGURE`, `LABOR_FIGURE_TAG`).
+- **Not done.** No pre-op holding entry, chart page or roster line exists for her in either content set: the labor room's door is
+  the first place a student meets her, and writing a chart for her is clinical content. In the classic set the roster has its own
+  labor-epidural patient (p14, M. Espinoza, 34 y, 98 kg), who is a different fictional patient and is not the labor room's. No
+  fetal monitor belts, IV line or blood-pressure cuff on the body. No face shapes (she cannot blink or open her mouth).
+
+| Check | Command | 2 Dec |
+|---|---|---|
+| Labor figure and chart agree | `node --test tools/labor_figure.test.mjs` | 3 of 3 |
+| Round 3 and 4 fixes | `tools/regional3_check.py OUT ACCOUNT PORT` | see the review folder's NOTES.md |
+| Stills | `tools/labor_capture.py OUT ACCOUNT PORT [PREFIX]` | 23 per run |
+

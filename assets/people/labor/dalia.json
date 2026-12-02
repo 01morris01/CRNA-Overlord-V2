@@ -1,0 +1,95 @@
+{
+ "id": "dalia",
+ "name": "Ms. Dalia Okonjo-Reyes (fictional)",
+ "chart": {
+  "ageYears": 29,
+  "heightCm": 165,
+  "weightKg": 78,
+  "source": "world/data/neuraxial.js PATIENTS.labor"
+ },
+ "frame": "glTF: +Y up, metres; origin on the mattress top under the middle of her length; head toward -Z; rest pose lying on her back, her left +X",
+ "build": {
+  "bmiWanted": 28.65,
+  "bmiReached": 28.65,
+  "buildNote": "heaviest setting plus 0.32 of the fat shapes"
+ },
+ "pose": {
+  "backTiltDeg": -3.859,
+  "hipExtDeg": 9.571,
+  "neckBaseDeg": 4.89,
+  "neckExtDeg": 1.467,
+  "headGap": -0.0,
+  "forearmTurnDeg.L": 86.427,
+  "forearmTurnDeg.R": -86.427,
+  "armAbductionDeg": 17.21,
+  "forearmOutDeg": 3.823,
+  "shoulderExtDeg": 14.658,
+  "elbowDeg": -20.803,
+  "wristDeg": -1.416,
+  "armsHalfWidth": 0.3,
+  "y_table": 0.112
+ },
+ "pregnantShape": 1.55,
+ "lyingLengthM": 1.697,
+ "bellyTopAboveMattressM": 0.423,
+ "bellyTopAlongTrunk": 0.15,
+ "girthM": {
+  "atBellyTop": 1.2011945406949647,
+  "underBust": 0.9812244185584064,
+  "hips": 1.203602664073706
+ },
+ "joints": {
+  "upperleg01.L": [
+   0.0978,
+   0.1191,
+   -0.0464
+  ],
+  "upperleg01.R": [
+   -0.0978,
+   0.1191,
+   -0.0464
+  ],
+  "lowerleg01.L": [
+   0.1421,
+   0.1099,
+   0.3435
+  ],
+  "neck01": [
+   0.0,
+   0.0659,
+   -0.5919
+  ],
+  "head": [
+   0.0,
+   0.0881,
+   -0.699
+  ],
+  "upperarm01.L": [
+   0.1591,
+   0.0931,
+   -0.5087
+  ],
+  "lowerarm01.L": [
+   0.2294,
+   0.0343,
+   -0.2853
+  ],
+  "wrist.L": [
+   0.2417,
+   0.046,
+   -0.0666
+  ],
+  "foot.L": [
+   0.1721,
+   0.0518,
+   0.7291
+  ]
+ },
+ "source": "MakeHuman base mesh and assets (CC0) via MPFB 2; skin young_african_female; hair afro01 (tinted); eyes high-poly; brows eyebrow010; lashes eyelashes02",
+ "notes": [
+  "Stand-in quality: a generated MakeHuman body, far below the MetaHuman level the owner asked for. Unaccepted, for owner review.",
+  "Belly: MakeHuman stomach-pregnant shape at 1.55 of its full value. Engineering assumption, needs faculty review. Not obstetric anatomy.",
+  "Skin tone and hair follow how this patient has been shown in the labor room since November and the owner's 26 Nov description; not inferred from the name. The face is the generator's. Owner decision.",
+  "No blink or jaw shapes: the face-unit target pack is not installed on the build computer."
+ ]
+}
