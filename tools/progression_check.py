@@ -240,11 +240,14 @@ class Student:
         else:
             await self.give("Fentanyl"); await self.give("Propofol"); await self.until("__ov.periop.case.runner.snapshot().status >= 2"); await d("lash", "mask", "apnea"); await self.give("Rocuronium"); await d("reassess1", "eyes")
             await self.until("(() => { const s = __ov.periop.case.runner.snapshot(); return s.tof === 0 || s.tofRatio === 0; })()", 200); await d("tof")
-        for attempt in range(3):
-            await d("open", "blade"); await pg.wait_for_timeout(1700); await d("view", "tube")
-            await self.until("(() => { const C = __ov.periop.case; return C.lastAttempt && !C.runner.snapshot().intubationInProgress; })()", 90); await pg.wait_for_timeout(300)
+        await pg.click(f'{HUD} [data-speed="1"]')      # the instruments move in real time (by hand, or made for you from the list): laryngoscopy is done with the clock at 1x, as a student does it; at 8x a few seconds of it are a minute of apnea
+        for attempt in range(3):      # the room's laryngoscopy is by hand now (js/or_tube.js): the list's steps make the same movements for you; the engine is given the tube once it is tracheal in the airway model, cuff up, circuit on
+            await d("open", "blade"); await self.until("(() => { const q = __ov.periop.kits.find(q => q.name === 'orTube').state(); return q.scope.inMouth && q.scope.lift > 0.98 && !q.assisted.length; })()", 40); await d("view")
+            if await pg.evaluate("__ov.periop.kits.find(q => q.name === 'orTube').state().blade.scriptedFail"):      # a scripted failed attempt: the epiglottis will not come up; the blade comes out and the attempt ends as failed
+                await d("bladeout"); await self.until("(() => { const C = __ov.periop.case; return C.lastAttempt && !C.runner.snapshot().intubationInProgress && __ov.periop.kits.find(q => q.name === 'orTube').state().scope.where === 'home'; })()", 60); await pg.wait_for_timeout(300); continue
+            await d("tube"); await self.until("(() => { const q = __ov.periop.kits.find(q => q.name === 'orTube').state(); return q.tube.state === 'tracheal' && !q.assisted.length; })()", 40); await d("stylet", "cuff", "circuit"); await self.until("__ov.periop.case.runner.snapshot().airwayDevice === 'intubated'", 60); await pg.wait_for_timeout(300)
             if (await self.snap())["dev"] == "intubated": break
-        await d("bladeout", "stylet", "cuff", "circuit"); await self.vent(mode=1, tv=480, rr=12, peep=5, o2=1, air=1); await pg.fill(f"{HUD} [name=dial]", "2"); await pg.click(f"{HUD} form[data-f=agent] button.on"); await pg.wait_for_timeout(250)
+        await d("bladeout"); await pg.wait_for_timeout(3000); await pg.click(f'{HUD} [data-speed="8"]'); await self.vent(mode=1, tv=480, rr=12, peep=5, o2=1, air=1); await pg.fill(f"{HUD} [name=dial]", "2"); await pg.click(f"{HUD} form[data-f=agent] button.on"); await pg.wait_for_timeout(250)
         await self.until("(() => { const s = __ov.periop.case.runner.snapshot(); return s.capnogramPresent && s.etco2 > 20 && s.ventMode === 1; })()", 90)
         await d("etco2", "chest", "breath", "epigastric", *(["mist", "uncricoid"] if rsi else []), "secure", "reassess2", "agentcheck", "ready"); await pg.wait_for_timeout(400)
         if to_handover:
@@ -253,6 +256,7 @@ class Student:
             await self.until("(() => { const s = __ov.periop.case.runner.snapshot(); return s.spont && s.spontaneousRR >= 8 && s.spontaneousTV >= 5 * __ov.periop.case.weightKg; })()", 200); await d("spont", "untape", "suctionop", "loosen", "reassess3")
             await self.until("__ov.periop.case.runner.snapshot().status === 0", 300); await d("commands", "cuffdown", "extubate"); await pg.wait_for_timeout(700); await d("o2device", "obstruction", "stable", "handover")
         else:
+            self.not_full = await pg.evaluate("(() => { try { return __ov.periop.case.sheet('induction').items.filter(q => q.points !== 2).map(q => [q.n, q.points, q.by, String(q.text || '').slice(0, 70), q.missing || null]); } catch (e) { return String(e); } })()")      # for the report: what the room has not seen fully performed, before the rubric is closed
             await pg.click(f"{HUD} [data-end]")      # the check-off is the induction: the case is ended once the rubric is closed
         await pg.wait_for_function("!document.getElementById('wPlace').hidden && document.getElementById('wPlace').innerText.toLowerCase().includes('debrief')", timeout=30000); await pg.wait_for_timeout(800)
         last = await pg.evaluate("__ov.periop.last"); return last
@@ -323,7 +327,7 @@ async def scenario_a(browser):
     ok("check-off: a standard induction run from memory (every step typed in plain words) passes the program's rubric, through emergence to handover", last["kind"] == "standard" and last["steps"] == "memory" and not last["rubricOpened"] and last["inductionPass"] is True and last["emergencePass"] is True and last["ended"] == "handover", json.dumps({k: last[k] for k in ["induction", "emergence", "steps", "ended", "unplanned"]}))
     ok("five of six: still the Simulation Center, nothing unlocked, no announcement", st["stage"] == [] and st["unlocks"] == [] and not any("Unlocked" in t for t in s.toasts), s.toasts[-2:])
     await s.leave_case(); last = await s.case("p52", "memory", rsi=True, to_handover=False); await pg.wait_for_timeout(900); await s.shot("checkoff-rsi-debrief"); st = await pg.evaluate(SAVE)
-    ok("check-off: a rapid sequence induction from memory passes the program's own rubric", last["kind"] == "rsi" and last["steps"] == "memory" and last["inductionPass"] is True, json.dumps({k: last[k] for k in ["induction", "steps", "ended"]}))
+    ok("check-off: a rapid sequence induction from memory passes the program's own rubric", last["kind"] == "rsi" and last["steps"] == "memory" and last["inductionPass"] is True, json.dumps({**{k: last[k] for k in ["induction", "steps", "ended"]}, "not_fully_performed_before_closing": getattr(s, "not_full", None)}))
     ok("the sixth task begins clinicals at that moment: a dated milestone and exactly one unlock, the clinical scrubs", st["stage"] == ["clinicals"] and [u[:2] for u in st["unlocks"]] == [["clinical-scrubs", "clinicals"]] and st["tier"]["clinicalAt"] == st["unlocks"][0][2], json.dumps(st["unlocks"]))
     ok("the learner is told once, in words", sum("Unlocked: Merriwether clinical scrubs" in t for t in s.toasts) == 1, [t[:70] for t in s.toasts if "Unlocked" in t])
     await s.leave_case(); await pg.wait_for_timeout(1500)

@@ -145,6 +145,9 @@ class Airway:
         """AIM: a finger put down on the pad where the tip is to be steered (left and forward, each -1..1) and lifted."""
         c = self.controls()["aim"]; top, bot = 20, 6; cx = c["x"] + c["w"] / 2; cy = c["y"] + top + (c["h"] - top - bot) / 2
         self.tap(cx - left * (c["w"] / 2 - 12), cy - forward * ((c["h"] - top - bot) / 2 - 10)); return self.tk()
+    def closer(self):
+        """The "Closer look (magnified)" button."""
+        c = self.controls()["zoom"]; self.tap(c["x"] + c["w"] / 2, c["y"] + c["h"] / 2); self.s.wait(600); return self.tk()
     def pressure(self):
         c = self.controls()["elm"]; self.tap(c["x"] + c["w"] / 2, c["y"] + c["h"] / 2); return self.tk()
 
