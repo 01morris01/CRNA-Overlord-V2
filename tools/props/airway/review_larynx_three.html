@@ -1,8 +1,9 @@
 <!doctype html>
-<!-- review_larynx_three.html: larynx_view.glb in three.js r170 (the version the world uses), seen from its own `eye` anchor with
-     one spot lamp on the line of sight (plus a weak even light standing in for bounced light), to show that the morph targets and the material survive the finished file.
-     Driven by review_larynx_three.py (Playwright); ?file=URL. For debugging: &double=1 (force double-sided), &nomorphnormals=1
-     (drop the targets' normals), &normals=1 (normal material); LARYNX_QUERY passes these through the runner. -->
+<!-- review_larynx_three.html: the FINISHED larynx_view.glb in three.js r170 (the version the world uses), seen from its own `eye`
+     anchor with one spot lamp at the eye (plus a dim room environment standing in for bounced light and giving the steel something to reflect), with a finished laryngoscope
+     seated by the file's `blade_pose` extras. Shows that the morph targets, the material and the per-vertex structure ids
+     (`_STRUCTURE`, which three.js exposes as geometry.attributes._structure) survive the finished file.
+     Driven by review_larynx_three.py (Playwright); ?file=URL&mac=URL&miller=URL&size=1600. -->
 <html><head><meta charset="utf-8"><title>larynx review</title>
 <style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -11,42 +12,51 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const q = new URLSearchParams(location.search); const S = +(q.get('size') || 800);
+const q = new URLSearchParams(location.search); const S = +(q.get('size') || 1600);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(S, S); renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.12;   // so the steel blade is not black; it also stands in for bounced light
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
-const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(q.get('file')); const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
+const loader = new GLTFLoader().setDRACOLoader(draco);
+const gltf = await loader.loadAsync(q.get('file')); const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
 const N = {}; root.traverse((o) => { if (o.name) N[o.name] = o; });
-const mesh = N.mucosa.isMesh ? N.mucosa : N.mucosa.children.find((c) => c.isMesh); const mat = mesh.material;
-if (q.get('double')) mat.side = THREE.DoubleSide;
-if (q.get('nomorphnormals')) { delete mesh.geometry.morphAttributes.normal; }
-if (q.get('normals')) mesh.material = new THREE.MeshNormalMaterial();
+const meshOf = (n) => (N[n].isMesh ? N[n] : N[n].children.find((c) => c.isMesh));
+const mesh = meshOf('mucosa'), lower = meshOf('teeth_lower'); const mat = mesh.material; const top = root.getObjectByName('larynx_view'); const X = top.userData;
+const blades = {};
+for (const k of ['mac', 'miller']) if (q.get(k)) { const g = await loader.loadAsync(q.get(k)); const h = new THREE.Group(); h.add(g.scene); h.matrixAutoUpdate = false; h.visible = false; top.add(h); blades[k] = h; }
 const P = (n) => N[n].getWorldPosition(new THREE.Vector3());
-const eye = P('eye'), glottis = P('glottis_center'), teeth = P('incisors_upper'); const axis = eye.clone().sub(glottis).normalize();
+const eye = P('eye'), glottis = P('glottis_center'), teeth = P('incisors_upper');
 const camera = new THREE.PerspectiveCamera(10, 1, 0.005, 5); N.eye.updateWorldMatrix(true, false);
 camera.position.copy(eye); camera.quaternion.setFromRotationMatrix(N.eye.matrixWorld);       // the anchor's own frame: -Z toward the glottis, +Y the patient's front
-const dist = eye.clone().sub(teeth).dot(axis); camera.fov = 2 * Math.atan(0.015 / dist) * 180 / Math.PI; camera.updateProjectionMatrix();
-const lamp = new THREE.SpotLight(0xfff4e6, 1.0, 0, Math.PI * 35 / 180, 0.5, 2); lamp.position.copy(glottis).addScaledVector(axis, 0.110); lamp.target.position.copy(glottis); lamp.intensity = 0.06; scene.add(lamp, lamp.target);
-// a dark plate where a blade would lie on the tongue (a stand-in, as in review_larynx.py); it follows the tongue base
-const v1 = P('vallecula'), v0 = new THREE.Vector3(...root.getObjectByName('larynx_view').userData.anchors_at_lift_0.vallecula).applyMatrix4(root.getObjectByName('larynx_view').matrixWorld);
-const plate = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x15151a, roughness: 0.6, side: THREE.DoubleSide })); scene.add(plate);
-const setPlate = (lift) => {
-  const lo = P('incisors_lower'), up = P('incisors_upper'), v = v0.clone().lerp(v1, lift); lo.addScaledVector(up.clone().sub(lo).normalize(), 0.012); const d = lo.clone().sub(v).normalize();
-  const a0 = v.clone().addScaledVector(d, 0.034), a1 = lo.clone().addScaledVector(d, 0.03), r = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(0.022);
-  plate.geometry.dispose(); plate.geometry = new THREE.BufferGeometry().setFromPoints([a0.clone().sub(r), a0.clone().add(r), a1.clone().add(r), a1.clone().sub(r)]); plate.geometry.setIndex([0, 1, 2, 0, 2, 3]); plate.geometry.computeVertexNormals();
+const view = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); const dist = teeth.clone().sub(eye).dot(view);
+const lamp = new THREE.SpotLight(0xfff4e6, 0.9, 0, Math.PI * 6 / 180, 0.4, 2); lamp.position.copy(eye); lamp.target.position.copy(glottis); scene.add(lamp, lamp.target);
+// the visibility pass: flat colour by structure id, same mesh, same morphs
+const PAL = [[0.25, 0.25, 0.25], [1, 0.85, 0.1], [1, 0.3, 0.9], [0.2, 0.9, 1], [0.1, 0.4, 1], [0.2, 1, 0.3], [1, 0.5, 0], [0.9, 0.2, 0.2], [0.6, 0.4, 1]];
+const idMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+idMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = 'attribute float _structure;\nflat varying float vId;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vId = _structure;');
+  sh.fragmentShader = 'flat varying float vId;\n' + sh.fragmentShader.replace('#include <color_fragment>', `vec3 pal[9] = vec3[9](${PAL.map((c) => `vec3(${c.map((v) => v.toFixed(2)).join(',')})`).join(',')}); diffuseColor.rgb = pal[int(vId + 0.5)];`);
 };
-// three.js has no bounced light: a weak even light stands in for it, or every surface edge-on to the lamp is black
-scene.add(new THREE.AmbientLight(0xffd8d0, 0.12));
-const dict = mesh.morphTargetDictionary || {};
-window.REPORT = { three: THREE.REVISION, morphTargets: Object.keys(dict), morphPositions: (mesh.geometry.morphAttributes.position || []).length, morphNormals: (mesh.geometry.morphAttributes.normal || []).length,
-  vertices: mesh.geometry.attributes.position.count, triangles: mesh.geometry.index.count / 3, material: mat.type, doubleSided: mat.side === THREE.DoubleSide, map: !!mat.map, normalMap: !!mat.normalMap, roughnessMap: !!mat.roughnessMap, clearcoat: mat.clearcoat,
-  nodes: Object.keys(N), camera_axis_error_deg: new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).angleTo(glottis.clone().sub(eye)) * 180 / Math.PI, asset: gltf.asset };
-window.setView = (w, zoom) => {
+const dict = mesh.morphTargetDictionary || {}; const sid = mesh.geometry.attributes._structure; const hist = new Array(9).fill(0);
+if (sid) for (let i = 0; i < sid.count; i++) hist[sid.getX(i)]++;
+window.REPORT = { three: THREE.REVISION, morphTargets: Object.keys(dict), lowerTeethMorphs: Object.keys(lower.morphTargetDictionary || {}), morphPositions: (mesh.geometry.morphAttributes.position || []).length, morphNormals: (mesh.geometry.morphAttributes.normal || []).length,
+  initialInfluences: Array.from(mesh.morphTargetInfluences), vertices: mesh.geometry.attributes.position.count, triangles: mesh.geometry.index.count / 3, material: mat.type, doubleSided: mat.side === THREE.DoubleSide, map: !!mat.map, normalMap: !!mat.normalMap,
+  roughnessMap: !!mat.roughnessMap, clearcoat: mat.clearcoat, sheen: mat.sheen, structureAttribute: sid ? sid.array.constructor.name : null, structureIds: X.structure_ids, verticesPerStructure: hist, nodes: Object.keys(N),
+  bladePoses: Object.keys(X.blade_pose || {}), blades: Object.keys(blades), camera_axis_error_deg: view.angleTo(glottis.clone().sub(eye)) * 180 / Math.PI, eye_to_teeth_mm: dist * 1000, asset: gltf.asset };
+window.setView = (w, widthMm, blade, ids) => {
+  const t = w.epiglottis_lift || 0; w = Object.assign({}, w, { epiglottis_lift_mid: 4 * t * (1 - t) });
   for (const [k, i] of Object.entries(dict)) mesh.morphTargetInfluences[i] = w[k] || 0;
-  setPlate(w.epiglottis_lift || 0);
-  camera.zoom = zoom || 1; camera.updateProjectionMatrix(); renderer.render(scene, camera); return true;
+  lower.morphTargetInfluences[lower.morphTargetDictionary.mouth_open] = w.mouth_open || 0;
+  for (const [k, h] of Object.entries(blades)) {
+    h.visible = (k === blade) && !ids;
+    if (k === blade) { const a = new THREE.Matrix4().set(...X.blade_pose[k].lift_0), b = new THREE.Matrix4().set(...X.blade_pose[k].lift_1); const pa = new THREE.Vector3(), qa = new THREE.Quaternion(), sa = new THREE.Vector3(), pb = new THREE.Vector3(), qb = new THREE.Quaternion();
+      a.decompose(pa, qa, sa); b.decompose(pb, qb, sa); h.matrix.compose(pa.lerp(pb, t), qa.slerp(qb, t), new THREE.Vector3(1, 1, 1)); h.matrixWorldNeedsUpdate = true; }
+  }
+  mesh.material = ids ? idMat : mat; scene.background = new THREE.Color(0x000000);
+  camera.fov = 2 * Math.atan(widthMm * 0.0005 / dist) * 180 / Math.PI; camera.updateProjectionMatrix(); lamp.angle = Math.max(0.035, 1.3 * Math.atan(widthMm * 0.0005 / dist)); renderer.render(scene, camera); return true;
 };
 window.READY = true;
 </script></body></html>

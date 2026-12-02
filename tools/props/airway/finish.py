@@ -1,13 +1,14 @@
 """finish.py: compress a raw export with gltf-transform and check it against what the runtime expects.
 
    python3 -I tools/props/airway/finish.py RAW.glb OUT.glb [--nodes a,b,c] [--max-tris 15000] [--max-bytes 2000000] [--tex 1024]
-                                           [--pack-morphs 1 [--flat-normal-targets name,name]] [--asset-json FILE]
+                                           [--pack-morphs 1 [--flat-normal-targets name,name] [--u8-attributes _NAME,...]] [--asset-json FILE]
 
 --pack-morphs is for a large mesh with morph targets, which Draco leaves as plain floats and which force its bulky
 order-keeping coding: the targets are taken off before compression and put back afterwards in Draco's vertex order as sparse,
 quantized accessors (KHR_mesh_quantization: position deltas as normalized int16, 0.03 mm steps; normal deltas as normalized
 int8, refitted where a surface turns too far for that range). Needs numpy and the Draco library that ships with Blender.
 --flat-normal-targets drops the normal deltas of the named targets (a movement that hardly turns the surface).
+--u8-attributes rewrites the named custom vertex attributes (floats in the raw export) as unsigned bytes.
 --asset-json merges {"copyright": ..., "extras": {...}} into the file's `asset` (licence and attribution).
 
 Draco geometry, WebP textures (at most --tex px), no simplification, and nothing joined, flattened, instanced or pruned (the
@@ -84,6 +85,19 @@ def _read_accessor(doc, blob, i):
 
 def _append_view(doc, blob, arr):
     blob += b'\0' * ((4 - len(blob) % 4) % 4); doc['bufferViews'].append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': arr.nbytes}); blob += arr.tobytes(); return len(doc['bufferViews']) - 1
+
+
+def u8_attributes(path, names):
+    """Rewrite the named custom vertex attributes (exported as floats) as unsigned bytes, which Draco then keeps exactly."""
+    import numpy as np
+    doc, blob = _glb(path)
+    for m in doc['meshes']:
+        for p in m['primitives']:
+            for k in names:
+                if k in p['attributes']:
+                    v = np.clip(np.round(_read_accessor(doc, blob, p['attributes'][k])), 0, 255).astype('u1'); bv = _append_view(doc, blob, np.ascontiguousarray(v.ravel()))
+                    doc['accessors'].append({'bufferView': bv, 'componentType': 5121, 'count': len(v), 'type': 'SCALAR'}); p['attributes'][k] = len(doc['accessors']) - 1
+    _write_glb(path, doc, blob)
 
 
 def strip_morphs(raw, tmp):
@@ -191,6 +205,9 @@ def main():
     tex = opts.get('tex', '1024'); saved = None
     if opts.get('pack-morphs'): tmp = out + '.nomorph.glb'; saved = strip_morphs(raw, tmp); src = tmp
     else: src = raw
+    if opts.get('u8-attributes'):
+        assert saved is not None, '--u8-attributes needs --pack-morphs (it rewrites the temporary copy)'
+        u8_attributes(src, [n for n in opts['u8-attributes'].split(',') if n])
     cmd = ['npx', '-y', '@gltf-transform/cli@4', 'optimize', src, out, '--compress', opts.get('compress', 'draco'), '--texture-compress', 'webp', '--texture-size', tex,
            '--simplify', 'false', '--join', 'false', '--flatten', 'false', '--instance', 'false', '--palette', 'false', '--prune', 'false', '--prune-attributes', 'false']
     r = subprocess.run(cmd, capture_output=True, text=True)
