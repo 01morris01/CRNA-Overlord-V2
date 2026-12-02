@@ -34,50 +34,66 @@ Earlier files in this folder (`nibp_cuff.glb`, `spo2_probe.glb`, `airway.json`) 
 ISO 5356-1 (publisher preview): 22 mm cone 22.37 mm at 15 mm, 15 mm cone 15.47 mm at 10 mm, taper 1:40. ISO 80369-7 / ISO 594-1:
 male Luer 6 % taper. Ehrenwerth, Anesthesia Equipment, 3rd ed.: mask construction, 22 mm circuit, bag sizes, ascending bellows.
 
-## `larynx_view.glb`: the airway as seen down a laryngoscope blade (added 1 Dec 2026)
+## `larynx_view.glb`: the airway from the lips to the main bronchi, as seen down a laryngoscope blade (1 Dec 2026; rebuilt 2 Dec 2026)
 
-**Licence: CC BY-SA 4.0** (`LICENSE-larynx_view.txt`), because it is derived from Z-Anatomy. Required credits, both:
+**Licence: CC BY-SA 4.0** (`LICENSE-larynx_view.txt`), because it is derived from Z-Anatomy (its teeth are in the file; the
+rest is drawn over its skeleton). Required credits, both:
 "Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0" and "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan".
 The same text is in the file's `asset.copyright` and `asset.extras`, and in the root node's extras. Everything else in this
 folder keeps its own licence. An asset only: nothing in the game loads it yet.
 
 | | |
 |---|---|
-| Made from | Z-Anatomy `Startup.blend` (https://github.com/Z-Anatomy/Models-of-human-anatomy, downloaded 1 Dec 2026, kept outside the repository). Opened only with `blender -b --factory-startup --disable-autoexec`; its template scripts were never installed or run. `tools/props/airway/extract_larynx_source.py` copies the few objects needed into a small working file once |
-| Built by | `tools/props/airway/build_larynx.py` (shape and movements in `larynx_field.py`), compressed by `finish.py --pack-morphs`; `build_all.sh` runs both |
-| From Z-Anatomy (measured, true scale and place) | The cartilage framework the lining is drawn over: epiglottis (lean, width, length), arytenoid and corniculate cartilages, the inside of the thyroid angle (anterior commissure), the cricoid ring, the trachea's width and backward slope, the back wall of the pharynx (constrictors), the hyoid, the upper incisors. **None of these meshes is in the file** (they would be hidden); the build prints how much of each lies inside the modelled tissue, and the numbers are in the root extras (`cartilage_check`) |
-| Modelled here (ENGINEERING / ARTISTIC ASSUMPTIONS) | All soft tissue: one continuous lining made as the zero surface of a hand-written distance field, then meshed and thinned: tongue base (where a blade would hold it), vallecula with the median and lateral glosso-epiglottic folds, the epiglottis's covering and rim, aryepiglottic folds with cuneiform and corniculate tubercles, arytenoid mounds and the interarytenoid notch, vestibular folds, ventricle, vocal folds, subglottis, tracheal rings (pitch 3.9 mm assumed), piriform recesses, back wall, and the oesophageal inlet as a shut crease behind the arytenoids. Every thickness and shape is an assumption |
-| Textures | Generated in the build (no photographs): colour 1024 px, normal 768 px, roughness 512 px, WebP. Mottling, faint vessels (level lines of noise), fine wet relief. All colours are assumptions |
-| Cited facts built to | Cooper, "Airway Management", *Anesthesia for Medical Students* ch. 2; Merck Manual Professional, "Tracheal Intubation": the epiglottis sits just caudal to the tongue base with the vallecula in front of it; lifting there raises the epiglottis and shows the arytenoids and posterior commissure, the vocal folds and the vestibular folds; the vocal folds form a triangle with its apex at the anterior commissure (not always visible) and its base between the corniculate cartilages; the oesophageal inlet lies behind the arytenoids. **No other clinical claim is made**, and no faculty member has reviewed the model |
-| Size | 548 KB; 34,023 triangles (33,999 lining + 24 cap); 20,555 vertices; one material `mucosa_wet` (double-sided, clearcoat) and `trachea_dark` |
-| glTF extensions | `KHR_draco_mesh_compression`, `EXT_texture_webp`, `KHR_mesh_quantization` (all required), `KHR_materials_clearcoat`, `KHR_materials_specular`. The morph targets are sparse, quantized accessors (three.js r170 reads them; checked) |
+| Made from | Z-Anatomy `Startup.blend` (https://github.com/Z-Anatomy/Models-of-human-anatomy, downloaded 1 Dec 2026, kept outside the repository). Opened only with `blender -b --factory-startup --disable-autoexec`; its template scripts were never installed or run. `tools/props/airway/extract_larynx_source.py` copies the objects needed into two small working files once (`za_airway.blend`, `za_mouth.blend`) |
+| Built by | `tools/props/airway/build_larynx.py` (shape and movements in `larynx_field.py`), compressed by `finish.py --pack-morphs 1 --u8-attributes _STRUCTURE`; `build_all.sh` runs both, after the laryngoscopes (the build reads the two finished blades to seat them and to shape the tongue under each) |
+| From Z-Anatomy, IN the file | Its 28 teeth (no third molars), cut 3 mm inside the gum, thinned to about 230 triangles each, turned with the head (upper) and the open jaw (lower): nodes `teeth_upper`, `teeth_lower` |
+| From Z-Anatomy, measured (true scale and place; not in the file) | Laryngeal cartilages (epiglottis, arytenoid, corniculate, thyroid, cricoid), hyoid, trachea, the carina and the directions of the main bronchi, the front of the cervical spine, incisor edges, both dental arches, the hard palate's midline, where the soft palate and uvula hang. The build prints how much of each cartilage lies inside the modelled tissue (root extras `cartilage_check`) and the distances the scale was checked by (`measurements_mm`) |
+| Modelled here (ENGINEERING / ARTISTIC ASSUMPTIONS, no clinical authority) | **Every soft-tissue shape, colour and movement.** One continuous lining, the zero surface of a hand-written distance field, meshed and thinned: lips and a boss of face round them (a stand-in, not a likeness), gums, cheeks, hard palate with a hint of rugae, soft palate and uvula, palatoglossal and palatopharyngeal pillars with the tonsils between, tongue (a height field about an axis in its root), tongue base, vallecula with the median and lateral glosso-epiglottic folds, the epiglottis's covering (curled leaf, thin free edge, tubercle), aryepiglottic folds with the cuneiform and corniculate swellings, arytenoid mounds and interarytenoid notch, vestibular folds, ventricle, vocal folds, subglottis, trachea with rings (pitch 3.9 mm assumed) to the carina, 26 mm of both main bronchi (blind ends), piriform recesses funnelling behind the cricoid into the oesophagus drawn as a shut transverse slit (1.7 mm open, 16 mm wide, 33 mm long, blind end), the back wall from a blind nasopharynx stub down. Also assumed: the 40 degree head turn that stands in for the sniffing position, the jaw's pivot and its 20 and 45 mm openings, the eye 350 mm from the mouth |
+| Textures | Generated in the build (no photographs): colour 2048 px, normal 1024 px, roughness 512 px, WebP. Colour by region (painted per vertex from the field), mottling, tongue papillae, vessels grown as branching trees along the surface (they thin toward their ends and toward the free edge of the epiglottis and stay off the vocal folds), smoother patches where fluid would pool. All colours are assumptions |
+| Cited facts built to | Cooper, "Airway Management", *Anesthesia for Medical Students* ch. 2; Merck Manual Professional, "Tracheal Intubation": the epiglottis sits just caudal to the tongue base with the vallecula in front of it; a curved blade goes in on the right, the tongue is deflected left and compressed forward, the tip goes in the vallecula; lifting raises the epiglottis and shows the arytenoids and posterior commissure, the vocal folds and the vestibular folds; the vocal folds form a triangle with its apex at the anterior commissure (not always visible) and its base between the corniculate cartilages; the oesophageal inlet lies behind the arytenoids; pressure on the larynx from outside can improve the view. **No other clinical claim is made**, and no faculty member has reviewed the model |
+| Size | 1,182,608 bytes; 54,421 triangles (48,000 lining + 3,211 lower teeth + 3,210 upper teeth); materials `mucosa_wet` (double-sided, clearcoat, a little red emission in place of light scattered under the surface) and `enamel` |
+| glTF extensions | `KHR_draco_mesh_compression`, `EXT_texture_webp`, `KHR_mesh_quantization` (all required), `KHR_materials_clearcoat`, `KHR_materials_specular`. The morph targets are sparse, quantized accessors (three.js r170 reads them; checked by `review_larynx_three.py`) |
 
-**Frame.** Metres, glTF axes. Origin = the midpoint of the upper incisors' edge. The patient is in the **anatomical position
-(upright)**: +Y toward the top of the head, +Z toward the patient's front, +X toward the patient's left; lay the node down for a
-supine patient. Z-Anatomy's head is in the neutral position, from which no straight line reaches the glottis, so the upper
-incisors are turned 40 degrees about a transverse axis near the atlanto-occipital joint (an assumption standing in for the
-sniffing position; the neck's flexion is not modelled). The line of sight then makes 33.3 degrees with the anatomical vertical.
+**Frame.** Metres, glTF axes. Origin = the midpoint of the upper incisors' edge with the head turned back 40 degrees. The
+patient is in the **anatomical position (upright)**: +Y toward the top of the head, +Z toward the patient's front, +X toward
+the patient's left; lay the node down for a supine patient. The line of sight makes 34.5 degrees with the neck's vertical.
 
-**Nodes.** `larynx_view` (root) > `mucosa` (morph targets), `trachea_cap` (a dark disc closing the cut trachea, 60 mm below the folds).
+**Nodes.** `larynx_view` (root) > `mucosa` (morph targets, `_STRUCTURE` ids), `teeth_upper`, `teeth_lower` (morph target
+`mouth_open`), and the anchors. There is no `trachea_cap` any more: the bronchi end blind inside the lining.
 
-**Morph targets on `mucosa`, each 0..1.**
-- `epiglottis_lift`: 0 = the epiglottis fallen back over the inlet, hiding the glottis from `eye`; 1 = lifted forward against the tongue base, which is carried 7.5 mm forward with it. A straight-line blend of a 68 degree turn: in between, the leaf is up to about 12 % short.
-- `glottis_open`: 0 = folds together in the midline; 1 = apart (assumed abduction: vocal processes 3.8 mm from the midline; the Z-Anatomy arytenoids sit at about 2.5 mm, which the lining matches near 0.6).
-- `larynx_posterior`: the larynx carried 3 mm back and 3 mm toward the head; the back wall of the pharynx, the tongue base and the lower trachea stay.
+**Morph targets on `mucosa`, each 0..1.** Rest shape: mouth 20 mm, tongue at rest, epiglottis fallen back, folds together.
+- `epiglottis_lift`: 0 = fallen back over the inlet (hides the glottis from `eye`); 1 = turned 73 degrees forward against the tongue base, which is carried forward with it (16 to 25 mm at the hyoid's level: an assumption).
+- `epiglottis_lift_mid`: the in-between corrective. **Always set it to 4t(1-t)** with t = `epiglottis_lift`. With it the leaf turns on an arc instead of a straight line.
+- `epiglottis_down`: 1 = the leaf pressed 9 degrees further back over the inlet (a blade tip too deep or one that missed). Use with lift 0. It is a small movement (6 mm at the tip): the fallen leaf is already close to the back wall.
+- `glottis_open`: 0 = folds together; 1 = apart (assumed: vocal processes 3.8 mm from the midline).
+- `larynx_posterior`: the larynx carried 3 mm back and 3 mm toward the head.
+- `mouth_open`: 0 = 20 mm, 1 = 45 mm between the incisor edges. Set the same weight on `teeth_lower`.
+- `tongue_compress`: 1 = the tongue pressed off the line of sight as the **Miller** blade seated at `miller_tip_seat` leaves it.
+- `tongue_left`: with `tongue_compress` 1, 1 = the tongue as the **Macintosh** blade seated at `mac_tip_seat` leaves it (flat under the spatula, held to the patient's left).
 
-**Anchors** (empties; positions also in the root extras): `vallecula` and `epiglottis_tip` (both at `epiglottis_lift` = 1; their
-lift = 0 places are in `anchors_at_lift_0`), `glottis_center` (+Z up the airway), `anterior_commissure`, `posterior_commissure`,
-`arytenoid_l`, `arytenoid_r` (corniculate tubercles at `glottis_open` = 1; they move 3.7 mm toward the midline at 0),
-`esophagus_inlet`, `trachea_axis` (+Z down the trachea), `incisors_upper` (the origin), `incisors_lower` (mouth open 40 mm,
-assumed), `eye` (300 mm outside the teeth, assumed; -Z toward the glottis, +Y toward the patient's front).
+**Anchors** (empties; positions also in the root extras). At `epiglottis_lift` 1, with their lift 0 places in
+`anchors_at_lift_0`: `vallecula`, `epiglottis_tip`, `mac_tip_seat`, `miller_tip_seat`. Fixed: `glottis_center` (+Z up the airway),
+`anterior_commissure`, `posterior_commissure`, `arytenoid_l`, `arytenoid_r`, `vocal_process_l`, `vocal_process_r` (glottis open;
+`arytenoid_closed_dx_m`, `vocal_process_closed_dx_m` say how far they move), `esophagus_inlet`, `esophagus_axis` (+Z down the
+oesophagus), `cricoid_posterior`, `trachea_axis` (+Z down the trachea), `carina`, `bronchus_r`, `bronchus_l` (+Z down each),
+`incisors_upper` (the origin), `incisors_lower` (mouth 45 mm; 20 mm place in the extras), `uvula`, `tongue_tip`, `tongue_base`,
+`eye` (350 mm from the mouth, assumed; -Z toward the glottis, +Y toward the patient's front). Root extras `blade_pose` holds
+the node matrices that seat `laryngoscope_mac.glb` and `laryngoscope_miller.glb` at lift 0 and 1.
 
-**Review pictures** (not an acceptance): `~/Developer/crna-builds/overlord-pilot/review/larynx-20261201/` (`sheet.png`, `sheet_three.png`),
-made by `tools/props/airway/review_larynx.py` (Cycles) and `review_larynx_three.py` (three.js r170).
+**Structure ids.** Every vertex of `mucosa` carries the custom attribute `_STRUCTURE` (unsigned byte), an index into the root
+extras' `structure_ids`: id_other, id_epiglottis, id_arytenoids, id_folds_posterior, id_folds_anterior, id_trachea,
+id_esophagus_inlet, id_tongue, id_palate_uvula. Same mesh, so it deforms with the same morphs. three.js exposes it as
+`geometry.attributes._structure`; draw it with a `flat` varying (see `tools/props/airway/review_larynx_three.html`).
 
-**Known shortfalls.** Stylised, not photographic: clean, evenly coloured, with synthetic highlights. From `eye` the anterior
-commissure stays hidden under the base of the epiglottis unless `larynx_posterior` is applied, and the vestibular folds and
-ventricle are plain only from above. The arytenoid mounds read as smooth knobs on straight columns; the oesophageal inlet is a
-dark ledge rather than a convincing slit. The lining stops 69 mm above the folds: no palate, uvula, tonsils or oral tongue.
-At `epiglottis_lift` 1 the floor of the vallecula folds over on itself inside the cleft. About a third of the hyoid lies in
-front of the drawn tongue base (a blade moves the hyoid; this skeleton is not moved). Self-intersection was not tested
-between morph extremes. Visual unaccepted; unreviewed by faculty.
+**Review pictures** (not an acceptance): `~/Developer/crna-builds/overlord-pilot/review/larynx-20261202/` (`01-scale-camera.png`
+to `07-three.png`, `sheet.png`, `commissure.md`, `intersections.txt`), made by `tools/props/airway/review_larynx.py` (Cycles, and
+the ray and self-intersection checks) and `review_larynx_three.py` (three.js r170).
+
+**Known shortfalls.** Not photographic: clean, generated colour, synthetic highlights. The face is a featureless boss with the
+upper lip drawn thin and pulled back. With no blade drawn the pressed tongue shows the hollow the blade would lie in. The
+aryepiglottic folds at full lift are long straight rolls. The anterior commissure stays 0.7 to 1.4 mm under the root of the
+epiglottis from `eye` at full lift (see `commissure.md`), and the full view rests on carrying the tongue base 16 to 25 mm
+forward, which is not cited. The oesophagus is a slit 1.7 mm open, not truly shut. A few triangles still cross at
+`epiglottis_lift` 1 (leaf against tongue base) and many at `epiglottis_down` 1 with `larynx_posterior` 1 (leaf tip into the back
+wall); `intersections.txt` lists every pose tested. The Z-Anatomy hyoid is not moved by the lift (it is not in the file).
+Visual unaccepted; unreviewed by faculty.
