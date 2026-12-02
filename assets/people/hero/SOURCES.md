@@ -70,3 +70,11 @@ back, twill-tape ties at the back, shoulder snaps): Wikipedia, "Hospital gown" (
 copied from it. The panel layout (one front, two overlapping back panels, cap sleeves, two neck ties, no waist tie) is an
 engineering choice written in `gown.py`. No third-party asset was added.
 
+## 1 Dec 2026: the gowns re-simulated on changed poses
+
+Same five files, same scripts. The poses changed in `world/js/neuraxial_pose.js` (sitting: elbows straightened and hands on the
+thighs short of the knees; on the side: the upper thigh lowered onto the lower one, both arms left as they lie when flat), so the
+joints the old files were made for no longer matched. `gown.py` now leaves the forearms and hands out of the cloth's collider in
+every pose (before: sitting only), so the cloth lies under them where they rest on the body. `p25_lod1.glb` is unchanged: the 84
+triangles of its skin that join forearm or hand to trunk or thigh (made when the mesh was reduced with the arms lying on the
+flanks) are left undrawn by the game when it loads the file. No third-party asset was added.

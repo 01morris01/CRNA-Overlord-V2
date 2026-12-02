@@ -95,9 +95,11 @@ def body(pose):
     Vb, Vh = frames(pose, 'skin_body'), frames(pose, 'skin_head'); Fb, Fh = faces('skin_body'), faces('skin_head') + len(Vb[0])
     V = [np.vstack([a, b]) for a, b in zip(Vb, Vh)]; F = np.vstack([Fb, Fh])
     J = {k: C(v) for k, v in D['poses'][pose]['joints'].items()}
-    if pose == 'sitting':
-        # the forearms and hands come to rest on the lap: they are left out of the collider so the cloth on the thighs lies under
-        # them instead of being pinched between forearm and thigh (they touch); the upper arms stay in (the sleeves are on them)
+    if True:
+        # the forearms and hands rest on the body in every pose (on the thighs sitting; on the flanks and hips lying flat and on the
+        # side): they are left out of the collider so the cloth lies under them instead of being pinched between forearm and body
+        # (they touch); the upper arms stay in (the sleeves are on them). Until 1 Dec this was done for sitting only, and lying flat
+        # the cloth was pushed out over the forearms and hands, which then showed only as elbows coming through holes
         fin = V[-1]; arm = np.zeros(len(fin), bool)
         for sd in ('L', 'R'):
             e, w = J['lowerarm01.' + sd], J['wrist.' + sd]; w2 = w + (w - e) * 0.45; d = w2 - e; t = np.clip(((fin - e) @ d) / (d @ d), 0, 1); arm |= np.linalg.norm(fin - (e + t[:, None] * d), axis=1) < 0.075
