@@ -54,7 +54,7 @@
  */
 import * as THREE from 'three';
 import { mountHandInput, arcFrame, pxToLine } from './or_manip.js';
-import { ASSUME, assumptions, bladeStep, sweepOf, tubeFrom, tubeNew, tubeStep, aimPoint, arcThrough, chordOf, arcOf } from './airway_model.js';
+import { ASSUME, assumptions, bladeStep, sweepOf, tubeFrom, tubeNew, tubeStep, aimPoint, leafHit, arcThrough, chordOf, arcOf } from './airway_model.js';
 import { mountLarynxView } from './or_view.js';
 import { mountLxUI } from './or_lx_ui.js';
 
@@ -398,7 +398,7 @@ export async function mountTube({ world, hands, periop, airway }) {
       try { const s0 = C.runner.intubationAttemptStatus(); C.runner.configureIntubationAttempts({ failedIntubationAttempts: s0.failedIntubationAttempts, attemptDurationSeconds: 86400 }); } catch (e) { console.warn('airway: the engine has no operator-ended attempt', e); st.manual = false; }
       // ---- the case's own actions, when the step list or a spoken word asks for them: the same movements, made for you (labelled as such in what is said)
       C.hooks.tube = () => { if (selfAct) return null; if (inLumen() && st.tube.m.route === 'trachea') return { say: 'The tube is already through the cords.' }; if (tubed()) return null; if (!inProg()) return { ok: false, say: 'There is no laryngoscopy under way: the blade goes in first.' };
-        if (!(report && report.foldsSeen) && st.scope.where === 'mouth' && !anims.some((a) => a.tool === 'scope')) return { ok: false, say: 'The vocal folds are not in view: the tube is not passed for you without a view. Improve the view, or pass it yourself.' };
+        if (st.scope.where === 'mouth' && !anims.some((a) => a.tool === 'scope') && leafHit(A, last.epiglottis, A.tubeEntry, aimPoint(A, glottisAim(), true).p)) return { ok: false, say: 'The epiglottis is in the way of the glottis: the tube is not passed for you. Improve the view, or pass it yourself.' };      /* decided by the airway model (is the way to the glottis clear?), not by the picture */
         pendingTube = true; return { ok: false, say: 'Passing the tube for you (assisted): watch it go.' }; };
       C.hooks.bladeout = () => { if (selfAct) return null; if (st.scope.where !== 'mouth') return tubed() || inLumen() ? null : { ok: false, say: 'The blade is not in the mouth.' }; assist('scope', { out: true }); return { ok: false, say: inLumen() || tubed() ? 'Taking the blade out for you (assisted), tube held.' : 'Taking the blade out for you (assisted). No tube has been passed.' }; };
       const noBreath = { chest: 'No chest rise.', breath: 'No breath sounds over the lungs.', mist: 'No misting in the tube.', epigastric: 'Nothing to report over the stomach: this build does not simulate sounds there.' };
