@@ -222,7 +222,8 @@ export async function mountHandShow({ world, hands }) {
     out.syr.copy(out.R.thing).multiply(G.flangeInv); return out;
   }
   /** Fit a camera-relative stage into the window: place the task, measure the box of both hands and the things, move and re-plan. */
-  function planInWindow(stage, row, opt) { readWindow(); readBody(); const r = [win.rect[0] + 5, win.rect[1] + 5, win.rect[2] - 5, win.rect[3] - 5], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, fov0 = camera.fov, base = world.prefs.fov; let p = null; const at = V();
+  function planInWindow(stage, row, opt) { readWindow(); readBody(); const r = [win.rect[0] + 5, win.rect[1] + 16, win.rect[2] - 5, win.rect[3] - 5]      /* 16 at the top: the planner's box is the sampled glove, and the drawn glove came 8 px above the window under the portrait button row (small_screen_check, staging 1 Dec) */
+   , cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, fov0 = camera.fov, base = world.prefs.fov; let p = null; const at = V();
     const setF = (f) => { camera.fov = f; camera.updateProjectionMatrix(); };
     const pass = (far = DEPTH.max, dir = null) => { let depth = Math.min(DEPTH.pref, far), ax = cx, ay = cy, only = dir, fit = null;
       for (let it = 0; it < 6; it++) { viewPoint(ax, ay, depth, at).applyMatrix4(camera.matrixWorld); p = plan(stage, row, at, only ? { ...opt, only } : opt); only = p.azel; fit = boxOfPlan(p, row, opt); const w = fit.x1 - fit.x0, h = fit.y1 - fit.y0, sw = r[2] - r[0], sh = r[3] - r[1], k = Math.max(w / sw, h / sh);
