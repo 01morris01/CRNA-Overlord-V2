@@ -1,0 +1,129 @@
+{
+ "pose": "lateral",
+ "state": "tied",
+ "figure": "dalia",
+ "joints": {
+  "neck01": [
+   0,
+   0.25229,
+   -0.56413
+  ],
+  "neck02": [
+   0.00018,
+   0.29454,
+   -0.59436
+  ],
+  "head": [
+   0,
+   0.34578,
+   -0.62096
+  ],
+  "spine01": [
+   0,
+   0.19186,
+   -0.429
+  ],
+  "spine03": [
+   0,
+   0.10526,
+   -0.19392
+  ],
+  "spine05": [
+   0,
+   0.12382,
+   -0.05956
+  ],
+  "clavicle.L": [
+   0.02364,
+   0.24314,
+   -0.48979
+  ],
+  "clavicle.R": [
+   -0.02364,
+   0.24314,
+   -0.48979
+  ],
+  "upperarm01.L": [
+   0.15907,
+   0.23281,
+   -0.4788
+  ],
+  "upperarm01.R": [
+   -0.15907,
+   0.23281,
+   -0.4788
+  ],
+  "lowerarm01.L": [
+   0.22941,
+   0.06733,
+   -0.31755
+  ],
+  "lowerarm01.R": [
+   -0.27147,
+   0.10738,
+   -0.3057
+  ],
+  "wrist.L": [
+   0.24166,
+   -0.0353,
+   -0.1241
+  ],
+  "wrist.R": [
+   -0.21775,
+   0.17531,
+   -0.10419
+  ],
+  "upperleg01.L": [
+   0.09775,
+   0.11914,
+   -0.04635
+  ],
+  "upperleg01.R": [
+   -0.09775,
+   0.11914,
+   -0.04635
+  ],
+  "lowerleg01.L": [
+   0.14206,
+   0.42066,
+   0.20095
+  ],
+  "lowerleg01.R": [
+   0.01604,
+   0.42753,
+   0.16807
+  ],
+  "foot.L": [
+   0.17209,
+   0.19938,
+   0.52202
+  ],
+  "foot.R": [
+   0.04914,
+   0.22801,
+   0.50281
+  ],
+  "root": [
+   3e-05,
+   0.0226,
+   -0.05449
+  ]
+ },
+ "vertices": 8906,
+ "stats": {
+  "clothPoints": 8438,
+  "heldToSkin": 448,
+  "liesOrSitsOn": 0,
+  "pushedOutOfSkin": 21,
+  "laidUnderForearmsAndHands": 52,
+  "deepestMm": 22.5,
+  "stillWithin1p5mmOfSkin": 4,
+  "frames": [
+   20,
+   60,
+   40
+  ],
+  "selfCollision": true
+ },
+ "note": "made by tools/people/labor/gown.py from the pose export; joints in the figure glTF frame. Open: the back is a cut shape, not a gown folded aside. Unaccepted, for owner review."
+}

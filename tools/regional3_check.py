@@ -8,7 +8,9 @@
     arms    sitting: each wrist lies over its thigh, in front of the hip joint and above the knee joint, and not inside the trunk;
             lateral: every joint of the body is on or above the mattress and inside the stretcher's footprint
   stretcher head-down tilt turns the top only: the base stays on the floor; the far rail is lowered while the patient sits
-    label   the labor room says the body is a stand-in, not pregnant and not female
+    label   the labor room says what its figure is (generated for this patient, not reviewed, not obstetric anatomy), at the door and in
+            the case; the body on the bed at the door and the body the case poses are the same one, the labor patient's own (2 Dec: until
+            then the room said "not pregnant, not female", which was true of the male stand-in it showed)
    Exit 1 on any failure.
    Round 3b (27 Nov): the inside-skin threshold is 3% for every pose and state, counted separately on the front and the back of the
    body; tied, the back must be covered over L2-L5 (it was bare in round 3)."""
@@ -40,12 +42,15 @@ with sync_playwright() as p:
       const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'coat', colour: 'asmade' }; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC['username'], ACC['password']])
     for room, kind in (('labor', 'labor'), ('procedure', 'spinal')):
         pg.goto(B + f'?go={room}'); pg.wait_for_function(WORLD, timeout=180000); pg.wait_for_timeout(2500)
-        if room == 'labor': txt = pg.locator('#wPlace').inner_text(); ok('labor: room says stand-in, not pregnant, not female', 'not pregnant, not female' in txt, txt[:200])
+        if room == 'labor':
+            txt = pg.locator('#wPlace').inner_text(); ok('labor: the door panel says the figure is generated for this patient, not reviewed and not obstetric anatomy', 'Generated figure, not reviewed' in txt and 'not obstetric anatomy' in txt and 'not pregnant, not female' not in txt, txt[:200])
+            pg.wait_for_function("__ov.neuraxial.bodies.labor", timeout=60000); door = pg.evaluate("(() => { const b = __ov.neuraxial.bodies.labor; return { figure: b.figure, file: b.file, pose: b.pose, shown: b.tilt.visible, other: Object.keys(__ov.neuraxial.figure) }; })()")
+            ok('labor: before a case the patient on the bed is her own figure, lying back, and no other patient\'s figure is in the room', door['figure'] == 'dalia' and door['pose'] == 'supine' and door['shown'] and 'labor' not in door['other'], door)
         for pos in ('sitting', 'lateral'):
             pg.locator(f'#wPlace [data-a="start"][data-arg="{kind}"]').first.click(); pg.wait_for_function("__ov.neuraxial.case && __ov.neuraxial.body()", timeout=90000); pg.wait_for_timeout(1500)
             pg.locator('#wPlace [data-a="monitors"]').click(); pg.locator('#wPlace [data-a="begin"]').click(); pg.wait_for_timeout(1500)
             g0 = pg.evaluate(GEOM); ok(f'{room}: before positioning the gown is tied and used', g0['fit'] and g0['fit']['used'] and g0['fit']['state'] == 'tied', g0['fit'])
-            if room == 'labor' and pos == 'sitting': txt = pg.locator('#wPlace').inner_text(); ok('labor: case panel says stand-in body', 'not pregnant, not female' in txt)
+            if room == 'labor' and pos == 'sitting': txt = pg.locator('#wPlace').inner_text(); same = pg.evaluate("__ov.neuraxial.body() === __ov.neuraxial.bodies.labor && __ov.neuraxial.body().figure"); ok('labor: the case panel says generated figure, not reviewed; the body the case poses is the one that lay on the bed at the door', 'Generated figure, not reviewed' in txt and 'not pregnant, not female' not in txt and same == 'dalia', same)
             pg.locator(f'#wPlace [data-a="position"][data-arg="{pos}"]').click(); pg.wait_for_timeout(400)
             mid = pg.evaluate("__ov.neuraxial.body().gownState"); pg.wait_for_timeout(2500)
             g = pg.evaluate(GEOM); log = pg.evaluate("__ov.neuraxial.case.log.filter((e) => e.gown === 'open').length")
