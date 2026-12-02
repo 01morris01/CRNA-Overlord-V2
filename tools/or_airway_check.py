@@ -174,7 +174,12 @@ def tracked(p, tag, w, h):
     a.induce(); g = a.tk()["geometry"]
     # ---- the mouse: the same drag as a finger
     a.take("air:scope"); r = a.to_mouth("scope"); gaps = [dist(q["scope"]["aim"], g["lips"]) for q in r if q["scope"]["where"] == "air"]; r2 = a.push("scope", 16, steps=6, until=lambda q: dep(q) > 0.08); dm = [dep(q) for q in r2]; q = a.tk()
-    ok(f"{tag}: with a MOUSE the same drag brings the blade's tip to the lips and advances it step by step", len(gaps) >= 4 and falling(gaps, 0.004) and q["scope"]["inMouth"] and rising(dm) and distinct(dm) >= 2 and 0 < dm[-1] < g["teeth"], json.dumps({"gap_m": few(gaps), "depth": few(dm)}))
+    ok(f"{tag}: with a MOUSE the same drag brings the blade's tip to the lips and advances it step by step (from the head of the bed, where the path runs away from you: pushing away advances)", len(gaps) >= 4 and falling(gaps, 0.004) and q["scope"]["inMouth"] and rising(dm) and distinct(dm) >= 2 and 0 < dm[-1] < g["teeth"] and q["axis"]["seen"] is False, json.dumps({"gap_m": few(gaps), "depth": few(dm), "axis": q["axis"]}))
+    # from the bedside the path lies across the line of sight: the drag follows the path as it is seen
+    s.pg.click('#caseHud [data-view="side"]'); s.wait(1200); pa = a.screen(g["lips"]); pb = a.screen(g["bladePath2cm"]); L2 = math.hypot(pb["x"] - pa["x"], pb["y"] - pa["y"]); ux, uy = (pb["x"] - pa["x"]) / L2, (pb["y"] - pa["y"]) / L2; d0 = dep(a.tk())
+    r3 = a.drag_by(-ux * 0.006 * L2 / 0.02, -uy * 0.006 * L2 / 0.02, steps=6, sample=dep); db = [dep(q) for q in r3]; r4 = a.drag_by(ux * 0.011 * L2 / 0.02, uy * 0.011 * L2 / 0.02, steps=6, sample=dep); df = [dep(q) for q in r4]; q = a.tk(); shot("mouse-from-the-bedside")
+    ok(f"{tag}: from the BEDSIDE the same blade follows the drag along its path as the path is seen there: drawn back along it the depth falls, pushed in along it the depth rises", L2 > 8 and falling(db) and db[-1] < d0 and rising(df) and df[-1] > db[-1] + 0.06 and q["axis"]["seen"] is True and df[-1] < g["teeth"], json.dumps({"path_2cm_px": round(L2, 1), "back": few(db), "in": few(df), "axis": q["axis"]}))
+    s.pg.click('#caseHud [data-view="patient"]'); s.wait(1000)
     r = a.push("scope", -400, until=lambda q: not q["scope"]["inMouth"]); a.put_back(); q = a.tk(); p0 = sn()
     ok(f"{tag}: pulled back past the lips before the teeth it comes out with no 'blade' and no 'bladeout' recorded, and goes back where it lives", q["scope"]["where"] == "home" and "blade" not in p0["done"] and "bladeout" not in p0["done"] and not p0["prog"], json.dumps({"where": q["scope"]["where"], "done": p0["done"]}))
     # ---- a tracked LEFT hand takes the laryngoscope where it lies and carries it to the lips
