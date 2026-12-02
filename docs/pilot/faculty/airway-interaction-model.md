@@ -71,8 +71,8 @@ folds, which is the only check made against that source.
 - At the carina the tip takes the right main bronchus unless it is aimed at least half-way to the patient's left.
 - The glottis is as open as the larynx model draws it at full abduction when the engine's train-of-four ratio is 0.7 or
   less, and 60 % of that otherwise. No laryngospasm, coughing or swallowing.
-- Head position is one switch: if the case's "position for induction" step has not been done, the epiglottis elevates to
-  at most 85 %.
+- Head position is passed to the model and recorded, but its effect is switched off (`NEUTRAL_HEAD_CAP` = 1.0): no source
+  gives a size for it. Faculty to decide whether an unpositioned head should limit the view, and by how much.
 - A scripted failed attempt caps the elevation at 30 %, which hides the folds and blocks the passage to the glottis.
 - **The figure's head is not extended.** The mouth-to-larynx model was built with the head turned back 40 degrees; the
   patients lie with the head neutral. The model is hung on the figure by the upper incisors and turned until the line of

@@ -64,7 +64,7 @@ export const ASSUME = {
   LEVER_FULL_RAD: [0.26, 'assumed: rocked back this far (about 15 degrees) the lift has no effect on the epiglottis at all'],
   LEVER_AXIS_GAIN: [1.5, 'assumed size; direction from Cooper p. 50 ("the tip of the blade elevates the laryngeal axis"): full levering carries the larynx forward this many times the asset\'s 3 mm morph, reversed'],
   ELM_GAIN: [1.0, 'assumed size; direction from Cooper p. 49 (BURP): external laryngeal pressure is the asset\'s larynx_posterior morph at this weight (3 mm back, 3 mm toward the head; the rightward part is not in the asset)'],
-  NEUTRAL_HEAD_CAP: [0.85, 'assumed: with the head not in the sniffing position the epiglottis elevates to at most this (Cooper says the position is customary; the size of its effect is not from a source)'],
+  NEUTRAL_HEAD_CAP: [1.0, 'assumed: with the head not in the sniffing position the epiglottis elevates to at most this. SWITCHED OFF at 1.0: Cooper says the position is customary but gives no size for its effect, and at 0.85 it decided by a hair whether an aimed tube passed. The head position is still passed in and recorded; faculty to decide'],
   SCRIPTED_FAIL_CAP: [0.30, 'assumed: in an attempt a scenario or instructor has scripted to fail, the epiglottis elevates to at most this: a poor view and a blocked passage, in place of the engine\'s old 30 s timer'],
   SWEEP_FULL_M: [0.012, 'assumed: carrying the blade this far toward the patient\'s left after it entered sweeps the tongue fully'],
   GLOTTIS_OPEN_RELAXED: [1.0, 'assumed: the glottis_open morph used when the caller does not pass one (folds apart, as the asset draws them at 1)'],
@@ -220,8 +220,11 @@ export function zoneAt(A, X, F, glottisOpen = 1) {
 export function leafHit(A, e, P0, P1) {
   const B = A.epiBase, a = sub(A.epiTip(e), B), n = unit(cross(a, [1, 0, 0])), den = dot(sub(P1, P0), n); if (Math.abs(den) < 1e-9) return null;
   const t = dot(sub(B, P0), n) / den; if (t <= 0 || t >= 1) return null; const H = lerp(P0, P1, t), along = dot(sub(H, B), a) / dot(a, a);
-  return along < 0 || along > 1 || Math.abs(H[0] - B[0]) > K('EPI_HALF_WIDTH_M') ? null : { t, along };
+  const leaf = along < 0 || along > 1 || Math.abs(H[0] - B[0]) > K('EPI_HALF_WIDTH_M') ? null : { t, along };
+  return leaf || wallHit(A, P0, P1);
 }
+/** The front wall of the larynx below the leaf: from the anterior commissure up to the leaf's base. A path that comes at the glottis from in front of it meets it. */
+function wallHit(A, P0, P1) { const a = sub(A.epiBase, A.ac), n = unit(cross(a, [1, 0, 0])), den = dot(sub(P1, P0), n); if (Math.abs(den) < 1e-9) return null; const t = dot(sub(A.ac, P0), n) / den; if (t <= 0 || t >= 1) return null; const H = lerp(P0, P1, t), k = dot(sub(H, A.ac), a) / dot(a, a); return k < 0 || k > 1 || Math.abs(H[0]) > K('EPI_HALF_WIDTH_M') ? null : { t, along: 0, wall: true }; }
 function routePoint(A, s, q) {      // the tip, q metres past the gate
   const g = s.gate.p;
   if (s.route === 'esophagus') { const k = Math.min(q, 0.01) / 0.01, on = add(A.eso, mul(A.esoDir, q)); return lerp(add(g, mul(A.esoDir, q)), on, k); }      // onto the oesophageal axis over the first centimetre
@@ -249,7 +252,7 @@ export function tubeStep(A, T, s, inp) {
     if (hit && aim.F < K('ESO_ZONE_AP_M')) { s.deflected = true; target = A.eso; aim = { ...aim, X: 0, F: 0 }; hit = null; }      // not aimed forward at all: it slides behind the leaf
     if (hit) blockAt = Math.max(0, hit.t * dist(E, target) - T.od / 2);
     const D = dist(E, target), dir = unit(sub(target, E)), c = chordOf(L, R), zone = s.deflected ? 'esophagus' : zoneAt(A, aim.X, aim.F, open);
-    if (hit && c >= blockAt) { L = Math.min(L, arcOf(blockAt, R)); s.tip = add(E, mul(dir, blockAt)); s.blocked = 'epiglottis'; break; }
+    if (hit && c >= blockAt) { L = Math.min(L, arcOf(blockAt, R)); s.tip = add(E, mul(dir, blockAt)); s.blocked = hit.wall ? 'anterior_commissure' : 'epiglottis'; break; }
     if (c < D) { s.tip = add(E, mul(dir, c)); s.blocked = null; break; }
     if (zone === 'trachea' || zone === 'esophagus') { s.route = zone; s.gate = { p: target, X: aim.X, F: aim.F, deflected: s.deflected, epiglottis: +e.toFixed(3) }; s.q = 0; s.side = null; continue; }      // through: the same length again, now in the lumen
     L = Math.min(L, arcOf(D, R)); s.tip = target; s.blocked = zone; break;
