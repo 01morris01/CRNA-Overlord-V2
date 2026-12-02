@@ -91,6 +91,8 @@ export function bodySites(P, { heightM = 1.72 } = {}) {
   /** Does any cloth of the figure lie over a pad seated here (its center or its rim, within 5 cm out from the skin, or between the pad and the skin)? */
   function covered(h) { const cloth = patch(false); if (!cloth.length) return false; const n = h.normal.clone().normalize(), t1 = new THREE.Vector3().crossVectors(n, Math.abs(n.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0)).normalize(), t2 = new THREE.Vector3().crossVectors(n, t1);
     for (let i = -1; i < 8; i++) { const a = i / 8 * Math.PI * 2, o = h.pos.clone().addScaledVector(n, -0.01); if (i >= 0) o.addScaledVector(t1, Math.cos(a) * 0.024).addScaledVector(t2, Math.sin(a) * 0.024); ray.set(o, n); ray.near = 0; ray.far = 0.06; if (ray.intersectObjects(cloth, false)[0]) return true; } return false; }
+  /** Is cloth of the figure over a point just above the skin (looked for from 1 cm under it, 6 cm out along `n`)? For the electrode's clip, which reaches past its pad (js/or_ecg.js). */
+  function clothOver(p, n) { const cloth = patch(false); if (!cloth.length) return false; ray.set(p.clone().addScaledVector(n, -0.01), n); ray.near = 0; ray.far = 0.07; return !!ray.intersectObjects(cloth, false)[0]; }
   const shoulder = (s) => V(s * 0.19 * k, SN.y - 0.03, SN.z + 0.035 * k), hand = (s) => (s > 0 ? L.handL : L.handR), wrist = (s) => (s > 0 ? L.wristL : L.wristR);
   const EST = {      // [x, z] on the chest from the sternal notch (meters at 1.72 m, scaled by height), dropped from above unless a direction is given
     ecgRA: [-0.105, 0.045], ecgLA: [0.105, 0.045], ecgV: [0.140, 0.185, V(-0.5, -0.87, 0).normalize()], ecgRL: [-0.100, 0.275], ecgLL: [0.100, 0.275],      /* 1 Dec 2026: the two lower-chest sites were found from the side and lay on the flank, on edge (0.150 out, looked for at 33 degrees from the side); they are now on the front of the lower ribs, found from above. Still an AI's estimate, not reviewed by faculty */
@@ -128,6 +130,6 @@ export function bodySites(P, { heightM = 1.72 } = {}) {
       hit = drop(V(local.x, 0.5, local.z)) || { pos: toRoom(local), normal: dirRoom(V(0, 1, 0)) }; if (id.startsWith('arm')) { const c = toRoom(local); c.y = hit.pos.y - 0.045 * k; hit = { pos: c, normal: hit.normal }; } }
     if (!hit) return null; return { id, label: SITE_LABEL[id] || id, local: root.worldToLocal(hit.pos.clone()), pos: hit.pos, normal: hit.normal, axis: axis ? dirRoom(axis) : null, exact: false, on: hit.on || null, breath: hit.breath || null, flatMm: hit.flatMm ?? null, moved: hit.moved || null, tried: hit.tried || 0 };
   }
-  const api = { get(id) { if (!cache.has(id)) cache.set(id, make(id)); const s = cache.get(id); if (s) s.pos = toRoom(s.local); return s; }, ids: () => Object.keys(SITE_LABEL), heightM, exact: !!own, clear: () => { cache.clear(); patches.clear(); }, feel };
+  const api = { get(id) { if (!cache.has(id)) cache.set(id, make(id)); const s = cache.get(id); if (s) s.pos = toRoom(s.local); return s; }, ids: () => Object.keys(SITE_LABEL), heightM, exact: !!own, clear: () => { cache.clear(); patches.clear(); }, feel, clothOver };
   return api;
 }
