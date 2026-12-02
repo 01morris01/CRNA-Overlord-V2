@@ -46,6 +46,10 @@
  *    A scripted failed attempt (the scenario's failedIntubationAttempts, or the instructor's control) no longer fails on a
  *    timer: the epiglottis will not elevate beyond a low cap, so the view is poor and the passage to the glottis is blocked.
  *  PAUSED: nothing moves and no control answers. LETTING GO: the instrument stays where it is, held by that hand.
+ *  HANDS: js/handshow.js is asked for the left hand on the laryngoscope and the right on the tube (its solved poses). From the
+ *  operator's eye both poses are far outside the wrist limits (the shoulders it derives are level with the patient's face), so
+ *  it draws neither and says so (state().hands: fallback, 'joint limit'). The held state is therefore explicit instead: each
+ *  control's caption reads 'held' or 'moving', and state().scope.heldState / tube.heldState is 'held-in-place'.
  *
  *  NOT SIMULATED: force and tissue compliance; trauma; gastric insufflation; one-lung ventilation; cuff pressure or leak;
  *  secretions, blood, fogging; movement of the head by the blade (the figure's head does not extend: js/or_view.js says what
@@ -340,7 +344,7 @@ export async function mountTube({ world, hands, periop, airway }) {
       else { const da = lDirToA(dl.clone().normalize()).multiplyScalar(dl.length());
         if (d.tool === 'tube') { const dir = tubeDir(), adv = da.dot(dir), E = V(...A.tubeEntry);
           if (st.tube.m.route === 'pharynx') { d.from = d.from || { hand: lToA(toL(pr.pose.pos.clone())), L: st.tube.m.L }; const hv = lToA(toL(t.pose.pos.clone())).sub(d.from.hand);      /* the tip goes where the hand goes: the line the hand has travelled since the tube entered, carried on to the surface the tip is aimed on */
-            if (hv.length() > 0.015 && d.from.L < 0.03) { hv.normalize(); const eso = V(...A.eso), fw = V(...A.aimFwd), n = V(1, 0, 0).cross(fw), k = hv.dot(n); if (Math.abs(k) > 1e-4) { const P = E.clone().addScaledVector(hv, eso.clone().sub(E).dot(n) / k).sub(eso); setAim(P.x / K('AIM_SPAN_LAT_M'), P.dot(fw) / K('AIM_SPAN_AP_M')); } } }
+            if (hv.length() > 0.015 && hv.length() < 0.06 && d.from.L < 0.03) { hv.normalize();      /* read over the first centimetres of the hand's travel in the mouth, then kept: a hand that later turns to follow the trachea does not re-aim a tip that has not reached the larynx */ const eso = V(...A.eso), fw = V(...A.aimFwd), n = V(1, 0, 0).cross(fw), k = hv.dot(n); if (Math.abs(k) > 1e-4) { const P = E.clone().addScaledVector(hv, eso.clone().sub(E).dot(n) / k).sub(eso); setAim(P.x / K('AIM_SPAN_LAT_M'), P.dot(fw) / K('AIM_SPAN_AP_M')); } } }
           moveTube(adv); }
         else { const g = scopeGeom(), tn = g.P.tan(s.s), c = tn.dot(g.h), k = 1 - c * c || 1, pt = da.dot(tn), pa = da.dot(g.h); moveScope((pt - c * pa) / k, Math.max(-s.lift * K('LIFT_M'), (pa - c * pt) / k), da.x); } }      /* the hand's movement resolved onto the blade's line, the handle's line and across the mouth. A hand moved down the handle lowers the lift to nothing and no further: levering is a ROTATION of the hand, which this build does not read from a pose yet */
       return; }

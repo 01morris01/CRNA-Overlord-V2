@@ -1,6 +1,6 @@
 """laryngoscopy_capture.py: review pictures and videos of the hands-on laryngoscopy, made by real touch drags on an EMULATED phone.
 
-   uv run --with playwright python tools/laryngoscopy_capture.py OUT ACCOUNT.json PORT [stills|videos]
+   uv run --with playwright python tools/laryngoscopy_capture.py OUT ACCOUNT.json PORT [stills|videos] [part of one video's name]
 
 Stills (PNG at the device's own pixels, ratio 3): each stage from the operator's eye, for both blades and both phone sizes, with the kit's state at each
 picture in captures.json. Videos (Playwright's recording, then ffmpeg to H.264 when it is installed): a complete manual attempt with each blade, and an
@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 from hands_drive import Session
 from airway_drive import Airway
 
-OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3]; WHAT = sys.argv[4] if len(sys.argv) > 4 else "all"; os.makedirs(OUT, exist_ok=True)
+OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3]; WHAT = sys.argv[4] if len(sys.argv) > 4 else "all"; PICK = sys.argv[5] if len(sys.argv) > 5 else ""; os.makedirs(OUT, exist_ok=True)
 DEVICES = {"portrait-390x844": (390, 844), "landscape-871x553": (871, 553)}; BL = {"mac": "air:scope", "miller": "air:scope:miller"}; CAP = {}
 VENT = "__ov.periop.case.vent({ mode: 1, setTidalVolume: 500, setRespiratoryRate: 12 })"
 
@@ -80,6 +80,7 @@ with sync_playwright() as p:
             except Exception as e: print("FAILED", dev, "wrong", repr(e)[:300])
     if WHAT in ("all", "videos"):
         for name, w, h, fn in [("1-macintosh-complete-attempt-portrait", 390, 844, full("air:scope")), ("2-miller-complete-attempt-landscape", 871, 553, full("air:scope:miller")), ("3-esophageal-passage-and-recovery-portrait", 390, 844, eso)]:
+            if PICK and PICK not in name: continue
             try: video(p, name, w, h, fn)
             except Exception as e: print("FAILED", name, repr(e)[:300])
-json.dump(CAP, open(os.path.join(OUT, f"captures-{WHAT}.json"), "w"), indent=1)
+json.dump(CAP, open(os.path.join(OUT, f"captures-{WHAT}{("-" + PICK) if PICK else ""}.json"), "w"), indent=1)
