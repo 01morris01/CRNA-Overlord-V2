@@ -65,7 +65,7 @@ class Session:
         if self.mobile: self.cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         else: self.pg.mouse.up()
 
-    def open_case(self):
+    def open_case(self, start=True):
         """Test setup: the throwaway account, a fresh save, a character, sound off. Then the app's own direct route to a running
         case in the operating room: ?go=bay1, "Go without a plan, as practice", "With the step list"."""
         pg = self.pg; pg.goto(self.base + "blank.html")
@@ -74,7 +74,7 @@ class Session:
           for (const k of Object.keys(localStorage)) if (k.startsWith('overlord.careplan.v1.') || k === 'overlord.student.session.v1') localStorage.removeItem(k); }""", [self.acc["username"], self.acc["password"], self.prefs])
         pg.goto(self.base + "?go=bay1" + self.query); pg.wait_for_function(WORLD, timeout=180000); pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=30000); self.wait(2000)
         pg.click('#wPlace [data-m="skip"]'); pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=40000); self.wait(1500)
-        pg.click(f'{H} [data-start="list"]'); self.wait(1200)
+        if start: pg.click(f'{H} [data-start="list"]'); self.wait(1200)      # start=False: the patient is on the table and the clock has not started (tools/xr_check.py starts it from inside the session)
         return self.ev(f"(() => {{ const s = {SHOW}; return s ? s.state() : null; }})()")
 
     def worktop(self): self.pg.click(f'{H} [data-view="worktop"]'); self.wait(1500)

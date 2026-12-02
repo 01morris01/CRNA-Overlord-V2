@@ -69,7 +69,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = EXPOSURE; renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; host.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(prefs.fov, 1, 0.08, 400);
   const inset = { l: 0, t: 0, r: 0, b: 0 };      // what a panel covers, in CSS pixels: the camera's center is kept in the middle of what is left
-  const size = () => { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset.l || inset.t || inset.r || inset.b) camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }; const ro = new ResizeObserver(size); ro.observe(host); size();
+  const size = () => { if (renderer.xr.isPresenting) return;      /* an XR session owns the drawing size (js/xr.js); size() is called again when it ends */ const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; if (inset.l || inset.t || inset.r || inset.b) camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }; const ro = new ResizeObserver(size); ro.observe(host); size();
   const get = async (p) => { const r = await fetch(A(p)); const b = await r.arrayBuffer(); bytes.n += b.byteLength; return b; };
   const parse = (buf) => new Promise((res, rej) => loader().parse(buf, A('level/'), res, rej));
 
@@ -376,11 +376,11 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   const warmSoon = () => { if (!warming) return; clearTimeout(warmT); warmT = setTimeout(() => { warming = warming.then(() => warm(false)); }, 600); };
 
   // ------------------------------------------------------------------ frame
-  const clock = new THREE.Clock(); let running = false, raf = 0, exposure = EXPOSURE, saveT = 0, frame = 0; const times = []; let lastRoom = null, pulseT = 0;
+  const clock = new THREE.Clock(); let running = false, xrOn = false, raf = 0, exposure = EXPOSURE, saveT = 0, frame = 0; const times = []; let lastRoom = null, pulseT = 0;
   const head = new THREE.Vector3(), want = new THREE.Vector3(), dir = new THREE.Vector3(), tmpV = new THREE.Vector3();
   function step(dt) {
     // --- move
-    let ix = 0, iz = 0; if (enabled && !cam.glide) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a') || keys.has('arrowleft')) ix -= 1; if (keys.has('d') || keys.has('arrowright')) ix += 1; { const k = thumbCurve(stick.x, stick.y, 1.35); ix += stick.x * k; iz -= stick.y * k; }
+    let ix = 0, iz = 0; if (enabled && !cam.glide && !xrOn) { if (keys.has('w') || keys.has('arrowup')) iz += 1; if (keys.has('s') || keys.has('arrowdown')) iz -= 1; if (keys.has('a') || keys.has('arrowleft')) ix -= 1; if (keys.has('d') || keys.has('arrowright')) ix += 1; { const k = thumbCurve(stick.x, stick.y, 1.35); ix += stick.x * k; iz -= stick.y * k; }
       const gp = pad(); ix += gp.lx; iz -= gp.ly; if (gp.lx || gp.ly) moveTo = null;
       const turn = (keys.has('q') ? 1 : 0) - (keys.has('r') ? 1 : 0); if (turn) cam.yaw += turn * 2.1 * dt;      /* W/S or up/down walk, A/D or left/right step sideways, the mouse (or the right stick) looks; Q turns left and R turns right */
       const lk = thumbCurve(look.x, look.y, 1), rx = look.x * lk + gp.rx, ry = look.y * lk + gp.ry; if (rx || ry) { const mag = Math.min(1, Math.hypot(rx, ry)), gain = mag * mag / Math.max(mag, 1e-4) * (touch ? 2.0 : 2.4) * prefs.sens * dt; cam.yaw -= rx * gain; cam.pitch = THREE.MathUtils.clamp(cam.pitch - ry * gain * 0.75, -1.25, 0.9); } }      /* a stick is a turning speed, not a position: the further you push, the faster the view goes round */
@@ -394,10 +394,11 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     P.room = roomAt(P.x, 1, P.z, 0.25); if (P.room === 'outside') P.room = lastRoom || 'forecourt';
     if (P.room !== lastRoom) { lastRoom = P.room; applyEnv(); sound.room(P.room, rooms.find((r) => r.name === P.room)?.floor); api.onRoom && api.onRoom(P.room); }
     // --- the person
-    const pr = walker.person; if (pr) { pr.root.position.set(P.x, 0, P.z); pr.root.rotation.y = P.yaw; pr.update(dt, P.speed); lightAt(walker.light, tmpV.set(P.x, 1.1, P.z), P.room, Math.min(1, dt * 5)); { const c0 = walker.light.sh.value[0]; c0.x = Math.max(c0.x, 0.11); c0.y = Math.max(c0.y, 0.11); c0.z = Math.max(c0.z, 0.115); }   /* your own figure never falls to a silhouette */ pr.root.visible = !hideWalker && (cam.cur > 0.55 || !!cam.glide); }
-    blob.position.x = P.x; blob.position.z = P.z; blob.visible = !hideWalker && (!pr || pr.root.visible);
+    const pr = walker.person; if (pr) { pr.root.position.set(P.x, 0, P.z); pr.root.rotation.y = P.yaw; pr.update(dt, P.speed); lightAt(walker.light, tmpV.set(P.x, 1.1, P.z), P.room, Math.min(1, dt * 5)); { const c0 = walker.light.sh.value[0]; c0.x = Math.max(c0.x, 0.11); c0.y = Math.max(c0.y, 0.11); c0.z = Math.max(c0.z, 0.115); }   /* your own figure never falls to a silhouette */ pr.root.visible = !hideWalker && !xrOn && (cam.cur > 0.55 || !!cam.glide); }
+    blob.position.x = P.x; blob.position.z = P.z; blob.visible = !hideWalker && !xrOn && (!pr || pr.root.visible);
     // --- the camera
-    if (cam.glide && !cam.glide.hold) { const g = cam.glide; g.t = Math.min(1, g.t + dt / g.dur); const k = g.t * g.t * (3 - 2 * g.t); camera.position.lerpVectors(g.p0, g.p1, k); camera.quaternion.slerpQuaternions(g.q0, g.q1, k); camera.fov = g.f0 + (g.f1 - g.f0) * k; camera.updateProjectionMatrix(); if (g.t >= 1) { const d = g.done; g.hold = true; g.done = null; d && d(); } }
+    if (xrOn) { const g = cam.glide; if (g && !g.hold) { const d = g.done; g.hold = true; g.done = null; d && d(); } }      /* in an XR session the headset places the camera (js/xr.js): nothing here moves it, and a glide ends at once */
+    else if (cam.glide && !cam.glide.hold) { const g = cam.glide; g.t = Math.min(1, g.t + dt / g.dur); const k = g.t * g.t * (3 - 2 * g.t); camera.position.lerpVectors(g.p0, g.p1, k); camera.quaternion.slerpQuaternions(g.q0, g.q1, k); camera.fov = g.f0 + (g.f1 - g.f0) * k; camera.updateProjectionMatrix(); if (g.t >= 1) { const d = g.done; g.hold = true; g.done = null; d && d(); } }
     else if (!cam.glide) {
       const eye = (pr ? pr.height : 1.74) - 0.14; head.set(P.x, eye, P.z); dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
       let d = first ? 0 : Math.max(cam.dist, 1.2); if (first) { const lean = THREE.MathUtils.clamp((-cam.pitch - 0.35) / 0.7, 0, 1) * 0.3; head.x += Math.sin(cam.yaw) * lean; head.z += Math.cos(cam.yaw) * lean; head.y -= lean * 0.3; }      /* looking down at something close, you lean over it */
@@ -417,7 +418,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     water.time.value += dt; sound.listen({ x: P.x, z: P.z, room: P.room, pool: L.pool, dt }); api.onFrame && api.onFrame(dt);
     saveT += dt; if (saveT > 4 && enabled) { saveT = 0; state.game.pos = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(2) }; }
   }
-  function loop() { if (!running) return; raf = requestAnimationFrame(loop); const t = performance.now(), dt = Math.min(clock.getDelta(), 0.05); step(dt); if (!api.covered) renderer.render(scene, camera); frame++;      /* covered: a full-screen view is over the room (js/monitor_big.js); the room keeps running but is not drawn */ times.push(performance.now() - t); if (times.length > 240) times.shift();
+  function loop(time, xrFrame) { if (!running) return; if (!xrOn) raf = requestAnimationFrame(loop); const t = performance.now(), dt = Math.min(clock.getDelta(), 0.05); if (xrOn && api.onXRFrame) api.onXRFrame(dt, xrFrame);      /* XR: the session calls this (xrLoop below), and js/xr.js reads the head and the hands before anything moves */ step(dt); if (!api.covered) renderer.render(scene, camera); frame++;      /* covered: a full-screen view is over the room (js/monitor_big.js); the room keeps running but is not drawn */ times.push(performance.now() - t); if (times.length > 240) times.shift();
     if (prefs.diag && els.diag && frame % 20 === 0) { const s = api.stats(); els.diag.textContent = `${s.fps} fps · ${s.cpuMs} ms cpu · ${s.calls} calls · ${(s.tris / 1000).toFixed(0)}k tris · ${renderer.domElement.width}×${renderer.domElement.height}`; } }
   let fpsT = performance.now(), fpsN = 0, fps = 0; const fpsTick = () => { fpsN++; const n = performance.now(); if (n - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (n - fpsT)); fpsN = 0; fpsT = n; } };
   const VIEWS = {    // fixed camera positions for review screenshots: [eye, look, fov]
@@ -462,6 +463,10 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     setPerson, invite(key) { invited = key; },
     /** Register something that lights itself (a rigged person): it is shown and hidden with its room and takes that room's reflections. */
     adopt(root, room, mats) { for (const m of mats) { m.userData.room = room; m.userData.envI = 0.35; dynMats.push(m); } placed.push({ root, room }); applyEnv(); warmSoon(); }, addCollider(c) { cols.push(c); L.colliders.push(c); }, get room() { return P.room; }, water,
+    /** For js/xr.js only. While an XR session runs, the session's own frame callback drives this loop (a headset stops the page's
+     *  requestAnimationFrame), walking input is ignored and the camera is left to the headset. Off: everything as before. */
+    xrLoop(on) { on = !!on; if (on === xrOn) return; xrOn = on; if (on) { cancelAnimationFrame(raf); moveTo = null; keys.clear(); renderer.setAnimationLoop(loop); } else { renderer.setAnimationLoop(null); camera.fov = prefs.fov; camera.scale.set(1, 1, 1); size(); if (running) loop(); } },
+    get xrOn() { return xrOn; }, onXRFrame: null, arch: { statics, ground, placed }, get eyeHeight() { return (walker.person ? walker.person.height : 1.74) - 0.14; },
     resume() { if (running) return; running = true; clock.getDelta(); const tick = () => { if (!running) return; fpsTick(); requestAnimationFrame(tick); }; tick(); loop(); },
     pause() { running = false; cancelAnimationFrame(raf); sound.quiet(); }, keep() { state.game.pos = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(2) }; },
     /** Give the walker back control after a station closes. */

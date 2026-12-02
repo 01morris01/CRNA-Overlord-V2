@@ -138,12 +138,12 @@ open(f"{OUT}/unit-test-files.txt", "w").write("\n".join(tests) + "\n")
 # (67-staging-create-accounts.ps1), read once over ssh, and the passwords file there is deleted.
 ISSUED = []
 if health(f"http://{BOX}:8810").get("registration") == "closed":
-    code, out = box_ps(r"C:\3080-hub\win\67-staging-create-accounts.ps1", "-Count", "57", "-Prefix", f"rc-{stamp}")
+    code, out = box_ps(r"C:\3080-hub\win\67-staging-create-accounts.ps1", "-Count", "58", "-Prefix", f"rc-{stamp}")
     code, txt = sh(SSH + ['powershell -NoProfile -Command "Get-ChildItem C:\\hub\\staging-accounts-*.txt | ForEach-Object { Get-Content $_.FullName; Remove-Item $_.FullName -Force }"'])
     # Only this batch: a passwords file left from an earlier run must not hand its (other) accounts to these checks.
     ISSUED = [{"username": l.split()[0], "password": l.split()[1], "issued": True} for l in txt.splitlines() if len(l.split()) == 2 and l.startswith(f"rc-{stamp}-")]
     say(f"    registration is closed: {len(ISSUED)} accounts issued on the box for the checks")
-    if len(ISSUED) < 48: sys.exit("could not issue accounts for the checks")      # 57 since the pre-op, OR machine, OR monitors, airway, vitals, drug-drawer and ECG-lead checks joined the browser checks
+    if len(ISSUED) < 48: sys.exit("could not issue accounts for the checks")      # 58 since the pre-op, OR machine, OR monitors, airway, vitals, drug-drawer, ECG-lead and XR checks joined the browser checks
     # The issue script restarts staging. Wait until it answers, then sign each account in once through the API, so a check
     # that later reports "Wrong username or password" is about the page, not about the account.
     for _ in range(60):
@@ -204,6 +204,7 @@ try:
          ("Airway by hand: mask, bag, laryngoscope, tube, stylet, cuff, circuit (EMULATED phone)", uv(S3, "tools/or_airway_check.py", o("or-airway"), ACCOUNT, PORT), 900),
          ("ECG leads by hand: five leads, any lead on any site, trace only with all five, a swapped pair recorded (EMULATED phone)", uv(S3, "tools/or_ecg_check.py", o("or-ecg"), ACCOUNT, PORT), 900),
          ("Vitals strip: visible, placement, channel values, font sizes, tap-to-monitor (EMULATED phone)", uv(S3, "tools/vitals_strip_check.py", o("vitals-strip"), ACCOUNT, PORT), 900),
+         ("XR: the operating room in a WebXR session, ray take / place / press / hold / turn, places, panels, leaving; the device-test page (EMULATED headset, IWER: no XR device)", uv(S3, "tools/xr_check.py", o("xr"), ACCOUNT, PORT), 1200),
          ("Drug drawer: taps, screens and scrolls to give a drug, three phone sizes (EMULATED phone)", uv(S3, "tools/drug_flow_check.py", o("drug-flow"), ACCOUNT, PORT), 900),
          ("Pre-op assessment sheet, two patients (EMULATED phone)", uv(S3, "tools/preop_check.py", o("preop"), ACCOUNT, PORT), 900)]
     LOCAL = [("OR case (classic set)", uv(S3, "tools/periop_check.py", o("periop"), ACCOUNT, "8252"), 1200),

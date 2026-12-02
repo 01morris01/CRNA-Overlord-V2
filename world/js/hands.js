@@ -10,6 +10,16 @@
  *  Nothing here knows any medicine. Each thing's own functions say what happens and what gets recorded; this file only
  *  finds what you are pointing at, says in words what a click would do, and carries what you hold. Walking is never taken
  *  away: you can hold a thing and walk, and X (or the button under its name) puts it back where it lives.
+ *
+ *  A ray instead of the screen pointer (an XR controller or a tracked hand: js/xr.js). Added beside the 2D path, which is unchanged:
+ *    aim(ray | null)      while a ray (THREE.Ray, in the room's coordinates) is set, "what is pointed at" is decided by that ray
+ *                         instead of the mouse or finger: hover, pick(), the rings. null gives the pointer back
+ *    pointed()            what the ray (or the pointer) is on now, as where() describes it, or null
+ *    pick()               unchanged: with a ray set it takes, places or presses what the ray is on
+ *    rayDown() / rayUp()  the ray's button went down / came up: begins and ends a press-and-hold or a turn on what the ray is on
+ *                         (rayDown returns { id, kind } when a hold or a turn began, else null); turn(id, steps) turns it
+ *    carry(obj | null)    what you hold rides on this object (a controller's grip) instead of in front of your eyes; null undoes it
+ *    marks() / tip()      the rings and the words the 2D layer draws, as data, for a layer that draws them in the room
  */
 import * as THREE from 'three';
 
@@ -20,14 +30,16 @@ const COARSE = () => typeof matchMedia === 'function' && matchMedia('(pointer: c
 /** How far (CSS px) from a ringed place a tap while holding something still means that place: the ring a finger can see is
  *  at least 44 px across, and a fingertip lands up to about a ring's width off on a phone (owner's phone test, 28 Nov 2026). */
 const SNAP_PX = () => (COARSE() ? 64 : 36);
+/** With a ray: how far off the ray's line a thing's middle may be and still be meant, as a slope (2 degrees; 3.4 for a ringed place). A hand-tracked ray shakes more than a mouse. */
+const RAY_NEAR = 0.035, RAY_PLACE = 0.06, HAND_AT = [0.19, -0.17, -0.44];
 
 export function mountHands({ world, sound = null, layer }) {
   const { camera, scene } = world, things = new Map(), listeners = [], ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = V(), tmp2 = V(), box = new THREE.Box3();
   if (!camera.parent) scene.add(camera);                      // what you hold is a child of your eyes
-  const hand = new THREE.Group(); hand.name = 'hand'; hand.position.set(0.19, -0.17, -0.44); camera.add(hand);
+  const hand = new THREE.Group(); hand.name = 'hand'; hand.position.set(...HAND_AT); camera.add(hand);
   const tip = document.createElement('div'); tip.className = 'htip'; tip.hidden = true; const chip = document.createElement('div'); chip.className = 'hheld'; chip.hidden = true; const marks = document.createElement('div'); marks.className = 'hmarks'; layer.append(marks, tip, chip);
   const sfx = (n) => { try { sound && sound.sfx && sound.sfx(n); } catch { /* sound is optional */ } };
-  let held = null, hover = null, picked = null, grab = null, pointer = { x: innerWidth / 2, y: innerHeight / 2, seen: false }, on = true, tweens = [], lastTip = '';
+  let held = null, hover = null, picked = null, grab = null, pointer = { x: innerWidth / 2, y: innerHeight / 2, seen: false }, on = true, tweens = [], lastTip = '', aimRay = null, carrier = null;
   const emit = (type, thing, more = {}) => { const ev = { type, id: thing.id, group: thing.group, t: performance.now(), ...more }; api.last = ev; for (const f of listeners) { try { f(ev); } catch (e) { console.warn('hands listener', e); } } };
 
   // ------------------------------------------------------------------ registering
@@ -50,7 +62,7 @@ export function mountHands({ world, sound = null, layer }) {
   // ------------------------------------------------------------------ what the pointer is on
   const eyeToScreen = (p) => { tmp.copy(p).project(camera); return { x: (tmp.x + 1) / 2 * innerWidth, y: (1 - tmp.y) / 2 * innerHeight, front: tmp.z < 1 && tmp.z > -1 }; };
   function find() {
-    if (!on || !world.enabled) return null;
+    if (!on || !world.enabled) return null; if (aimRay) return findRay();
     const px = world.locked ? innerWidth / 2 : pointer.x, py = world.locked ? innerHeight / 2 : pointer.y; if (!world.locked && !pointer.seen) return null;
     ndc.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
     let best = null, bestD = 1e9; const found = [];
@@ -69,9 +81,25 @@ export function mountHands({ world, sound = null, layer }) {
     if (best) best._far = best._d > best.reach; return best;
   }
 
+  /** The same question asked of a ray in the room (js/xr.js): the thing the ray passes through, or passes close to. */
+  function findRay() {
+    const o = aimRay.origin, dv = aimRay.direction; ray.set(o, dv); ray.camera = camera; let best = null, bestD = 1e9; const found = [];
+    for (const th of things.values()) { if (!usable(th)) continue; const c = centre(th, tmp2); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 1.2) continue;
+      let hitD = null; if (th.obj && !th.at && th.obj.visible !== false) { const targets = th.hit ? [].concat(th.hit) : [th.obj]; const h = ray.intersectObjects(targets, true)[0]; if (h) hitD = h.distance; }
+      if (hitD == null) { const along = tmp.copy(c).sub(o).dot(dv); if (along <= 0.02) continue; const off = Math.sqrt(Math.max(0, tmp.lengthSq() - along * along)); if (off > Math.max(th.pad || 0, along * (th.kind === 'place' ? RAY_PLACE : RAY_NEAR))) continue; hitD = along + 0.02; }
+      th._d = d; found.push([th, hitD]); if (hitD < bestD) { bestD = hitD; best = th; } }
+    if (best) { let rank = RANK[best.kind] ?? 0; for (const [th, hitD] of found) { const r = RANK[th.kind] ?? 0; if (hitD <= bestD + TIE && r > rank) { best = th; rank = r; } } }      // the same tie as find(): a control you hold or turn wins over the body it is part of
+    if (best) best._far = best._d > best.reach; return best;
+  }
+  /** The ray's button went down: a press-and-hold or a turn begins on what the ray is on. */
+  function rayDown() { if (!on || !world.enabled || !aimRay) return null; const th = find(); if (!th || th._far) return null;
+    if (th.kind === 'hold') { const no = th.why && th.why(held); if (no) { say(no); sfx('no'); return null; } grab = { th, t: 0, id: 'ray', ray: true, moved: 0 }; th.start && th.start(held); emit('hold', th, { phase: 'start' }); return { id: th.id, kind: 'hold' }; }
+    if (th.kind === 'turn') { picked = th; grab = { th, t: 0, id: 'ray', ray: true, moved: 0, x: 0, acc: 0, turn: true }; return { id: th.id, kind: 'turn' }; }
+    return null; }
+
   /** While holding something: the ringed place nearest the pointer on the screen, within SNAP_PX of its ring's edge, or null. */
   function nearestPlace() {
-    if (!held || !on || !world.enabled) return null; let best = null, bestPx = 1e9;
+    if (!held || !on || !world.enabled || aimRay) return null; let best = null, bestPx = 1e9;
     for (const th of things.values()) { if (th.kind !== 'place' || !usable(th)) continue; const c = centre(th, tmp2); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 1.2) continue; const s = eyeToScreen(c); if (!s.front) continue;
       const px = Math.hypot(s.x - pointer.x, s.y - pointer.y) - ringR(th, d); if (px < SNAP_PX() && px < bestPx) { bestPx = px; best = th; th._d = d; } }
     if (best) best._far = best._d > best.reach; return best;
@@ -114,7 +142,7 @@ export function mountHands({ world, sound = null, layer }) {
   function endGrab() { if (!grab) return; const g = grab; grab = null; if (!g.turn) { g.th.end && g.th.end(g.t); emit('hold', g.th, { phase: 'end', seconds: g.t }); } }
   addEventListener('pointerup', endGrab); addEventListener('pointercancel', endGrab); addEventListener('blur', endGrab);
   addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = true;
-    if (grab && grab.turn) { const dx = world.locked ? e.movementX : e.clientX - grab.x; grab.x = e.clientX; grab.acc += dx; grab.moved += Math.abs(dx); const per = grab.th.px || 14; while (Math.abs(grab.acc) >= per) { const s = Math.sign(grab.acc); grab.acc -= s * per; turn(grab.th, s); } } });
+    if (grab && grab.turn && !grab.ray) { const dx = world.locked ? e.movementX : e.clientX - grab.x; grab.x = e.clientX; grab.acc += dx; grab.moved += Math.abs(dx); const per = grab.th.px || 14; while (Math.abs(grab.acc) >= per) { const s = Math.sign(grab.acc); grab.acc -= s * per; turn(grab.th, s); } } });
   world.renderer.domElement.addEventListener('wheel', (e) => { const th = picked && usable(picked) ? picked : (hover && hover.kind === 'turn' ? hover : null); if (!th || !on || !world.enabled) return; e.preventDefault(); e.stopImmediatePropagation(); turn(th, e.deltaY < 0 ? 1 : -1); }, { passive: false, capture: true });
   addEventListener('keydown', (e) => { if (!on || !world.enabled || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea, select'))) return; const k = e.key.toLowerCase();
     if (k === 'x' && held) { letGo(true); e.preventDefault(); } else if (k === 'f' && hover) { act(hover); e.preventDefault(); } else if ((k === '[' || k === '-') && picked) turn(picked, -1); else if ((k === ']' || k === '=' || k === '+') && picked) turn(picked, 1); });
@@ -123,7 +151,7 @@ export function mountHands({ world, sound = null, layer }) {
 
   // ------------------------------------------------------------------ each frame
   function update(dt) {
-    { const ins = world.insets || { r: 0, b: 0 }, w = innerWidth || 1, h = innerHeight || 1; hand.position.x = 0.19 - (ins.r / w) * 0.5; hand.position.y = -0.17 + (ins.b / h) * 0.35; }      // keep what you hold out from under a panel that covers part of the screen
+    if (!carrier) { const ins = world.insets || { r: 0, b: 0 }, w = innerWidth || 1, h = innerHeight || 1; hand.position.x = 0.19 - (ins.r / w) * 0.5; hand.position.y = -0.17 + (ins.b / h) * 0.35; }      // keep what you hold out from under a panel that covers part of the screen
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t = Math.min(1, w.t + dt / w.dur); const k = w.t * w.t * (3 - 2 * w.t); w.obj.position.lerpVectors(w.from.pos, w.to.pos, k); w.obj.quaternion.slerpQuaternions(w.from.quat, w.to.quat, k); w.obj.scale.lerpVectors(w.from.scale, w.to.scale, k); if (w.t >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     if (grab && !grab.turn) { grab.t += dt; grab.th.hold && grab.th.hold(dt, grab.t); }
     hover = grab ? grab.th : find(); if (picked && (!usable(picked) || (centre(picked, tmp2) && tmp2.distanceTo(camera.position) > picked.reach + 0.6))) picked = null;
@@ -154,6 +182,14 @@ export function mountHands({ world, sound = null, layer }) {
       if (!th) { if (picked) { picked = null; return true; } if (held && world.enabled) { say(`${label(held)}: tap one of the rings to put it there, or Put it back.`); sfx('no'); emit('missed', held); return true; } return false; }      /* holding something, a tap that misses never walks you off: tap-to-walk is for empty hands (owner's phone test: placing the probe walked the student round the room) */
       return act(th, e); },
     grab: onGrab,
+    // ---- a ray instead of the pointer (see the top of this file)
+    aim(r) { if (!r) { aimRay = null; return; } (aimRay ||= new THREE.Ray()).copy(r); },
+    get aimed() { return !!aimRay; },
+    pointed() { const th = find(); return th ? { ...api.where(th.id), far: !!th._far } : null; },
+    rayDown, rayUp: endGrab,
+    carry(obj, pos = [0, 0, 0]) { carrier = obj || null; (carrier || camera).add(hand); hand.position.set(...(carrier ? pos : HAND_AT)); hand.quaternion.identity(); },
+    marks() { const out = []; if (!on || !world.enabled) return out; for (const th of things.values()) { if (!usable(th) || !(th.kind === 'place' || th === hover || (th.mark && th.mark(held)))) continue; const c = centre(th, V()); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 2.5) continue; out.push({ id: th.id, kind: th.kind, at: c, r: Math.max(th.pad || 0, size(th)), far: d > th.reach, hover: th === hover }); } return out; },
+    tip() { const th = hover || picked; if (!th || !on) return null; const no = !th._far && th.why ? th.why(held) : null; return { id: th.id, kind: th.kind, label: label(th, held), verb: th._far ? 'Step closer' : no || (typeof th.verb === 'function' ? th.verb(held) : th.verb) || KIND_WORD[th.kind], value: th.get ? th.get() : null, far: !!th._far, refused: !!no }; },
     /** Where a thing is on the screen, for checks and for pointing a learner at it. */
     where(id) { const th = things.get(id); if (!th) return null; const c = centre(th, V()); if (!c) return { id, usable: false }; const s = eyeToScreen(c), d = c.distanceTo(camera.position), no = th.why ? th.why(held) : null; return { id, kind: th.kind, label: label(th, held), x: Math.round(s.x), y: Math.round(s.y), front: s.front, dist: +d.toFixed(3), reach: th.reach, usable: usable(th), why: no || null, at: c.toArray().map((v) => +v.toFixed(3)), value: th.get ? th.get() : null }; },
     list(group = null) { return [...things.values()].filter((t) => !group || t.group === group).map((t) => api.where(t.id)); },
