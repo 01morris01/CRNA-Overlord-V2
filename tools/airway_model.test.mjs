@@ -1,0 +1,146 @@
+// The airway's anatomical state (world/js/airway_model.js), on the real anchors of assets/models/airway/larynx_view.glb and the real
+// dimensions of ett_75.glb. Behaviour only: every number the model uses is an assumption (its ASSUME table).
+//   node --test tools/airway_model.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { bendRadius, anatomyFromGltf, anatomy, bladeStep, tubeFrom, tubeNew, tubeStep, aimPoint, zoneAt, leafHit, chordOf, arcOf, arcThrough, sweepOf, viewReport, ASSUME, assumptions, vec } from '../world/js/airway_model.js';
+
+const glbJson = (f) => { const b = fs.readFileSync(new URL('../assets/models/airway/' + f, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
+const LJ = glbJson('larynx_view.glb'), A = anatomyFromGltf(LJ), EJ = glbJson('ett_75.glb'), T = tubeFrom(JSON.parse(EJ.nodes.find((n) => n.name === 'ett').extras.ett));
+const K = (k) => ASSUME[k][0], H = A.w, lift = (n) => n * K('LIFT_M');
+/** A blade whose tip bears at p (with no lift), lifted by n of full lift along the handle. */
+const blade = (kind, p, n = 0, more = {}) => bladeStep(A, { blade: kind, tip: vec.add(p, vec.mul(H, lift(n))), handle: H, liftM: lift(n), head: 'sniff', ...more });
+const under = (m) => vec.add(vec.add(A.epi0, vec.mul(A.u, m)), vec.mul(A.w, -0.004));      // m metres past the fallen epiglottis tip, behind it
+const short = vec.lerp(A.mouth, A.vall0, 0.6), past = vec.add(A.vall0, vec.mul(A.u, 0.016));
+/** Advance a tube in 2 mm steps to L metres at the teeth (or until it stops). */
+function pass(aim, L, o = {}) { const s = o.from || tubeNew(); const n = Math.ceil(Math.abs(L - s.L) / 0.002), d = (L - s.L) / n; for (let i = 0; i < n; i++) tubeStep(A, T, s, { dL: d, aim, stylet: o.stylet !== false, epiglottis: o.e ?? 1, glottisOpen: o.open ?? 1 }); return s; }
+const GL = [0, vec.dot(vec.sub(A.glottis, A.eso), A.aimFwd) / K('AIM_SPAN_AP_M')];      // the aim that points at the middle of the glottis
+
+test('the anatomy is read from the asset, and what the asset lacks is assumed and said', () => {
+  assert.deepEqual(A.incU, [0, 0, 0]); assert.ok(A.has.lift0, 'the lift-0 places of the vallecula and epiglottis tip are in the asset');
+  assert.equal(A.has.carina, false); assert.equal(A.has.bronchi, false); assert.equal(A.has.tongue, false);      // this build of the asset: the carina, bronchi and tongue morphs are a later build's
+  assert.ok(Math.abs(A.tracheaLen - K('TRACHEA_LEN_M')) < 1e-9); assert.ok(A.tracheaDir[1] < -0.9, 'the trachea runs toward the feet');
+  assert.ok(A.depth.teeth < A.depth.vallecula && A.depth.vallecula < A.depth.epiglottisTip && A.depth.epiglottisTip < A.depth.deep, JSON.stringify(A.depth));
+  assert.ok(A.bronR[0] < 0 && A.bronL[0] > 0 && vec.dot(A.bronR, A.tracheaDir) > vec.dot(A.bronL, A.tracheaDir), 'the right main bronchus is on the patient\'s right and more in line');
+  const B = anatomy({ incisors_lower: A.incL, vallecula: A.vall1, epiglottis_tip: A.epi1, glottis_center: A.glottis, anterior_commissure: A.ac, posterior_commissure: A.pc, arytenoid_l: A.aryL, arytenoid_r: A.aryR, esophagus_inlet: A.eso, carina: vec.add(A.glottis, vec.mul(A.tracheaDir, 0.105)), bronchus_r: [-0.02, -0.26, -0.1], bronchus_l: [0.03, -0.25, -0.1], morphs: ['epiglottis_lift', 'tongue_left'] });
+  assert.ok(B.has.carina && B.has.bronchi && B.has.tongue && Math.abs(B.tracheaLen - 0.105) < 1e-3, 'a later asset\'s carina, bronchi and tongue morphs are used when present');
+  assert.throws(() => anatomy({}), /no anchor/);
+});
+
+test('Macintosh: the epiglottis rises only with the tip in the vallecula AND lift', () => {
+  const seated0 = blade('mac', A.vall0, 0), seated = blade('mac', A.vall0, 1), half = blade('mac', A.vall0, 0.5);
+  assert.equal(seated0.contact, 'vallecula'); assert.equal(seated0.epiglottis, 0, 'seated with no lift: nothing rises');
+  assert.equal(seated.contact, 'vallecula'); assert.ok(seated.epiglottis > 0.99); assert.ok(half.epiglottis > 0.45 && half.epiglottis < 0.55);
+  assert.equal(seated.morphs.epiglottis_lift, seated.epiglottis); assert.equal(seated.tongue.compress, 1);
+  const sh = blade('mac', short, 1); assert.equal(sh.contact, 'tongue'); assert.equal(sh.epiglottis, 0, 'short of the vallecula the lift moves the tongue only'); assert.equal(sh.tongue.compress, 1);
+  const pa = blade('mac', past, 1); assert.equal(pa.contact, 'epiglottis_folded'); assert.equal(pa.epiglottis, 0, 'past the vallecula the epiglottis is pushed down, not lifted');
+  const side = blade('mac', vec.add(A.vall0, [-0.012, 0, 0]), 1); assert.notEqual(side.contact, 'vallecula'); assert.equal(side.epiglottis, 0, 'at the vallecula\'s depth but 12 mm to the right: not seated');
+  const edge = blade('mac', vec.add(A.vall0, vec.mul(A.u, -0.006)), 1); assert.equal(edge.contact, 'vallecula'); assert.ok(edge.epiglottis > 0 && edge.epiglottis < 1, 'partly seated: partly lifted');
+  assert.equal(blade('mac', vec.lerp(A.mouth, A.vall0, 0.02), 1).contact, 'none', 'before the teeth the blade touches nothing');
+});
+
+test('Miller: the tip must pass under the epiglottis to capture it; lift then raises it directly; too deep lifts the larynx out of view', () => {
+  const cap0 = blade('miller', under(0.008), 0), cap = blade('miller', under(0.008), 1);
+  assert.equal(cap0.contact, 'epiglottis_captured'); assert.equal(cap0.epiglottis, 0); assert.ok(cap.epiglottis > 0.99);
+  assert.equal(blade('miller', A.vall0, 1).contact, 'tongue', 'a straight tip in front of the epiglottis has not captured it'); assert.equal(blade('miller', A.vall0, 1).epiglottis, 0);
+  assert.equal(blade('miller', vec.add(A.epi0, vec.mul(A.u, -0.01)), 1).epiglottis, 0, 'short of the epiglottis tip: nothing captured');
+  const front = bladeStep(A, { blade: 'miller', tip: vec.add(vec.add(A.epi0, vec.mul(A.u, 0.008)), vec.mul(A.w, 0.02)), handle: H, liftM: 0, head: 'sniff' }); assert.equal(front.contact, 'tongue', 'past the tip but in FRONT of the leaf: on the tongue side, not captured');
+  const deep = blade('miller', vec.add(A.eso, vec.mul(A.u, 0.004)), 1); assert.equal(deep.contact, 'too_deep'); assert.ok(deep.larynx.anterior >= K('DEEP_LARYNX_GAIN') - 1e-9 && deep.morphs.larynx_posterior < -1, 'the larynx is carried forward');
+  assert.equal(blade('mac', vec.add(A.eso, vec.mul(A.u, 0.004)), 1).contact, 'too_deep');
+  assert.ok(blade('miller', under(0.002), 1).epiglottis < blade('miller', under(0.008), 1).epiglottis, 'barely under the tip holds less of it');
+});
+
+test('levering never improves anything, and records dental contact', () => {
+  for (const [kind, p] of [['mac', A.vall0], ['miller', under(0.008)], ['mac', short], ['mac', past]]) for (const n of [0, 0.3, 0.7, 1]) {
+    let last = blade(kind, p, n).epiglottis, lastAnt = 0;
+    for (const lv of [0.03, 0.08, 0.12, 0.2, 0.3, 0.5]) { const o = blade(kind, p, n, { lever: lv }); assert.ok(o.epiglottis <= last + 1e-12, `${kind} lift ${n} lever ${lv}`); assert.ok(o.larynx.anterior >= lastAnt - 1e-12); last = o.epiglottis; lastAnt = o.larynx.anterior; assert.equal(o.teeth, lv >= K('LEVER_CONTACT_RAD')); }
+    assert.equal(blade(kind, p, n, { lever: 0.3 }).epiglottis, 0, 'fully levered: no elevation at all');
+  }
+  assert.equal(blade('mac', A.vall0, 0, { lever: 0.3 }).epiglottis, 0, 'levering without lift lifts nothing');
+  assert.equal(blade('mac', vec.lerp(A.mouth, A.vall0, 0.02), 0, { lever: 0.3 }).teeth, false, 'a blade that is not past the teeth cannot bear on them');
+});
+
+test('external pressure, head position, a scripted failure and the tongue sweep', () => {
+  assert.equal(blade('mac', A.vall0, 1, { elm: true }).morphs.larynx_posterior, K('ELM_GAIN')); assert.equal(blade('mac', A.vall0, 1).morphs.larynx_posterior, 0);
+  assert.equal(bladeStep(A, { elm: true }).morphs.larynx_posterior, K('ELM_GAIN'), 'pressure with no blade still moves the larynx');
+  assert.ok(Math.abs(blade('mac', A.vall0, 1, { head: 'neutral' }).epiglottis - K('NEUTRAL_HEAD_CAP')) < 1e-9);
+  assert.ok(Math.abs(blade('mac', A.vall0, 1, { scriptedFail: true }).epiglottis - K('SCRIPTED_FAIL_CAP')) < 1e-9); assert.ok(blade('miller', under(0.008), 1, { scriptedFail: true }).epiglottis <= K('SCRIPTED_FAIL_CAP'));
+  assert.equal(sweepOf(-0.012, 0), 1); assert.equal(sweepOf(0, 0), 0, 'straight down the middle sweeps nothing'); assert.ok(sweepOf(-0.012, -0.006) > 0.4 && sweepOf(-0.012, -0.006) < 0.6);
+  assert.equal(blade('mac', A.vall0, 1, { sweep: 0.7 }).tongue.left, 0.7); assert.equal(blade('mac', A.vall0, 1, { glottisOpen: 0.4 }).morphs.glottis_open, 0.4);
+});
+
+test('the tube uses its own dimensions', () => {
+  assert.equal(T.od, 0.0102); assert.equal(T.id, 0.0075); assert.equal(T.R, 0.14); assert.equal(T.len, 0.32); assert.ok(Math.abs(T.cuff0 - 0.022) < 1e-9 && Math.abs(T.cuff1 - 0.064) < 1e-9);
+  assert.ok(Math.abs(arcOf(chordOf(0.2, T.R), T.R) - 0.2) < 1e-9); assert.ok(chordOf(0.2, T.R) < 0.2);
+});
+
+test('lift alone never places the tube: with the best view and no aim it goes backward into the oesophagus', () => {
+  const full = blade('mac', A.vall0, 1); assert.ok(full.epiglottis > 0.99);
+  const s = pass([0, 0], 0.24, { e: full.epiglottis }); assert.equal(s.state, 'esophageal'); assert.equal(s.route, 'esophagus');
+  const idle = tubeNew(); for (let i = 0; i < 50; i++) tubeStep(A, T, idle, { dL: 0, aim: GL, stylet: true, epiglottis: 1 }); assert.equal(idle.state, 'in_mouth', 'a tube that is not advanced goes nowhere, whatever the lift');
+  for (const e of [0, 0.25, 0.5, 0.75, 1]) for (let ax = -1; ax <= 1.001; ax += 0.25) for (let ay = -1; ay <= 1.001; ay += 0.125) { const q = pass([ax, ay], 0.215, { e }); const z = zoneAt(A, aimPoint(A, [ax, ay], true).X, aimPoint(A, [ax, ay], true).F, 1);
+    if (q.state === 'tracheal' || q.state === 'cuff_at_folds' || q.state === 'between_folds') assert.equal(z, 'trachea', `aim ${ax}, ${ay} at elevation ${e}: in the trachea only when aimed between the folds`); }
+});
+
+test('every outcome is reachable and told apart', () => {
+  const seen = new Set(), put = (s) => { seen.add(s.state); return s; };
+  assert.equal(put(pass(GL, 0.08)).state, 'in_mouth');
+  const bf = put(pass(GL, 0.145)); assert.equal(bf.state, 'between_folds'); assert.ok(bf.q > 0 && bf.q < T.cuff0 && bf.cuffBelowFoldsM < 0);
+  const cf = put(pass(GL, 0.175)); assert.equal(cf.state, 'cuff_at_folds'); assert.ok(cf.q >= T.cuff0 && cf.q < T.cuff1);
+  const tr = put(pass(GL, 0.215)); assert.equal(tr.state, 'tracheal'); assert.ok(tr.cuffBelowFoldsM > 0 && tr.tipToCarinaM > 0 && Math.abs(tr.depthCm - 21.5) < 0.01, JSON.stringify(tr));
+  const mr = put(pass(GL, 0.29)); assert.equal(mr.state, 'mainstem_right'); assert.ok(mr.tipToCarinaM < 0);
+  const ml = put(pass(GL, 0.29, { from: pass([0.9, GL[1]], 0.20) })); assert.equal(ml.state, 'mainstem_right', 'the bronchus is chosen by the aim AT the carina');
+  const ml2 = put(pass([0.9, GL[1]], 0.29, { from: pass(GL, 0.20) })); assert.equal(ml2.state, 'mainstem_left'); assert.ok(ml2.tip[0] > 0 && mr.tip[0] < 0);
+  assert.equal(put(pass([0, 0], 0.2)).state, 'esophageal');
+  assert.equal(put(pass(GL, 0.2, { e: 0 })).state, 'blocked:epiglottis'); assert.equal(put(pass([0, 0], 0.2, { e: 0 })).state, 'esophageal', 'under a fallen epiglottis a tube that is not aimed forward slides behind it');
+  assert.equal(put(pass([0, 0.2], 0.2)).state, 'blocked:arytenoid'); assert.equal(put(pass([0, 0.95], 0.2)).state, 'blocked:anterior_commissure');
+  assert.equal(put(pass([0.3, GL[1]], 0.2)).state, 'blocked:vocal_fold'); assert.equal(put(pass([0.5, GL[1]], 0.2)).state, 'blocked:aryepiglottic_fold'); assert.equal(put(pass([0.9, GL[1]], 0.2)).state, 'blocked:piriform_recess');
+  for (const st of ['in_mouth', 'blocked:epiglottis', 'between_folds', 'cuff_at_folds', 'tracheal', 'mainstem_right', 'mainstem_left', 'esophageal']) assert.ok(seen.has(st), st);
+  assert.ok(put(pass(GL, 0.5)).stop === 'end_of_route', 'the tube stops at the end of what is modelled');
+});
+
+test('a blocked tube stays where it met the tissue, and passes when the aim is corrected', () => {
+  const s = pass([0, 0.2], 0.2); assert.equal(s.state, 'blocked:arytenoid'); const L0 = s.L; assert.ok(L0 < 0.15, 'it did not advance past the tissue');
+  pass([0, 0.2], 0.25, { from: s }); assert.equal(s.L, L0, 'pushing harder does nothing');
+  pass(GL, 0.215, { from: s }); assert.equal(s.state, 'tracheal');
+});
+
+test('withdrawal retraces the route: out of the bronchus, back above the folds, and free to be aimed again', () => {
+  const s = pass(GL, 0.29); assert.equal(s.state, 'mainstem_right');
+  pass(GL, 0.22, { from: s }); assert.equal(s.state, 'tracheal'); assert.equal(s.side, null);
+  pass(GL, 0.17, { from: s }); assert.equal(s.state, 'cuff_at_folds'); pass(GL, 0.10, { from: s }); assert.equal(s.state, 'in_mouth'); assert.equal(s.route, 'pharynx');
+  pass([0, 0], 0.2, { from: s }); assert.equal(s.state, 'esophageal', 'aimed backward after withdrawing, it goes backward');
+  pass([0, 0], 0.10, { from: s }); pass(GL, 0.215, { from: s }); assert.equal(s.state, 'tracheal', 'and recovered');
+  tubeStep(A, T, s, { dL: -1, aim: GL, stylet: true, epiglottis: 1 }); assert.equal(s.out, true); assert.equal(s.L, 0);
+});
+
+test('the epiglottis that is drawn is the leaf that blocks: the glottis is reachable only above some elevation', () => {
+  let first = null; for (let e = 0; e <= 1.0001; e += 0.05) { const s = pass(GL, 0.215, { e }); if (s.state === 'tracheal' && first == null) first = e; if (first != null) assert.equal(s.state, 'tracheal', 'once open it stays open as the leaf rises: ' + e); else assert.match(s.state, /blocked:epiglottis|esophageal/); }
+  assert.ok(first > 0.3 && first <= 1, 'the leaf must rise before the glottis can be reached: first at ' + first);
+  assert.ok(leafHit(A, 0, A.tubeEntry, A.glottis) && !leafHit(A, 1, A.tubeEntry, A.glottis));
+  assert.ok(pass(GL, 0.215, { e: K('SCRIPTED_FAIL_CAP') }).state !== 'tracheal', 'a scripted failure (elevation capped) blocks the passage');
+});
+
+test('the stylet changes steerability', () => {
+  assert.equal(pass(GL, 0.215, { stylet: true }).state, 'tracheal');
+  const noAim = pass([0, 0], 0.2, { stylet: false }); assert.equal(noAim.state, 'blocked:arytenoid', 'with no stylet and no aim the tube\'s own curve carries the tip forward onto the arytenoids');
+  assert.equal(pass([0.9, GL[1]], 0.2, { stylet: false }).state.startsWith('blocked:piriform'), false, 'with no stylet the hand cannot put the tip as far to the side');
+  const reach = aimPoint(A, [0, 1], false), reachS = aimPoint(A, [0, 1], true); assert.ok(reach.F < reachS.F);
+  assert.equal(pass([0, 0.7], 0.215, { stylet: false }).state, 'tracheal', 'it can still be passed without one');
+});
+
+test('the tube as drawn: one circle of its own radius through the teeth point and the tip, and its length is the depth at the teeth', () => {
+  const s = pass(GL, 0.215), c = arcThrough(A, A.tubeEntry, s.tip, s.bendR);
+  assert.ok(Math.abs(vec.dist(c.centre, s.tip) - s.bendR) < 1e-9 && Math.abs(vec.dist(c.centre, A.tubeEntry) - s.bendR) < 1e-9); assert.ok(Math.abs(arcOf(c.chord, s.bendR) - s.L) < 1e-5, 'in a lumen the drawn circle holds exactly the length that is through the teeth');
+  const f = pass(GL, 0.1), cf = arcThrough(A, A.tubeEntry, f.tip, f.bendR); assert.equal(f.bendR, T.R, 'free in the mouth it is the tube\'s own radius'); assert.ok(Math.abs(arcOf(cf.chord, T.R) - f.L) < 1e-9);
+  assert.ok(vec.dot(vec.sub(c.centre, vec.lerp(A.tubeEntry, s.tip, 0.5)), A.w) > 0, 'its centre is toward the patient\'s front');
+});
+
+test('the view report counts and does not grade', () => {
+  const ref = { epiglottis: 400, arytenoids: 120, folds_posterior: 60, folds_anterior: 50, trachea: 90, esophagus: 20 };
+  const none = viewReport({ epiglottis: 300 }, ref); assert.equal(none.seen.epiglottis, true); assert.equal(none.foldsSeen, false); assert.equal(none.glottisFraction, 0);
+  const some = viewReport({ epiglottis: 200, arytenoids: 80, folds_posterior: 30, folds_anterior: 2, trachea: 20 }, ref); assert.equal(some.seen.arytenoids, true); assert.equal(some.seen.folds_posterior, true); assert.equal(some.seen.folds_anterior, false); assert.ok(some.glottisFraction > 0.2 && some.glottisFraction < 0.3);
+  assert.equal(Object.keys(some).some((k) => /grade|cormack/i.test(k)), false);
+  const t = assumptions(); assert.ok(Object.values(t).every((q) => typeof q.note === 'string' && /assumed|from the asset|Cooper|Merck/.test(q.note)), 'every number in the table says where it comes from');
+});
