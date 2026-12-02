@@ -145,10 +145,14 @@ export async function mountLarynxView({ world }) {
     if (A0.eye && soup.length) {
       for (const sh of REG.shiftsM) { const row = tried[(sh * 1000).toFixed(0) + ' mm'] = []; for (let dg = 0; dg <= REG.tiltMaxDeg; dg += REG.tiltStepDeg) { const [bl] = test(dg * Math.PI / 180, sh); row.push(bl); if (bl < least) { least = bl; psi = dg * Math.PI / 180; shift = sh; } } }
       found = least === 0; }
+    if (!nU && !found) psi = 22 * Math.PI / 180;      /* nothing to measure: the turn found on the measured figures */
     const M = place(psi, shift), Minv = new THREE.Matrix4().copy(M).invert(), lowerA = V(...A0.incL).applyMatrix4(M), eyeP = A0.eye ? V(...A0.eye).applyMatrix4(M) : null, lowerFigA = Lv.clone().applyMatrix4(Minv);
     A = anatomyFromGltf(json, { incisors_lower: lowerFigA.toArray() }); api.A = A;      // the model's mouth is the FIGURE's mouth: its own lower incisors, in the asset's frame
     holder.matrixAutoUpdate = false; holder.matrix.copy(M); holder.matrixWorldNeedsUpdate = true; if (holder.parent !== P.root) P.root.add(holder); holder.updateMatrixWorld(true); placePortal();
-    reg = { how, teethVertices: { upper: nU, lower: nL }, upperIncisors: Uv.toArray().map((v) => +v.toFixed(4)), lowerIncisorsFigure: Lv.toArray().map((v) => +v.toFixed(4)), openingFigureMm: +(vF.length() * 1000).toFixed(1), openingAssetMm: +(vA.length() * 1000).toFixed(1),
+    // A figure with no mouth to open (the stand-in mannequin: no teeth, no jaw morph): an opening is DRAWN on its face. The portal's disc is then not hidden by
+    // the face, and the asset's own teeth are shown in it. Said in registration.how; nothing about such a figure's face is measured.
+    const drawn = !nU; markM.depthTest = !drawn; markM.needsUpdate = true; for (const n of ['teeth_upper', 'teeth_lower']) { const t = node.getObjectByName(n); if (t) { t.visible = drawn; t.renderOrder = ORDER.lining; inPortal(t.material); } } if (drawn) how += '; an opening is drawn on the face';
+    reg = { openingDrawn: drawn, how, teethVertices: { upper: nU, lower: nL }, upperIncisors: Uv.toArray().map((v) => +v.toFixed(4)), lowerIncisorsFigure: Lv.toArray().map((v) => +v.toFixed(4)), openingFigureMm: +(vF.length() * 1000).toFixed(1), openingAssetMm: +(vA.length() * 1000).toFixed(1),
       upperIncisorErrorMm: +(shift * 1000).toFixed(1), sightRaysBlocked: least, sightRays: targets.length, lowerIncisorErrorMm: +(lowerA.distanceTo(Lv) * 1000).toFixed(1), lowerIncisorNote: 'the asset\'s own lower-incisor anchor against the figure\'s lower incisors; the interaction model uses the figure\'s',
       tiltDeg: +(psi * 180 / Math.PI).toFixed(1), tiltToMatchIncisorLineDeg: +(psiMouth * 180 / Math.PI).toFixed(1), sightClear: found, sightRaysBlockedByShiftAndTurnOf2Deg: tried, eyeElevationDeg: eyeP ? +(Math.atan2(eyeP.y - Uv.y, -(eyeP.z - Uv.z)) * 180 / Math.PI).toFixed(1) : null, eyeFromTeethM: eyeP ? +eyeP.distanceTo(Uv).toFixed(3) : null, trianglesTested: soup.length / 9 };
     return reg; }
