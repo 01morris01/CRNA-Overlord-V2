@@ -245,6 +245,38 @@ export class AirwayProcedureSystem {
     };
   }
 
+  /* Operator-ended attempts (added 2 Dec 2026 for the hands-on laryngoscopy in world/js/or_tube.js; additive: nothing
+     above changes). A caller that tracks where the tube really went ends the attempt in progress itself, in place of the
+     timer: 'succeeded' makes the same transition the timer makes; 'failed' leaves the airway as it was. An attempt that a
+     scenario or the instructor has set to fail still fails, whatever is asked. `reason` is kept on the record as
+     `endReason` (free text: 'abandoned', 'esophageal', ...), with `endedBy: 'operator'`. To keep the timer from ending an
+     attempt first, configure a long attemptDurationSeconds; the duration recorded is the time that really passed. */
+  endIntubationAttempt({ outcome = 'failed', reason = '' } = {}) {
+    if (!this._attemptCurrent) return { ok: false, reason: 'no intubation attempt in progress' };
+    if (outcome !== 'succeeded' && outcome !== 'failed') {
+      return { ok: false, reason: 'outcome must be succeeded or failed' };
+    }
+    const current = this._attemptCurrent;
+    const scriptedFailure = current.willFail === true;
+    current.record.endedBy = 'operator';
+    current.record.endReason = String(reason || (scriptedFailure ? 'scripted_failure' : outcome));
+    if (outcome === 'failed') current.willFail = true;
+    const record = current.record;
+    this._completeIntubationAttempt();
+    return {
+      ok: true,
+      reason: '',
+      attemptNumber: record.attemptNumber,
+      outcome: record.outcome,
+      scriptedFailure,
+      durationSec: record.durationSec,
+      airwayAfter: record.airwayAfter,
+    };
+  }
+
+  /* Read-only: is the attempt in progress set to fail (by the scenario's plan or by the instructor)? */
+  get intubationAttemptScriptedToFail() { return this._attemptCurrent?.willFail === true; }
+
   prepareTick() {
     if (this._ppvCurrent && this.patient?.airwayDeviceState !== 'mask') {
       this._completePpv('airway_changed');

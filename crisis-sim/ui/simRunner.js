@@ -1810,6 +1810,21 @@ export class SimRunner {
 
   intubate() { return this.attemptIntubation(); }
 
+  // Operator-ended attempt (world/js/or_tube.js): see AirwayProcedureSystem.endIntubationAttempt.
+  endIntubationAttempt(options) { return this.finishProcedureAction(this.a.endIntubationAttempt(options), false); }
+
+  intubationAttemptStatus() {
+    const current = this.a.intubationCurrent;
+    return {
+      inProgress: this.a.intubationInProgress,
+      attemptNumber: current ? current.attemptNumber : this.a.intubationAttemptCount,
+      elapsedSec: current ? this.a.timeSec - current.startTimeSec : 0,
+      plannedDurationSec: current ? current.plannedDurationSec : this.a.attemptDurationSeconds,
+      scriptedFailure: this.a.intubationAttemptScriptedToFail,
+      failedIntubationAttempts: [...this.a.failedIntubationAttempts],
+    };
+  }
+
   // Instructor control: fail the intubation attempt in progress, or the next one.
   failIntubationAttempt() {
     const result = this.a.failIntubationAttempt();
