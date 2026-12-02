@@ -102,9 +102,19 @@ aspiration, trauma. For the oesophagus nothing is announced because the engine's
 capnogram, falling saturation). For the other three the screen says what is missing, because there the monitors would
 mislead (a real patient would show carbon dioxide).
 
-**A known tell.** The step "Pass the tube through the cords, watching it pass" is recorded only when the tip really passes
-between the folds, so after an oesophageal passage that step stays unticked in the list. Faculty should decide whether
-the list should show it.
+**No tell in the list, and credit settled at the end.** When the tube passes into either lumen the step list ticks
+"Pass the tube..." and the same sentence is said ("The tube is passed beyond the back of the tongue."). Blade out, stylet,
+cuff and circuit are ticked as they are done. Nothing differs between a tracheal and an oesophageal tube until the learner
+does something that reveals it (no capnogram once connected, no chest rise). When the case is closed, the steps for passing
+the tube and for removing the blade are not credited if the tube was never tracheal with its cuff up and the circuit on;
+the debrief says so. Faculty should decide whether that is the credit they want.
+
+**The picture is magnified, and says so.** At the head of the bed with the blade in the mouth, the mouth opening (80 mm
+across at the teeth) fills the short side of the picture; a labelled "Closer look (magnified)" frames 43 mm about the
+blade's tip and the glottis. Both are from the same eye point, by field of view only. The eye is the larynx model's own,
+moved 22 mm to the patient's right and a little toward the upper teeth so that the line of sight passes beside the blade's
+flange and under its hinge. The laryngoscope's handle above the hinge is drawn as a faint outline: a drawing convention,
+not what a handle looks like.
 
 ## Every number
 
