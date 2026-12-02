@@ -95,8 +95,8 @@ export const ASSUME = {
   BRONCHUS_MAX_M: [0.030, 'assumed: a main bronchus is followed no farther than this past the carina'],
   TRACHEA_DIAMETER_M: [0.017, 'assumed: tracheal lumen (reported against the tube\'s outside diameter; not used to block)'],
   // ---- the view report (pixel counts from the eye; js/or_view.js)
-  SEEN_MIN_PX: [5, 'assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen'],
-  SEEN_MIN_FRACTION: [0.08, 'assumed: ... and so is one showing less than this fraction of what it shows fully exposed'],
+  SEEN_MIN_PX: [6, 'assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen'],
+  SEEN_MIN_FRACTION: [0.2, 'assumed: ... and so is one showing less than this fraction of what it shows fully exposed'],
 };
 const K = (k) => ASSUME[k][0];
 /** The table as { name: { value, note } } for documents and for state(). */
@@ -168,7 +168,7 @@ export function bladeStep(A, inp) {
       contact = seat > 0 ? 'vallecula' : d > D.vallecula ? 'epiglottis_folded' : 'tongue';
     }
     if (contact === 'vallecula' || contact === 'epiglottis_captured') e = seat * liftN * (1 - leverLoss);      // Cooper: lifted in the plane of the handle; levering does not lift
-    if (contact === 'too_deep') { e = liftN * (1 - leverLoss); ant += liftN * K('DEEP_LARYNX_GAIN'); }           // the whole larynx rides forward on the blade, out of the line of sight
+    if (contact === 'too_deep') ant += liftN * K('DEEP_LARYNX_GAIN');      // behind the larynx the blade holds neither the vallecula nor the epiglottis: nothing is elevated (the leaf stays over the inlet) and the whole larynx rides forward on the blade
     ant += leverLoss * K('LEVER_AXIS_GAIN');
   }
   if (inp.head !== 'sniff') e = Math.min(e, K('NEUTRAL_HEAD_CAP')); if (inp.scriptedFail) e = Math.min(e, K('SCRIPTED_FAIL_CAP'));

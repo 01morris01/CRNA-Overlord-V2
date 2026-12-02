@@ -40,7 +40,7 @@ import { anatomyFromGltf, viewReport, STRUCTURES } from './airway_model.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const ID = { px: 96, fovDeg: 15, near: 0.05, far: 0.9 };      // the identity picture: size, field of view (covers about 9 cm at the folds), depth range
 // Which vertices of the lining count as which structure (asset frame, metres; the lining at rest). Engineering choices for the report.
-export const REGION = { epiglottisMoves: 0.0085, foldSlab: 0.004, foldHalfWidth: 0.009, arytenoidUp: 0.016, arytenoidHalfWidth: 0.012, arytenoidBehind: 0.004, esophagusRadius: 0.008, tracheaRadius: 0.013 };
+export const REGION = { epiglottisMoves: 0.0085, foldSlab: 0.0025, foldHalfWidth: 0.006, arytenoidUp: 0.016, arytenoidHalfWidth: 0.012, arytenoidBehind: 0.004, esophagusRadius: 0.008, tracheaRadius: 0.010 };
 const REG = { tiltStepDeg: 2, tiltMaxDeg: 50, shiftsM: [0, 0.002, 0.004, 0.006, 0.008], incisorDepth: 0.03, noTeeth: { upper: [0, -0.010, 0.008], lower: [0, -0.016, 0.046] } };      // registration: how the turn is searched; where the incisors are assumed on a figure with no teeth mesh
 const PORTAL = { radius: 0.017, halfWidth: 0.016, lipMargin: 0.001, inside: 0.005, backdrop: 0.2 };      // the disc just inside the teeth (m) and the backdrop's radius
 const LIGHT = { ambient: 0.045, lamp: 1.15, cos0: 0.35, cos1: 0.85, fall: 110 };      // display only
