@@ -96,6 +96,7 @@ export const ASSUME = {
   TRACHEA_DIAMETER_M: [0.017, 'assumed: tracheal lumen (reported against the tube\'s outside diameter; not used to block)'],
   // ---- the view report (pixel counts from the eye; js/or_view.js)
   SEEN_MIN_PX: [6, 'assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen'],
+  FOLDS_SEEN_FRACTION: [0.5, 'assumed: the vocal folds are reported as seen when half of either half of them (as it shows fully exposed) is visible; under a fallen epiglottis about a third of the posterior half can still be counted from the eye, which is not called a view of the folds'],
   SEEN_MIN_FRACTION: [0.2, 'assumed: ... and so is one showing less than this fraction of what it shows fully exposed'],
 };
 const K = (k) => ASSUME[k][0];
@@ -274,7 +275,7 @@ export const STRUCTURES = ['epiglottis', 'arytenoids', 'folds_posterior', 'folds
 /** px: visible pixels of each structure now; ref: the same with everything exposed (epiglottis fully lifted, nothing in the way). No grade is derived. */
 export function viewReport(px, ref) {
   const out = { px: {}, fraction: {}, seen: {} };
-  for (const k of STRUCTURES) { const n = (px && px[k]) || 0, r = (ref && ref[k]) || 0, f = r > 0 ? Math.min(1, n / r) : 0; out.px[k] = n; out.fraction[k] = +f.toFixed(3); out.seen[k] = n >= K('SEEN_MIN_PX') && (k === 'epiglottis' || r === 0 || f >= K('SEEN_MIN_FRACTION')); }
+  for (const k of STRUCTURES) { const n = (px && px[k]) || 0, r = (ref && ref[k]) || 0, f = r > 0 ? Math.min(1, n / r) : 0; out.px[k] = n; out.fraction[k] = +f.toFixed(3); out.seen[k] = n >= K('SEEN_MIN_PX') && (k === 'epiglottis' || r === 0 || f >= K(k.startsWith('folds') ? 'FOLDS_SEEN_FRACTION' : 'SEEN_MIN_FRACTION')); }
   const g = ['folds_posterior', 'folds_anterior', 'trachea'], gs = g.reduce((a, k) => a + out.px[k], 0), gr = g.reduce((a, k) => a + ((ref && ref[k]) || 0), 0);
   out.glottisFraction = gr > 0 ? +Math.min(1, gs / gr).toFixed(3) : 0; out.foldsSeen = out.seen.folds_posterior || out.seen.folds_anterior; return out;
 }

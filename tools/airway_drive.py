@@ -157,7 +157,8 @@ class Airway:
         self.take(which); self.to_mouth("scope"); q = self.tk()
         self.blade(m=q["scope"]["seatM"] * 0.6); self.blade(across_m=0.02, until=lambda q: q["scope"]["x"] >= -0.0005)
         self.blade(m=0.08, until=lambda q: q["scope"]["depth"] >= 0.995, step_px=3); q = self.tk(); self.blade(m=(1 - q["scope"]["depth"]) * q["scope"]["seatM"], step_px=2)
-        self.lift(0.04, until=lambda q: q["scope"]["lift"] >= lift - 0.02); return self.tk()
+        if lift > 0: self.lift(0.04, until=lambda q: q["scope"]["lift"] >= lift - 0.02)
+        return self.tk()
     def tube_in(self, cm=21.5, aim=None):
         """Take the tube with the TUBE control, bring it to the mouth, aim its tip, and advance it."""
         self.tube(0.2, until=lambda q: q["tube"]["inMouth"]); g = self.tk()["geometry"]["glottisAim"]; self.aim(*(aim or g))
