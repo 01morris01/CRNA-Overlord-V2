@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- review_larynx_three.html: larynx_view.glb in three.js r170 (the version the world uses), seen from its own `eye` anchor with
+     one spot lamp on the line of sight (plus a weak even light standing in for bounced light), to show that the morph targets and the material survive the finished file.
+     Driven by review_larynx_three.py (Playwright); ?file=URL. For debugging: &double=1 (force double-sided), &nomorphnormals=1
+     (drop the targets' normals), &normals=1 (normal material); LARYNX_QUERY passes these through the runner. -->
+<html><head><meta charset="utf-8"><title>larynx review</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const q = new URLSearchParams(location.search); const S = +(q.get('size') || 800);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(S, S); renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(q.get('file')); const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
+const N = {}; root.traverse((o) => { if (o.name) N[o.name] = o; });
+const mesh = N.mucosa.isMesh ? N.mucosa : N.mucosa.children.find((c) => c.isMesh); const mat = mesh.material;
+if (q.get('double')) mat.side = THREE.DoubleSide;
+if (q.get('nomorphnormals')) { delete mesh.geometry.morphAttributes.normal; }
+if (q.get('normals')) mesh.material = new THREE.MeshNormalMaterial();
+const P = (n) => N[n].getWorldPosition(new THREE.Vector3());
+const eye = P('eye'), glottis = P('glottis_center'), teeth = P('incisors_upper'); const axis = eye.clone().sub(glottis).normalize();
+const camera = new THREE.PerspectiveCamera(10, 1, 0.005, 5); N.eye.updateWorldMatrix(true, false);
+camera.position.copy(eye); camera.quaternion.setFromRotationMatrix(N.eye.matrixWorld);       // the anchor's own frame: -Z toward the glottis, +Y the patient's front
+const dist = eye.clone().sub(teeth).dot(axis); camera.fov = 2 * Math.atan(0.015 / dist) * 180 / Math.PI; camera.updateProjectionMatrix();
+const lamp = new THREE.SpotLight(0xfff4e6, 1.0, 0, Math.PI * 35 / 180, 0.5, 2); lamp.position.copy(glottis).addScaledVector(axis, 0.110); lamp.target.position.copy(glottis); lamp.intensity = 0.06; scene.add(lamp, lamp.target);
+// a dark plate where a blade would lie on the tongue (a stand-in, as in review_larynx.py); it follows the tongue base
+const v1 = P('vallecula'), v0 = new THREE.Vector3(...root.getObjectByName('larynx_view').userData.anchors_at_lift_0.vallecula).applyMatrix4(root.getObjectByName('larynx_view').matrixWorld);
+const plate = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x15151a, roughness: 0.6, side: THREE.DoubleSide })); scene.add(plate);
+const setPlate = (lift) => {
+  const lo = P('incisors_lower'), up = P('incisors_upper'), v = v0.clone().lerp(v1, lift); lo.addScaledVector(up.clone().sub(lo).normalize(), 0.012); const d = lo.clone().sub(v).normalize();
+  const a0 = v.clone().addScaledVector(d, 0.034), a1 = lo.clone().addScaledVector(d, 0.03), r = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(0.022);
+  plate.geometry.dispose(); plate.geometry = new THREE.BufferGeometry().setFromPoints([a0.clone().sub(r), a0.clone().add(r), a1.clone().add(r), a1.clone().sub(r)]); plate.geometry.setIndex([0, 1, 2, 0, 2, 3]); plate.geometry.computeVertexNormals();
+};
+// three.js has no bounced light: a weak even light stands in for it, or every surface edge-on to the lamp is black
+scene.add(new THREE.AmbientLight(0xffd8d0, 0.12));
+const dict = mesh.morphTargetDictionary || {};
+window.REPORT = { three: THREE.REVISION, morphTargets: Object.keys(dict), morphPositions: (mesh.geometry.morphAttributes.position || []).length, morphNormals: (mesh.geometry.morphAttributes.normal || []).length,
+  vertices: mesh.geometry.attributes.position.count, triangles: mesh.geometry.index.count / 3, material: mat.type, doubleSided: mat.side === THREE.DoubleSide, map: !!mat.map, normalMap: !!mat.normalMap, roughnessMap: !!mat.roughnessMap, clearcoat: mat.clearcoat,
+  nodes: Object.keys(N), camera_axis_error_deg: new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).angleTo(glottis.clone().sub(eye)) * 180 / Math.PI, asset: gltf.asset };
+window.setView = (w, zoom) => {
+  for (const [k, i] of Object.entries(dict)) mesh.morphTargetInfluences[i] = w[k] || 0;
+  setPlate(w.epiglottis_lift || 0);
+  camera.zoom = zoom || 1; camera.updateProjectionMatrix(); renderer.render(scene, camera); return true;
+};
+window.READY = true;
+</script></body></html>

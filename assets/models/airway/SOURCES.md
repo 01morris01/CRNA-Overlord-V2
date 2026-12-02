@@ -33,3 +33,51 @@ Earlier files in this folder (`nibp_cuff.glb`, `spo2_probe.glb`, `airway.json`) 
 ## Third-party data used for dimensions (facts, not copied material)
 ISO 5356-1 (publisher preview): 22 mm cone 22.37 mm at 15 mm, 15 mm cone 15.47 mm at 10 mm, taper 1:40. ISO 80369-7 / ISO 594-1:
 male Luer 6 % taper. Ehrenwerth, Anesthesia Equipment, 3rd ed.: mask construction, 22 mm circuit, bag sizes, ascending bellows.
+
+## `larynx_view.glb`: the airway as seen down a laryngoscope blade (added 1 Dec 2026)
+
+**Licence: CC BY-SA 4.0** (`LICENSE-larynx_view.txt`), because it is derived from Z-Anatomy. Required credits, both:
+"Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0" and "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan".
+The same text is in the file's `asset.copyright` and `asset.extras`, and in the root node's extras. Everything else in this
+folder keeps its own licence. An asset only: nothing in the game loads it yet.
+
+| | |
+|---|---|
+| Made from | Z-Anatomy `Startup.blend` (https://github.com/Z-Anatomy/Models-of-human-anatomy, downloaded 1 Dec 2026, kept outside the repository). Opened only with `blender -b --factory-startup --disable-autoexec`; its template scripts were never installed or run. `tools/props/airway/extract_larynx_source.py` copies the few objects needed into a small working file once |
+| Built by | `tools/props/airway/build_larynx.py` (shape and movements in `larynx_field.py`), compressed by `finish.py --pack-morphs`; `build_all.sh` runs both |
+| From Z-Anatomy (measured, true scale and place) | The cartilage framework the lining is drawn over: epiglottis (lean, width, length), arytenoid and corniculate cartilages, the inside of the thyroid angle (anterior commissure), the cricoid ring, the trachea's width and backward slope, the back wall of the pharynx (constrictors), the hyoid, the upper incisors. **None of these meshes is in the file** (they would be hidden); the build prints how much of each lies inside the modelled tissue, and the numbers are in the root extras (`cartilage_check`) |
+| Modelled here (ENGINEERING / ARTISTIC ASSUMPTIONS) | All soft tissue: one continuous lining made as the zero surface of a hand-written distance field, then meshed and thinned: tongue base (where a blade would hold it), vallecula with the median and lateral glosso-epiglottic folds, the epiglottis's covering and rim, aryepiglottic folds with cuneiform and corniculate tubercles, arytenoid mounds and the interarytenoid notch, vestibular folds, ventricle, vocal folds, subglottis, tracheal rings (pitch 3.9 mm assumed), piriform recesses, back wall, and the oesophageal inlet as a shut crease behind the arytenoids. Every thickness and shape is an assumption |
+| Textures | Generated in the build (no photographs): colour 1024 px, normal 768 px, roughness 512 px, WebP. Mottling, faint vessels (level lines of noise), fine wet relief. All colours are assumptions |
+| Cited facts built to | Cooper, "Airway Management", *Anesthesia for Medical Students* ch. 2; Merck Manual Professional, "Tracheal Intubation": the epiglottis sits just caudal to the tongue base with the vallecula in front of it; lifting there raises the epiglottis and shows the arytenoids and posterior commissure, the vocal folds and the vestibular folds; the vocal folds form a triangle with its apex at the anterior commissure (not always visible) and its base between the corniculate cartilages; the oesophageal inlet lies behind the arytenoids. **No other clinical claim is made**, and no faculty member has reviewed the model |
+| Size | 548 KB; 34,023 triangles (33,999 lining + 24 cap); 20,555 vertices; one material `mucosa_wet` (double-sided, clearcoat) and `trachea_dark` |
+| glTF extensions | `KHR_draco_mesh_compression`, `EXT_texture_webp`, `KHR_mesh_quantization` (all required), `KHR_materials_clearcoat`, `KHR_materials_specular`. The morph targets are sparse, quantized accessors (three.js r170 reads them; checked) |
+
+**Frame.** Metres, glTF axes. Origin = the midpoint of the upper incisors' edge. The patient is in the **anatomical position
+(upright)**: +Y toward the top of the head, +Z toward the patient's front, +X toward the patient's left; lay the node down for a
+supine patient. Z-Anatomy's head is in the neutral position, from which no straight line reaches the glottis, so the upper
+incisors are turned 40 degrees about a transverse axis near the atlanto-occipital joint (an assumption standing in for the
+sniffing position; the neck's flexion is not modelled). The line of sight then makes 33.3 degrees with the anatomical vertical.
+
+**Nodes.** `larynx_view` (root) > `mucosa` (morph targets), `trachea_cap` (a dark disc closing the cut trachea, 60 mm below the folds).
+
+**Morph targets on `mucosa`, each 0..1.**
+- `epiglottis_lift`: 0 = the epiglottis fallen back over the inlet, hiding the glottis from `eye`; 1 = lifted forward against the tongue base, which is carried 7.5 mm forward with it. A straight-line blend of a 68 degree turn: in between, the leaf is up to about 12 % short.
+- `glottis_open`: 0 = folds together in the midline; 1 = apart (assumed abduction: vocal processes 3.8 mm from the midline; the Z-Anatomy arytenoids sit at about 2.5 mm, which the lining matches near 0.6).
+- `larynx_posterior`: the larynx carried 3 mm back and 3 mm toward the head; the back wall of the pharynx, the tongue base and the lower trachea stay.
+
+**Anchors** (empties; positions also in the root extras): `vallecula` and `epiglottis_tip` (both at `epiglottis_lift` = 1; their
+lift = 0 places are in `anchors_at_lift_0`), `glottis_center` (+Z up the airway), `anterior_commissure`, `posterior_commissure`,
+`arytenoid_l`, `arytenoid_r` (corniculate tubercles at `glottis_open` = 1; they move 3.7 mm toward the midline at 0),
+`esophagus_inlet`, `trachea_axis` (+Z down the trachea), `incisors_upper` (the origin), `incisors_lower` (mouth open 40 mm,
+assumed), `eye` (300 mm outside the teeth, assumed; -Z toward the glottis, +Y toward the patient's front).
+
+**Review pictures** (not an acceptance): `~/Developer/crna-builds/overlord-pilot/review/larynx-20261201/` (`sheet.png`, `sheet_three.png`),
+made by `tools/props/airway/review_larynx.py` (Cycles) and `review_larynx_three.py` (three.js r170).
+
+**Known shortfalls.** Stylised, not photographic: clean, evenly coloured, with synthetic highlights. From `eye` the anterior
+commissure stays hidden under the base of the epiglottis unless `larynx_posterior` is applied, and the vestibular folds and
+ventricle are plain only from above. The arytenoid mounds read as smooth knobs on straight columns; the oesophageal inlet is a
+dark ledge rather than a convincing slit. The lining stops 69 mm above the folds: no palate, uvula, tonsils or oral tongue.
+At `epiglottis_lift` 1 the floor of the vallecula folds over on itself inside the cleft. About a third of the hyoid lies in
+front of the drawn tongue base (a blade moves the hyoid; this skeleton is not moved). Self-intersection was not tested
+between morph extremes. Visual unaccepted; unreviewed by faculty.

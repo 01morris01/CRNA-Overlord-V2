@@ -1,0 +1,25 @@
+larynx_view.glb
+===============
+
+Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+This file is adapted from Z-Anatomy, which is itself adapted from BodyParts3D. Both credits must be kept:
+
+    Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0
+    BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
+
+Source: Z-Anatomy "Startup.blend", https://github.com/Z-Anatomy/Models-of-human-anatomy (downloaded 1 December 2026).
+
+Changes made (CC BY-SA 4.0 section 3(a)(1)(B)): the Z-Anatomy laryngeal cartilages (epiglottis, arytenoid, corniculate,
+thyroid, cricoid), trachea, hyoid, pharyngeal constrictors and upper incisors were measured and used, at their own scale and
+place, as the framework for a newly modelled mucosal lining (tongue base to trachea), its generated textures, three morph
+targets and a set of named anchors. None of the Z-Anatomy meshes is reproduced in the file; the soft tissue, colours and
+movements are engineering and artistic assumptions of the Overlord project and have not been clinically reviewed. Built by
+tools/props/airway/build_larynx.py (shape: tools/props/airway/larynx_field.py).
+
+ShareAlike: if you remix, transform or build upon larynx_view.glb you must distribute your contribution under CC BY-SA 4.0
+(or a compatible licence) with the two credits above. This licence applies to larynx_view.glb only; the other files in this
+folder keep the licences listed in SOURCES.md.
+
+No warranty. Training model only: not a real patient and not a source of clinical measurements.
