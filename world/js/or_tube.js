@@ -201,6 +201,11 @@ export async function mountTube({ world, hands, periop, airway }) {
     const meshes = []; P.root.traverse((o) => { if (o.isMesh && o.visible && !isTool(o)) meshes.push(o); }); let top = null;
     for (const [dx, dz] of [[0, 0], [0.05, 0.03], [0.02, 0.09], [0.06, 0.12], [-0.03, 0.05]]) { rcH.set(toW(V(pos.x + dx, c.y + 0.4, pos.z + dz)), dirW(V(0, -1, 0))); rcH.far = 0.8; const h = rcH.intersectObjects(meshes, false)[0]; if (h) top = Math.max(top ?? -9, toL(h.point.clone()).y); }
     pos.y = (top ?? c.y) + TT.od / 2 + 0.003; const rot = [0, 0.5, Math.PI / 2];
+    // ... and then lowered onto it: with the tube where it will lie, rays are cast down under points along the tube itself (every 2 cm of it that is over the
+    // figure), on everything drawn there (skin, gown, towel), and the tube comes down until the nearest of them is a millimetre under it.
+    { const probe = new THREE.Object3D(); P.root.add(probe); probe.position.copy(pos); probe.rotation.set(...rot); probe.updateWorldMatrix(true, false); let gap = null;
+      for (let sx = 0.0; sx <= ETT.LEN + 1e-6; sx += 0.02) { const w = probe.localToWorld(onTube(sx, V())); rcH.set(w.clone().add(dirW(V(0, 0.3, 0))), dirW(V(0, -1, 0))); rcH.far = 0.7; const h = rcH.intersectObjects(meshes, false)[0]; if (h) { const g = w.distanceTo(h.point) * Math.sign(toL(w.clone()).y - toL(h.point.clone()).y) - TT.od / 2; gap = gap == null ? g : Math.min(gap, g); } }
+      P.root.remove(probe); if (gap != null && gap < 0.12) pos.y -= gap - 0.001; }
     if (fast) { P.root.add(tube); tube.position.copy(pos); tube.rotation.set(...rot); tube.scale.setScalar(1); if (T && T.tube) T.tube.home = { parent: P.root, pos: pos.clone(), quat: tube.quaternion.clone(), scale: V(1, 1, 1) }; } else hands.settle(tube, P.root, { pos: pos.toArray(), rot, scale: 1 }, 0.25); }
   const isTool = (o) => { for (let q = o; q; q = q.parent) if (q === mac.obj || q === miller.obj || q === tube || q === view.holder || q === syringe || q === cEnd) return true; return false; };
   const stopDrags = (tool) => { for (const [id, d] of drags) if (d.tool === tool) drags.delete(id); };
