@@ -58,9 +58,9 @@
    -0.31764
   ],
   "lowerarm01.R": [
-   -0.16237,
-   0.42791,
-   -0.28411
+   -0.2061,
+   0.49523,
+   -0.31763
   ],
   "wrist.L": [
    0.21534,
@@ -68,9 +68,9 @@
    -0.1828
   ],
   "wrist.R": [
-   -0.17359,
-   0.47861,
-   -0.01201
+   -0.21565,
+   0.25327,
+   -0.1831
   ],
   "upperleg01.L": [
    0.08535,
@@ -88,8 +88,8 @@
    0.11018
   ],
   "lowerleg01.R": [
-   -0.1345,
-   0.57044,
+   -0.01473,
+   0.56723,
    0.08248
   ],
   "root": [
@@ -111,75 +111,75 @@
  "vertices": 20591,
  "stats": {
   "raw_sim_inside_skin_pct_over_5mm": {
-   "front": 3.57,
-   "back": 0.96
+   "front": 2.93,
+   "back": 1.1
   },
-  "finish_points_moved": 1252,
-  "skin_fix_points_moved": 264,
+  "finish_points_moved": 554,
+  "skin_fix_points_moved": 51,
   "inside_skin_pct_over_5mm": {
-   "front": 0.35,
-   "back": 0.48
+   "front": 1.23,
+   "back": 0.66
   },
   "overlap": [
    {
     "height_m": 0.03,
-    "left_panel_edge_x": 0.097,
-    "right_panel_edge_x": -0.061,
-    "overlap_m": -0.158
+    "left_panel_edge_x": 0.03,
+    "right_panel_edge_x": -0.146,
+    "overlap_m": -0.176
    },
    {
     "height_m": 0.089,
-    "left_panel_edge_x": 0.156,
-    "right_panel_edge_x": -0.154,
-    "overlap_m": -0.31
+    "left_panel_edge_x": 0.191,
+    "right_panel_edge_x": -0.191,
+    "overlap_m": -0.383
    },
    {
     "height_m": 0.148,
-    "left_panel_edge_x": 0.162,
+    "left_panel_edge_x": 0.157,
     "right_panel_edge_x": -0.153,
-    "overlap_m": -0.315
+    "overlap_m": -0.309
    },
    {
     "height_m": 0.207,
-    "left_panel_edge_x": 0.149,
+    "left_panel_edge_x": 0.144,
+    "right_panel_edge_x": -0.151,
+    "overlap_m": -0.295
+   },
+   {
+    "height_m": 0.267,
+    "left_panel_edge_x": 0.15,
     "right_panel_edge_x": -0.152,
     "overlap_m": -0.301
    },
    {
-    "height_m": 0.267,
-    "left_panel_edge_x": 0.156,
-    "right_panel_edge_x": -0.152,
-    "overlap_m": -0.308
-   },
-   {
     "height_m": 0.326,
-    "left_panel_edge_x": 0.16,
-    "right_panel_edge_x": -0.15,
-    "overlap_m": -0.31
+    "left_panel_edge_x": 0.15,
+    "right_panel_edge_x": -0.151,
+    "overlap_m": -0.302
    },
    {
     "height_m": 0.385,
-    "left_panel_edge_x": 0.108,
-    "right_panel_edge_x": -0.088,
-    "overlap_m": -0.196
+    "left_panel_edge_x": 0.082,
+    "right_panel_edge_x": -0.08,
+    "overlap_m": -0.161
    },
    {
     "height_m": 0.444,
-    "left_panel_edge_x": 0.035,
-    "right_panel_edge_x": -0.004,
-    "overlap_m": -0.04
+    "left_panel_edge_x": 0.009,
+    "right_panel_edge_x": 0.007,
+    "overlap_m": -0.002
    },
    {
     "height_m": 0.504,
-    "left_panel_edge_x": -0.055,
-    "right_panel_edge_x": 0.063,
-    "overlap_m": 0.118
+    "left_panel_edge_x": -0.061,
+    "right_panel_edge_x": 0.065,
+    "overlap_m": 0.126
    },
    {
     "height_m": 0.563,
-    "left_panel_edge_x": -0.054,
-    "right_panel_edge_x": 0.039,
-    "overlap_m": 0.093
+    "left_panel_edge_x": -0.032,
+    "right_panel_edge_x": 0.024,
+    "overlap_m": 0.056
    }
   ],
   "source_back_gap_m": {

@@ -15,9 +15,11 @@ const SITTING = [['upperleg01.L', -84], ['upperleg01.R', -84], ['lowerleg01.L', 
 /** Left lateral, in the same lying frame, from lying flat: hips and knees drawn up, back curved, chin toward the chest (the position the
  *  case describes: "knees drawn up, chin down"). Turned onto the left side afterwards. */
 const LATERAL = [['upperleg01.L', -72], ['upperleg01.R', -76], ['lowerleg01.L', 84], ['lowerleg01.R', 84], ['spine05', 8], ['spine04', 10], ['spine03', 10], ['spine02', 8], ['spine01', 6], ['neck01', 18], ['head', 12]];
+/** Lying on the side: how far apart the two knee joints end up (meters, about the thickness of this body's thigh above the knee), and the most the upper thigh is turned to get there. Engineering placement. */
+const LATERAL_KNEES = { apart: 0.15, maxDeg: 30 };
 export { LAYER_DEPTH_MM } from '../data/neuraxial.js';
-/** Where the hands go when sitting: a share of the way from hip joint to knee joint, then up and out (meters). Engineering placement. */
-const ARMS = { sitting: { along: 0.8, up: 0.11, out: 0.05 } };
+/** Where the wrists go when sitting: a share of the way from hip joint to knee joint, then up (the thigh's skin is 7.5 cm above that line there, and the hand is 3 cm thick) and out (meters). Engineering placement. */
+const ARMS = { sitting: { along: 0.92, up: 0.105, out: 0 } };
 
 export async function createPosedBody({ world, room, table, top, layer }) {
   const gltf = await world.loadModel('people/hero/p25_lod1.glb'), meta = await fetch(new URL('../../assets/people/hero/p25.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -28,6 +30,25 @@ export async function createPosedBody({ world, room, table, top, layer }) {
   for (const sk of skins) { if (!/skin_body/.test(sk.name)) continue; const names = sk.skeleton.bones.map((b) => b.name), si = sk.geometry.attributes.skinIndex, sw = sk.geometry.attributes.skinWeight, isArm = (k) => /upperarm|lowerarm|wrist|finger|metacarpal|shoulder01/.test(names[k]);
     for (let v = 0; v < si.count; v += 1) { let arm = 0; for (let j = 0; j < 4; j += 1) if (isArm(si.getComponent(v, j))) arm += sw.getComponent(v, j); if (arm <= 0 || arm >= 1 || (arm > 0.35 && arm < 0.65)) continue;
       let tot = 0; for (let j = 0; j < 4; j += 1) { if (isArm(si.getComponent(v, j)) === arm <= 0.35) sw.setComponent(v, j, 0); tot += sw.getComponent(v, j); } for (let j = 0; j < 4; j += 1) sw.setComponent(v, j, sw.getComponent(v, j) / tot); } sw.needsUpdate = true; }
+  // The reduced skin (p25_lod1) was made with the forearms and hands lying on the flanks, and the reduction joined the two surfaces
+  // where they touched: 84 of its 8,202 triangles run straight from forearm or hand skin to trunk or thigh skin. Lying flat they do
+  // not show; with the arm anywhere else they are sheets of skin from the flank to the forearm (owner review 1 Dec: the arms and the
+  // gown). Here each point is forearm-and-hand or it is not (never both), the triangles that join the two are not drawn, and neither is
+  // a scrap of forearm skin left behind on the trunk.
+  for (const sk of skins) { if (!/skin_body/.test(sk.name) || sk.geometry.userData.nxForearmFreed) continue; const g = sk.geometry, names = sk.skeleton.bones.map((b) => b.name), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, n = si.count, ix = Array.from(g.index.array);
+    const fore = (k) => /lowerarm|wrist|finger|metacarpal/.test(names[k]), far = (k) => !/arm|shoulder01|clavicle|wrist|finger|metacarpal/.test(names[k]), cls = new Uint8Array(n), hand = new Float32Array(n);      // far: trunk, head and legs
+    for (let v = 0; v < n; v += 1) { let f = 0, t = 0; for (let j = 0; j < 4; j += 1) { const k = si.getComponent(v, j), w = sw.getComponent(v, j); if (fore(k)) { f += w; if (!/lowerarm/.test(names[k])) hand[v] += w; } else if (far(k)) t += w; }
+      if (f <= 0 || t <= 0) { cls[v] = f > 0.5 ? 1 : 0; continue; } const isFore = f > t; cls[v] = isFore ? 1 : 0; let tot = 0; for (let j = 0; j < 4; j += 1) { const k = si.getComponent(v, j); if (isFore ? far(k) : fore(k)) sw.setComponent(v, j, 0); tot += sw.getComponent(v, j); } for (let j = 0; j < 4; j += 1) sw.setComponent(v, j, sw.getComponent(v, j) / tot); }
+    sw.needsUpdate = true;
+    const farW = new Float32Array(n); for (let v = 0; v < n; v += 1) for (let j = 0; j < 4; j += 1) if (far(si.getComponent(v, j))) farW[v] += sw.getComponent(v, j);
+    let kept = []; for (let t = 0; t < ix.length; t += 3) { const t3 = [ix[t], ix[t + 1], ix[t + 2]]; if (!(t3.some((v) => cls[v]) && t3.some((v) => !cls[v] && farW[v] > 0.5))) kept.push(...t3); }
+    // forearm skin not joined (through what is still drawn) to a hand: left on the trunk by the reduction
+    const key = new Map(), wid = new Int32Array(n); for (let v = 0; v < n; v += 1) { const q = `${Math.round(pos.getX(v) * 1e4)},${Math.round(pos.getY(v) * 1e4)},${Math.round(pos.getZ(v) * 1e4)}`; if (!key.has(q)) key.set(q, key.size); wid[v] = key.get(q); }
+    const par = Int32Array.from({ length: key.size }, (_, i) => i), find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    for (let t = 0; t < kept.length; t += 3) if (cls[kept[t]] && cls[kept[t + 1]] && cls[kept[t + 2]]) { const r = find(wid[kept[t]]); par[find(wid[kept[t + 1]])] = r; par[find(wid[kept[t + 2]])] = r; }
+    const withHand = new Set(); for (let v = 0; v < n; v += 1) if (hand[v] > 0.9) withHand.add(find(wid[v]));
+    kept = kept.filter((v, i) => { const t = i - (i % 3); return !(cls[kept[t]] && cls[kept[t + 1]] && cls[kept[t + 2]]) || withHand.has(find(wid[kept[t]])); });
+    g.userData.nxForearmFreed = (ix.length - kept.length) / 3; g.setIndex(kept); }
   root.add(scene); tilt.add(root); tilt.position.set(table[0], 0.42, table[1]);      // the pivot of a tilt: under the middle of the mattress
   const bone = (n) => poser.bones.get(n) || scene.getObjectByName(n.replace(/\./g, '')), rest = new Map(); for (const b of poser.bones.values()) rest.set(b, b.quaternion.clone());
   const restAll = () => { for (const [b, q] of rest) b.quaternion.copy(q); };
@@ -57,6 +78,16 @@ export async function createPosedBody({ world, room, table, top, layer }) {
     for (let deg = -40; deg <= 40; deg += 4) { spin('upperarm01.' + side, axis, deg); const e = P('lowerarm01').sub(S); const k = e.sub(axis.clone().multiplyScalar(e.dot(axis))).normalize().dot(pp); spin('upperarm01.' + side, axis, -deg); if (k > bk) { bk = k; bt = deg; } }
     spin('upperarm01.' + side, axis, bt);
     if (palmDir) { let best = 0, bd = -2; for (let deg = -60; deg <= 60; deg += 10) { twist('lowerarm02.' + side, 'wrist.' + side, deg); const k = palm(side).dot(palmDir); twist('lowerarm02.' + side, 'wrist.' + side, -deg); if (k > bd) { bd = k; best = deg; } } twist('lowerarm02.' + side, 'wrist.' + side, best); } }
+  /** Straighten (or bend) the elbow about its own hinge until the hand can reach `wrist`, then swing the upper arm the least it takes to
+   *  put it there. Nothing is twisted. The skin was made with the arms as they lie when flat (upper arms forward on the chest wall,
+   *  elbows at a right angle), and it holds its shape only near that: the wider turn-and-twist of reach() folded the front of the chest
+   *  out with the arm and pinched the forearm flat (owner review 1 Dec). Returns the two angles in degrees. */
+  function prop(side, wrist) { const P = (n) => { tilt.updateMatrixWorld(true); return bone(n + '.' + side).getWorldPosition(V()); };
+    let S = P('upperarm01'); const E = P('lowerarm01'), W0 = P('wrist'), a = S.distanceTo(E), c = W0.distanceTo(E), d = Math.min(a + c - 2e-3, Math.max(Math.abs(a - c) + 1e-3, S.distanceTo(wrist)));
+    const hinge = new THREE.Vector3().crossVectors(E.clone().sub(S), W0.clone().sub(E)).normalize(), ang = (len) => Math.acos(Math.min(1, Math.max(-1, (a * a + c * c - len * len) / (2 * a * c)))) / RAD, elbow = ang(d) - ang(W0.distanceTo(S));
+    if (hinge.lengthSq() > 0.5) spin('lowerarm01.' + side, hinge, -elbow);
+    S = P('upperarm01'); const now = P('wrist').sub(S), want = wrist.clone().sub(S), swing = now.angleTo(want) / RAD, ax = new THREE.Vector3().crossVectors(now, want); if (ax.lengthSq() > 1e-10) spin('upperarm01.' + side, ax, swing);
+    return { elbow, swing }; }
   const api = { root, tilt, poser, mattressTop: top, pose: null, tiltDeg: 0, side: -1, marks: [], needle: null, placed: false };
   const mid = V(table[0], top, table[1]);
   function settle() { tilt.updateMatrixWorld(true); for (const s of skins) { s.skeleton.update(); s.computeBoundingBox(); s.computeBoundingSphere(); } }
@@ -67,23 +98,30 @@ export async function createPosedBody({ world, room, table, top, layer }) {
       root.quaternion.setFromAxisAngle(Y, (side < 0 ? 90 : -90) * RAD).multiply(new THREE.Quaternion().setFromAxisAngle(X, 90 * RAD));
       tilt.updateMatrixWorld(true); const hip = bone('upperleg01.L').getWorldPosition(V()).add(bone('upperleg01.R').getWorldPosition(V())).multiplyScalar(0.5);
       root.position.add(V(mid.x + side * 0.02 - hip.x, top + 0.17 - hip.y, mid.z - hip.z).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()).invert()));
-      // the forearms rest on the thighs with the hands near the knees, palms down; the elbows hang beside the trunk (the arms were left
-      // pointing back into the hips by the earlier fixed turns: owner review 26 Nov)
-      const up = V(0, 1, 0).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion()));
-      for (const sd of ['L', 'R']) { const hp = W('upperleg01.' + sd), kn = W('lowerleg01.' + sd), back = hp.clone().sub(kn).projectOnPlane(up).normalize(), out = W('upperarm01.' + sd).sub(W('neck01')).projectOnPlane(up).normalize();
-        reach(sd, hp.lerp(kn, ARMS.sitting.along).addScaledVector(up, ARMS.sitting.up).addScaledVector(out, ARMS.sitting.out), out.clone().addScaledVector(back, 0.15), up.clone().negate()); } }
+      // the hands rest on the thighs just short of the knees, the arms nearly straight, as someone leaning forward props themselves
+      // (26 Nov: the arms had been left pointing back into the hips; 1 Dec: the reach that replaced that twisted them, see prop())
+      const up = V(0, 1, 0).applyQuaternion(tilt.getWorldQuaternion(new THREE.Quaternion())); api.arms = {};
+      for (const sd of ['L', 'R']) { const hp = W('upperleg01.' + sd), kn = W('lowerleg01.' + sd), out = W('upperarm01.' + sd).sub(W('neck01')).projectOnPlane(up).normalize();
+        api.arms[sd] = prop(sd, hp.lerp(kn, ARMS.sitting.along).addScaledVector(up, ARMS.sitting.up).addScaledVector(out, ARMS.sitting.out)); } }
     else if (pose === 'lateral') { poser.set('flat', 0); for (const p of props) p.visible = false; for (const [n, deg] of LATERAL) turn(n, X, deg);
+      // the upper (right) thigh comes down toward the lower one until the knees are a thigh's thickness apart: turned only about the
+      // left-right axis, the upper leg stayed a hip's width above the lower one, held in the air (owner review 1 Dec)
+      { const gap = () => { tilt.updateMatrixWorld(true); const ax = W('upperleg01.L').sub(W('upperleg01.R')).normalize(); return Math.abs(W('lowerleg01.L').sub(W('lowerleg01.R')).dot(ax)); }, g0 = gap(); turn('upperleg01.R', Z, 1); const sign = gap() < g0 ? 1 : -1; turn('upperleg01.R', Z, -1);
+        let deg = 0; while (deg < LATERAL_KNEES.maxDeg && gap() > LATERAL_KNEES.apart) { turn('upperleg01.R', Z, sign); deg += 1; }
+        // ... and that turn lifts the shin with it, so the thigh is turned about its own length until the upper shin lies level with the lower one
+        const rise = () => { tilt.updateMatrixWorld(true); const ax = W('upperleg01.L').sub(W('upperleg01.R')).normalize(); return W('foot.R').sub(W('lowerleg01.R')).dot(ax) - W('foot.L').sub(W('lowerleg01.L')).dot(ax); }, r0 = Math.abs(rise()); twist('upperleg01.R', 'lowerleg01.R', 1); const sg = Math.abs(rise()) < r0 ? 1 : -1; twist('upperleg01.R', 'lowerleg01.R', -1);
+        let tw = 0, last = r0; while (tw < LATERAL_KNEES.maxDeg) { twist('upperleg01.R', 'lowerleg01.R', sg); const r = Math.abs(rise()); if (r > last) { twist('upperleg01.R', 'lowerleg01.R', -sg); break; } last = r; tw += 1; }
+        api.legTurns = { towardLowerLegDeg: deg, aboutThighDeg: tw }; }
       // onto the left side with the back toward the learner: the face turns from +Y to the side away from the learner
       root.quaternion.setFromAxisAngle(Y, side < 0 ? 0 : Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(Z, -90 * RAD)); root.position.set(0, 0, 0); tilt.updateMatrixWorld(true);
       // on the mattress, the back 22 cm from the learner's edge, the body centred along the stretcher
       const box = skinBox(), tq = tilt.getWorldQuaternion(new THREE.Quaternion()).invert(), back = (side < 0 ? box.min.x : -box.max.x), ctr = (box.min.z + box.max.z) / 2;
       root.position.add(V(side < 0 ? mid.x - 0.27 - back : mid.x + 0.27 + back, top + 0.005 - box.min.y, mid.z - ctr).applyQuaternion(tq)); tilt.updateMatrixWorld(true);
       if (side > 0) { const b2 = skinBox(); root.position.add(V(mid.x + 0.27 - b2.max.x, 0, 0).applyQuaternion(tq)); }
-      // the upper (right) arm rests on the side, hand in front of the knees
-      const T = trunk(), dn = V(0, -1, 0), onBed = (p) => { p.y = Math.max(p.y, top + 0.05); return p; };
-      // the lower (left) arm stays where lying flat leaves it, along the mattress in front of the body: turning it further forward
-      // twisted its skin (tried 26 Nov: forward 35 and 70 degrees, both tore at the upper arm)
-      reach('R', onBed(W('upperleg01.R').lerp(W('lowerleg01.R'), 0.55).addScaledVector(T.front, 0.12).addScaledVector(V(0, 1, 0), 0.06)), T.out.clone().addScaledVector(T.up, -0.3), dn); }
+      // both arms stay where lying flat leaves them: the upper (right) one then lies along the upper side with its hand on the hip, and the
+      // lower (left) one along the mattress in front of the body. Turning either further tore its skin (26 Nov: the left, forward 35 and 70
+      // degrees; 1 Dec: the right, reached out in front of the knees, drew the skin of the flank out with it)
+    }
     else { poser.set('flat', 0); for (const p of props) p.visible = /pillow_head__flat\d*$/.test(p.name); root.position.set(0, top - tilt.position.y, 0); }
     api.pose = pose; settle(); if (api.setGown) api.setGown(api.gownState); if (!api.placed) { world.place(tilt, { at: mid.clone().add(V(0, 0.4, 0)), room, envI: 0.45, shadow: false }); api.placed = true; } settle(); return api; };
   /** Tilt the stretcher top and the body together: positive is head-down. The stretcher piece is turned about the same pivot. */
