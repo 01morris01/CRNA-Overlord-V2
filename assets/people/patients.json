@@ -264,7 +264,14 @@
   ],
   "bmi": 38.02,
   "note": "chart: repeat cesarean at term",
-  "chest": "p02.chest.glb"
+  "chest": "p02.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 31.0,
+   "lineBelowBreastMm": 76.5,
+   "lineAboveBreastMm": 28.3
+  }
  },
  "p03": {
   "file": "p03.glb",
@@ -394,7 +401,14 @@
   ],
   "bmi": 25.0,
   "note": "chart: \"Full upper and lower dentures, remove before induction\"",
-  "chest": "p03.chest.glb"
+  "chest": "p03.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 54.5,
+   "lineBelowBreastMm": 62.3,
+   "lineAboveBreastMm": 53.6
+  }
  },
  "p04": {
   "file": "p04.glb",
@@ -796,7 +810,14 @@
   ],
   "bmi": 24.24,
   "note": "chart: \"Large goiter, extends below the sternal notch\"; shown only as a thicker neck",
-  "chest": "p06.chest.glb"
+  "chest": "p06.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 36.4,
+   "lineBelowBreastMm": 83.3,
+   "lineAboveBreastMm": 38.4
+  }
  },
  "p07": {
   "file": "p07.glb",
@@ -1064,7 +1085,14 @@
   ],
   "bmi": 21.05,
   "note": "",
-  "chest": "p08.chest.glb"
+  "chest": "p08.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 26.6,
+   "lineBelowBreastMm": 82.9,
+   "lineAboveBreastMm": 31.9
+  }
  },
  "p09": {
   "file": "p09.glb",
@@ -1331,7 +1359,14 @@
   ],
   "bmi": 24.09,
   "note": "chart: \"Wears wig\" after chemotherapy; shown without it, as in theatre",
-  "chest": "p10.chest.glb"
+  "chest": "p10.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 36.5,
+   "lineBelowBreastMm": 81.3,
+   "lineAboveBreastMm": 37.7
+  }
  },
  "p11": {
   "file": "p11.glb",
@@ -1599,7 +1634,14 @@
   ],
   "bmi": 27.18,
   "note": "",
-  "chest": "p12.chest.glb"
+  "chest": "p12.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 41.0,
+   "lineBelowBreastMm": 76.8,
+   "lineAboveBreastMm": 42.2
+  }
  },
  "p13": {
   "file": "p13.glb",
@@ -1861,7 +1903,14 @@
   ],
   "bmi": 38.28,
   "note": "chart: labor epidural at term",
-  "chest": "p14.chest.glb"
+  "chest": "p14.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 30.8,
+   "lineBelowBreastMm": 71.1,
+   "lineAboveBreastMm": 31.1
+  }
  },
  "p15": {
   "file": "p15.glb",
@@ -1995,7 +2044,14 @@
   ],
   "bmi": 22.48,
   "note": "",
-  "chest": "p15.chest.glb"
+  "chest": "p15.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 26.1,
+   "lineBelowBreastMm": 89.7,
+   "lineAboveBreastMm": 28.8
+  }
  },
  "p16": {
   "file": "p16.glb",
@@ -2263,7 +2319,14 @@
   ],
   "bmi": 32.07,
   "note": "",
-  "chest": "p17.chest.glb"
+  "chest": "p17.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 37.6,
+   "lineBelowBreastMm": 72.2,
+   "lineAboveBreastMm": 38.5
+  }
  },
  "p18": {
   "file": "p18.glb",
@@ -2665,7 +2728,14 @@
   ],
   "bmi": 29.36,
   "note": "",
-  "chest": "p20.chest.glb"
+  "chest": "p20.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 26.7,
+   "lineBelowBreastMm": 80.3,
+   "lineAboveBreastMm": 32.0
+  }
  },
  "p21": {
   "file": "p21.glb",
@@ -3067,7 +3137,14 @@
   ],
   "bmi": 26.4,
   "note": "chart: \"pale, fatigued\", \"Pale conjunctivae\"",
-  "chest": "p23.chest.glb"
+  "chest": "p23.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 35.8,
+   "lineBelowBreastMm": 86.7,
+   "lineAboveBreastMm": 34.3
+  }
  },
  "p24": {
   "file": "p24.glb",
@@ -3201,7 +3278,14 @@
   ],
   "bmi": 24.39,
   "note": "",
-  "chest": "p24.chest.glb"
+  "chest": "p24.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 51.2,
+   "lineBelowBreastMm": 54.5,
+   "lineAboveBreastMm": 54.8
+  }
  },
  "p25": {
   "file": "p25.glb",
@@ -3602,7 +3686,14 @@
   ],
   "bmi": 27.89,
   "note": "",
-  "chest": "p27.chest.glb"
+  "chest": "p27.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 43.5,
+   "lineBelowBreastMm": 66.3,
+   "lineAboveBreastMm": 40.8
+  }
  },
  "p28": {
   "file": "p28.glb",
@@ -3870,7 +3961,14 @@
   ],
   "bmi": 19.94,
   "note": "",
-  "chest": "p29.chest.glb"
+  "chest": "p29.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 33.6,
+   "lineBelowBreastMm": 81.8,
+   "lineAboveBreastMm": 37.0
+  }
  },
  "p30": {
   "file": "p30.glb",
@@ -4406,7 +4504,14 @@
   ],
   "bmi": 25.6,
   "note": "chart: \"Pale, anxious, diaphoretic\"",
-  "chest": "p33.chest.glb"
+  "chest": "p33.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 29.1,
+   "lineBelowBreastMm": 84.2,
+   "lineAboveBreastMm": 30.3
+  }
  },
  "p34": {
   "file": "p34.glb",
@@ -4540,7 +4645,14 @@
   ],
   "bmi": 31.32,
   "note": "",
-  "chest": "p34.chest.glb"
+  "chest": "p34.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 35.7,
+   "lineBelowBreastMm": 71.5,
+   "lineAboveBreastMm": 37.0
+  }
  },
  "p35": {
   "file": "p35.glb",
@@ -5075,7 +5187,14 @@
   ],
   "bmi": 22.96,
   "note": "",
-  "chest": "p38.chest.glb"
+  "chest": "p38.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 33.8,
+   "lineBelowBreastMm": 83.8,
+   "lineAboveBreastMm": 36.8
+  }
  },
  "p39": {
   "file": "p39.glb",
@@ -5343,7 +5462,14 @@
   ],
   "bmi": 21.98,
   "note": "",
-  "chest": "p40.chest.glb"
+  "chest": "p40.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 29.8,
+   "lineBelowBreastMm": 87.3,
+   "lineAboveBreastMm": 29.0
+  }
  },
  "p41": {
   "file": "p41.glb",
@@ -5477,7 +5603,14 @@
   ],
   "bmi": 26.56,
   "note": "",
-  "chest": "p41.chest.glb"
+  "chest": "p41.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 47.3,
+   "lineBelowBreastMm": 67.7,
+   "lineAboveBreastMm": 49.2
+  }
  },
  "p42": {
   "file": "p42.glb",
@@ -5745,7 +5878,14 @@
   ],
   "bmi": 20.75,
   "note": "",
-  "chest": "p43.chest.glb"
+  "chest": "p43.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 27.7,
+   "lineBelowBreastMm": 87.0,
+   "lineAboveBreastMm": 32.8
+  }
  },
  "p44": {
   "file": "p44.glb",
@@ -6280,7 +6420,14 @@
   ],
   "bmi": 28.5,
   "note": "chart: 18 wk pregnant",
-  "chest": "p47.chest.glb"
+  "chest": "p47.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 29.6,
+   "lineBelowBreastMm": 85.1,
+   "lineAboveBreastMm": 31.5
+  }
  },
  "p48": {
   "file": "p48.glb",
@@ -6548,7 +6695,14 @@
   ],
   "bmi": 24.75,
   "note": "chart: \"72F frail\"",
-  "chest": "p49.chest.glb"
+  "chest": "p49.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 49.6,
+   "lineBelowBreastMm": 57.1,
+   "lineAboveBreastMm": 54.1
+  }
  },
  "p50": {
   "file": "p50.glb",
@@ -6949,7 +7103,14 @@
   ],
   "bmi": 40.41,
   "note": "",
-  "chest": "p52.chest.glb"
+  "chest": "p52.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 33.3,
+   "lineBelowBreastMm": 68.0,
+   "lineAboveBreastMm": 35.7
+  }
  },
  "p53": {
   "file": "p53.glb",
@@ -7083,7 +7244,14 @@
   ],
   "bmi": 40.41,
   "note": "",
-  "chest": "p53.chest.glb"
+  "chest": "p53.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 32.1,
+   "lineBelowBreastMm": 73.3,
+   "lineAboveBreastMm": 35.6
+  }
  },
  "p54": {
   "file": "p54.glb",
@@ -7351,7 +7519,14 @@
   ],
   "bmi": 24.98,
   "note": "",
-  "chest": "p55.chest.glb"
+  "chest": "p55.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 26.6,
+   "lineBelowBreastMm": 85.0,
+   "lineAboveBreastMm": 32.6
+  }
  },
  "p56": {
   "file": "p56.glb",
@@ -7485,6 +7660,13 @@
   ],
   "bmi": 29.05,
   "note": "",
-  "chest": "p56.chest.glb"
+  "chest": "p56.chest.glb",
+  "towelCover": {
+   "breastPoints": 156,
+   "outside": 0,
+   "leastMarginMm": 22.8,
+   "lineBelowBreastMm": 87.4,
+   "lineAboveBreastMm": 27.6
+  }
  }
 }

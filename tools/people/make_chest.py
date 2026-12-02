@@ -12,9 +12,11 @@ patient is on the table (world/js/periop.js, bare()):
                finished figure's tone (measured where the two meet, from SKIN.png, the finished figure's own picture).
   sheet_low    the sheet drawn down to the waist (made as make_person.py makes the sheet).
   gown_fold    the gown, untied and folded down: a band of it showing above the sheet's edge.
-  towel        women only: a towel laid across the chest, from under the collar bones to under the breasts, to within
-               2 cm of the trunk's outline. A decision made here for a figure shown on a phone, not a clinical
-               statement; world/js/body.js moves an electrode site that it would cover.
+  towel        women only: a terry towel laid across the chest, from under the collar bones to under the breasts (the
+               lines are moved out to this body's own breasts as the base mesh marks them, and the cover is measured
+               and written to <id>.chest.json), past the trunk's outline and hanging at both sides. A decision made
+               here for a figure shown on a phone, not a clinical statement; world/js/body.js moves an electrode site
+               that it would cover.
 
 The head and the face are not made here, so the CC0 face-unit pack is not needed (PP_NO_FACE_UNITS). OUT_DIR receives
 <id>.chest.raw.glb and <id>.chest.json (what was measured, and how far this body is from the finished figure's)."""
@@ -81,14 +83,50 @@ cy = P[quads][:, :, 1].mean(1)
 is_f = str(SPEC.get('sex', '')).upper().startswith('F') and float(SPEC.get('ageYears', 30)) >= 9
 half_w_rows = np.array([np.abs(grid.xs[row >= 0]).max() if (row >= 0).any() else 0.0 for row in cloth['H_tl']])
 towel = None
+breast_w = C.group_weights(bm, {'breast.L', 'breast.R'})       # the base mesh's own marking of the breasts (the rig's two breast bones)
+breast_v = np.nonzero((breast_w >= 0.5) & inbody)[0]
+TOWEL_MARGIN = 0.02 * k                                       # how far past the marked breast the towel reaches, toward the feet and toward the head
 if is_f:
-    towel = (y_notch - 0.245 * k, y_notch - 0.062 * k)        # from under the collar bones to under the breasts, across the whole front
+    # from under the collar bones to under the breasts, across the whole front and past it at the sides. The two lines are the first attempt's
+    # (0.245 and 0.062 of the body's scale below the notch), moved out where this body's own breasts, as marked on the base mesh, reach
+    # further (owner, 1 Dec 2026: the first attempt left a breast uncovered on p52). Limits: the upper line stays 4.5 cm below the notch (the two
+    # upper electrodes go above it), the lower line 5.5 cm above the folded gown (two electrodes go below it). A decision for the drawn figure.
+    t_lo, t_hi = y_notch - 0.245 * k, y_notch - 0.062 * k
+    if len(breast_v):
+        t_lo = min(t_lo, float(P[breast_v, 1].min()) - TOWEL_MARGIN); t_hi = max(t_hi, float(P[breast_v, 1].max()) + TOWEL_MARGIN)
+    towel = (max(t_lo, y_low + 0.04 * k + 0.055 * k), min(t_hi, y_notch - 0.045 * k))
 low = K.lowered_drape(P, quads, lab, J, MM, cloth, y_low, seed=int(PID[1:]), towel=towel, log=log)
+towel_cover = None
+if towel:
+    # measured, not assumed: every point of the marked breasts against the towel's outline seen from above (negative: outside it)
+    if len(breast_v):
+        inside = -grid.sample(low['towel_sdf'], P[breast_v, 0], P[breast_v, 1])
+        towel_cover = {'breastPoints': int(len(breast_v)), 'outside': int((inside < 0).sum()), 'leastMarginMm': round(float(inside.min()) * 1000, 1),
+                       'lineBelowBreastMm': round(float(P[breast_v, 1].min() - towel[0]) * 1000, 1), 'lineAboveBreastMm': round(float(towel[1] - P[breast_v, 1].max()) * 1000, 1)}
+    else:
+        towel_cover = {'breastPoints': 0, 'note': 'the base mesh carries no breast marking on this rig: not measured'}
+    log(f'TOWEL lines {towel[0]:.3f} to {towel[1]:.3f} (notch {y_notch:.3f}); cover {towel_cover}')
 # what the lowered sheet still hides is left out, by make_person.py's own rule for the sheet (skin more than 14 mm inside its outline is never seen; the arms lie on top of it)
 arm_vertex = (lab['armL'] + lab['armR']) >= 0.5
 deep_low = (grid.sample(low['sdf_sheet'], P[:, 0], P[:, 1]) < -0.014 * k) & ~arm_vertex
 chest_face = ~keep_face & ~legs & ~deep_low[quads].all(1) & (cy > y_low - 0.2 * k)
 chest_q = quads[chest_face]; chest_fuv = fuv[chest_face]
+# Skin that a cloth lies on is kept under that cloth (owner's list, 2 Dec 2026: "skin flecks/flap beside the lowered sheet on heavy figures"): the sheet,
+# the folded gown and the towel are coarser than the body, and where the body curves between two of their points its skin came through as
+# flecks. Each point of this file's skin that is under one of them, seen from above, is held at least 3 mm below it. Only this file's copy of the
+# points moves, only where cloth hides it, and never a point the finished figure's own skin shares (the seam stays shut).
+P_skin = P.copy()
+shared_v = np.intersect1d(np.unique(chest_q), np.unique(quads[keep_face]))
+movable = np.zeros(len(P), bool); movable[np.unique(chest_q)] = True; movable[shared_v] = False
+movable &= ~arm_vertex                                        # the arms lie ON the sheet
+sunk = 0
+for Hc, mc in ((low['H_sheet'], low['sheet_mask']), (low['H_fold'], low['fold_mask'])):
+    inner = ndi.binary_erosion(mc, iterations=2)
+    under_c = grid.sample(inner.astype(float), P[:, 0], P[:, 1]) > 0.99
+    top_c = grid.sample(ndi.minimum_filter(np.where(mc, Hc, 9.0), size=5), P[:, 0], P[:, 1], order=1) - 0.003
+    sel = movable & under_c & (P_skin[:, 2] > top_c)
+    P_skin[sel, 2] = np.maximum(top_c[sel], 0.0); sunk += int(sel.sum())
+log(f'UNDER CLOTH {sunk} points of this skin held under the sheet or the folded gown')
 log(f'CHEST {int(chest_face.sum())} faces the gown and the sheet hid and the lowered sheet does not (notch {y_notch:.3f}, old sheet edge {cloth["y_top"]:.3f}, new {y_low:.3f})')
 
 # ---------------------------------------------------------------- breathing: make_person.py's own movement
@@ -127,7 +165,7 @@ TW = int(min(1024, max(64, round((u1 - u0) * sw_)))); TH = int(min(1024, max(64,
 sx, sy = (TW - 2 * PAD) / max(u1 - u0, 1e-9), (TH - 2 * PAD) / max(v1 - v0, 1e-9)
 yy, xx = np.mgrid[0:TH, 0:TW].astype(np.float64)
 U = u0 + (xx + 0.5 - PAD) / sx; V = v1 - (yy + 0.5 - PAD) / sy
-lin = SK.srgb_to_lin(SK.sample_image(src, U, V, order=1).clip(0, 1))
+lin = SK.srgb_to_lin(SK.sample_image(src, U, V, order=3).clip(0, 1))      # as make_person.py takes the face's color from the same picture
 # the tone: where the kept skin (the neck and the chest inside the neck opening) meets what is made here, the finished
 # figure's picture and the source picture are compared, per color, in linear light
 gain = np.ones(3); gain_arm = None; tone_from = 'none (no finished picture given): the source picture as it is'
@@ -188,19 +226,107 @@ sh = ndi.gaussian_filter(SK.fill_outside(np.where(hit, smap[..., 0], 1.0).astype
 aw = ndi.gaussian_filter(SK.fill_outside(np.where(hit, smap[..., 1], 0.0).astype(np.float64), hit), 2.0)[..., None]
 lin = lin * (gain * (1 - aw) + (gain_arm if gain_arm is not None else gain) * aw)
 lin = lin * np.stack([sh ** 0.6, sh ** 0.92, sh ** 1.0], -1)
-alb = SK.fill_outside(SK.lin_to_srgb(lin).clip(0, 1), hit)
+# the same life in the color as the face's picture was given (make_person.py: the picture's own reds brought out by the figure's `saturation`)
+mean_l = lin.mean(-1, keepdims=True)
+lin = np.clip(mean_l + (lin - mean_l) * SPEC.get('saturation', 1.18), 0, None)
+
+# -- where this skin meets the finished figure's own (round the neck opening, and at the elbows) the two pictures are made to agree, point by point.
+#    Owner, 2 Dec 2026: "skin mismatch": one gain for the whole chest left a step along both seams, because the finished picture has its own shading
+#    and its own life in the color there. At every shared point the finished picture's color and this picture's are compared (linear light, per
+#    color); that ratio is carried into this skin, strongest at the seam and gone 12 cm (at 1.75 m) from it.
+seam = {'points': 0}
+relief_fade = 1.0
+if SKIN_PNG and os.path.exists(SKIN_PNG):
+    from scipy.spatial import cKDTree
+    pics = {0: fin}
+    if os.path.exists(DET):
+        pics[1] = X.load_rgba(DET)[:, :, :3]
+    cq = chest_q
+    acc_t = np.zeros((len(P), 3)); cnt_t = np.zeros(len(P)); acc_m = np.zeros((len(P), 3)); cnt_m = np.zeros(len(P))
+    is_shared = np.zeros(len(P), bool); is_shared[shared_v] = True
+    for pic, img in pics.items():                             # the finished figure's color at each shared point: a little inside each of its faces there
+        fsel = np.nonzero((layout.which == pic) & is_shared[kq].any(1))[0]
+        if not len(fsel):
+            continue
+        uvf = layout.new_uv[fsel]; ctr = uvf.mean(1, keepdims=True); uvp = 0.7 * uvf + 0.3 * ctr
+        col = SK.srgb_to_lin(SK.sample_image(img, uvp[..., 0].ravel(), uvp[..., 1].ravel(), order=1).clip(0, 1)).reshape(len(fsel), 4, 3)
+        for c_ in range(4):
+            vv = kq[fsel, c_]; m_ = is_shared[vv]
+            np.add.at(acc_t, vv[m_], col[m_, c_]); np.add.at(cnt_t, vv[m_], 1)
+    fsel = np.nonzero(is_shared[cq].any(1))[0]                # this picture's color at the same points
+    uvf = chest_uv[fsel]; ctr = uvf.mean(1, keepdims=True); uvp = 0.7 * uvf + 0.3 * ctr
+    mine = SK.sample_image(lin, uvp[..., 0].ravel(), uvp[..., 1].ravel(), order=1).reshape(len(fsel), 4, 3)
+    for c_ in range(4):
+        vv = cq[fsel, c_]; m_ = is_shared[vv]
+        np.add.at(acc_m, vv[m_], mine[m_, c_]); np.add.at(cnt_m, vv[m_], 1)
+    sv = np.nonzero((cnt_t > 0) & (cnt_m > 0))[0]
+    if len(sv) >= 8:
+        ratio = np.clip((acc_t[sv] / cnt_t[sv, None]) / np.maximum(acc_m[sv] / cnt_m[sv, None], 1e-4), 0.45, 2.2)
+        tree = cKDTree(P[sv])
+        nb = tree.query_ball_point(P[sv], 0.03 * k)           # evened out along the seam over 3 cm
+        ratio = np.array([np.exp(np.log(ratio[i_]).mean(0)) for i_ in nb])
+        kk = min(12, len(sv))
+        dist, ind = tree.query(P[used_v], k=kk)
+        cv = used_v
+        wgt = np.exp(-(dist / (0.035 * k)) ** 2) + 1e-9
+        near_ratio = np.exp((np.log(ratio[ind]) * wgt[..., None]).sum(1) / wgt.sum(1, keepdims=True))
+        strength = np.exp(-(dist[:, 0] / (0.06 * k)) ** 2)[:, None]
+        corr = np.ones((len(P), 3)); corr[cv] = np.exp(np.log(near_ratio) * strength)
+        tri_c = np.concatenate([corr[cq[:, [0, 1, 2]]], corr[cq[:, [0, 2, 3]]]]).astype(np.float32)
+        cmap, hit_c = SK.rasterize(tri_px, tri_c, TH, TW)
+        cmap = np.stack([ndi.gaussian_filter(SK.fill_outside(np.where(hit_c, cmap[..., c_], 1.0).astype(np.float64), hit_c), 1.5) for c_ in range(3)], -1)
+        lin = lin * cmap
+        # toward the elbows the relief made below fades out: the finished figure's forearms have a plain surface, and a rough upper arm against a smooth forearm is a step too
+        arm_seam = lab['forearmL'][sv] + lab['forearmR'][sv] + lab['armL'][sv] + lab['armR'][sv] >= 0.5
+        if arm_seam.sum() >= 3:
+            d_arm, _ = cKDTree(P[sv[arm_seam]]).query(P[used_v])
+            fade_v = np.ones(len(P)); t_ = np.clip((d_arm - 0.02 * k) / (0.11 * k), 0, 1); fade_v[used_v] = t_ * t_ * (3 - 2 * t_)
+            tri_f = np.concatenate([fade_v[cq[:, [0, 1, 2]]], fade_v[cq[:, [0, 2, 3]]]]).astype(np.float32)[..., None]
+            fmap, hit_f = SK.rasterize(tri_px, tri_f, TH, TW)
+            relief_fade = ndi.gaussian_filter(SK.fill_outside(np.where(hit_f, fmap[..., 0], 1.0).astype(np.float64), hit_f), 2.0)
+        seam = {'points': int(len(sv)), 'ratioMedian': np.round(np.median(ratio, 0), 3).tolist(), 'ratioMin': np.round(ratio.min(0), 3).tolist(), 'ratioMax': np.round(ratio.max(0), 3).tolist()}
+log(f'SEAM {seam}')
+
+# -- the surface: the same making as the face's skin (make_person.py): pores a little darker, a little crispness, and a relief picture of the same
+#    character (pores, fine unevenness, the picture's own dark lines as grooves), so the chest is not smoother than the face beside it
+white = rng.standard_normal((TH, TW))
+pores = ndi.gaussian_filter(white, 0.6) - ndi.gaussian_filter(white, 1.3); pores = np.minimum(pores / (pores.std() + 1e-9), 0.5)
+fine_ = ndi.gaussian_filter(rng.standard_normal((TH, TW)), 2.0) - ndi.gaussian_filter(rng.standard_normal((TH, TW)), 4.5); fine_ /= fine_.std() + 1e-9
+lum = SK.lin_to_srgb(lin.clip(0, 1)).mean(-1)
+painted = lum - ndi.gaussian_filter(lum, 2.5); painted = np.clip(painted / (painted.std() + 1e-9), -3, 3)
+relief = (0.45 * pores + 0.10 * fine_ + 0.14 * painted) * relief_fade
+lin = lin * (1.0 + 0.04 * (np.minimum(pores, 0) * relief_fade)[..., None])
+alb = SK.lin_to_srgb(lin).clip(0, 1)
+alb = np.clip(alb + 0.28 * (alb - ndi.gaussian_filter(alb, (1.6, 1.6, 0))), 0, 1)
+alb = SK.fill_outside(alb, hit)
+nrm = SK.height_to_normal(relief, SPEC.get('reliefStrength', 0.16) * 0.6)      # a chest is looked at from further away than a face, and a 1 mm pixel is coarser than the face's: gentler
+nrm[~hit] = (0.5, 0.5, 1.0)
 TEX = os.path.join(OUT, PID + '_chest_tex'); os.makedirs(TEX, exist_ok=True)
 X.save_png(os.path.join(TEX, 'chest.png'), alb)
+X.save_png(os.path.join(TEX, 'chest_normal.png'), nrm)
+
+# -- the towel's picture: terry (loops of pile), made here; an off-white hospital towel. Repeats every 11 cm (pp_cloth.laid_towel)
+trng = np.random.default_rng(77)
+TS = 256
+loops = ndi.gaussian_filter(trng.standard_normal((TS, TS)), 1.1, mode='wrap') - ndi.gaussian_filter(trng.standard_normal((TS, TS)), 2.6, mode='wrap'); loops /= loops.std() + 1e-9
+rows_ = np.sin(np.arange(TS)[:, None] * 2 * np.pi * 22 / TS) * 0.35 + np.sin(np.arange(TS)[None, :] * 2 * np.pi * 22 / TS) * 0.2      # the weave the pile stands in
+pile = loops + rows_ + 0.5 * ndi.gaussian_filter(trng.standard_normal((TS, TS)), 6.0, mode='wrap') / 0.05
+pile = (pile - pile.mean()) / (pile.std() + 1e-9)
+t_alb = np.clip(np.array([0.86, 0.87, 0.85]) * (1.0 + 0.055 * np.clip(pile, -2.5, 2.0))[..., None], 0, 1)
+X.save_png(os.path.join(TEX, 'terry.png'), t_alb)
+X.save_png(os.path.join(TEX, 'terry_normal.png'), SK.height_to_normal(np.pad(pile, 1, mode='wrap'), 0.55)[1:-1, 1:-1])
 
 # ---------------------------------------------------------------- the objects
 for o in list(bpy.data.objects):
     o.hide_render = True; o.select_set(False)
 img = bpy.data.images.load(os.path.join(TEX, 'chest.png'))
+img_n = bpy.data.images.load(os.path.join(TEX, 'chest_normal.png'))
+img_t = bpy.data.images.load(os.path.join(TEX, 'terry.png')); img_tn = bpy.data.images.load(os.path.join(TEX, 'terry_normal.png'))
 gown_rgb = SPEC.get('gownColor', (0.60, 0.70, 0.78)); sheet_rgb = SPEC.get('sheetColor', (0.20, 0.42, 0.50))
-MAT = {'skin_chest': X.make_material('skin_chest', image=img, rough=0.58),
+MAT = {'skin_chest': X.make_material('skin_chest', image=img, normal=img_n, rough=0.56, normal_strength=1.0),      # the finished figure's own skin: 0.56, with its relief picture
        'gown': X.make_material('gown', color=gown_rgb, rough=0.9, two_sided=True),
        'drape': X.make_material('drape', color=sheet_rgb, rough=0.88, two_sided=True),
-       'towel': X.make_material('towel', color=(0.86, 0.87, 0.86), rough=0.95, two_sided=True)}
+       'towel': X.make_material('towel', image=img_t, normal=img_tn, rough=0.96, two_sided=True, normal_strength=1.0)}
 final = {}
 
 
@@ -216,7 +342,7 @@ def emit(name, Vn, F, UV, mat, morphs=()):
 
 re = {int(o): n for n, o in enumerate(used_v)}
 F = [tuple(re[int(i)] for i in f) for f in chest_q]
-ob = emit('chest', P[used_v], F, chest_uv.reshape(-1, 2), 'skin_chest', [('breathe', breathe(P[used_v]))])
+ob = emit('chest', P_skin[used_v], F, chest_uv.reshape(-1, 2), 'skin_chest', [('breathe', breathe(P_skin[used_v]))])
 # the shared edge keeps the whole body's normals, so that light does not break where the two files meet
 ob.data.normals_split_custom_set_from_vertices([tuple(float(c) for c in n) for n in body_N[used_v]])
 sV, sF, sUV = low['sheet']
@@ -247,6 +373,6 @@ bpy.ops.export_scene.gltf(filepath=rawp, export_format='GLB', use_selection=True
 X.patch_glb(rawp, {}, {'gown', 'drape', 'towel'})
 log(f'EXPORT {rawp} {os.path.getsize(rawp) / 1e6:.2f} MB, {tri_total} triangles: ' + ', '.join(f'{n} {sum(len(p.vertices) - 2 for p in o.data.polygons)}' for n, o in final.items()))
 json.dump({'id': PID, 'meshes': list(final.keys()), 'triangles': tri_total, 'landmarks': LM, 'sheetEdgeBelowNotchM': round(float(y_notch - y_low), 4), 'notchZ': round(float(-y_notch), 4),
-           'towel': [round(float(-towel[1]), 4), round(float(-towel[0]), 4)] if towel else None, 'toneGain': np.round(gain, 4).tolist(), 'toneGainArms': np.round(gain_arm, 4).tolist() if gain_arm is not None else None, 'toneFrom': tone_from,
+           'towel': [round(float(-towel[1]), 4), round(float(-towel[0]), 4)] if towel else None, 'towelCover': towel_cover, 'seam': seam, 'underCloth': sunk, 'toneGain': np.round(gain, 4).tolist(), 'toneGainArms': np.round(gain_arm, 4).tolist() if gain_arm is not None else None, 'toneFrom': tone_from,
            'picture': [TW, TH]}, open(os.path.join(OUT, PID + '.chest.json'), 'w'), indent=1)
 log('done')

@@ -158,6 +158,9 @@ if __name__ == '__main__':
         raw = open(MANIFEST).read(); man = json.loads(raw)
         for pid in done:
             man[pid]['chest'] = pid + '.chest.glb'
+            side = json.load(open(os.path.join(WORK, pid + '.chest.json')))      # what make_chest.py measured: a woman's figure records how far the towel covers past the marked breasts
+            if side.get('towelCover'):
+                man[pid]['towelCover'] = side['towelCover']
         open(MANIFEST, 'w').write(json.dumps(man, indent=1) + ('\n' if raw.endswith('\n') else ''))
         print(f'{len(done)} of {len(ids)} chests in {time.time() - t0:.0f}s; patients.json: {sum(1 for v in man.values() if v.get("chest"))} of {len(man)} figures have one')
         sys.exit(0 if len(done) == len(ids) else 1)

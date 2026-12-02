@@ -14,6 +14,12 @@ Owner, 1 Dec 2026, on the first pictures: "it looks like the mask and tubing is 
 it), at two moments of the breath; the resting mask, the circuit's end and limbs and the bedside cables are nowhere inside
 the patient or below the table's top; no lead wire is inside the patient or the mask, and each one hangs (is not taut).
 
+Owner, 2 Dec 2026: "resolve the reported 16 mm floating electrode ... and missing head support". Added: the drawn foam of
+each electrode measured against the skin at the breath out and at a full breath in (tools/ecg_fit_measure.js: middle within
+1 mm, rim within 3 mm), the wires at both moments, the foam head support (shown, head not moved, head not through it, clear
+of what is kept on the head plate), the waiting leads' loops clear of the bar's post and clamp, and the wording on the
+ringed places. EVERY figure is measured by tools/ecg_fit_sweep.py; this check measures the case's own patient.
+
 What it does not check: whether the sites or the colours are right (they wait for faculty), and nothing about the trace's
 shape (the simulation does not model where a lead is)."""
 import json, math, os, sys
@@ -24,6 +30,7 @@ from hands_drive import Session
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8291"; os.makedirs(OUT, exist_ok=True); R = []
 EK = "__ov.periop.kits.find(q => q.name === 'orEcg')"
 _js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fit_measure.js")).read(); MEASURE = _js[_js.index("*/") + 2:].strip()      # what is where, measured against the figure and the table
+_js2 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ecg_fit_measure.js")).read(); FIT = _js2[_js2.index("*/") + 2:].strip()      # the drawn foam of each electrode against the skin, the wires, the head support (2 Dec 2026)
 SN = """(() => { const C = __ov.periop.case, live = __ov.exhibits.clinical.live, sh = C.sheet('induction'), it = sh ? sh.items.filter(q => (q.missing || []).some(m => /ECG/i.test(m))) : [];
   const strip = document.querySelector('#vitalsStrip, .vstrip, [data-vitals]');
   return { mon: !!C.mon.ecg, liveMon: !!(live && live.m && live.m.mon && live.m.mon.ecg), hr: live && live.m ? live.m.shown.hr : null, done: !!C.done.ecg, note: C.done.ecg ? C.done.ecg.note : null, said: C.lastSay || '', missingEcg: it.map(q => q.id), room: sh ? sh.items.filter(q => q.by === 'room').reduce((a, q) => a + (q.points || 0), 0) : null, x: __ov.world.P.x, z: __ov.world.P.z } })()"""
@@ -58,6 +65,13 @@ def run(p, tag, w, h, dpr):
        clear(m0.get("mask")) and m0["mask"]["overTable"] == m0["mask"]["n"] and clear(m0.get("circuitEnd")), json.dumps({"mask": m0.get("mask"), "circuitEnd": m0.get("circuitEnd")}))
     ok(f"{tag}: neither limb of the circuit, nor the oximeter's cable, nor the cuff's hose passes through the patient or the table", all(clear(m0.get(k)) for k in ("limb_inspiratory", "limb_expiratory")) and all(clear(q) for q in m0.get("bedsideCables", [])) and len(m0.get("bedsideCables", [])) == 2,
        json.dumps({k: [m0[k]["underPatient"], m0[k]["deepestMm"], m0[k]["belowTable"]] for k in ("limb_inspiratory", "limb_expiratory")} | {"cables": [[q["underPatient"], q["deepestMm"], q["belowTable"]] for q in m0.get("bedsideCables", [])]}))
+    f0 = s.ev(FIT); sup = f0.get("support") or {}; st_ = sup.get("state") or {}
+    ok(f"{tag}: the head lies on a foam head support: it is shown, the head was not moved for it (0 mm, 0 degrees), the table is under all of it, and no point of its top is above the underside of the head over it (0.5 mm allowed where the head itself lies on the plate)",
+       st_.get("shown") and st_.get("headMoved") == {"mm": 0, "deg": 0} and sup.get("onPlate") and sup.get("pointsUnderHead", 0) > 50 and sup.get("headInFoamMm") is not None and sup["headInFoamMm"] <= 0.5 and sup.get("pointsBelowTable") == 0, json.dumps({k: sup.get(k) for k in ("box", "onPlate", "pointsUnderHead", "headInFoamMm", "hairInFoamMm", "pointsBelowTable")} | {"scale": st_.get("scale"), "pressedMm": st_.get("mostPressedMm")}))
+    ok(f"{tag}: the head support touches none of the things kept on the head plate (the resting mask, the oximeter probe, the cuff, the laryngoscope, the syringe)", sup.get("touches") == [], json.dumps(sup.get("touches")))
+    ok(f"{tag}: while the leads wait on the bar, no wire of theirs passes through the bar, its post, the yoke or the clamp", len(f0.get("parked", {})) == 5 and all(q["inside"] == 0 for q in f0["parked"].values()), json.dumps(f0.get("parked")))
+    tips = s.ev("__ov.hands.list('case').filter(w => w.id.startsWith('ecg@')).map(w => w.label)") if s.ev("typeof __ov.hands.list === 'function'") else []
+    ok(f"{tag}: the names on the five ringed places say they are estimates and do not say a place is right", len(tips) == 5 and all("estimate" in t.lower() for t in tips) and not any(w in t.lower() for t in tips for w in ("correct", "right place", "proper")), json.dumps(tips))
     ok(f"{tag}: the bar the leads wait on is clamped to the table: its upper jaw lies on the table's top", m0.get("clamp") and m0["clamp"]["onTable"] and -1 <= m0["clamp"]["gapMm"] <= 4, json.dumps(m0.get("clamp")))
     ok(f"{tag}: before any lead is on there is no ECG trace, no lead is on the patient, and the kit is running with its five wires and trunk cable", e0 and e0["active"] and not p0["mon"] and not p0["liveMon"] and not p0["done"] and e0["placed"] == {} and not e0["allOn"] and all(e0["wires"]) and e0["trunk"], json.dumps({"mon": p0["mon"], "placed": e0 and e0["placed"], "wires": e0 and e0["wires"]}))
     # ---- the step list no longer puts the leads on for you
@@ -94,6 +108,12 @@ def run(p, tag, w, h, dpr):
        json.dumps({k: [q["skinMm"], q["onMesh"], q["coveredBy"]] for k, q in mA["leads"].items()}))
     ok(f"{tag}: each electrode lies flat: six points round its rim are each within 5 mm of the skin (none stands on edge)", all(flat(q) for q in mA["leads"].values()), json.dumps({k: q["rimMm"] for k, q in mA["leads"].items()}))
     ok(f"{tag}: a moment later in the breath they are still on the skin and flat (they ride the chest)", all(on_skin(q) and flat(q) for q in mB["leads"].values()), json.dumps({k: [q["skinMm"], max(abs(v) for v in q["rimMm"] if v is not None)] for k, q in mB["leads"].items()}))
+    fA = s.ev(FIT, 0); fB = s.ev(FIT, 1)      # the breath out, and a full breath in (the figure is put there and the kit follows, tools/ecg_fit_measure.js)
+    def fits(q): return q["centerMm"] is not None and abs(q["centerMm"]) <= 1 and q["rimMaxMm"] is not None and abs(q["rimMaxMm"]) <= 3 and not q["coveredBy"] and not q["clothUnder"] and q["onMesh"] in ("chest", "body") and (q["clipInMm"] or 0) <= 0.5
+    ok(f"{tag}: measured on the drawn foam, breath out and full breath in: each pad's middle is within 1 mm of the skin and every point of its rim within 3 mm, no cloth over or under it, the snap and clip not in the skin", all(len(m["leads"]) == 5 and all(fits(q) for q in m["leads"].values()) for m in (fA, fB)),
+       json.dumps({k: [fA["leads"][k]["centerMm"], fA["leads"][k]["rimMaxMm"], fB["leads"][k]["centerMm"], fB["leads"][k]["rimMaxMm"], fA["leads"][k]["flatRimMm"] and max(abs(v) for v in fA["leads"][k]["flatRimMm"] if v is not None)] for k in fA["leads"]}))
+    ok(f"{tag}: at both moments no lead wire is inside the patient, below the table's top, in the resting mask or in the head support (0.5 mm allowed)", all(len(m["wires"]) == 5 and all(q["inPatient"] == 0 and q["belowTable"] == 0 and q["inMask"] == 0 and q["inHeadSupport"] == 0 for q in m["wires"].values()) for m in (fA, fB)),
+       json.dumps({k: [q["inPatient"], q["deepestMm"], q["belowTable"], q["inMask"], q["inHeadSupport"]] for m in (fA, fB) for k, q in m["wires"].items() if q["inPatient"] or q["belowTable"] or q["inMask"] or q["inHeadSupport"]}))
     ok(f"{tag}: no lead wire passes through the patient, the table or the resting mask", len(mA["wires"]) == 5 and all(q["underPatient"] == 0 and q["belowTable"] == 0 and q["inMask"] == 0 for m in (mA, mB) for q in m["wires"].values()),
        json.dumps({k: [q["underPatient"], q["deepestMm"], q["belowTable"], q["inMask"]] for k, q in mA["wires"].items()}))
     ok(f"{tag}: the lead wires are laid, not stretched: each hangs at least 2 cm below the straight line between its ends, and part of each rests on the patient or the table", all(q["sagMm"] >= 20 and q["restingShare"] >= 0.08 for q in mA["wires"].values()),

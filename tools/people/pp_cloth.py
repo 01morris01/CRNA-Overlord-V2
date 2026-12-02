@@ -406,6 +406,41 @@ def drape_patient(body, quads, labels, J, H, seed=1, log=print):
             'hidden': deep_gown | deep_sheet, 'H_tl': H_tl, 'H_arm': H_arm, 'H_head': H_head, 'H_gown': H_gown, 'k': k}
 
 
+def laid_towel(grid, k, H_tl, H_arm, half_w, y0, y1, seed, lift):
+    """A towel laid across the chest from the line y0 (toward the feet) to y1 (toward the head): a cloth with thickness that lies on the
+    body, bridges the hollow between the breasts and between trunk and arm, reaches past the trunk's outline on both sides and hangs there
+    (it falls about two for each one it goes out, onto the arm where an arm is under it), with soft folds across it and down the hanging
+    ends. Owner, 2 Dec 2026: the first one read as "a stiff bib". Returns (mesh, the outline's signed distance: negative inside)."""
+    X, Y = grid.X, grid.Y
+    rng = np.random.default_rng(int(seed) + 77)
+    unit = lambda f: f / (np.abs(f).max() + 1e-9)
+    over = 0.05 * k                                             # past the trunk's outline, each side
+    edge_x = ndi.gaussian_filter1d(rng.standard_normal(grid.nx), grid.px(0.06 * k), mode='wrap')
+    y_bot = y0 + 0.005 * k * unit(edge_x)[None, :]
+    y_top = y1 + 0.005 * k * unit(np.roll(edge_x, grid.nx // 3))[None, :]
+    end = half_w[:, None] + over + 0.006 * k * unit(ndi.gaussian_filter1d(rng.standard_normal(grid.ny), grid.px(0.04 * k), mode='wrap'))[:, None]
+    mask = (Y >= y_bot) & (Y <= y_top) & (np.abs(X) <= end)
+    top = np.maximum(H_tl, H_arm); has = top >= 0
+    r = int(math.ceil(grid.px(over + 0.03 * k)))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    cone = -2.1 * np.hypot(xx, yy) * grid.cell                  # beyond the body the cloth hangs: 2.1 down for each 1 out
+    hang = ndi.grey_dilation(np.where(has, top, -9.0), structure=cone)
+    floor = np.maximum(np.where(has, top, hang), TABLE) + lift
+    lie = settle(floor, np.ones_like(mask), floor, grid.px(0.035 * k), grid.px(0.035 * k))
+    hanging = np.clip((np.abs(X) - (half_w[:, None] - 0.03 * k)) / (0.05 * k), 0, 1)
+    across = ndi.gaussian_filter(rng.standard_normal((grid.ny, grid.nx)), (grid.px(0.011 * k), grid.px(0.075 * k)), mode='wrap')      # long soft folds running across the chest
+    down = ndi.gaussian_filter(rng.standard_normal((grid.ny, grid.nx)), (grid.px(0.05 * k), grid.px(0.009 * k)), mode='wrap')         # folds running down the hanging ends
+    fine = ndi.gaussian_filter(rng.standard_normal((grid.ny, grid.nx)), grid.px(0.005 * k), mode='wrap')
+    folds = 0.0026 * k * across / (across.std() + 1e-9) * (1 - 0.6 * hanging) + 0.0034 * k * down / (down.std() + 1e-9) * hanging + 0.0006 * k * fine / (fine.std() + 1e-9)
+    thick = 0.0065 * max(k, 0.5)                                # a folded terry towel
+    Hb = lie + thick + np.maximum(folds, -0.5 * thick)
+    sdf = signed_distance(grid, mask)
+    V, F, _ = mesh_from_region(grid, sdf, Hb, 0.0085 * k, hem=thick, hem_above=-1.0)
+    V = np.asarray(V, float)
+    uvs = [(V[i][0] * 9.0, V[i][1] * 9.0) for f in F for i in f]      # the terry picture repeats every 11 cm
+    return (V, F, uvs), sdf
+
+
 def lowered_drape(body, quads, labels, J, H, cloth, y_low, seed=1, towel=None, log=print):
     """The same patient with the chest uncovered for the monitors (make_chest.py): the gown untied and folded down to the
     waist, and the sheet drawn down to `y_low` over it. Returns {'sheet': the lowered sheet, 'fold': the band of folded
@@ -438,10 +473,20 @@ def lowered_drape(body, quads, labels, J, H, cloth, y_low, seed=1, towel=None, l
         sdf = signed_distance(grid, mask)
         return mesh_from_region(grid, sdf, Hb, step, hem=0.004 * k, hem_above=0.004 * k), mask, Hb
 
-    fold, fold_mask, H_fold = band(y_low - 0.02 * k, y_low + 0.04 * k, False, 0.007 * max(k, 0.5), 0.011 * k, 0.0022 * k)
+    # The folded gown (owner, 2 Dec 2026: "gown fold is a plain band"): the gown turned down on itself in two soft rolls that wander a little along their
+    # length, creased across, its two long edges not ruled lines.
+    rng_f = np.random.default_rng(seed + 31)
+    wander = lambda amp, reach: amp * (lambda f: f / (np.abs(f).max() + 1e-9))(ndi.gaussian_filter1d(rng_f.standard_normal(grid.nx), grid.px(reach), mode='wrap'))
+    fy0, fy1 = y_low - 0.02 * k + wander(0.004 * k, 0.05 * k)[None, :], y_low + 0.04 * k + wander(0.005 * k, 0.04 * k)[None, :]
+    fold_mask = (Y >= fy0) & (Y <= fy1) & (np.abs(X) <= half_w[:, None] + 0.004 * k) & ~near_arm
+    t_f = (Y - fy0) / np.maximum(fy1 - fy0, 1e-6) + wander(0.10, 0.06 * k)[None, :]
+    rolls = (0.5 - 0.5 * np.cos(2 * np.pi * 1.55 * t_f)) ** 0.8
+    crease = ndi.gaussian_filter(rng_f.standard_normal((grid.ny, grid.nx)), (grid.px(0.02 * k), grid.px(0.006 * k)), mode='wrap'); crease *= 0.0016 * k / (crease.std() + 1e-9)
+    H_fold = on_body + max(k, 0.5) * (0.004 + 0.008 * rolls) + np.where(fold_mask, crease + wrinkles(grid, seed + 7, 0.0012 * k), 0.0)
+    fold = mesh_from_region(grid, signed_distance(grid, fold_mask), H_fold, 0.007 * k, hem=0.004 * k, hem_above=0.004 * k)
     out = {'fold': fold}
     if towel:
-        out['towel'], _, _ = band(towel[0], towel[1], True, 0.005 * max(k, 0.5), 0.012 * k, 0.0012 * k)
+        out['towel'], out['towel_sdf'] = laid_towel(grid, k, H_tl, H_arm, half_w, towel[0], towel[1], seed, lift)
 
     rows = np.nonzero(sil_tl.any(1))[0]
     foot_y = grid.ys[rows[0]]
@@ -470,7 +515,10 @@ def lowered_drape(body, quads, labels, J, H, cloth, y_low, seed=1, towel=None, l
     reach_w = ndi.gaussian_filter(ndi.binary_dilation(pressed, iterations=int(round(grid.px(0.035 * k)))).astype(float), grid.px(0.012 * k))
     S = S * (1 - reach_w) + T * reach_w
     S = np.maximum(np.where(pressed, np.minimum(S, low), S), TABLE)
+    # (On a heavy figure the arm rests against the side of the belly and the sheet is pressed down under the arm there, lower than the belly's own skin,
+    # which stood out through it as a flap. The sheet cannot be both over the belly and under the arm; make_chest.py holds that skin under the sheet.)
     sdf_s = signed_distance(grid, sheet_mask)
+    out['H_sheet'] = S; out['sheet_mask'] = sheet_mask; out['H_fold'] = H_fold; out['fold_mask'] = fold_mask
     out['sheet'] = mesh_from_region(grid, sdf_s, S, step_sheet, hem=0.005 * k, hem_above=0.02 * k)
     out['sdf_sheet'] = sdf_s
     log(f'LOWERED sheet to y {y_low:.3f}: {len(out["sheet"][0])} points; folded gown {len(fold[0])} points' + (f'; towel {len(out["towel"][0])} points' if towel else ''))
