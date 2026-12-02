@@ -341,6 +341,9 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
   // own(name), and the stand-in this file used to draw for it stays hidden.
   const KITS = [], OWNED = new Set();
   api.kits = KITS;      // for checks: each kit's own state()
+  /** For the checks that measure a fit on every body (tools/ecg_fit_sweep.py): the case that is running, with another patient's figure on the table. Nothing of the case's record changes; the kits begin again on the new figure. Not reachable from the game's own controls. */
+  api.swapFigure = async (id) => { if (!C || starting) return false; const p = await person(id).catch(() => null); if (!p) return false; if (p.prepBare) await p.prepBare(); kits('end'); if (P) { if (P.setBare) P.setBare(false); world.unplace(P.root); }
+    P = p; lay(P, TABLE.clone(), 0, ROOM); if (P.setBare) P.setBare(true); P.sheet(0x4f8496); P.morph('eyesClosed', 0); fitProps(); kits('begin', kitCtx()); return { id, bare: !!P.isBare, hero: !!P.hero }; };
   const kitCtx = () => ({ C, P, entry, run, chart: run ? run.chart : null, TABLE, room: ROOM, world, hands, ui, mmss, get machine() { return machine(); }, get clinical() { return clinical(); }, get m() { return lastM; },
     act: (id) => { const r = C.act(id); sfx(r.ok ? 'tap' : 'wrong'); dirty(); return r; }, say: (text, ok = true) => { C.lastSay = text; C.said.push({ t: C.runner.simTime, text, ok }); dirty(false); return { ok, say: text }; }, dirty, syringes, own: (name) => OWNED.add(name) });
   const kits = (fn, ...a) => { for (const k of KITS) { try { k[fn] && k[fn](...a); } catch (e) { console.warn('kit', k.name || '', fn, e); } } };

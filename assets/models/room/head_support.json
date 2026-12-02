@@ -1,0 +1,51 @@
+{
+ "item": "Foam head support for the operating table (dimensions assumed)",
+ "file": "head_support.glb",
+ "builtHere": true,
+ "source": {
+  "title": "Foam head support",
+  "author": "built for this project (tools/props/room/build_head_support.py)",
+  "licence": "project work, no third-party geometry",
+  "url": null,
+  "via": null
+ },
+ "assumed": {
+  "width_mm": 220.0,
+  "length_mm": 250.0,
+  "rim_height_mm": 50.0,
+  "neck_side_height_mm": 22.0,
+  "dish_mm": [
+   170.0,
+   190.0
+  ],
+  "foam_under_dish_mm": 7.0
+ },
+ "note": "Every dimension is assumed; not a statement about head height or neck position. world/js/or_head.js presses the dish down to the head that lies in it.",
+ "size": [
+  0.22,
+  0.05,
+  0.24989
+ ],
+ "box": [
+  [
+   -0.11,
+   0.0,
+   -0.12495
+  ],
+  [
+   0.11,
+   0.05,
+   0.12495
+  ]
+ ],
+ "anchors": {},
+ "nodes": [
+  "head_support",
+  "head_support_foam"
+ ],
+ "materials": [
+  "foam_headrest"
+ ],
+ "morphs": [],
+ "rawTriangles": 4962
+}
