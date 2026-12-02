@@ -39,8 +39,8 @@
  *      lumens; at the vocal folds the tip's centre must be inside the opening enlarged by FOLD_GIVE_M (the folds give way).
  *    - Past the folds the tip follows the tracheal axis to the carina and then one main bronchus; past the oesophageal inlet
  *      it follows the oesophageal axis. It cannot leave a lumen it is in except by being drawn back.
- *    - A fallen epiglottis either stops the tip (aimed forward and met near its base) or turns it backward into the
- *      oesophageal route (met on its free half, or not aimed forward): an assumed rule standing in for a soft leaf.
+ *    - An epiglottis in the way stops a tip that is aimed forward; a tip that is not aimed forward at all slides behind it
+ *      into the oesophageal route: an assumed rule standing in for a soft leaf.
  *    - No movement of the patient, no swallowing or laryngospasm, no change of the glottis with depth of relaxation unless
  *      the caller passes glottisOpen.
  */
@@ -72,7 +72,6 @@ export const ASSUME = {
   EPI_BASE_UP_M: [0.008, 'assumed: the leaf\'s base (petiole) is this far above the anterior commissure'],
   EPI_BASE_FWD_M: [0.0025, 'assumed: ... and this far in front of it'],
   EPI_HALF_WIDTH_M: [0.012, 'assumed: half-width of the leaf'],
-  LEAF_SLIDE_FROM: [0.5, 'assumed: a tip that meets the leaf on its free half (this fraction from the base, or more), or that is not aimed forward of the oesophageal inlet at all, slides off backward toward the oesophagus; aimed forward and meeting it nearer the base, it stops'],
   // ---- the tube and where it is aimed
   TUBE_SIDE_M: [0.012, 'assumed: the tube crosses the teeth this far to the patient\'s right of the middle (as in the first by-hand build)'],
   AIM_SPAN_AP_M: [0.030, 'assumed: full forward aim puts the tip\'s target this far in front of the oesophageal inlet (the glottis is about half way)'],
@@ -96,7 +95,7 @@ export const ASSUME = {
   TRACHEA_DIAMETER_M: [0.017, 'assumed: tracheal lumen (reported against the tube\'s outside diameter; not used to block)'],
   // ---- the view report (pixel counts from the eye; js/or_view.js)
   SEEN_MIN_PX: [6, 'assumed: a structure with fewer visible pixels than this in the 96 x 96 identity picture is reported as not seen'],
-  FOLDS_SEEN_FRACTION: [0.5, 'assumed: the vocal folds are reported as seen when half of either half of them (as it shows fully exposed) is visible; under a fallen epiglottis about a third of the posterior half can still be counted from the eye, which is not called a view of the folds'],
+  FOLDS_SEEN_FRACTION: [0.25, 'assumed: the vocal folds are reported as seen when a quarter of either half of them (as it shows fully exposed, with nothing in the mouth) is visible; a blade in the mouth hides part of them even in the best view'],
   SEEN_MIN_FRACTION: [0.2, 'assumed: ... and so is one showing less than this fraction of what it shows fully exposed'],
 };
 const K = (k) => ASSUME[k][0];
@@ -247,7 +246,7 @@ export function tubeStep(A, T, s, inp) {
       s.q = q; s.tip = routePoint(A, s, q); s.blocked = null; break;
     }
     let aim = aimPoint(A, s.aim, !!inp.stylet), target = aim.p, hit = leafHit(A, e, E, target), blockAt = Infinity; s.deflected = false;
-    if (hit && (hit.along >= K('LEAF_SLIDE_FROM') || aim.F < K('ESO_ZONE_AP_M'))) { s.deflected = true; target = A.eso; aim = { ...aim, X: 0, F: 0 }; hit = null; }      // off the free half of a fallen leaf, or not aimed forward at all: it slides behind the leaf
+    if (hit && aim.F < K('ESO_ZONE_AP_M')) { s.deflected = true; target = A.eso; aim = { ...aim, X: 0, F: 0 }; hit = null; }      // not aimed forward at all: it slides behind the leaf
     if (hit) blockAt = Math.max(0, hit.t * dist(E, target) - T.od / 2);
     const D = dist(E, target), dir = unit(sub(target, E)), c = chordOf(L, R), zone = s.deflected ? 'esophagus' : zoneAt(A, aim.X, aim.F, open);
     if (hit && c >= blockAt) { L = Math.min(L, arcOf(blockAt, R)); s.tip = add(E, mul(dir, blockAt)); s.blocked = 'epiglottis'; break; }
