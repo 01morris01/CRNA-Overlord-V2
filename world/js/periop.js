@@ -427,7 +427,7 @@ export async function mountPeriop({ world, state, persist, clinical, ui, els, wi
     kits('update', dt, m, live);
     if (P && P.poser) { P.poser.update(dt); if (P.poser.landmarks(P.root, P.lm) && (P.poser.moving || refitT > 0)) { refitT -= dt; if ((refitAcc += dt) > 0.2) { refitAcc = 0; fitProps(); } } }
     if (P) { const ph = s.ventMode ? m.wave.ventPhase : m.wave.respiratoryPhase, breathing = s.ventMode ? s.tv > 50 : s.spont && s.spontaneousTV > 60, vol = breathing && Number.isFinite(ph) ? (ph < 1 / 3 ? ph * 3 : Math.exp(-(ph - 1 / 3) * 5)) : 0; let shut = s.status >= 2 || (!!d.eyes && !d.untape) ? 1 : 0;
-      if (!shut && live) { blinkT -= dt; if (blinkT < 0.13) shut = 1; if (blinkT < 0) blinkT = 2.5 + Math.random() * 4; } P.morph('breathe', vol); P.morph('eyesClosed', shut); P.morph('jawOpen', s.intubationInProgress ? 1 : tubeIn ? 0.4 : 0); }
+      if (!shut && live) { blinkT -= dt; if (blinkT < 0.13) shut = 1; if (blinkT < 0) blinkT = 2.5 + Math.random() * 4; } P.morph('breathe', vol); P.morph('eyesClosed', shut); P.morph('jawOpen', OWNED.has('jaw') && C.airwayKit ? C.airwayKit.jaw || 0 : s.intubationInProgress ? 1 : tubeIn ? 0.4 : 0); }      /* a kit that owns the jaw (js/or_tube.js: the mouth opens when the blade's tip reaches the lips, and the lift raises it) gives its own value */
     if (C.ended && !run.sheet) return finish();
     hudT += dt; if (hudDirty === 2 || (hudDirty === 1 && !typing())) paint(); else if (hudT > 0.4) { hudT = 0; const c = H.querySelector('#cClock'); if (c) c.textContent = m.clock; said(); } };
   // ---------------------------------------------------------------- set the bays out (the people arrive after the first frame)

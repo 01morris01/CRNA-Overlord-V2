@@ -154,6 +154,12 @@ export function mountHands({ world, sound = null, layer }) {
       if (!th) { if (picked) { picked = null; return true; } if (held && world.enabled) { say(`${label(held)}: tap one of the rings to put it there, or Put it back.`); sfx('no'); emit('missed', held); return true; } return false; }      /* holding something, a tap that misses never walks you off: tap-to-walk is for empty hands (owner's phone test: placing the probe walked the student round the room) */
       return act(th, e); },
     grab: onGrab,
+    /** For a module that moves a thing itself while it is in your hand (js/or_tube.js: the laryngoscope and the tube, moved by hand).
+     *  peek(e): what a press at this point of the picture would be on, without doing anything ({ id, kind, far } or null).
+     *  carry(id): the thing is in your hand from now on, and the hands neither move it nor finish moving it (any easing of its object is dropped);
+     *  Put it back, X and release() work on it as on anything taken. No onTake is called: the module has already decided. */
+    peek(e) { if (!on || !world.enabled) return null; pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = true; const th = find(); return th ? { id: th.id, kind: th.kind, far: !!th._far } : null; },
+    carry(id) { const th = things.get(id); if (!th || (held && held !== th)) return false; tweens = tweens.filter((w) => w.obj !== th.obj); if (held !== th) { held = th; sfx('tap'); emit('take', th); } return true; },
     /** Where a thing is on the screen, for checks and for pointing a learner at it. */
     where(id) { const th = things.get(id); if (!th) return null; const c = centre(th, V()); if (!c) return { id, usable: false }; const s = eyeToScreen(c), d = c.distanceTo(camera.position), no = th.why ? th.why(held) : null; return { id, kind: th.kind, label: label(th, held), x: Math.round(s.x), y: Math.round(s.y), front: s.front, dist: +d.toFixed(3), reach: th.reach, usable: usable(th), why: no || null, at: c.toArray().map((v) => +v.toFixed(3)), value: th.get ? th.get() : null }; },
     list(group = null) { return [...things.values()].filter((t) => !group || t.group === group).map((t) => api.where(t.id)); },
