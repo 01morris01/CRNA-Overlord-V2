@@ -211,3 +211,23 @@ LIMBS_UNDER = r"""(async () => { const THREE = await import('three'); const sc =
 def limbs_under(s):
     """How many of the points along the two limbs have the patient, the bedding or the table above them. See LIMBS_UNDER."""
     return s.ev(LIMBS_UNDER)
+
+
+# ---- the tube at the mouth: does its shaft pass through the figure's skin or teeth on the way in? Measured, not eyeballed, and with no code shared with
+# the drawing (world/js/or_tube.js tubeSeat): the tube's centre line is rebuilt here from the tube object's own matrix and the bend radius and length the
+# state reports, and rays are cast along it (the centre and eight lines round it at `rim` of the tube's radius) from `out_m` outside the teeth point to
+# `in_m` inside it, against the figure's body and teeth as they are drawn at that moment (jaw morph included; front faces only, as the skin is drawn).
+# The figure's tongue is counted apart: the tube does pass through its surface inside the mouth (the tongue does not move aside: a stated simplification).
+TUBE_THROUGH = r"""async ([out_m, in_m, rim]) => { const THREE = await import('three'); const K = __ov.periop.kits.find(q => q.name === 'orTube'), st = K.state(), tb = st.tube; if (!tb || tb.where !== 'mouth') return null;
+  const tube = __ov.world.scene.getObjectByName('tracheal_tube'), root = tube.parent, R = tb.bendRadiusM, LEN = tb.len_mm / 1000, L = tb.marksAtTeethCm / 100, r = tb.od_mm / 2000 * rim; tube.updateWorldMatrix(true, false);
+  const solid = [], tongue = []; root.traverse((o) => { if (!o.isMesh || !o.visible) return; for (let q = o; q && q !== root; q = q.parent) if (/^(laryngoscope|tracheal_tube|airway_view)/.test(q.name)) return; if (/^tongue/i.test(o.name)) tongue.push(o); else if (/^(body|head|teeth)/i.test(o.name) || o.isSkinnedMesh) solid.push(o); });
+  const P = (s, a) => { const th = s / R, c = new THREE.Vector3(0, R * (1 - Math.cos(th)), R * Math.sin(th)); if (a != null) { const n = new THREE.Vector3(0, Math.cos(th), -Math.sin(th)).multiplyScalar(-1); c.addScaledVector(n, Math.cos(a) * r).x += Math.sin(a) * r; } return c.applyMatrix4(tube.matrixWorld); };
+  const rc = new THREE.Raycaster(), s0 = LEN - L, hits = [], tg = []; let lines = 0;
+  for (const a of [null, 0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k == null ? null : k * Math.PI / 4))) { lines++; for (let s = s0 - out_m; s < s0 + in_m; s += 0.002) { const p = P(s, a), q = P(s + 0.002, a), d = q.clone().sub(p), far = d.length(); rc.set(p, d.normalize()); rc.far = far;
+      const h = rc.intersectObjects(solid, false)[0]; if (h) hits.push({ mm: Math.round((s - s0) * 1000), what: h.object.name, line: a == null ? 'centre' : Math.round(a * 180 / Math.PI) }); const t = rc.intersectObjects(tongue, false)[0]; if (t) tg.push(Math.round((s - s0) * 1000)); } }
+  const teeth = P(s0), tip = P(LEN); return { lines, hits, firstTongue_mm: tg.length ? Math.min(...tg) : null, teethPointDrawn: teeth.toArray(), tipDrawn: tip.toArray(), jaw: st.jaw, figureMeshes: solid.map((o) => o.name) }; }"""
+
+
+def tube_through(s, out_m=0.07, in_m=0.012, rim=0.9):
+    """What of the figure (skin, teeth) the tube's shaft passes through between `out_m` outside its teeth point and `in_m` inside. See TUBE_THROUGH."""
+    return s.ev(TUBE_THROUGH, [out_m, in_m, rim])

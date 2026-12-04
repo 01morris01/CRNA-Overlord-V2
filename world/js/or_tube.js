@@ -70,13 +70,28 @@ const PORTS = { insp: [-0.2, 0.84, 0.3], exp: [-0.26, 0.84, 0.3] };      // mach
 const HOME = { scope: { pos: [-0.17, 0.02, -0.6], basis: [[0, 1, 0], [0, 0, -1], [-1, 0, 0]] }, miller: { pos: [-0.27, 0.02, -0.5], basis: [[0, 1, 0], [0, 0, -1], [-1, 0, 0]] }, tube: { pos: [-0.3, 0.014, -0.42], rot: [0, 0.12, 0] }, syringe: { pos: [0.27, 0.012, -0.46], rot: [0, 0.3, 0] } };      // on the mattress (meters from the table center at the mattress top)
 const CUFF_ML_PER_S = 5, CUFF_MAX_ML = 10, LIMB_R = 0.0115;
 // ---- how the instruments are shown and driven (display and input choices, not anatomy: the anatomy's numbers are all in js/airway_model.js ASSUME)
-export const SHOW = { JAW_AT_LIPS: 0.75, JAW_MAX: 1.5, LIPS_OUT_M: 0.016, X_ENTRY_M: -0.010, X_MIN_M: -0.016, X_MAX_M: 0.008, BOX_M: 0.08, CLOSE_M: 0.043, LEVER_PULL_M: 0.02, TUBE_NOMINAL_M: 0.22, TUBE_APPROACH_M: 0.14, GLOTTIS_OPEN_UNRELAXED: 0.6, VIEW_EVERY_S: 0.2, TUBE_GRIP_S_M: 0.08, TUBE_HOLD_OUT_M: 0.010, TUBE_TEETH_M: 0.012, CARRY_SCALE_UPRIGHT: 0.55 };
+export const SHOW = { JAW_AT_LIPS: 0.75, JAW_MAX: 1.5, LIPS_OUT_M: 0.016, X_ENTRY_M: -0.010, X_MIN_M: -0.016, X_MAX_M: 0.008, BOX_M: 0.08, CLOSE_M: 0.043, LEVER_PULL_M: 0.02, TUBE_NOMINAL_M: 0.22, TUBE_APPROACH_M: 0.14, GLOTTIS_OPEN_UNRELAXED: 0.6, VIEW_EVERY_S: 0.2, TUBE_GRIP_S_M: 0.08, TUBE_HOLD_OUT_M: 0.010, TUBE_TEETH_M: 0.012, CARRY_SCALE_UPRIGHT: 0.55, JAW_TUBE: 1.0, TUBE_SEAT_BELOW_M: 0.006, TUBE_SEAT_SIDE_M: 0.008, TUBE_SEAT_R_M: 0.13, TUBE_SEAT_TILT_DEG: 0 };
 /*  JAW_MAX: the figures' mouths open about 22 mm between the incisors at their own full jawOpen; a blade's flange does not fit, so the morph is run past 1
     (37 mm on the bay-1 figure). LIPS_OUT_M: the lips lie this far outside the teeth. X_ENTRY_M: the blade goes in this far to the patient's right of the middle
     (Cooper p. 49: "on the right side of the tongue"). BOX_M: what the operator's picture frames at the teeth. LEVER_PULL_M: the LIFT control dragged this far
     below nothing is the full lever angle. TUBE_GRIP_S_M: where the right hand holds the tube, along it from its machine end (the place the hand's pose was
     solved for: tools/props/hands/arm_airway.py, 110 mm from the connector's end). TUBE_HOLD_OUT_M: how far outside the lips the left hand pinches the tube once the
-    laryngoscope is laid down (an engineering assumption; needs faculty review). GLOTTIS_OPEN_UNRELAXED: the glottis_open morph when the engine's train-of-four ratio is above 0.7 (assumed). */
+    laryngoscope is laid down (an engineering assumption; needs faculty review).
+    THE TUBE AT THE MOUTH ONCE THE LARYNGOSCOPE IS OUT (JAW_TUBE, TUBE_SEAT_*): ENGINEERING ASSUMPTIONS, NOT CLINICAL CONTENT; THEY NEED FACULTY REVIEW.
+    Why they exist: the airway model's teeth point (A.tubeEntry) is the middle of the opening with the jaw held wide by a blade (JAW_MAX), and the
+    model's larynx sits deeper and further toward the feet than this figure's neck would have it (js/or_view.js says why). The model's own line from that
+    point to the tip therefore leaves the head low and flat over the chin: with the blade out and the jaw nearly shut (it was 0.5) the shaft passed through
+    the lower lip and chin and nothing of it was between the teeth. So, with no blade in the mouth:
+      - the jaw is held at JAW_TUBE (the figure's own full jawOpen morph; about 25 mm between the incisors on the bay-1 figure). The lips do not close
+        or deform round the tube and the tongue does not move aside for it: the tube passes through the tongue's surface inside the mouth.
+      - the tube is DRAWN through a point between the teeth: TUBE_SEAT_BELOW_M below the upper incisors' edge along the line to the lower incisors,
+        TUBE_SEAT_SIDE_M to the patient's right of the middle, and bent to TUBE_SEAT_R_M (tighter than the model's arc, as a tube takes the curve of
+        the palate and tongue) so that it stands out of the mouth instead of lying over the chin. Its chord still points at the model's tip.
+      - the mark at the teeth is still the model's depth and the drawn tube still has exactly that length between the teeth point and its tip. What
+        is given up: the drawn tip stops short of the model's tip (about 2 cm on the bay-1 figure, inside the neck where it is not seen); state()
+        reports it as tube.seat.drawnTipFromModelMm. Nothing the airway model decides (route, depth, cuff, carina) reads the drawing.
+      - with a blade in the mouth (the jaw at or beyond JAW_AT_LIPS * JAW_MAX) the tube is drawn exactly on the model's line, as before: the operator's
+        picture is unchanged. Between the two the drawing is blended with the jaw. GLOTTIS_OPEN_UNRELAXED: the glottis_open morph when the engine's train-of-four ratio is above 0.7 (assumed). */
 // ---- how a hand takes hold (not anatomy)
 const CAPTURE_M = 0.02, REARM_M = 0.035, EXIT_M = 0.012, HOVER_M = 0.045, REACH_M = 1.3, GRAB_M = 0.15, LIFT_GAIN_2D = 0.5, TAP_PX = 8;
 const CSS = `#byHand { position: fixed; z-index: 4; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(58px + var(--sat, 0px)); max-width: min(330px, calc(100vw - 16px)); padding: 5px 9px; border-radius: 10px; background: var(--glass, rgba(12,14,18,.74)); color: var(--ink, #f4f4f2); font: 500 12px/1.3 'Inter Tight', system-ui, sans-serif; pointer-events: none; backdrop-filter: blur(10px); }
@@ -183,12 +198,20 @@ export async function mountTube({ world, hands, periop, airway }) {
   const lipsL = (tool) => (tool === 'scope' ? aToL(bladePath(st.scope.blade).lips.clone().add(V(SHOW.X_ENTRY_M, 0, 0))) : aToL(V(...A.tubeEntry).addScaledVector(V(...A.u), -SHOW.LIPS_OUT_M)));
   /** The tube in the airway model's frame: the model's matrix that puts its tip at `tip` and the point L back along it at the teeth point, on the circle arcThrough gives. */
   const fm = new THREE.Matrix4(), fw = new THREE.Matrix4(), e1 = V(), e2 = V(), e3 = V();
-  function tubeMatrix(tipA, L, out) { const E = V(...A.tubeEntry), Rb = bend.radius, Lr = Math.max(L, 0.03), ch = chordOf(Lr, Rb); let dir = tipA.clone().sub(E); if (dir.length() < 0.004 || L < 0.03) dir = V(...aimPoint(A, st.tube.aim, st.styletIn).p).sub(E); dir.normalize();
+  function tubeMatrix(tipA, L, out, E = V(...A.tubeEntry)) { const Rb = bend.radius, Lr = Math.max(L, 0.03), ch = chordOf(Lr, Rb); let dir = tipA.clone().sub(E); if (dir.length() < 0.004 || L < 0.03) dir = V(...aimPoint(A, st.tube.aim, st.styletIn).p).sub(E); dir.normalize();
     const Ew = tipA.clone().addScaledVector(dir, -ch), c = arcThrough(A, Ew.toArray(), tipA.toArray(), Rb), a = onTube(ETT.LEN - Lr, V()), b = onTube(ETT.LEN, V()), cm = V(0, Rb, 0);
     const frame = (o, p, cc, M) => { e1.copy(p).sub(o).normalize(); e2.copy(cc).sub(o); e2.addScaledVector(e1, -e2.dot(e1)).normalize(); e3.crossVectors(e1, e2); return M.makeBasis(e1, e2, e3).setPosition(o); };
     frame(a, b, cm, fm); frame(Ew, tipA, V(...c.centre), fw); return out.copy(fw).multiply(fm.invert()); }
+  /** Where the tube in the mouth is to be drawn: on the airway model's own line while a blade holds the jaw wide (k = 0), and seated between the teeth
+   *  once the blade is out (k = 1). See SHOW.JAW_TUBE above: an engineering assumption. Asset frame. */
+  let seatNow = null;
+  function tubeSeat() { const tb = st.tube, E0 = V(...A.tubeEntry), tip0 = V(...(tb.m.tip || A.tubeEntry)), R0 = tb.m.bendR || ETT.R, L = tb.m.L, k = 1 - smooth(SHOW.JAW_TUBE, SHOW.JAW_MAX * SHOW.JAW_AT_LIPS, st.jaw);
+    if (k <= 0 || !tb.m.tip || L < 0.03 || tip0.distanceTo(E0) < 0.004) return { k: 0, E: E0, tip: tip0, R: R0, tipErr: 0 };
+    const U = V(...A.incU), open = V(...A.incL).sub(U).normalize(), Ed = U.addScaledVector(open, SHOW.TUBE_SEAT_BELOW_M); Ed.x = -SHOW.TUBE_SEAT_SIDE_M;
+    const Rs = Math.min(R0, SHOW.TUBE_SEAT_R_M), dir = tip0.clone().sub(Ed).normalize().applyAxisAngle(X, SHOW.TUBE_SEAT_TILT_DEG * Math.PI / 180), tipS = Ed.clone().addScaledVector(dir, chordOf(L, Rs));
+    return { k, E: E0.lerp(Ed, k), tip: tip0.clone().lerp(tipS, k), R: 1 / (1 / R0 + (1 / Rs - 1 / R0) * k), tipErr: tip0.distanceTo(tipS) * k, below: SHOW.TUBE_SEAT_BELOW_M }; }
   function tubePose(pos, q) { const tb = st.tube, mouth = tb.where === 'mouth';
-    if (mouth) { bend.to(tb.m.bendR || ETT.R) && numerals.place(); tubeMatrix(V(...(tb.m.tip || A.tubeEntry)), tb.m.L, m1).premultiply(REGM()); }
+    if (mouth) { const q = tubeSeat(); seatNow = q; bend.to(q.R) && numerals.place(); tubeMatrix(q.tip, tb.m.L, m1, q.E).premultiply(REGM()); }
     else { bend.to(ETT.R) && numerals.place(); const E = V(...A.tubeEntry), t0 = E.clone().addScaledVector(V(...A.u), -SHOW.LIPS_OUT_M); tubeMatrix(t0, 0, m1).premultiply(REGM()); const El = lipsL('tube'), tip = tb.pose ? tb.tip : hover(tb.tip, El); m1.premultiply(m2.makeTranslation(tip.x - El.x, tip.y - El.y, tip.z - El.z)); }
     m1.decompose(pos, q, s2); }
   const tipW = (tool) => (tool === 'scope' ? scope.localToWorld(B().tip.clone()) : tube.localToWorld(onTube(ETT.LEN)));
@@ -488,8 +511,8 @@ export async function mountTube({ world, hands, periop, airway }) {
         // ---- draw the two tools where the state says, eased over a few frames
         const k = 1 - Math.exp(-dt * 38);
         for (const [tool, obj, pose] of [['scope', scope, scopePose], ['tube', tube, tubePose]]) { const t = st[tool]; if (t.where !== 'air' && t.where !== 'mouth') continue; if (obj.parent !== P.root) P.root.attach(obj); pose(cp, cq); obj.position.lerp(cp, k); obj.quaternion.slerp(cq, k); obj.scale.setScalar(1); }
-        // the jaw: open once the blade's tip has reached the lips, wider with the lift; a little open round a tube
-        const want = sc.where === 'mouth' ? SHOW.JAW_MAX * (SHOW.JAW_AT_LIPS + (1 - SHOW.JAW_AT_LIPS) * Math.max(sc.lift, smooth(0, bladePath(sc.blade).teethS + 0.02, sc.s))) : tb.where === 'mouth' ? 0.5 : 0; st.jaw += (want - st.jaw) * (1 - Math.exp(-dt * 9)); if (P.morph) P.morph('jawThrust', sc.where === 'mouth' ? sc.lift : 0);
+        // the jaw: open once the blade's tip has reached the lips, wider with the lift; held open round a tube (SHOW.JAW_TUBE: an engineering assumption, see there)
+        const want = sc.where === 'mouth' ? SHOW.JAW_MAX * (SHOW.JAW_AT_LIPS + (1 - SHOW.JAW_AT_LIPS) * Math.max(sc.lift, smooth(0, bladePath(sc.blade).teethS + 0.02, sc.s))) : tb.where === 'mouth' ? SHOW.JAW_TUBE : 0; st.jaw += (want - st.jaw) * (1 - Math.exp(-dt * 9)); if (P.morph) P.morph('jawThrust', sc.where === 'mouth' ? sc.lift : 0);
         // ---- the airway model in the head: shown while an instrument is in the mouth; its morphs; the blade's lamp; what the eye can see
         const anyIn = sc.where === 'mouth' || tb.where === 'mouth'; view.show(anyIn, bladePast); view.morphs(last.morphs);
         if (sc.where === 'mouth') { const b = B(); scope.updateWorldMatrix(true, false); view.lamp(scope.localToWorld(b.lamp.clone()), scope.localToWorld(b.tip.clone()).sub(scope.localToWorld(b.lamp.clone())), true); } else view.lamp(cam.getWorldPosition(tv), cam.getWorldDirection(V()), false);
@@ -536,7 +559,8 @@ export async function mountTube({ world, hands, periop, airway }) {
         millerAt: r3(miller.obj.getWorldPosition(V())), macAt: r3(mac.obj.getWorldPosition(V())),
         blade: { contact: last.contact, teeth: last.teeth, seat: last.seat, epiglottis: +last.epiglottis.toFixed(4), tongue: last.tongue, larynx: last.larynx, liftN: last.liftN, leverLoss: +(+last.leverLoss).toFixed(3), morphs: last.morphs, head: last.head, glottisOpen: last.glottisOpen, scriptedFail: last.scriptedFail },
         tube: { held: tb.where === 'hand' || tb.where === 'air' || (tb.where === 'mouth' && !tubed()), heldState: tb.where === 'mouth' ? (busyTool('tube') ? 'moving' : 'held-in-place') : tb.where, where: tb.where, state: tb.where === 'mouth' ? m.state : 'out', route: m.route, blocked: m.blocked, deflected: m.deflected, depthCm: tb.where === 'mouth' ? m.depthCm : 0, depthCmState: tb.where === 'mouth' ? m.depthCm : 0, pastCords: tb.where === 'mouth' && m.route === 'trachea', inMouth: tb.where === 'mouth', aimPad: tb.aim.map((v) => +v.toFixed(3)), cuffBelowFoldsCm: m.cuffBelowFoldsM == null ? null : +(m.cuffBelowFoldsM * 100).toFixed(2), tipToCarinaCm: m.tipToCarinaM == null ? null : +(m.tipToCarinaM * 100).toFixed(2), bendRadiusM: +bend.radius.toFixed(4),
-          aim: liveP ? r3(tb.where === 'mouth' ? view.toWorld(A.tubeEntry) : toW(tb.tip.clone())) : null, tipAt: r3(tipW('tube')), tipModel: m.tip && liveP ? at(m.tip) : null, at: r3(tube.getWorldPosition(V())), od_mm: TT.od * 1000, cuffFromTip_mm: [TT.cuff0 * 1000, TT.cuff1 * 1000], marksAtTeethCm: tb.where === 'mouth' ? +(m.L * 100).toFixed(1) : null },
+          aim: liveP ? r3(tb.where === 'mouth' ? view.toWorld(A.tubeEntry) : toW(tb.tip.clone())) : null, tipAt: r3(tipW('tube')), tipModel: m.tip && liveP ? at(m.tip) : null, at: r3(tube.getWorldPosition(V())), od_mm: TT.od * 1000, len_mm: +(ETT.LEN * 1000).toFixed(1), cuffFromTip_mm: [TT.cuff0 * 1000, TT.cuff1 * 1000], marksAtTeethCm: tb.where === 'mouth' ? +(m.L * 100).toFixed(1) : null,
+          seat: tb.where === 'mouth' && seatNow && liveP ? { k: +seatNow.k.toFixed(3), teethPointDrawn: at(seatNow.E.toArray()), bendRadiusM: +seatNow.R.toFixed(4), drawnTipFromModelMm: +(seatNow.tipErr * 1000).toFixed(1), note: 'engineering assumption (js/or_tube.js SHOW.JAW_TUBE): with no blade in the mouth the tube is drawn between the teeth, not on the airway model\'s line; needs faculty review' } : null },
         view: report ? viewOut(report) : null, operator: op ? { zoom: st.zoom, boxM: op.boxM, fov: +op.fov.toFixed(2), rect: op.rect, eye: op.eye.map((v) => +v.toFixed(4)), camera: r3(cam.getWorldPosition(V())), cameraQuat: cam.getWorldQuaternion(new THREE.Quaternion()).toArray().map((v) => +v.toFixed(5)), controls: ui.rects() } : null,
         registration: view.registration, larynx: view.state(), hands: armShow && armShow.heldState ? armShow.heldState() : null, attempt: C && C.runner.intubationAttemptStatus ? C.runner.intubationAttemptStatus() : null, manual: st.manual,
         jaw: +st.jaw.toFixed(3), record: st.record, dragging: [...drags.entries()].map(([id, d]) => ({ id, tool: d.tool, mode: d.mode })).concat(ui.active().map((p) => ({ id: 'control', tool: p === 'blade' || p === 'lift' ? 'scope' : 'tube', mode: p }))), axis: lastAxis, readout: chip.hidden ? '' : chip.textContent, assisted: anims.map((a) => a.tool),

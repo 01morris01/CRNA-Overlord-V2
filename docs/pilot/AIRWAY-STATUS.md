@@ -34,6 +34,42 @@ each triangle is one structure (ids were blended across triangles before, and th
 trachea and oesophagus); the reference is taken again when the glottis opens or closes. The counts in older review folders
 were made before these changes.
 
+## The tube at the mouth with the blade out, and the eye tape (added on `pilot/p1h-mouth`, 4 Dec 2026)
+
+Owner, on the stills of 2 Dec 2026: "the tube isn't inside the mouth at all" and "the eyes should already be taped except
+for before extubation".
+
+**Cause, measured.** The airway model's teeth point is the middle of the opening with the jaw held wide by a blade (37 mm
+between the incisors on the bay-1 figure, the `jawOpen` morph at 1.5), 18.5 mm below the upper incisors. With the blade
+out the jaw went to 0.5 (about 12 mm between the incisors), which put that point about 6 mm below the lower incisors'
+edge, inside the lower lip and chin. And because the model's larynx sits deep and toward the feet in this figure's neck,
+its line from the teeth point to the tip leaves the head low over the chin: rays cast along the drawn tube met the skin
+before the teeth point at every jaw opening from 0.5 to 1.2 (14 to 20 mm before it at 0.5).
+
+**What is drawn now** (`world/js/or_tube.js` `tubeSeat`, `SHOW.JAW_TUBE`, `SHOW.TUBE_SEAT_*`). All of it is an engineering
+assumption that needs faculty review; none of it is clinical content.
+
+- With no blade in the mouth the jaw is held at the figure's own full `jawOpen` (1.0; about 25 mm between the incisors on
+  the bay-1 figure). The lips do not close or deform round the tube; the tongue does not move aside.
+- The tube is drawn through a point between the teeth (6 mm below the upper incisors' edge, 8 mm to the patient's right
+  of the middle) and bent tighter than the model's arc (130 mm radius), so it stands out of the mouth.
+- The mark at the teeth is still the model's depth and the drawn tube has that length between teeth point and tip. The
+  drawn tip stops about 28 mm short of the model's tip, inside the neck (`state().tube.seat.drawnTipFromModelMm`).
+  Route, depth, cuff and carina come from the model and do not read the drawing.
+- With a blade in the mouth the tube is drawn on the model's own line as before; the two are blended with the jaw.
+
+**Eye tape** (`world/js/periop.js` `fitTape`, `TAPE`). Two flat opaque rectangles 6 mm above the eye landmarks were
+already drawn after the `eyes` step; the stills had no tape because the capture never pressed that step. They are now one
+half-clear strip (40 x 20 mm) across each closed lid, each point dropped onto the figure's skin from its own eye
+landmark, shown from `eyes` until `untape` (a case handed over asleep has `eyes` marked from the start). Size, direction
+and one-strip-per-eye are engineering assumptions that need faculty review. Nothing is scored from the tape and no step
+is refused without it.
+
+Verified by `tools/mouth_tape_capture.py` (pictures and 19 checks) and one added check per by-hand run in
+`tools/or_airway_check.py`; rays are cast along the drawn tube with no code shared with the drawing
+(`tools/airway_drive.py` `TUBE_THROUGH`). The bay-1 figure was driven on both phone shapes; the figures of bays 2 and 3 once each on the phone on its side
+(8 of 8 each); bay 4 for the tape on a handed-over case. The seat's numbers are constants, not measured per figure.
+
 ## What is not done
 
 - No hand is drawn on either instrument (see the row above). A body model that leans over the patient, or poses solved
