@@ -172,21 +172,27 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
   // ------------------------------------------------------------------ things drawn in the room (made on first entry)
   let xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
   const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1 || !!extra.transparent, opacity, toneMapped: false, fog: false, depthTest: false, ...extra });
+  /** Which sources count: while any hand is tracked, a source that is not a hand (the stray 'controller or pointer' the Aura reports beside the hands) is ignored. */
+  function reclassify() { const anyHand = ctrls.some((q) => q.raw && q.raw.hand);
+    for (const q of ctrls) { const want = q.raw && (!anyHand || q.raw.hand) ? q.raw : null; if (want === q.src && q.stray === (!!q.raw && !want)) continue; const becameStray = !!q.raw && !want;
+      if (becameStray && q.src) { if (xh) xh.lost(q.i); if (sel && sel.i === q.i) endSelect(q.i, true); } q.src = want; q.stray = becameStray; if (!want) q.selecting = q.squeezing = false; } }
   function build() {
     root = new THREE.Group(); root.name = 'xr'; root.visible = false; scene.add(root);
     casePanel = makePanel(PANEL.w, PANEL.h, PANEL.pw, PANEL.ph, renderer); vitMain = makePanel(VIT.w, VIT.h, VIT.pw, VIT.ph, renderer);
     vitSmall = { mesh: new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26 * VIT.h / VIT.w), vitMain.mesh.material) }; vitSmall.mesh.renderOrder = 21; vitSmall.mesh.frustumCulled = false;
     tipPanel = makePanel(0.30, 0.085, 768, 218, renderer); tipPanel.mesh.material.depthTest = false; tipPanel.mesh.renderOrder = 40; tipPanel.mesh.visible = false;
     root.add(casePanel.mesh, vitMain.mesh, vitSmall.mesh, tipPanel.mesh);
-    for (let i = 0; i < 2; i++) {
-      const c = { i, ray: renderer.xr.getController(i), grip: renderer.xr.getControllerGrip(i), hand: renderer.xr.getHand(i), src: null, selecting: false, squeezing: false };
+    // FOUR slots, not two (7 Dec 2026, from the owner's XREAL Aura test page): that browser reports two tracked hands AND an extra 'controller or pointer' source, in an order we do not control;
+    // with two slots a hand could be left without one. A non-hand source is IGNORED (c.src stays null, its select and squeeze do nothing) while any hand is tracked, so a stray pointer cannot take, drop or aim anything.
+    for (let i = 0; i < 4; i++) {
+      const c = { i, raw: null, stray: false, ray: renderer.xr.getController(i), grip: renderer.xr.getControllerGrip(i), hand: renderer.xr.getHand(i), src: null, selecting: false, squeezing: false };
       c.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, toneMapped: false, fog: false })); c.line.frustumCulled = false; c.ray.add(c.line);
       c.dot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 8), basic(0xffffff)); c.dot.renderOrder = 41; c.dot.visible = false; root.add(c.dot);
       c.palm = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), basic(0xf0b45a, 0.9)); c.grip.add(c.palm);      // where the hand is, when no controller model is drawn
-      c.ray.addEventListener('connected', (e) => { c.src = e.data || null; if (c.src && c.src.handedness === 'right') active = i; });
-      c.ray.addEventListener('disconnected', () => { if (xh) xh.lost(i); if (sel && sel.i === i) endSelect(i, true); c.src = null; c.selecting = c.squeezing = false; });
-      c.ray.addEventListener('selectstart', () => startSelect(i)); c.ray.addEventListener('selectend', () => endSelect(i, false));
-      c.ray.addEventListener('squeezestart', () => { c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
+      c.ray.addEventListener('connected', (e) => { c.raw = e.data || null; reclassify(); if (c.src && c.src.handedness === 'right') active = i; });
+      c.ray.addEventListener('disconnected', () => { if (xh) xh.lost(i); if (sel && sel.i === i) endSelect(i, true); c.raw = null; c.src = null; c.stray = false; c.selecting = c.squeezing = false; reclassify(); });
+      c.ray.addEventListener('selectstart', () => { if (c.src) startSelect(i); }); c.ray.addEventListener('selectend', () => endSelect(i, false));
+      c.ray.addEventListener('squeezestart', () => { if (!c.src) return; c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
       root.add(c.ray, c.grip, c.hand); ctrls.push(c);
     }
     xh = mountXRHands({ world, hands, root, ctrls, say, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, airway: () => (periop && periop.kits && periop.kits.find((q) => q.name === 'orTube')) || null, bench: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'drugs'); return k && k.bench ? k.bench : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i) });      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
@@ -429,8 +435,8 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (f && baseRef) { const vp = f.getViewerPose(baseRef); if (vp) { const p = vp.transform.position, o = vp.transform.orientation; head.pos.set(p.x, p.y, p.z); head.quat.set(o.x, o.y, o.z, o.w); head.ok = true; } }
     if (needPlace && head.ok) { const first = !placed; applyPlace(); if (first) uncover = true; }      // the next frame is the first one drawn from the place
     for (const c of ctrls) { c.line.visible = !!c.src && c.i === active; c.palm.visible = !!c.src && c.grip.visible && !(xh && xh.drawn(c.i)); }
-    if (xh) xh.frame(dt);
-    if ((!ctrls[active] || !ctrls[active].src) && ctrls[1 - active] && ctrls[1 - active].src && !sel) active = 1 - active;
+    reclassify(); if (xh) xh.frame(dt);
+    if ((!ctrls[active] || !ctrls[active].src) && !sel) { const o = ctrls.findIndex((q) => q.src); if (o >= 0) active = o; }
     const h = point(), c = ctrls[active];
     // a knob in the hand: sweeping the ray sideways turns it
     if (sel && sel.grab && sel.grab.kind === 'turn' && ctrls[sel.i]) { const d = rayOf(ctrls[sel.i]).direction, right = tmp2.setFromMatrixColumn(camera.matrixWorld, 0); sel.acc += tmp.copy(d).sub(sel.dir).dot(right); sel.dir.copy(d); while (Math.abs(sel.acc) >= TURN_STEP) { const sgn = Math.sign(sel.acc); sel.acc -= sgn * TURN_STEP; hands.turn(sel.grab.id, sgn); } }
@@ -478,14 +484,17 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     state() { const c = ctrls[active];
       return { support: { ...support }, presenting: !!session || ending, mode, see: session ? (seeThrough ? 'see-through' : 'opaque') : null, blend: session ? session.environmentBlendMode || null : null, refType, granted: { ...granted }, overlay, frames, placed, roomHidden, hiddenMeshes: kept ? kept.hidden.length : 0, background: scene.background ? 'sky' : 'none',
         place: periop ? periop.place : null, inCase: !!ctx, P: [world.P.x, world.P.z], head: camera.position.toArray().map((v) => +v.toFixed(3)), eyes: head.ok ? V3().copy(head.pos).applyMatrix4(W).toArray().map((v) => +v.toFixed(3)) : null,      /* head: three's one camera for both eyes, which sits a few centimeters behind them; eyes: the point between the eyes as the device reports it */ facing: (() => { const f = V3(0, 0, -1).applyQuaternion(camera.quaternion); return [+f.x.toFixed(3), +f.y.toFixed(3), +f.z.toFixed(3)]; })(),
-        sources: ctrls.filter((q) => q.src).map((q) => ({ handedness: q.src.handedness, kind: kindOf(q.src), profiles: [...(q.src.profiles || [])], tracked: q.ray.visible, grip: q.grip.visible, active: q === c })),
+        sources: ctrls.filter((q) => q.src).map((q) => ({ slot: q.i, handedness: q.src.handedness, kind: kindOf(q.src), profiles: [...(q.src.profiles || [])], tracked: q.ray.visible, grip: q.grip.visible, active: q === c })),
         hot: hot ? { type: hot.type, id: hot.id || null, row: hot.type === 'panel' && casePanel.rows[hot.row] ? casePanel.rows[hot.row].id : null, k: hot.k || null } : null, selecting: !!sel, grab: sel && sel.grab ? sel.grab : null, held: hands.held ? hands.held.id : null, notice,
         panel: root ? { at: casePanel.mesh.position.toArray().map((v) => +v.toFixed(3)), rows: casePanel.rows.map((r) => r.id), said: caseModelNow ? caseModelNow.said || '' : '', steps: caseModelNow && caseModelNow.steps ? caseModelNow.steps.map((s) => ({ text: s.text, did: s.did })) : [], textDeg: { step: +(2 * Math.atan(44 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2), smallest: +(2 * Math.atan(32 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2) } } : null,
         vitals: root ? { drawn: vitDrawn, at: vitMain.mesh.position.toArray().map((v) => +v.toFixed(3)), shown: vitMain.mesh.visible, small: vitSmall.mesh.visible ? vitSmall.mesh.userData.on : null } : null,
         page: { ...pageView.state(), pagesText: pageView.pagesText(), open: !!pageEl(), textDeg: { body: +(2 * Math.atan(40 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2), small: +(2 * Math.atan(32 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2) } },
-        markers: markers.map((mk) => ({ k: mk.k, at: [+mk.at.x.toFixed(3), +mk.at.z.toFixed(3)], shown: mk.g.visible })), error: lastError }; },
+        strays: ctrls.filter((q) => q.stray).map((q) => q.i), markers: markers.map((mk) => ({ k: mk.k, at: [+mk.at.x.toFixed(3), +mk.at.z.toFixed(3)], shown: mk.g.visible })), error: lastError }; },
     /** Where a row of the case panel is, in the room (its middle): for the emulated check to point at. */
     openBay, backToBay, endArmedNow: () => !!endArmed,
+    /** For the emulated check only (IWER has no third source): put a made-up source in slot i (data = { handedness, profiles, targetRayMode, hand: null } or null to remove it) and fire one of its events. */
+    testSource(i, data) { const c = ctrls[i]; if (!c) return false; c.ray.dispatchEvent(data ? { type: 'connected', data } : { type: 'disconnected' }); return true; },
+    testEvent(i, type) { const c = ctrls[i]; if (!c) return false; c.ray.dispatchEvent({ type }); return true; },
     rowAt(id) { if (!root) return null; const r = casePanel.rows.find((q) => q.id === id); if (!r) return null; casePanel.mesh.updateWorldMatrix(true, false); return casePanel.mesh.localToWorld(V3(((r.x + r.w / 2) / PANEL.pw - 0.5) * PANEL.w, (0.5 - (r.y + r.h / 2) / PANEL.ph) * PANEL.h, 0)).toArray(); },
   };
   window.__ovxr = api;

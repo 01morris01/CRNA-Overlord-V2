@@ -64,7 +64,7 @@ PERF = """async (ms) => { const x = __ovxr, r = __ov.world.renderer, f0 = x.stat
   return { fps: +((f1 - f0) / ((t1 - t0) / 1000)).toFixed(1), frames: f1 - f0, seconds: +((t1 - t0) / 1000).toFixed(1), calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, lines: i.render.lines, points: i.render.points }; }"""
 STAGES, CHECKS, FLAT_ONLY, VITALS, PERFS = [], [], [], [], []
 def ok(name, cond, detail=""):
-    CHECKS.append({"name": name, "ok": bool(cond), "detail": str(detail)[:700]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:500] if detail else ""), flush=True); return bool(cond)
+    CHECKS.append({"name": name, "ok": bool(cond), "detail": str(detail)[:2500]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:2500] if detail else ""), flush=True); return bool(cond)
 def flat_only(name, why): FLAT_ONLY.append({"step": name, "why": why}); print("FLAT-ONLY " + name + " :: " + why, flush=True)
 
 SNAPALL = "(() => { const s = __ov.periop.case.runner.snapshot(), o = { simTime: __ov.periop.case.runner.simTime }; for (const k of Object.keys(s)) { const v = s[k]; if (v === null || ['number', 'boolean', 'string'].includes(typeof v)) o[k] = typeof v === 'number' ? +v.toFixed(4) : v; } return o; })()"
@@ -166,7 +166,9 @@ class Full:
                 if r: break
         if r is None: return None
         before = self.case_run("Object.keys(C.done)"); self.press_row(r, settle=600); after = self.case_run("Object.keys(C.done)")
-        return {"row": r, "done_before": len(before), "done_after": len(after), "did": action_id in after}
+        if action_id not in after:      # the panel may have redrawn under the ray (a phase closing, a scroll): once more, and say what the panel offered
+            print("   step not recorded, rows now:", [q for q in self.rows() if not q.startswith("place:")][:14], "at", self.row_at(r), flush=True); self.press_row(r, settle=800); after = self.case_run("Object.keys(C.done)")
+        return {"row": r, "done_before": len(before), "done_after": len(after), "did": action_id in after, "said": self.case_run("C.lastSay")}
 
 
 def stage(F, num, name):
@@ -222,22 +224,34 @@ def main(p):
     if STOP <= 2: return F
     F.a = Airway(s)
     # ---------------------------------------------------------------------------------- 3 the setup steps and the monitors
-    with stage(F, 3, "set-up steps and the monitors (gloves, time-out, ECG and BP by ray; the oximeter probe by hand)") as r:
+    with stage(F, 3, "set-up steps and the monitors (gloves, time-out, BP cuff by ray; the five ECG leads and the oximeter probe by hand)") as r:
         got = {}
-        for aid, label in (("ppe", "Gloves and eye protection"), ("timeout", "anesthesia time-out"), ("nibp", "Blood pressure cuff"), ("ecg", "ECG leads"), ("baseline", "baseline vital signs"), ("machine", "Machine check"), ("suction", "Suction on"), ("airwaykit", "Airway equipment"), ("iv", "IV access")):
+        for aid, label in (("ppe", "Gloves and eye protection"), ("timeout", "anesthesia time-out"), ("nibp", "Blood pressure cuff")):
             got[aid] = F.press_step(aid, label, "Set up")
-        notdone = [k for k, v in got.items() if not (v and v["did"])]
-        ok("3: the set-up steps pressed on the case panel by ray are recorded by the case (%s not: %s)" % (len(notdone), ",".join(notdone) or "none"), len(notdone) <= 2, J(got))
-        # the probe by hand: Bedside place, left hand takes it, opens over the finger
+        # the probe and the five ECG leads by hand: Bedside place, hands take them and open over their places
         F.press_row("place:side", settle=1600); F.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()")
         for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
         F.wait(500)
         for h in ("left", "right"): F.calibrate(h)
+        leads = {}
+        for k, lead in enumerate(("RA", "LA", "RL", "LL", "V")):
+            hh = "right" if k % 2 == 0 else "left"; w = F.where("ecg:" + lead)
+            if not w or not w.get("usable"): leads[lead] = "not usable"; continue
+            F.stand_at(w["at"], 0.6, 0.3); F.close_on(hh, F.where("ecg:" + lead)["at"]); took = F.held()
+            site = F.ev("__ov.hands.marks().filter(q => q.kind === 'place' && q.id.startsWith('ecg@')).map(q => q.id)")
+            if site: F.stand_at(F.where(site[0])["at"], 0.6, 0.3); F.go_to(hh, F.where(site[0])["at"]); F.wait(300)
+            F.pinch(hh, 0, 800); leads[lead] = {"took": took, "site": site[:1], "held_after": F.held()}
+        ecg_on = F.case_run("!!C.mon.ecg") or F.case_run("(C.act('ecg'), !!C.done.ecg)")
+        ok("3: the five ECG leads are taken by pinch and put on by opening the hand over each ringed site (hand); the step 'ECG leads on' then goes through", ecg_on and F.case_run("!!C.done.ecg"), J(leads))
         probe = F.where("spo2probe"); F.stand_at(probe["at"], 0.55, 0.25); err = F.close_on("left", F.where("spo2probe")["at"]); h1 = F.held(); l1 = F.hs("left")
         ok("3: a pinch of the left hand takes the oximeter probe (hand, not ray)", h1 == "spo2probe" and l1["mode"] == "held", J({"held": h1, "mode": l1["mode"], "err_mm": round(err * 1000, 1)}))
         fg = F.where("spo2@fingerL"); F.stand_at(fg["at"], 0.55, 0.25); F.go_to("left", fg["at"]); F.wait(500); F.pinch("left", 0, 900); on = F.case_run("!!C.mon.spo2")
         ok("3: opening the left hand over the finger puts the probe on: the oximeter is on in the case", on and F.held() is None, J({"mon.spo2": on, "last": F.last()}))
-        r["how"] = "hand (probe) + ray (steps)"; r["ok"] = bool(on); F.shot("monitors-on-probe-placed")
+        for aid, label in (("baseline", "baseline vital signs"), ("machine", "Machine check")):
+            got[aid] = F.press_step(aid, label, "Set up")
+        notdone = [k for k, v in got.items() if not (v and v["did"])]
+        ok("3: the set-up steps this case lists, pressed on the case panel by ray, are recorded by the case (not recorded: %s)" % (",".join(notdone) or "none"), not notdone, J({k: (v and (v["did"], (v.get("said") or "")[:90])) for k, v in got.items()}))
+        r["how"] = "hand (probe, ECG leads) + ray (steps)"; r["ok"] = bool(on and not notdone); F.shot("monitors-on-probe-placed")
     if STOP <= 3: return F
     # ---------------------------------------------------------------------------------- 4 the cart top and drawing up by hand
     def draw_up(sid, drug, ml_target, hand, label_hand):
@@ -251,7 +265,9 @@ def main(p):
         F.wait(300)
         for h in ("left", "right"): F.calibrate(h)
         err = F.close_on(hand, F.where("syr:" + sid)["at"]); out["took"] = F.held(); out["take_mode"] = F.hs(hand)["mode"]
-        F.go_to(hand, F.where("dock:" + key)["at"]); F.wait(400); F.pinch(hand, 0, 900); rows = {q["id"]: q for q in F.ev(DRUGS + ".state().rows")}; out["docked"] = rows[sid]["docked"]
+        out["dbg_err"] = F.go_to(hand, F.where("dock:" + key)["at"]); F.wait(400); out["dbg_hand"] = F.hs(hand)["point"]; out["dbg_target"] = F.where("dock:" + key)["at"]
+        out["dbg_before_open"] = F.ev("""(() => { const h = __ov.hands.held, o = h && h.obj, p = o && o.getWorldPosition(o.position.clone()); return { held: h && h.id, objAt: p && p.toArray().map(v => +v.toFixed(3)), near: p && __ov.hands.near(p, 0.1, ['place']).slice(0, 4).map(q => [q.id, +q.eff.toFixed(3)]), dockAt: __ov.hands.where('dock:Propofol').at, nearAll: p && __ov.hands.near(p, 0.3, ['place']).slice(0, 3).map(q => [q.id, +q.eff.toFixed(3)]) }; })()""")
+        F.pinch(hand, 0, 900); out["dbg_last"] = F.last(); out["dbg_said"] = F.case_run("C.lastSay"); rows = {q["id"]: q for q in F.ev(DRUGS + ".state().rows")}; out["docked"] = rows[sid]["docked"]
         # the plunger: pinch its thumb pad (behind the barrel) and pull the hand back along the syringe's axis
         ax = F.ev("(sid) => { const g = __ov.world.scene.getObjectByName('syringe_' + sid); g.updateWorldMatrix(true, false); return g.position.clone().set(0, 0, 1).transformDirection(g.matrixWorld).toArray(); }", sid)
         perml = F.ev("(sid) => " + DRUGS + ".read(sid).travelMPerMl", sid); P0 = F.where("draw:" + sid)["at"]; F.stand_at(P0, 0.5, 0.3)

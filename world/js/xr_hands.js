@@ -39,7 +39,7 @@ export const JOINT_NAMES = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal
 export function mountXRHands({ world, hands, root, ctrls, say, input = () => null, airway = () => null, bench = () => null, rayBusy = () => false, onMiss = () => {} }) {
   const GLOVE = new THREE.MeshStandardMaterial({ color: 0x8fb8cf, roughness: 0.55, metalness: 0, transparent: false });
   const Y = V3(0, 1, 0), a = V3(), b = V3(), c = V3(), d = V3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s3 = V3();
-  const H = [0, 1].map((i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, grip: V3() }));
+  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, closedAt: V3(), grip: V3() }));
   for (const h of H) { h.anchor.name = 'xr-hand-anchor-' + h.i; root.add(h.anchor); }
   // The honest picture while an instrument is held by pose (6 Dec 2026, ENGINEERING ASSUMPTION, needs people with real hands to judge): the airway moves the laryngoscope and the tube by
   // the hand's DISPLACEMENT and then holds them to the blade's path (js/or_tube.js), so the instrument is not where the tracked hand is. The glove is drawn gripping the instrument
@@ -145,12 +145,14 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
   function end(h, why = 'open') {
     const mode = h.mode; h.mode = null; h.closed = false; h.sawEnd = false;
     if (mode === 'feed') { feedPose('end', h); }
-    else if (mode === 'held') { const th = h.thing; h.thing = null; if (hands.held && th && hands.held === th) { const pl = hands.near(thingPoint(th, h), REACH.place, ['place']); if (pl.length && hands.direct.act(pl[0].id)) { /* put on the place it was opened over */ } else { hands.back(); say('Put back.'); } } }
+    else if (mode === 'held') { const th = h.thing; h.thing = null; if (hands.held && th && hands.held === th) { const pl = placeNear(th, h); if (pl.length && hands.direct.act(pl[0].id)) { /* put on the place it was opened over */ } else { hands.back(); say('Put back.'); } } }
     else if (mode === 'hold') hands.rayUp();
     else if (mode === 'pull') { const bk = bench(); if (bk && h.pull) bk.pullEnd(h.pull); h.pull = null; }
     else if (mode === 'turn') hands.direct.turnOff();
     h.roll = null; h.id = null; void why;
   }
+  /** The ringed places that take what is in the hand, nearest first: judged from where the HAND is (its pinch point), the thing's own middle and its origin, in that order (the point where the fingers last met, the pinch point, the thing's origin, its middle), the first that has a place within reach (a long thing such as a syringe is held at one end: its origin or middle can be 30 cm from the fingers, and the person means the place their hand is over). */
+  function placeNear(th, h) { for (const p of [h.closedAt.clone(), h.point.clone(), thingPoint(th, h).clone(), th.obj ? (th.obj.updateWorldMatrix(true, true), new THREE.Box3().setFromObject(th.obj).getCenter(V3())) : h.point.clone()]) { const r = hands.near(p, REACH.place, ['place']); if (r.length) return r; } return []; }
   const thingPoint = (th, h) => { if (th.obj) { th.obj.updateWorldMatrix(true, false); return th.obj.getWorldPosition(c.set(0, 0, 0)); } return h.point; };
 
   // ------------------------------------------------------------------ every frame
@@ -162,7 +164,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     else if (!hit && !h.poke.armed) { if (!pointing || hands.near(ix, REACH.poke * 2.5, ['press']).length === 0) h.poke.armed = true; }
   }
   function frame(dt) {
-    for (const h of H) { const c0 = ctrls[h.i]; ensure(h.i); read(h, dt); gripShift(h); const isHand = !!(c0.src && c0.src.hand), shown = c0.ray.visible && !!c0.src;
+    for (const h of H) { const c0 = ctrls[h.i]; if (!c0.src && !gloves[h.i]) continue; ensure(h.i); read(h, dt); gripShift(h); const isHand = !!(c0.src && c0.src.hand), shown = c0.ray.visible && !!c0.src;
       if (!shown || !h.ok) { h.mark.visible = false; gloves[h.i].g.visible = false; standIns[h.i].g.visible = false; h.drawn = false;
         if (h.mode) { h.lost += dt; if (h.lost > REACH.grace || !c0.src) end(h, 'lost'); } continue; }
       h.lost = 0; h.drawn = isHand ? drawGlove(h, c0) : (drawStandIn(h, c0), true); if (isHand) standIns[h.i].g.visible = false; else gloves[h.i].g.visible = false;
@@ -173,6 +175,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
         if (sp < SETTLE.speed || h.pend.t > SETTLE.max || h.pinchD < SETTLE.touch) { h.pend = null; if (!start(h, 'select')) { h.closed = true; if (h.sel && ctrls[h.i].selecting) onMiss(h.i); } h.sel = false; } } }      /* closed on nothing: the ray's select is this pinch's */
       if (!closed && h.closed) { h.closed = false; if (h.mode) end(h); }
       // while closed
+      if (closed && h.pinchD != null && h.pinchD < PINCH.open) h.closedAt.copy(h.point);      // where the fingers last met: opening spreads thumb and finger, which moves the pinch point a few centimetres, so a place is judged from here
       if (h.mode === 'held') { if (!hands.held || hands.held !== h.thing) { h.mode = null; h.thing = null; } else anchorTo(h); }
       else if (h.mode === 'feed') feedPose('move', h);
       else if (h.mode === 'pull') { const bk = bench(); if (bk && h.pull) bk.pullMove(h.pull, h.point); }
@@ -191,7 +194,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     active: (i) => !!H[i].mode,
     lost: (i) => { const h = H[i]; if (h.mode) end(h, 'lost'); h.closed = false; h.pend = null; h.sel = false; },
     reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; } for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
-    state: () => H.map((h) => ({ hand: handName(h.i), mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
+    state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
     meshes: () => gloves.map((g) => (g ? { visible: g.g.visible, joints: g.joints.count, bones: g.bones.count } : null)),
     /** A joint of a drawn glove, in the room, as the glove draws it (for the emulated check: the drawn joint against the joint the device reported). */
     drawnJoint(i, name) { const g = gloves[i], k = JOINT_NAMES.indexOf(name); if (!g || k < 0) return null; g.joints.getMatrixAt(k, m4); return V3().setFromMatrixPosition(m4).toArray(); },

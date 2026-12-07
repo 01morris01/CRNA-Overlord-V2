@@ -201,8 +201,8 @@ export function mountHands({ world, sound = null, layer }) {
     near(p, r = 0.06, kinds = null) { if (!on || !world.enabled) return []; const out = [], c = V(), b = new THREE.Box3();
       for (const th of things.values()) { if (kinds && !kinds.includes(th.kind)) continue; if (!usable(th) || (th.obj && !th.at && th.obj.visible === false)) continue; const m = centre(th, c); if (!m) continue;
         let grow = th.at ? th.pad || 0.02 : th.pad || 0; if (th.obj && !th.at) { b.setFromObject(th.obj); if (!b.isEmpty()) grow = Math.max(grow, Math.min(b.getSize(V()).length() / 2, 0.06)); }
-        const dc = m.distanceTo(p), eff = Math.max(0, dc - grow), rank = RANK[th.kind] ?? 0; if (eff <= r) out.push({ id: th.id, kind: th.kind, eff, score: Math.max(0, dc - Math.min(grow, 0.02)) - rank * 0.008 }); }      /* nearest middle first (a little slack for a big thing); a control you hold or turn gets 8 or 16 mm of preference, so a plunger beats the syringe it is part of but a switch beside a knob is not lost to it */
-      out.sort((a, b2) => a.score - b2.score); return out; },
+        const dc = m.distanceTo(p), eff = Math.max(0, dc - grow), rank = RANK[th.kind] ?? 0; if (eff <= r) out.push({ id: th.id, kind: th.kind, eff, dc, score: Math.max(0, dc - Math.min(grow, 0.02)) - rank * 0.008 }); }      /* nearest middle first (a little slack for a big thing); a control you hold or turn gets 8 or 16 mm of preference, so a plunger beats the syringe it is part of but a switch beside a knob is not lost to it */
+      out.sort((a, b2) => a.score - b2.score || a.dc - b2.dc); return out; },      /* within the 2 cm that score ignores, the nearer middle wins (vials stand 5 cm apart) */
     /** Act on a thing with the hand itself (no "step closer": the hand is where the thing is). take / place / press as a click does; hold(id) begins
      *  a press-and-hold and returns { id, kind } (end it with rayUp()); turnOn(id) chooses a knob and turnBy(id, steps) turns it; turnOff() lets go of it. */
     direct: {

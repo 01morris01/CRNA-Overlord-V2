@@ -109,6 +109,7 @@ def run(p):
 
     # ------------------------------------------------------------------ with hands: the glove
     s.ev("__iwer.primaryInputMode = 'hand'"); s.wait(1200); s.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()"); s.wait(300)
+    s.ev("(() => { window.__sqCount = 0; __ovxr.session.addEventListener('squeezestart', () => { window.__sqCount++; }); })()")
     ql, qr = hs("left"), hs("right")
     ok("hands: with tracked hands both hands are drawn as a glove (a sphere on each of the 25 joints, a tube on each bone) and the controller stand-in is gone", ql["glove"] and qr["glove"] and not ql["standIn"] and not qr["standIn"] and ql["joints"] and qr["joints"] and s.ev(XH + ".meshes()").__len__() == 2 and all(m["joints"] == 25 for m in s.ev(XH + ".meshes()")), J(s.ev(XH + ".meshes()")))
     # both hands in front of the eyes, palms toward each other, for the picture and for the joint check
@@ -230,6 +231,17 @@ def run(p):
     mid_ = [sum(v) / 3 for v in zip(g["lips"], hs("left")["point"], hs("right")["point"])]; hv = s.ev(HEAD_GET); s.ev(LOOKAT, [mid_, 0.28, 0.36]); s.wait(500); shot("scope-in-the-left-hand-tube-in-the-right"); s.ev(HEAD_SET, hv); s.wait(300)
     pinch("right", 0, 500); pinch("left", 0, 500); q9 = a.tk()
     ok("hands: both hands open: the laryngoscope and the tube stay where they were left, held in place", not q9["dragging"] and q9["tube"]["depthCm"] == q8["tube"]["depthCm"] and q9["scope"]["heldState"] == "held-in-place" and q9["tube"]["heldState"] == "held-in-place", J({"cm": q9["tube"]["depthCm"]}))
+    # ------------------------------------------------------------------ the owner's XREAL Aura, 7 Dec 2026 (device test page): hands only, NO squeeze events, and a stray non-hand source beside the hands
+    sq = s.ev("window.__sqCount || 0")
+    ok("device facts: no squeeze event is needed or seen: with tracked hands every take, press, hold, turn and instrument grab above was done by pinch (joint distance) and select; the runtime fired %d squeezestart events (the Aura fires none)" % sq, sq == 0, J({"squeezestart_events": sq}))
+    tg2 = s.ev("(() => { const o = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('grip'); return o.getWorldPosition(o.position.clone()).toArray(); })()")
+    close_on("right", tg2); rm0 = hs("right")["mode"]; held0 = held(); n_src0 = len(s.ev(X + ".state().sources"))
+    s.ev(X + ".testSource(2, { handedness: 'left', profiles: ['generic-trigger-squeeze'], targetRayMode: 'tracked-pointer', hand: null })"); s.wait(400)
+    for ev in ("selectstart", "squeezestart", "selectend", "squeezeend", "selectstart", "selectend"): s.ev(X + ".testEvent(2, '%s')" % ev); s.wait(150)
+    s.wait(300); st3 = st(); rm1 = hs("right")["mode"]; sn = st()["sources"]
+    ok("device facts: a third, non-hand source ('left controller or pointer') present beside the two hands is ignored: it is listed as stray, takes no source slot of a hand, its select and squeeze do nothing, and what the right hand holds (the tube, by pose) is neither dropped nor stolen", rm0 == "feed" and rm1 == "feed" and st3["strays"] == [2] and len(sn) == n_src0 == 2 and all(q["kind"] == "hand" for q in sn) and not s.ev("__ov.hands.held"), J({"mode_before": rm0, "mode_after": rm1, "strays": st3["strays"], "sources": sn, "notice": st3["notice"]}))
+    s.ev(X + ".testSource(2, null)"); s.wait(300); pinch("right", 0, 500)
+    ok("device facts: the stray source going away changes nothing; the right hand opens and lets the tube go as before", hs("right")["mode"] is None and st()["strays"] == [] and len(st()["sources"]) == 2, J({"mode": hs("right")["mode"], "sources": len(st()["sources"])}))
     errs = [e for e in s.errs if "401" not in e]
     ok("no page errors and no graphics errors in or out of the session (the one 401 line of a fresh data folder is not counted)", not errs and not s.warns, J((errs + s.warns)[:4]))
     s.b.close()
