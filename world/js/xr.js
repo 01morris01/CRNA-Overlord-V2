@@ -170,7 +170,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     new MutationObserver(offer).observe(document.body, { childList: true }); const hud = document.getElementById('caseHud'); if (hud) new MutationObserver(offer).observe(hud, { childList: true, subtree: true }); offer(); });
 
   // ------------------------------------------------------------------ things drawn in the room (made on first entry)
-  let xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
+  let ventSeen = false, xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
   const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1 || !!extra.transparent, opacity, toneMapped: false, fog: false, depthTest: false, ...extra });
   /** Which sources count: while any hand is tracked, a source that is not a hand (the stray 'controller or pointer' the Aura reports beside the hands) is ignored. */
   function reclassify() { const anyHand = ctrls.some((q) => q.raw && q.raw.hand);
@@ -280,7 +280,11 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     const P = world.P, yaw = world.cam.yaw, keys = [];
     if (ctx) { try { const m = ctx.machine; if (m) keys.push(m.getWorldPosition(V3())); const scr = monitorScreen(); if (scr) keys.push(new THREE.Box3().setFromObject(scr).getCenter(V3())); if (ctx.TABLE) keys.push(V3(ctx.TABLE.x, 1, ctx.TABLE.z)); } catch { /* the room is still arriving */ } }
     let best = null, bestD = -1;
-    for (const sgn of [1, -1]) { const a = yaw + sgn * (ctx ? PANEL.side : 0), at = V3(P.x + Math.sin(a) * PANEL.dist, PANEL.y, P.z + Math.cos(a) * PANEL.dist), d = keys.length ? Math.min(...keys.map((k) => Math.hypot(k.x - at.x, k.z - at.z))) : 1; if (d > bestD + 0.05) { bestD = d; best = at; } }
+    // The ventilator panel (js/xr_vent_panel.js) stands over the machine's screen and, from the Machine place, can be in front of this panel: from there the case panel is put the other side of it, or turned further round, until the two are at least 0.62 rad apart as seen from where you stand (engineering assumption: half the case panel's width at 1.2 m is 0.37 rad, the ventilator panel's 0.23 rad at 1 m, and a margin).
+    const vent = ctx ? world.scene.getObjectByName('xr_vent_panel') : null, vA = vent && vent.visible ? Math.atan2(vent.position.x - P.x, vent.position.z - P.z) : null, apart = (a) => { if (vA == null) return 9; let d = Math.abs(a - vA) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+    for (const wide of vA == null ? [PANEL.side] : [PANEL.side, 0.95, 1.25]) { for (const sgn of [1, -1]) { const a = yaw + sgn * (ctx ? wide : 0), at = V3(P.x + Math.sin(a) * PANEL.dist, PANEL.y, P.z + Math.cos(a) * PANEL.dist), d = keys.length ? Math.min(...keys.map((k) => Math.hypot(k.x - at.x, k.z - at.z))) : 1; if (apart(a) >= 0.62 && d > bestD + 0.05) { bestD = d; best = at; } } if (best) break; }
+    if (!best) { const a = yaw + (ctx ? PANEL.side : 0); best = V3(P.x + Math.sin(a) * PANEL.dist, PANEL.y, P.z + Math.cos(a) * PANEL.dist); }
+    ventSeen = !!(vent && vent.visible);
     casePanel.mesh.position.copy(best); casePanel.mesh.lookAt(P.x, PANEL.y + 0.12, P.z); anchorOutside = !ctx;
     anchorVitals();
   }
@@ -462,7 +466,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (placed && places && places.isOpen && places.isOpen() && !pageEl()) { leave(); return; }
     if (needPlace && !head.ok && frames > 120) { head.pos.set(0, refType === 'local-floor' ? 1.6 : 0, 0); head.quat.identity(); head.ok = true; }      // no head pose after two seconds: stand at the place anyway, sooner than stay dark
     if (endArmed && performance.now() - endArmed > 6000) { endArmed = 0; caseSig = ''; }
-    pollT += dt; if (pollT > 0.2 || !caseSig) { pollT = 0; flatGuard(); hideNeighbours(); if (!!ctx === anchorOutside && placed) anchorPanels(); drawCase(); drawVitals(); if (frames % 40 === 0) placeMarkers(); }
+    pollT += dt; if (pollT > 0.2 || !caseSig) { pollT = 0; flatGuard(); hideNeighbours(); { const vp = ctx && world.scene.getObjectByName('xr_vent_panel'); if (placed && ctx && !!(vp && vp.visible) !== ventSeen) anchorPanels(); } if (!!ctx === anchorOutside && placed) anchorPanels(); drawCase(); drawVitals(); if (frames % 40 === 0) placeMarkers(); }
   }
 
   // ------------------------------------------------------------------ the case tells this file when it begins and ends
