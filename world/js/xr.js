@@ -41,12 +41,17 @@
  *  (capital height about 18.5 mm, 0.88 degrees). The smallest text on it (a place button, a closed phase) is 32 px: 0.90
  *  degrees. The vitals numerals are 56 mm tall: 1.6 degrees at 2 m.
  *
- *  Not in XR in this pass (each is a flat panel of the page, invisible in a headset; opening one from XR closes it again
- *  and says so): the drug drawer and everything in the machine-and-carts sheet, the "In reach" row, typing and speech ("say
- *  what you do", so a case run from memory), the full-screen monitor, the minus and plus on a knob's tip, "End the case",
- *  the settings, and every station outside a case. When a case ends, or anything else opens one of the page's station panels
- *  (the debrief is one), the session ends itself so that the page can show it: nothing is closed unseen. The two-handed syringe task and the bag in the hand are drawn in front of
- *  your eyes (they follow the head), as on a screen.
+ *  Not in XR (each is a flat panel of the page, invisible in a headset; opening one from XR closes it again and says so): the drug
+ *  drawer and everything in the machine-and-carts sheet (the checkout, the carts), the "In reach" row, typing and speech ("say what you
+ *  do", so a case run from memory), the full-screen monitor, the minus and plus on a knob's tip, the settings, and every station
+ *  outside a case and a bay.
+ *
+ *  In XR since 6 Dec 2026 (still emulator only): the ventilator's mode and settings on the machine (js/xr_vent_panel.js, things in js/hands.js);
+ *  "End the case" on the case panel (asked twice); and a flat panel of the page that holds nothing typed into (the debrief when a case ends,
+ *  a pre-op bay's panel) drawn on the case panel's face, paged, with each of its buttons a row a ray can press (js/xr_debrief.js): the session
+ *  stays. Leave XR and, on the debrief, "Back to the bay" (the page's own "Send the patient to recovery and clear the room", then the bay's
+ *  station) are on it. A panel with something typed into (input, select, textarea) still ends the session so that the page can show it.
+ *  The two-handed syringe task and the bag in the hand are drawn in front of your eyes (they follow the head), as on a screen.
  *
  *  For other code (the laryngoscope and tube by hand): a small source of where each hand is.
  *      const h = xr.hand('left' | 'right')       // always an object; h.tracked is false when that hand is not there
@@ -62,6 +67,7 @@
  *    'start' and 'end'.
  */
 import * as THREE from 'three';
+import { mirrorable, createPageView } from './xr_debrief.js';      // a flat panel of the page (the debrief, a bay's panel) read and drawn in the room, paged
 
 const PREFS_KEY = 'overlord.xr.prefs.v1';
 const PANEL = { w: 0.90, h: 0.62, pw: 1536, ph: 1056, dist: 1.2, y: 1.32, side: 0.66 };      // meters, pixels, meters, eye-ish height, radians to the side of where you face
@@ -117,6 +123,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
   const head = { pos: V3(), quat: new THREE.Quaternion(), ok: false }, W = new THREE.Matrix4(), Winv = new THREE.Matrix4(), tmp = V3(), tmp2 = V3(), tq = new THREE.Quaternion(), ray = new THREE.Ray(), caster = new THREE.Raycaster(), NOWHERE = new THREE.Ray(V3(0, -1000, 0), V3(0, -1, 0));
   const emit = (what) => { for (const f of listeners) { try { f(what); } catch (e) { console.warn('xr listener', e); } } };
   const say = (text) => { notice = text; noticeT = 6; };
+  // A flat panel of the page that holds nothing typed into (the debrief when a case ends, a bay's panel) is drawn in the room (js/xr_debrief.js) and the session stays.
+  const pageView = createPageView(); let endArmed = 0;
+  const pageEl = () => { const E = document.getElementById('wPlace'); return E && !E.hidden && places && places.isOpen && places.isOpen() && mirrorable(E) ? E : null; };
 
   // ------------------------------------------------------------------ the page's side: one button, one card
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
@@ -131,7 +140,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
         <div class="opt"><span>Room</span><button class="chip${room ? ' on' : ''}" data-room="show">Shown</button><button class="chip${room ? '' : ' on'}" data-room="hide">Hidden</button></div>
         <div class="opt"><span>Height</span><button class="chip${prefs.height === 'real' ? ' on' : ''}" data-height="real">Mine</button><button class="chip${prefs.height === 'standing' ? ' on' : ''}" data-height="standing">Standing</button></div>
         <button class="go" data-go>Enter ${ar ? 'AR' : 'VR'}</button>
-        <p class="fine">Point and pull the trigger, or pinch, to pick up, put down and press. Hold it for a bag or a plunger. Sweep sideways while holding to turn a knob. The floor discs and the panel's buttons move you between places. ${room ? '' : 'Room hidden: the patient and equipment are drawn, the walls and floor are not. '}Not in XR yet: the drug drawer, the machine sheet, typing and speech.</p><p class="err" data-err>${lastError}</p>`; };
+        <p class="fine">Point and pull the trigger, or pinch, to pick up, put down and press. Hold it for a bag or a plunger. Sweep sideways while holding to turn a knob. The floor discs and the panel's buttons move you between places. ${room ? '' : 'Room hidden: the patient and equipment are drawn, the walls and floor are not. '}Not in XR yet: the drug drawer, the machine checkout and carts, typing and speech.</p><p class="err" data-err>${lastError}</p>`; };
     draw();
     c.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if ('x' in d) return c.remove(); if (d.mode) prefs.mode = d.mode; if (d.room) prefs.room = d.room; if (d.height) prefs.height = d.height;
@@ -191,7 +200,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
   async function enter(m) {
     if (session) return true; if (ending) return false; lastError = '';
     if (!navigator.xr) { lastError = 'This browser has no WebXR.'; return false; }
-    if (places && places.isOpen && places.isOpen()) { lastError = 'Close the panel that is open, then enter XR.'; return false; }
+    if (places && places.isOpen && places.isOpen() && !pageEl()) { lastError = 'Close the panel that is open, then enter XR.'; return false; }
     if (!root) build();
     let s = null; const overlayRoot = document.getElementById('world');
     const tries = [{ optionalFeatures: ['local-floor', 'hand-tracking', 'dom-overlay'], domOverlay: { root: overlayRoot } }, { optionalFeatures: ['local-floor', 'hand-tracking'] }, { optionalFeatures: ['local-floor'] }, {}];      // a browser that rejects the whole request over one optional feature is asked again for less
@@ -286,8 +295,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
   function caseModel() {
     const H = document.getElementById('caseHud'), C = periop && periop.case, run = periop && periop.run, txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
     const held = hands.held ? (typeof hands.held.label === 'function' ? hands.held.label(null) : hands.held.label) || hands.held.id : null;
+    const PE = pageEl(); if (PE) { const T = PE.textContent; return { page: true, el: PE, key: places.isOpenKey && places.isOpenKey('debrief') ? 'debrief' : 'panel', sig: T.length + ':' + T.slice(0, 80) + ':' + T.slice(-80) + ':' + PE.querySelectorAll('button.on').length, held, notice }; }
     if (!C || !run || !H) return { none: true, held, notice };
-    const m = { title: txt(H.querySelector('h2')), clock: txt(H.querySelector('#cClock')), started: !!run.started, place: periop.place, said: C.lastSay || txt(H.querySelector('#cSaid')) || '', held, notice, phases: [], steps: [], log: [], mode: run.mode, sheet: !!run.sheet };
+    const m = { title: txt(H.querySelector('h2')), clock: txt(H.querySelector('#cClock')), started: !!run.started, place: periop.place, said: C.lastSay || txt(H.querySelector('#cSaid')) || '', held, notice, phases: [], steps: [], log: [], mode: run.mode, sheet: !!run.sheet, end: H.querySelector('[data-end]'), endLabel: txt(H.querySelector('[data-end]')) };
     if (run.sheet) return m;
     if (!run.started) { m.start = H.querySelector('[data-start="list"]'); m.brief = txt(H.querySelector('.body p')); return m; }
     const secs = [...H.querySelectorAll('.body section.ph')];
@@ -298,25 +308,28 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     return m;
   }
   function drawCase(force = false) {
-    const m = caseModelNow = caseModel(), sig = JSON.stringify(m, (k, v) => (k === 'el' || k === 'start' ? (v ? 1 : 0) : v)) + '|' + hoverRow + '|' + (scroll ?? 'a'); if (sig === caseSig && !force) return; caseSig = sig;
+    const m = caseModelNow = caseModel(), sig = JSON.stringify(m, (k, v) => (k === 'el' || k === 'start' || k === 'end' ? (v ? 1 : 0) : v)) + '|' + hoverRow + '|' + (scroll ?? 'a') + '|' + (endArmed ? 1 : 0) + '|' + pageView.pageNo; if (sig === caseSig && !force) return; caseSig = sig;
     const P = casePanel, { g, pw, ph } = P, rows = P.rows = []; g.clearRect(0, 0, pw, ph); g.fillStyle = GLASS; rr(g, 0, 0, pw, ph, 36); g.fill(); g.strokeStyle = LINE; g.lineWidth = 3; rr(g, 2, 2, pw - 4, ph - 4, 36); g.stroke(); g.textBaseline = 'alphabetic';
     const button = (x, y, w, h, label, fn, { on = false, px = 32, sub = null, id = label } = {}) => { const i = rows.length, hov = i === hoverRow; rows.push({ x, y, w, h, fn, id }); g.fillStyle = on ? '#f4f4f2' : hov ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.07)'; rr(g, x, y, w, h, 16); g.fill(); g.strokeStyle = hov ? '#fff' : LINE; g.lineWidth = hov ? 4 : 2; rr(g, x, y, w, h, 16); g.stroke(); g.fillStyle = on ? '#0b0d10' : INK; g.font = FONT(px, 500); g.textAlign = 'center'; g.fillText(label, x + w / 2, y + h / 2 + px * 0.35 - (sub ? px * 0.45 : 0)); if (sub) { g.font = FONT(26); g.fillStyle = on ? '#333' : DIM; g.fillText(sub, x + w / 2, y + h / 2 + 30); } g.textAlign = 'left'; };
+    if (m.page) { pageView.draw(P, { E: m.el, key: m.key, hoverRow, leave: () => { leave(); }, back: m.key === 'debrief' ? backToBay : null }); return; }
     const L = 36, LW = 560, RX = 640, RW = pw - RX - 36; let y = 72;
     // ---- left column: who, the clock, what was said, the places, your hand, leaving
     g.textAlign = 'left'; g.fillStyle = INK; g.font = FONT(44, 600); g.fillText(wrap(g, m.none ? 'No case is running' : m.title || 'The case', LW - 190, 1)[0] || '', L, y);
     if (m.clock) { g.font = MONO(48); g.textAlign = 'right'; g.fillText(m.clock, L + LW, y); g.textAlign = 'left'; }
     y += 30; g.fillStyle = 'rgba(255,255,255,.06)'; rr(g, L, y, LW, 300, 18); g.fill(); g.fillStyle = DIM; g.font = FONT(26, 600); g.fillText(m.none ? 'XR' : 'LAST SAID', L + 20, y + 40);
-    g.fillStyle = INK; g.font = FONT(40); const saidText = m.none ? 'You can look round from here. The flat panels that open a station or start a case are not visible in XR: leave XR to walk, or to bring a patient in.' : m.sheet ? 'The case has ended. The debrief is a flat panel: leave XR to read it.' : m.said || (m.started ? '' : m.brief || '');
+    g.fillStyle = INK; g.font = FONT(40); const saidText = m.none ? 'You can look round from here. A case is started from a pre-op bay: the button on the right takes you there.' : m.sheet ? 'The case has ended. The debrief is a flat panel: leave XR to read it.' : m.said || (m.started ? '' : m.brief || '');
     wrap(g, saidText, LW - 40, 5).forEach((l, i) => g.fillText(l, L + 20, y + 92 + i * 48)); y += 300;
     y += 18; g.font = FONT(30); g.fillStyle = m.notice ? WARM : DIM; wrap(g, m.notice || (m.none ? '' : 'Point at a thing, a floor disc or a button here; trigger or pinch to select.'), LW, 3).forEach((l, i) => g.fillText(l, L, y + 30 + i * 38)); y += 3 * 38 + 14;
     if (!m.none && periop.views) { const n = periop.views.length, gap = 10, bw = (LW - gap * (n - 1)) / n; periop.views.forEach(([k, name], i) => button(L + i * (bw + gap), y, bw, 96, name.split(' ')[0], () => go(k), { on: m.place === k, px: 32, sub: name.split(' ').slice(1).join(' ') || null, id: 'place:' + k })); }
     y += 96 + 18;
     if (m.held) { g.fillStyle = 'rgba(240,180,90,.14)'; rr(g, L, y, LW, 150, 18); g.fill(); g.fillStyle = WARM; g.font = FONT(26, 600); g.fillText('IN YOUR HAND', L + 20, y + 38); g.fillStyle = INK; g.font = FONT(36); g.fillText(wrap(g, m.held, LW - 40, 1)[0] || '', L + 20, y + 84); button(L + LW - 250, y + 96, 234, 46, 'Put it back', () => { hands.back(); }, { px: 28, id: 'back' }); }
     button(L, ph - 36 - 84, 250, 84, 'Leave XR', () => { leave(); }, { px: 36, id: 'leave' });
-    g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Experimental. Not in XR yet: drugs, the machine sheet, typing, speech.', LW - 280, 3).forEach((l, i) => g.fillText(l, L + 274, ph - 36 - 84 + 26 + i * 30));
+    if (m.end) button(L + 274, ph - 36 - 84, 286, 84, endArmed ? 'Press again: end' : m.endLabel || 'End the case', () => endCase(), { px: 32, on: !!endArmed, id: 'end' });
+    g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Experimental. Not in XR yet: drugs, the machine checkout and carts, typing, speech.', LW, 2).forEach((l, i) => g.fillText(l, L, ph - 36 - 84 - 34 + i * 28));
     // ---- right column: the steps
     g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(RX - 22, 40, 2, ph - 80); let ry = 44;
-    if (m.none || m.sheet) { g.fillStyle = DIM; g.font = FONT(36); wrap(g, m.sheet ? 'Debrief: leave XR to read it.' : 'Start a case in the flat view, then enter XR.', RW, 4).forEach((l, i) => g.fillText(l, RX, ry + 60 + i * 46)); }
+    if (m.none || m.sheet) { g.fillStyle = DIM; g.font = FONT(36); wrap(g, m.sheet ? 'The debrief is not shown here: leave XR to read it.' : 'No case is running. Go to the pre-op bay to start one, or leave XR.', RW, 4).forEach((l, i) => g.fillText(l, RX, ry + 60 + i * 46));
+      if (m.none) button(RX, ry + 280, RW, 110, 'Go to pre-op bay 1', () => openBay(1), { px: 40, sub: 'Its panel opens here: choose how to start', id: 'bay:1' }); }
     else if (!m.started) { g.fillStyle = INK; g.font = FONT(40); wrap(g, 'The clock has not started.', RW, 2).forEach((l, i) => g.fillText(l, RX, ry + 50 + i * 48)); ry += 90;
       if (m.start) button(RX, ry, RW, 120, 'Start with the step list', () => m.start.click(), { px: 40, sub: 'Recorded as assisted practice', id: 'start:list' }); ry += 150; g.fillStyle = DIM; g.font = FONT(30); wrap(g, 'Running a case from memory needs typing or speech, which XR does not have yet.', RW, 3).forEach((l, i) => g.fillText(l, RX, ry + 30 + i * 38)); }
     else {
@@ -341,6 +354,13 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     const { g, pw, ph } = tipPanel; g.clearRect(0, 0, pw, ph); g.fillStyle = 'rgba(8,11,14,.9)'; rr(g, 0, 0, pw, ph, 30); g.fill(); g.textAlign = 'center'; g.fillStyle = INK; g.font = FONT(58, 600); g.fillText(wrap(g, tip.label, pw - 40, 1)[0] || '', pw / 2, 84);
     g.font = FONT(46); g.fillStyle = tip.far || tip.refused ? '#ff9a8c' : WARM; g.fillText(wrap(g, (tip.far ? 'Too far: choose a nearer place' : tip.verb) + (tip.value != null ? '  ·  ' + tip.value : ''), pw - 40, 1)[0] || '', pw / 2, 166); tipPanel.tex.needsUpdate = true;
   }
+
+  /** "End the case": the page's own button, asked twice (a prompt, not a rule), so a stray select does not end a case. The debrief then opens in the room. */
+  function endCase() { const H = document.getElementById('caseHud'), b = H && H.querySelector('[data-end]'); if (!b) return; const now = performance.now(); if (endArmed && now - endArmed < 6000) { endArmed = 0; caseSig = ''; b.click(); return; } endArmed = now; caseSig = ''; say('Press "End the case" again within 6 seconds to end it. The debrief opens here.'); }
+  /** A pre-op bay: the world's own station for it, its panel opened (drawn here), and you stand where the world puts you. */
+  function openBay(n) { try { world.open('bay' + n); needPlace = true; scroll = null; caseSig = ''; } catch (e) { console.warn('xr: bay', e); say('The bay could not be opened from here.'); } }
+  /** After the debrief: the page's own "Send the patient to recovery and clear the room", then the bay the patient came from (bay 1 if none). */
+  function backToBay() { const run = periop && periop.run, n = run && run.from >= 0 ? run.from + 1 : 1, E = pageEl(), b = E && E.querySelector('[data-m=leave]'); if (b) b.click(); else if (places && places.close) places.close(); setTimeout(() => openBay(n), 250); }
 
   // ------------------------------------------------------------------ the floor discs
   function buildMarkers() {
@@ -419,8 +439,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (hands.said && hands.said !== lastSaid) { lastSaid = hands.said; say(hands.said); }      // "step closer", "tap one of the rings": the hands' own words, which the page shows as a toast
     // One of the page's own panels is open (the debrief when a case ends, a station): it cannot be seen in a headset and closing
     // it from here could throw away what it holds. The session ends itself and the page shows the panel.
-    if (placed && places && places.isOpen && places.isOpen()) { leave(); return; }
+    if (placed && places && places.isOpen && places.isOpen() && !pageEl()) { leave(); return; }
     if (needPlace && !head.ok && frames > 120) { head.pos.set(0, refType === 'local-floor' ? 1.6 : 0, 0); head.quat.identity(); head.ok = true; }      // no head pose after two seconds: stand at the place anyway, sooner than stay dark
+    if (endArmed && performance.now() - endArmed > 6000) { endArmed = 0; caseSig = ''; }
     pollT += dt; if (pollT > 0.2 || !caseSig) { pollT = 0; flatGuard(); hideNeighbours(); if (!!ctx === anchorOutside && placed) anchorPanels(); drawCase(); drawVitals(); if (frames % 40 === 0) placeMarkers(); }
   }
 
@@ -445,8 +466,10 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
         hot: hot ? { type: hot.type, id: hot.id || null, row: hot.type === 'panel' && casePanel.rows[hot.row] ? casePanel.rows[hot.row].id : null, k: hot.k || null } : null, selecting: !!sel, grab: sel && sel.grab ? sel.grab : null, held: hands.held ? hands.held.id : null, notice,
         panel: root ? { at: casePanel.mesh.position.toArray().map((v) => +v.toFixed(3)), rows: casePanel.rows.map((r) => r.id), said: caseModelNow ? caseModelNow.said || '' : '', steps: caseModelNow && caseModelNow.steps ? caseModelNow.steps.map((s) => ({ text: s.text, did: s.did })) : [], textDeg: { step: +(2 * Math.atan(44 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2), smallest: +(2 * Math.atan(32 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2) } } : null,
         vitals: root ? { drawn: vitDrawn, at: vitMain.mesh.position.toArray().map((v) => +v.toFixed(3)), shown: vitMain.mesh.visible, small: vitSmall.mesh.visible ? vitSmall.mesh.userData.on : null } : null,
+        page: { ...pageView.state(), pagesText: pageView.pagesText(), open: !!pageEl(), textDeg: { body: +(2 * Math.atan(40 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2), small: +(2 * Math.atan(32 * PANEL.w / PANEL.pw / 2 / PANEL.dist) * 180 / Math.PI).toFixed(2) } },
         markers: markers.map((mk) => ({ k: mk.k, at: [+mk.at.x.toFixed(3), +mk.at.z.toFixed(3)], shown: mk.g.visible })), error: lastError }; },
     /** Where a row of the case panel is, in the room (its middle): for the emulated check to point at. */
+    openBay, backToBay, endArmedNow: () => !!endArmed,
     rowAt(id) { if (!root) return null; const r = casePanel.rows.find((q) => q.id === id); if (!r) return null; casePanel.mesh.updateWorldMatrix(true, false); return casePanel.mesh.localToWorld(V3(((r.x + r.w / 2) / PANEL.pw - 0.5) * PANEL.w, (0.5 - (r.y + r.h / 2) / PANEL.ph) * PANEL.h, 0)).toArray(); },
   };
   window.__ovxr = api;
