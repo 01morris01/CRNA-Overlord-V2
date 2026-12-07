@@ -56,6 +56,11 @@
  *    - Your hands (js/xr_hands.js): tracked hands are drawn as a jointed glove (a stand-in at the grip for controllers); a pinch within reach of a thing
  *      takes, places, presses, holds or turns it with the hand itself (wrist roll for a knob), and a pinch at the laryngoscope or the tube feeds the
  *      hand's pose to the airway (js/or_manip.js). The ray stays for what is out of reach. Emulator only.
+ *      Where the hand and the thing it holds part company the picture says so (6 Dec 2026, integration): the laryngoscope and the tube are moved by the hand's displacement and then held
+ *      to the blade's path, so the glove is drawn gripping the instrument where it IS, and a faint dashed line runs from the instrument's grip to the real hand's pinch point when they are
+ *      more than 3 cm apart. A pinch on a syringe on a vial is decided by WHERE it is along the syringe (js/drug_bench.js partNear): on the plunger's rod or thumb pad the plunger is
+ *      pulled with the hand (the volume follows the hand's travel back along the syringe) and, with the syringe on the IV port, pushed for as long as the pinch is held; on the barrel the
+ *      syringe is taken. Emulator only.
  *
  *  For other code (the laryngoscope and tube by hand): a small source of where each hand is.
  *      const h = xr.hand('left' | 'right')       // always an object; h.tracked is false when that hand is not there
@@ -184,7 +189,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
       c.ray.addEventListener('squeezestart', () => { c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
       root.add(c.ray, c.grip, c.hand); ctrls.push(c);
     }
-    xh = mountXRHands({ world, hands, root, ctrls, say, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i) });      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
+    xh = mountXRHands({ world, hands, root, ctrls, say, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, airway: () => (periop && periop.kits && periop.kits.find((q) => q.name === 'orTube')) || null, bench: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'drugs'); return k && k.bench ? k.bench : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i) });      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
   }
   function ring() { const m = new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 40), basic(0xffffff, 0.95, { side: THREE.DoubleSide })); m.renderOrder = 39; m.frustumCulled = false; root.add(m); return m; }
 

@@ -1,0 +1,576 @@
+"""xr_full_case_check.py: ONE continuous run of a whole general-anaesthesia case in an EMULATED headset (IWER 2.9.2, as tools/xr_check.py) that never
+leaves the XR session once it has entered it: bay -> start -> monitors -> draw up and push two drugs by hand -> pre-oxygenate -> tape the eyes ->
+laryngoscope and tube by tracked hands -> cuff, stylet, circuit -> ventilator -> "ready" -> surgery with stimulus -> vaporizer -> closing ->
+emergence -> extubation -> End the case -> the debrief in the room, session still presenting.
+
+   PYTHONPATH=$PWD/tools uv run -q --with playwright==1.65.2 --with numpy --with scipy --with pillow python tools/xr_full_case_check.py OUT ACCOUNT.json PORT [stop-after-stage-number]
+
+NOT A DEVICE. Nothing here says anything about the XREAL AURA or any real headset. The hands are IWER's: each has the 25 joints of a FIXED hand shape carried
+rigidly with a position and orientation that THIS SCRIPT sets (see tools/xr_hands_check.py for what that does and does not show). Every number the
+script puts a hand at is read from the game's own things (hands.where, the syringe model's axis); nothing is clinical.
+
+TEST INPUTS, NOT DOSES. The volumes drawn up (a propofol syringe pulled to 20 mL, a rocuronium syringe pulled to 5 mL) are values this script picked so
+that the engine's model shows loss of consciousness, apnoea and relaxation within the run. They are test inputs, not dose recommendations, and the
+script asserts nothing about whether they are right for any patient.
+
+Every stage is reported as one of:  hand (done with a tracked hand's pinch, pull, open or wrist roll) | ray (a pinch-ray from a tracked hand at a thing out of
+reach, or at the case panel) | flat-only (could NOT be done without the flat page, done there or by a direct call and named) | failed. The run goes on after a failed
+stage where it can, and says what the later stages then rest on. The JSON in OUT/xr_full_case.json holds every stage, the engine's snapshot at each, and the
+list of flat-only steps; OUT also has, for each stage, the stereo frame and the left eye's crop."""
+import json, math, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from playwright.sync_api import sync_playwright
+from hands_drive import Session
+from airway_drive import Airway
+
+OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8310"; STOP = int(sys.argv[4]) if len(sys.argv) > 4 else 99; os.makedirs(OUT, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+X = "__ovxr"; XH = "__ovxr.xrHands"; J = json.dumps; DRUGS = "__ov.periop.kits.find(k => k.name === 'drugs')"; TUBE = "__ov.periop.kits.find(q => q.name === 'orTube')"; MACH = "__ov.periop.kits.find(k => k.name === 'orMachine')"
+add = lambda u, v, k=1.0: [u[i] + v[i] * k for i in range(3)]; sub = lambda u, v: [u[i] - v[i] for i in range(3)]; unit = lambda v: [x / (math.hypot(*v) or 1) for x in v]; dist = lambda u, v: math.dist(u, v)
+
+# The emulated-hand helpers are the ones tools/xr_hands_check.py and tools/xr_room_check.py already use: read from those files, not copied, so that they stay one thing.
+def _block(path, first, last):
+    t = open(os.path.join(HERE, path)).read(); a = t.index(first); b = t.index(last, a); return t[a:b]
+_ns = {"X": X, "XH": XH, "J": json.dumps}
+exec(_block("xr_hands_check.py", "HEAD_GET =", "\n\ndef ok("), _ns)
+exec(_block("xr_room_check.py", "AIM = ", "KIT = "), _ns)
+HEAD_GET, HEAD_SET, HSTATE, SETQ, NUDGE, ROLL, FRAMES, PINCH, LEAN, LEANH, LOOKAT, AIM, TRIG = (_ns[k] for k in ("HEAD_GET", "HEAD_SET", "HSTATE", "SETQ", "NUDGE", "ROLL", "FRAMES", "PINCH", "LEAN", "LEANH", "LOOKAT", "AIM", "TRIG"))
+
+
+# Where are the panels and the people, from the two places a student stands at (head of bed, machine)? Everything is measured on the objects in the scene, not on numbers
+# copied from the code: each panel (case, vitals, vent, teaching display) is sampled on a 5 x 5 grid, the segment from the eye at that place to each sample is cast at the
+# staff figures' meshes and at the OTHER panels' planes; a panel's hidden share is the share of samples that something is in front of. Staff are also tested against the drug cart top
+# (their legs and the whole figure, as boxes) and against the IV port (a point; distance to each figure's box).
+OVERLAP = """async (view) => { const T = await import('three'), w = __ov.world, P = __ov.periop, root = w.scene.getObjectByName('xr'), rc = new T.Raycaster(), items = [], figs = P.team.figs || [];
+  const spot = P.viewSpot(view), eye = new T.Vector3(spot[0], w.camera.getWorldPosition(new T.Vector3()).y, spot[1]);
+  const vis = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; };
+  const add = (name, m) => { if (m && vis(m)) items.push({ name, m }); };
+  add('case_panel', root.children[0]); add('vitals_main', root.children[1]); add('vitals_small', root.children[2]); add('vent_panel', w.scene.getObjectByName('xr_vent_panel'));
+  const lx = w.scene.getObjectByName('xr_lx_screen'); add('larynx_screen', lx && lx.getObjectByName('lx_screen_picture'));
+  const out = { eye: eye.toArray().map((v) => +v.toFixed(3)), panels: [], staff: figs.map((f) => f.role), cart: null, drape: null };
+  for (const it of items) { it.m.updateWorldMatrix(true, false); const par = it.m.geometry.parameters, c = it.m.getWorldPosition(new T.Vector3()), n = new T.Vector3(0, 0, 1).transformDirection(it.m.matrixWorld), rec = { name: it.name, at: c.toArray().map((v) => +v.toFixed(3)), size: [par.width, par.height], facing: n.dot(eye.clone().sub(c)) > 0 };
+    let tot = 0; const byStaff = {}, byPanel = {}; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const pt = new T.Vector3((i / 4 - 0.5) * par.width * 0.92, (j / 4 - 0.5) * par.height * 0.92, 0).applyMatrix4(it.m.matrixWorld), d = pt.clone().sub(eye), L = d.length(); d.normalize(); rc.set(eye, d); rc.far = L - 0.01; tot++;
+      for (const f of figs) { f.root.updateMatrixWorld(true); if (rc.intersectObject(f.root, true).length) byStaff[f.role] = (byStaff[f.role] || 0) + 1; }
+      for (const o of items) if (o !== it) { if (rc.intersectObject(o.m, false).length) byPanel[o.name] = (byPanel[o.name] || 0) + 1; } }
+    rec.hiddenByStaff = Object.fromEntries(Object.entries(byStaff).map(([k, v]) => [k, +(v / tot).toFixed(2)])); rec.hiddenByPanel = Object.fromEntries(Object.entries(byPanel).map(([k, v]) => [k, +(v / tot).toFixed(2)])); out.panels.push(rec); }
+  const ts = P.team.state(); out.drape = ts.drape && ts.drape.box; out.figs = ts.figs.map((f) => ({ role: f.role, at: f.at.map((v) => +v.toFixed(2)), box: f.box, low: f.low }));
+  const K = __ov.periop.kits.find((k) => k.name === 'drugs'), bs = K && K.bench && K.bench.state(); if (bs && bs.open && bs.vials.length) { const b = new T.Box3(); for (const v of bs.vials) b.expandByPoint(new T.Vector3(...v.at)); b.expandByScalar(0.12); b.min.y = Math.min(b.min.y, 0.8); out.cart = { min: b.min.toArray().map((v) => +v.toFixed(2)), max: b.max.toArray().map((v) => +v.toFixed(2)) };
+    out.cartVsStaff = ts.figs.map((f) => { const lo = new T.Box3(new T.Vector3(...f.low.min), new T.Vector3(...f.low.max)), bo = new T.Box3(new T.Vector3(...f.box.min), new T.Vector3(...f.box.max)); return { role: f.role, legs: lo.intersectsBox(b), body: bo.intersectsBox(b), distLegsM: +b.distanceToPoint(lo.getCenter(new T.Vector3())).toFixed(2) }; }); }
+  const ip = __ov.hands.where('ivport'); if (ip && ip.at) { const pt = new T.Vector3(...ip.at); out.ivport = { at: ip.at, nearestStaffM: ts.figs.map((f) => { const bo = new T.Box3(new T.Vector3(...f.box.min), new T.Vector3(...f.box.max)); return { role: f.role, inside: bo.containsPoint(pt), dist: +bo.distanceToPoint(pt).toFixed(2) }; }) }; }
+  return out; }"""
+
+PERF = """async (ms) => { const x = __ovxr, r = __ov.world.renderer, f0 = x.state().frames, t0 = performance.now(); await new Promise((q) => setTimeout(q, ms)); const f1 = x.state().frames, t1 = performance.now(); const i = r.info;
+  return { fps: +((f1 - f0) / ((t1 - t0) / 1000)).toFixed(1), frames: f1 - f0, seconds: +((t1 - t0) / 1000).toFixed(1), calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, lines: i.render.lines, points: i.render.points }; }"""
+STAGES, CHECKS, FLAT_ONLY, VITALS, PERFS = [], [], [], [], []
+def ok(name, cond, detail=""):
+    CHECKS.append({"name": name, "ok": bool(cond), "detail": str(detail)[:700]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:500] if detail else ""), flush=True); return bool(cond)
+def flat_only(name, why): FLAT_ONLY.append({"step": name, "why": why}); print("FLAT-ONLY " + name + " :: " + why, flush=True)
+
+SNAPALL = "(() => { const s = __ov.periop.case.runner.snapshot(), o = { simTime: __ov.periop.case.runner.simTime }; for (const k of Object.keys(s)) { const v = s[k]; if (v === null || ['number', 'boolean', 'string'].includes(typeof v)) o[k] = typeof v === 'number' ? +v.toFixed(4) : v; } return o; })()"
+ENG = "(name) => __ov.periop.case.runner.log.filter(e => e.meta && e.meta.action === 'drug' && e.meta.drug === name).reduce((a, e) => a + e.meta.doseMg, 0)"
+SYR = "(sid) => { const C = __ov.periop.case, s = C.syringes.find(q => q.id === sid); return s ? { drug: s.drug, volMl: s.volMl, totalMg: s.totalMg, mgPerMl: s.mgPerMl, givenMg: s.givenMg, label: s.label, unlabelled: !!s.unlabelled, byHand: !!s.byHand, syringeMl: s.syringeMl, pushes: s.pushes.length } : null; }"
+
+
+class Full:
+    def __init__(self, p):
+        self.s = s = Session(p, PORT, ACC, "full", 1280, 720, scale=2); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+        s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip, body.xrshot #caseHud { visibility: hidden !important; }'; document.head.appendChild(st); });")
+        s.warns = []; s.pg.on("console", lambda m: s.warns.append(m.text[:200]) if m.type == "warning" and ("GL_INVALID" in m.text or "THREE" in m.text) else None)
+        self.pg = s.pg; self.n = 0; self.OFF = {}; self.a = None; self.cur = None; self.t0 = time.time()
+    # ------------------------------------------------------------------ small things
+    def ev(self, js, arg=None): return self.s.ev(js, arg)
+    def wait(self, ms): self.s.wait(ms)
+    def st(self): return self.ev(X + ".state()")
+    def hs(self, h): return self.ev(HSTATE, h)
+    def where(self, i): return self.ev("(i) => __ov.hands.where(i)", i)
+    def held(self): return self.ev("__ov.hands.held && __ov.hands.held.id")
+    def last(self): return self.ev("({ type: __ov.hands.last && __ov.hands.last.type, id: __ov.hands.last && __ov.hands.last.id, phase: __ov.hands.last && __ov.hands.last.phase })")
+    def head(self): return self.ev("__ov.world.camera.getWorldPosition(__ov.world.camera.position.clone()).toArray()")
+    def snap(self): return self.ev(SNAPALL)
+    def fw(self, n=2): self.ev(FRAMES, n)
+    def pinch(self, h, v, settle=450): self.ev(PINCH, [h, v]); self.wait(settle)
+    def rows(self): return self.st()["panel"]["rows"] if self.st()["panel"] else []
+    def case_run(self, js): return self.ev("(() => { const C = __ov.periop.case; return " + js + "; })()")
+
+    def shot(self, name, flat=False):
+        self.n += 1; self.ev("(v) => document.body.classList.toggle('xrshot', v)", not flat); self.wait(150); f = os.path.join(OUT, f"{self.n:02d}-{name}.png"); self.pg.screenshot(path=f); self.ev("document.body.classList.remove('xrshot')")
+        if not flat:
+            from PIL import Image; im = Image.open(f); im.crop((0, 0, im.width // 2, im.height)).save(f[:-4] + "-left-eye.png")
+        return f
+    def vitals(self, stage):
+        try: v = self.snap()
+        except Exception as e: v = {"error": repr(e)[:100]}
+        VITALS.append({"stage": stage, "wall_s": round(time.time() - self.t0, 1), "engine": v}); return v
+
+    # ------------------------------------------------------------------ the hands (as tools/xr_hands_check.py)
+    def go_to(self, h, P, iters=5):
+        for _ in range(iters):
+            err = self.ev(NUDGE, [h, P]); self.wait(150)
+            if err < 0.003: break
+        return self.ev(NUDGE, [h, P])
+    def calibrate(self, h):
+        far = add(self.head(), [0.25 if h == "right" else -0.25, -0.45, -0.45]); self.go_to(h, far); self.wait(200); o = self.hs(h)["point"]; self.pinch(h, 1, 600); c = self.hs(h)["point"]; self.pinch(h, 0, 500); self.OFF[h] = sub(c, o); return self.OFF[h]
+    def close_on(self, h, P, settle=650):
+        self.go_to(h, sub(P, self.OFF[h])); self.wait(250); self.pinch(h, 1.0, settle); return dist(self.hs(h)["point"], P)
+    def open_at(self, h, P=None, settle=700):
+        if P is not None: self.go_to(h, P)
+        self.wait(200); self.pinch(h, 0, settle)
+    def carry(self, h, P, steps=6):
+        A = self.hs(h)["point"]
+        for i in range(1, steps + 1): self.ev(NUDGE, [h, [A[k] + (P[k] - A[k]) * i / steps for k in range(3)]]); self.fw(2)
+        return self.go_to(h, P)
+    def stand_at(self, P, d=0.55, up=0.0):
+        """A person steps and leans to a thing and looks at it: the head only (the hands stay where they are)."""
+        self.ev(LOOKAT, [P, d, up]); self.wait(500)
+    # ------------------------------------------------------------------ the ray (a tracked hand pointing, pinching)
+    def aim(self, at, hand="right", settle=350): self.ev(AIM, [hand, at, 0]); self.wait(settle)
+    def ray_pinch(self, hand="right", hold=220, settle=450): self.ev(TRIG, [hand, 1]); self.wait(hold); self.ev(TRIG, [hand, 0]); self.wait(settle)
+    def ray_select(self, at, **kw): self.aim(at, kw.pop("hand", "right")); self.ray_pinch(**kw)
+    def row_at(self, rid): return self.ev("(i) => " + X + ".rowAt(i)", rid)
+    def press_row(self, rid, settle=450, face=True):
+        at = self.row_at(rid)
+        if at is None: return False
+        if face: self.face_panel()
+        self.ray_select(at, settle=settle); return True
+    def face_panel(self):
+        pa = self.st()["panel"]["at"]; self.look_dir([pa[0], pa[1], pa[2]])
+    def look_dir(self, P):
+        """Turn the head (only) to look at a point."""
+        self.ev("""async (P) => { const T = await import('three'), x = __ovxr, d = __iwer, e = new T.Vector3(...x.state().eyes), dir = new T.Vector3(...P).sub(e).normalize(), rq = new T.Quaternion(...x.rigQuaternion()).invert(), dd = dir.applyQuaternion(rq);
+          const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, -1), dd); const eu = new T.Euler().setFromQuaternion(q, 'YXZ'); eu.z = 0; q.setFromEuler(eu); d.quaternion.set(q.x, q.y, q.z, q.w); }""", P); self.wait(350)
+    def step_row(self, key):
+        """The case panel's row for a step, found by words in the step's text (the panel lists the steps of the open phase)."""
+        for r in self.rows():
+            if r.startswith("step:") and key.lower() in r.lower(): return r
+        return None
+    def open_phase(self, title):
+        for r in self.rows():
+            if r.startswith("phase:") and title.lower() in r.lower():
+                if not any(q.startswith("step:") for q in self.rows()) or True: self.press_row(r, settle=500)
+                return r
+        return None
+    def press_step(self, action_id, label, phase_title):
+        """A step on the case panel, by the room's ray. Opens the phase if the step is not listed."""
+        r = self.step_row(label)
+        if r is None:
+            self.open_phase(phase_title); r = self.step_row(label)
+            if r is None:
+                for _ in range(6):
+                    if "earlier" in self.rows(): self.press_row("earlier", settle=250)
+                r = self.step_row(label)
+        if r is None:
+            for _ in range(8):
+                if "more" in " ".join(self.rows()).lower() and "later" in self.rows(): self.press_row("later", settle=250)
+                r = self.step_row(label)
+                if r: break
+        if r is None: return None
+        before = self.case_run("Object.keys(C.done)"); self.press_row(r, settle=600); after = self.case_run("Object.keys(C.done)")
+        return {"row": r, "done_before": len(before), "done_after": len(after), "did": action_id in after}
+
+
+def stage(F, num, name):
+    """Decorator-free stage runner: returns a record the stage fills in; exceptions make it 'failed' and the run goes on."""
+    class _S:
+        def __enter__(self_):
+            self_.rec = {"n": num, "stage": name, "how": "?", "ok": False, "notes": []}; STAGES.append(self_.rec); F.cur = self_.rec; print(f"\n=== stage {num}: {name}", flush=True); return self_.rec
+        def __exit__(self_, et, ev, tb):
+            if et is not None:
+                import traceback; traceback.print_exception(et, ev, tb); self_.rec["how"] = "failed"; self_.rec["ok"] = False; self_.rec["notes"].append("exception: " + repr(ev)[:300])
+                ok(f"stage {num} ({name}) completed", False, repr(ev)[:300])
+            else: self_.rec["engine"] = F.vitals(f"{num} {name}")
+            print(f"--- stage {num}: {self_.rec['how']} ok={self_.rec['ok']}", flush=True); return True
+    return _S()
+
+
+# ====================================================================== the run
+def open_bay(F):
+    """TEST SETUP, flat page (named in the output): the throwaway account and a fresh save, then the app's own route to pre-op bay 1 (?go=bay1) with the bay's panel open."""
+    s, pg = F.s, F.pg; pg.goto(s.base + "blank.html")
+    pg.evaluate("""async ([u, p, prefs]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
+      const sv = await import('/world/js/save.js'); localStorage.removeItem(sv.key()); const st = sv.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; st.game.prefs = Object.assign(st.game.prefs || {}, prefs); sv.save(st); localStorage.setItem('overlord_world_mute', '1');
+      for (const k of Object.keys(localStorage)) if (k.startsWith('overlord.careplan.v1.') || k === 'overlord.student.session.v1') localStorage.removeItem(k); }""", [ACC["username"], ACC["password"], s.prefs])
+    pg.goto(s.base + "?go=bay1"); pg.wait_for_function("window.__ov && __ov.world && __ov.places && __ov.periop && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className", timeout=180000)
+    pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=30000); s.wait(2500)
+
+
+def main(p):
+    F = Full(p); s, pg = F.s, F.pg
+    # ---------------------------------------------------------------------------------- 1 enter XR at the bay
+    with stage(F, 1, "enter the headset session at pre-op bay 1 (the bay's panel is open)") as r:
+        open_bay(F); flat_only("page load, sign-in and the choice of bay (?go=bay1)", "the app's own start-up is a web page; nothing in XR can open it")
+        flat_only("the 'Enter XR' button", "the session is requested by a page button (the browser needs a user gesture); the run calls the same function the button calls (__ovxr.enter) and never leaves the session after it")
+        res = F.ev("(async () => { try { return await __ovxr.enter('immersive-ar'); } catch (e) { return String(e); } })()")
+        pg.wait_for_function(X + ".presenting && " + X + ".state().placed && " + X + ".state().frames > 5", timeout=30000); F.wait(2000)
+        F.ev("__iwer.primaryInputMode = 'hand'"); F.wait(1500); F.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()"); F.wait(400)
+        e = F.st(); r["how"] = "flat-only (the entry) then hand"; r["ok"] = bool(e["presenting"] and e["page"]["open"]); F.shot("bay-panel-in-the-room")
+        ok("1: the session is presenting with the pre-op bay's panel drawn in the room, hands tracked", e["presenting"] and e["page"]["open"] and e["sources"][0]["kind"] == "hand", J({"rows": e["panel"]["rows"][:6], "sources": e["sources"]}))
+    if STOP <= 1: return F
+    # ---------------------------------------------------------------------------------- 2 begin the case from the bay's panel, then start the clock
+    with stage(F, 2, "begin the case from the bay's panel and start the clock (rays at the panel)") as r:
+        skip = []
+        for _ in range(8):
+            e = F.st(); skip = [q for q in e["panel"]["rows"] if q.startswith("page:Go without a plan")]
+            if skip or "page:next" not in e["panel"]["rows"]: break
+            F.press_row("page:next", settle=400)
+        ok("2: the bay's panel offers 'Go without a plan, as practice'", bool(skip), J(e["panel"]["rows"][:10]))
+        F.press_row(skip[0], settle=1500); pg.wait_for_function("!!__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=60000); F.wait(3500)
+        e = F.st(); ok("2: the case began from inside the session: still presenting, the case panel with its start button", e["presenting"] and e["inCase"] and "start:list" in e["panel"]["rows"], J({"rows": e["panel"]["rows"][:8], "place": e["place"]}))
+        F.press_row("start:list", settle=1200); F.wait(1000); e = F.st(); started = F.ev("__ov.periop.run.started")
+        ok("2: the clock is started from the room's panel and the step list is there", started and any(q.startswith("step:") for q in e["panel"]["rows"]), J(e["panel"]["rows"][:8]))
+        r["how"] = "ray"; r["ok"] = bool(started); F.shot("case-started")
+    if STOP <= 2: return F
+    F.a = Airway(s)
+    # ---------------------------------------------------------------------------------- 3 the setup steps and the monitors
+    with stage(F, 3, "set-up steps and the monitors (gloves, time-out, ECG and BP by ray; the oximeter probe by hand)") as r:
+        got = {}
+        for aid, label in (("ppe", "Gloves and eye protection"), ("timeout", "anesthesia time-out"), ("nibp", "Blood pressure cuff"), ("ecg", "ECG leads"), ("baseline", "baseline vital signs"), ("machine", "Machine check"), ("suction", "Suction on"), ("airwaykit", "Airway equipment"), ("iv", "IV access")):
+            got[aid] = F.press_step(aid, label, "Set up")
+        notdone = [k for k, v in got.items() if not (v and v["did"])]
+        ok("3: the set-up steps pressed on the case panel by ray are recorded by the case (%s not: %s)" % (len(notdone), ",".join(notdone) or "none"), len(notdone) <= 2, J(got))
+        # the probe by hand: Bedside place, left hand takes it, opens over the finger
+        F.press_row("place:side", settle=1600); F.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()")
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        F.wait(500)
+        for h in ("left", "right"): F.calibrate(h)
+        probe = F.where("spo2probe"); F.stand_at(probe["at"], 0.55, 0.25); err = F.close_on("left", F.where("spo2probe")["at"]); h1 = F.held(); l1 = F.hs("left")
+        ok("3: a pinch of the left hand takes the oximeter probe (hand, not ray)", h1 == "spo2probe" and l1["mode"] == "held", J({"held": h1, "mode": l1["mode"], "err_mm": round(err * 1000, 1)}))
+        fg = F.where("spo2@fingerL"); F.stand_at(fg["at"], 0.55, 0.25); F.go_to("left", fg["at"]); F.wait(500); F.pinch("left", 0, 900); on = F.case_run("!!C.mon.spo2")
+        ok("3: opening the left hand over the finger puts the probe on: the oximeter is on in the case", on and F.held() is None, J({"mon.spo2": on, "last": F.last()}))
+        r["how"] = "hand (probe) + ray (steps)"; r["ok"] = bool(on); F.shot("monitors-on-probe-placed")
+    if STOP <= 3: return F
+    # ---------------------------------------------------------------------------------- 4 the cart top and drawing up by hand
+    def draw_up(sid, drug, ml_target, hand, label_hand):
+        K = DRUGS; out = {"sid": sid, "drug": drug}
+        key = drug.replace(" ", "_")
+        if F.st()["place"] != "worktop": F.press_row("place:worktop", settle=1600)
+        if not F.ev(K + ".bench.state().open"):
+            F.look_dir(F.where("cart:drugs")["at"]); F.ray_select(F.where("cart:drugs")["at"], settle=1500)
+        cart = F.ev(K + ".bench.state().cart"); F.stand_at([cart[0], cart[1] + 0.05, cart[2]], 0.6, 0.35)
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        F.wait(300)
+        for h in ("left", "right"): F.calibrate(h)
+        err = F.close_on(hand, F.where("syr:" + sid)["at"]); out["took"] = F.held(); out["take_mode"] = F.hs(hand)["mode"]
+        F.go_to(hand, F.where("dock:" + key)["at"]); F.wait(400); F.pinch(hand, 0, 900); rows = {q["id"]: q for q in F.ev(DRUGS + ".state().rows")}; out["docked"] = rows[sid]["docked"]
+        # the plunger: pinch its thumb pad (behind the barrel) and pull the hand back along the syringe's axis
+        ax = F.ev("(sid) => { const g = __ov.world.scene.getObjectByName('syringe_' + sid); g.updateWorldMatrix(true, false); return g.position.clone().set(0, 0, 1).transformDirection(g.matrixWorld).toArray(); }", sid)
+        perml = F.ev("(sid) => " + DRUGS + ".read(sid).travelMPerMl", sid); P0 = F.where("draw:" + sid)["at"]; F.stand_at(P0, 0.5, 0.3)
+        err2 = F.close_on(hand, P0); hs0 = F.hs(hand); out["pull_mode"] = hs0["mode"]; out["pull_thing"] = hs0.get("pull")
+        want_m = ml_target * perml; steps = 14
+        for i in range(1, steps + 1): F.ev(NUDGE, [hand, add(P0, ax, -want_m * i / steps)]); F.fw(3)
+        F.wait(400); mid = {q["id"]: q for q in F.ev(DRUGS + ".state().rows")}[sid]; out["vol_while_held"] = mid["volMl"]; F.pinch(hand, 0, 900)
+        rec = F.ev(SYR, sid); out["rec"] = rec; vial = next(v for v in F.ev(DRUGS + ".bench.state().vials") if v["drug"] == drug); out["vial_left"] = vial["leftMl"]
+        out["mg_check"] = bool(rec and abs(rec["totalMg"] - rec["volMl"] * rec["mgPerMl"]) < 1e-6)
+        # the label: the other hand takes a blank label and opens over the barrel
+        errl = F.close_on(label_hand, F.where("lbl:0")["at"]); out["label_held"] = F.held(); F.go_to(label_hand, F.where("tag:" + sid)["at"]); F.wait(300); F.pinch(label_hand, 0, 900)
+        rec2 = F.ev(SYR, sid); out["labelled"] = bool(rec2 and not rec2["unlabelled"]); out["label_text"] = rec2 and rec2["label"]
+        return out
+    with stage(F, 4, "draw up the induction agent by hand from its vial, label it") as r:
+        # TEST INPUT, not a dose: the 20 mL syringe pulled to its capacity (the vial's own contents)
+        F.press_row("place:worktop", settle=1600); F.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()"); F.wait(300)
+        o = draw_up("sb4", "Propofol", 20.0, "right", "left"); F.shot("propofol-drawn-and-labelled"); r["detail"] = o
+        ok("4: the empty 20 mL syringe is taken by a pinch (a hand take, not a ray)", o["took"] == "syr:sb4" and o["take_mode"] == "held", J(o))
+        ok("4: it docks on the propofol vial when the hand opens over it", o["docked"] == "Propofol", J(o))
+        ok("4: a pinch on the plunger's thumb pad pulls it by hand: the volume follows the hand's travel (test input: pulled to the syringe's capacity)", o["pull_mode"] == "pull" and o["vol_while_held"] and o["vol_while_held"] > 15 and o["rec"] and o["rec"]["byHand"] and o["mg_check"], J(o))
+        ok("4: a blank label taken by the other hand and opened over the barrel labels the syringe from the vial it was drawn from", o["labelled"] and o["label_text"] and "Propofol" in o["label_text"], J(o))
+        r["how"] = "hand"; r["ok"] = bool(o["took"] and o["docked"] and o["pull_mode"] == "pull" and o["labelled"])
+    if STOP <= 4: return F
+    with stage(F, 5, "draw up the relaxant by hand from its vial, label it") as r:
+        o = draw_up("sb2", "Rocuronium", 5.0, "right", "left"); F.shot("rocuronium-drawn-and-labelled"); r["detail"] = o
+        ok("5: the 5 mL syringe: taken, docked, pulled by hand to its capacity (test input), labelled", o["took"] == "syr:sb2" and o["docked"] == "Rocuronium" and o["pull_mode"] == "pull" and o["labelled"] and o["vol_while_held"] and o["vol_while_held"] > 3.5, J(o))
+        r["how"] = "hand"; r["ok"] = bool(o["took"] and o["docked"] and o["pull_mode"] == "pull" and o["labelled"])
+    if STOP <= 5: return F
+    # ---------------------------------------------------------------------------------- 6 pre-oxygenate (steps by ray)
+    with stage(F, 6, "pre-oxygenate with the mask on (the case panel's steps, by ray)") as r:
+        got = {}
+        for aid, label, ph in (("sniff", "Sniffing position", "Pre-oxygenate"), ("preox", "Mask on, 100% oxygen", "Pre-oxygenate"), ("eto2", "end-tidal oxygen", "Pre-oxygenate")):
+            got[aid] = F.press_step(aid, label, ph)
+        did = [k for k, v in got.items() if v and v["did"]]; sn = F.snap()
+        ok("6: pre-oxygenation by the step list: 'Mask on, 100% oxygen' is recorded and the engine has the mask on (airway device %s, FiO2 %s)" % (sn.get("airwayDevice"), sn.get("fio2")), "preox" in did, J(got))
+        flat_only("the face mask is not a thing a hand takes in XR", "'Mask on, 100% oxygen' is a step button (a ray at the case panel); there is no mask in the room to pick up")
+        r["how"] = "ray"; r["ok"] = "preox" in did; F.shot("preoxygenation-step")
+    if STOP <= 6: return F
+    # ---------------------------------------------------------------------------------- 7 push the induction agent and the relaxant at the IV port by hand
+    with stage(F, 7, "give the induction agent and the relaxant: carry each syringe to the IV port and push by holding the plunger") as r:
+        c0 = F.snap(); ce0 = {k: c0.get(k) for k in c0 if k.lower().endswith("ce") or k in ("bis", "tofRatio", "tof")}
+        res = {}
+        for sid, drug, secs, key in (("sb4", "Propofol", 14.0, "propofolCe"), ("sb2", "Rocuronium", 6.0, "rocuroniumCe")):
+            F.press_row("place:worktop", settle=1500) if F.st()["place"] != "worktop" else None
+            cart = F.ev(DRUGS + ".bench.state().cart"); F.stand_at([cart[0], cart[1] + 0.05, cart[2]], 0.6, 0.35)
+            for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+            for h in ("left", "right"): F.calibrate(h)
+            P = F.where("syr:" + sid)["at"]; part = F.ev("(p) => __ov.periop.kits.find(k => k.name === 'drugs').bench.partNear(new (__ov.world.camera.position.constructor)(...p))", P)
+            err = F.close_on("right", P); took = F.held(); mode = F.hs("right")["mode"]
+            rows = {q["id"]: q for q in F.ev(DRUGS + ".state().rows")}; undocked = rows[sid]["docked"] is None
+            # carry it to the arm: the Bedside place (the case panel's button, by the OTHER hand's ray: the syringe stays in the right hand)
+            F.press_row("place:side", settle=1700, face=True) if False else F.ray_select(F.row_at("place:side"), hand="left", settle=1700)
+            for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+            port = F.where("ivport")["at"]; F.stand_at(port, 0.6, 0.3); F.carry("right", port); F.wait(400); F.pinch("right", 0, 900); onp = F.ev(DRUGS + ".state().onPort")
+            # push: pinch the plunger (the end of the syringe on the port) and keep the pinch for a few seconds
+            P2 = F.where("push:" + sid)["at"]; F.stand_at(P2, 0.5, 0.3); err2 = F.close_on("right", P2); hs2 = F.hs("right"); F.wait(int(secs * 1000)); mid = F.ev(SYR, sid); F.pinch("right", 0, 900)
+            g = F.ev("(sid) => { const C = __ov.periop.case, g = C.given.find(q => q.sid === sid); return g ? { drug: g.drug, totalMg: g.totalMg, label: g.label, unlabelled: !!g.unlabelled, pushes: g.pushes.length } : null; }", sid)
+            eng = F.ev(ENG, drug); F.wait(1500)
+            res[sid] = {"part_at_barrel": part, "took": took, "take_mode": mode, "undocked": undocked, "onPort": onp, "push_mode": hs2["mode"], "push_thing": hs2.get("pull") or hs2["thing"], "given": g, "engine_mg": eng, "rec_mid": mid}
+            ok(f"7: {drug}: a pinch on the barrel takes the syringe off the vial; opening the hand over the IV port connects it; a pinch on the plunger held pushes (all by hand)", took == "syr:" + sid and undocked and onp == sid and hs2["mode"] == "hold" and g and g["drug"] == drug and g["totalMg"] > 0 and abs(eng - g["totalMg"]) < 1e-3, J(res[sid]))
+            F.shot(f"{drug.lower()}-pushed-at-the-port")
+            if F.held(): F.ev("__ov.hands.back()")
+            F.press_row("place:worktop", settle=1500, face=True) if False else None
+            # take the empty syringe off the port (a pinch on the barrel, put it back)
+            P3 = F.where("syr:" + sid);
+            if P3 and P3["usable"]:
+                F.close_on("right", P3["at"]); F.wait(300); F.ev("__ov.hands.back()"); F.pinch("right", 0, 600)
+            F.vitals(f"7 after {drug}")
+        c1 = F.snap(); ce1 = {k: c1.get(k) for k in c1 if k.lower().endswith("ce") or k in ("bis", "tofRatio", "tof")}
+        r["engine_before"] = ce0; r["engine_after_push"] = ce1
+        ok("7: the engine shows the induction agent's effect (effect-site concentration up from %s to %s)" % (ce0.get("propofolCe"), ce1.get("propofolCe")), (ce1.get("propofolCe") or 0) > (ce0.get("propofolCe") or 0) + 1e-6, J({"before": ce0, "after": ce1}))
+        ok("7: the engine shows the relaxant's effect (%s)" % J({k: [ce0.get(k), ce1.get(k)] for k in ce1 if "roc" in k.lower() or "tof" in k.lower()}), any((ce1.get(k) or 0) != (ce0.get(k) or 0) for k in ce1 if "roc" in k.lower() or "tof" in k.lower()), J({"before": ce0, "after": ce1}))
+        r["how"] = "hand"; r["ok"] = all(res[k]["onPort"] == k and res[k]["given"] for k in res)
+    if STOP <= 7: return F
+    # let the drugs act: the case clock at 8 x for a while (no speed control exists on the XR case panel)
+    with stage(F, 8, "the drugs act: advance the case clock; the engine shows loss of consciousness, apnoea and relaxation") as r:
+        flat_only("case clock speed", "the case's 1x / 2x / 8x buttons are on the flat case panel; the XR case panel has none, so the run sets the clock's speed with a direct call (C.speed)")
+        F.case_run("(C.speed = 8, 1)");
+        for _ in range(12):
+            F.wait(2500); sn = F.snap()
+            if (sn.get("bis") or 99) < 60 and (sn.get("spontaneousRR") or 0) == 0: break
+        F.case_run("(C.speed = 1, 1)"); sn = F.snap(); r["engine"] = sn
+        ok("8: the engine shows the drugs' effect: bispectral index %s, spontaneous rate %s, train-of-four ratio %s" % (sn.get("bis"), sn.get("spontaneousRR"), sn.get("tofRatio")), (sn.get("bis") or 99) < 70, J({k: sn.get(k) for k in ("bis", "spontaneousRR", "tofRatio", "status", "spo2", "hr", "map")}))
+        # the case's own steps for the induction, by ray
+        got = {}
+        for aid, label, ph in (("lash", "eyelash reflex", "Induce"), ("mask", "Mask-ventilate", "Induce"), ("apnea", "Confirm unconsciousness and apnea", "Induce"), ("reassess1", "Re-assess the vital signs", "Induce"), ("eyes", "Tape the eyes", "Induce"), ("tof", "train of four", "Induce"), ("callready", "ready to intubate", "Induce")):
+            got[aid] = F.press_step(aid, label, ph)
+        eyes = F.case_run("!!C.done.eyes"); r["how"] = "ray (steps) + flat-only (clock speed)"; r["ok"] = bool(eyes)
+        ok("8: 'Tape the eyes' pressed on the case panel is recorded (the tape is drawn by the room; see the picture)", eyes, J({k: bool(v and v["did"]) for k, v in got.items()}))
+        flat_only("the 'tape the eyes' action itself", "no tape roll or hand motion for it exists: the step list's button is the only way (a ray at the case panel); the tape then appears on the face")
+        F.shot("eyes-taped-after-induction")
+    if STOP <= 8: return F
+    # ---------------------------------------------------------------------------------- 9 laryngoscopy by the left hand, tube by the right (pose mode), teaching display
+    a = F.a; tk = a.tk
+    def look_hand(pitch): F.ev("(a) => __iwer.quaternion.set(Math.sin(a / 2), 0, 0, Math.cos(a / 2))", pitch); F.wait(350)
+    def path(h, B, steps, until=None, sample=None):
+        A = F.hs(h)["point"]; out = []
+        for i in range(1, steps + 1):
+            P = [A[k] + (B[k] - A[k]) * i / steps for k in range(3)]; F.ev(NUDGE, [h, P]); F.fw(2); out.append(tk() if sample is None else sample())
+            if until and until(out[-1]): break
+        return out
+    with stage(F, 9, "laryngoscope by the left hand (pose mode) with the teaching display, then the tube by the right hand to the trachea") as r:
+        F.press_row("place:patient", settle=1700)
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        look_hand(-0.75); F.wait(500)
+        for h in ("left", "right"): F.calibrate(h)
+        g = tk()["geometry"]
+        grip = F.ev("(() => { let o = null; __ov.world.scene.traverse(q => { if (q.name === 'laryngoscope' && q.userData.blade === 'mac') o = q.getObjectByName('grip'); }); return o.getWorldPosition(o.position.clone()).toArray(); })()")
+        F.close_on("left", grip); took = tk(); lm = F.hs("left")
+        ok("9: a pinch of the left hand on the laryngoscope's handle takes it in pose mode (not the ray, not a take)", took["scope"]["where"] == "air" and lm["mode"] == "feed" and any(d.get("mode") == "pose" for d in took["dragging"]), J({"where": took["scope"]["where"], "mode": lm["mode"], "dragging": took["dragging"]}))
+        gs = F.hs("left"); F.shot("scope-taken-in-the-left-hand")
+        out = path("left", add(grip, sub(g["lips"], took["scope"]["aim"]), 1.05), 24, until=lambda q: q["scope"]["inMouth"]); hand = F.hs("left")["point"]; F.wait(300); q1 = tk()
+        ok("9: moving the left hand to the mouth puts the blade in the mouth (scope.where 'mouth'), by pose", q1["scope"]["where"] == "mouth" and q1["scope"]["inMouth"], J({"where": q1["scope"]["where"], "steps": len(out)}))
+        for _ in range(40):
+            q = tk()
+            if q["blade"]["contact"] == "vallecula" and q["blade"]["seat"] > 0.995: break
+            to = sub(q["geometry"]["vallecula"], q["scope"]["aim"]); nn = math.hypot(*to); path("left", add(hand, to, min(1.0, min(0.02, max(0.0015, nn * 0.7)) / max(nn, 1e-6))), 5); hand = F.hs("left")["point"]
+        q3 = tk()
+        ax = F.ev("(() => { let o = null; __ov.world.scene.traverse(q => { if (q.name === 'laryngoscope' && q.userData.blade === 'mac' && !o) o = q; }); o.updateWorldMatrix(true, true); const a0 = o.localToWorld(o.position.clone().set(0, 0, 0)), b = o.localToWorld(o.position.clone().set(0, 1, 0)); return b.sub(a0).toArray(); })()")
+        out = path("left", add(hand, ax, 0.042), 21, sample=lambda: tk()["scope"]["lift"]); hand = F.hs("left")["point"]; q4 = tk(); F.wait(600)
+        ls = F.ev(TUBE + ".view.xrScreenState()"); F.vitals("9 blade in")
+        ok("9: with the blade in the mouth by a tracked hand the teaching display is in the room and drawing (shown %s, passes %s, no error)" % (ls["shown"], ls["passes"]), ls["shown"] and ls["passes"] > 0 and not ls["error"], J(ls))
+        # (a) the honest picture of the held instrument
+        h_ = F.hs("left"); drawn = F.ev("(() => { const i = __ovxr.xrHands.state().findIndex(q => q.hand === 'left'); const a = __ovxr.xrHands.drawnJoint(i, 'thumb-tip'), b = __ovxr.xrHands.drawnJoint(i, 'index-finger-tip'); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; })()")
+        ok("9: the glove is drawn gripping the blade's handle where the blade IS: the drawn pinch point is within 5 mm of the handle's grip point (tracked hand %s mm away from it)" % round(h_["gripGapM"] * 1000), h_["gripAt"] is not None and dist(drawn, h_["gripAt"]) < 0.005, J({"gripAt": h_["gripAt"], "drawn_pinch": [round(v, 4) for v in drawn], "tracked_pinch": h_["point"], "gap_m": h_["gripGapM"], "tool": h_["tool"]}))
+        ok("9: and a faint dashed line from the handle to the real tracked hand shows when they differ by more than 3 cm (marker %s, gap %s mm)" % (h_["gripMark"], round(h_["gripGapM"] * 1000)), (h_["gripGapM"] > 0.03) == bool(h_["gripMark"]), J({"gap_m": h_["gripGapM"], "mark": h_["gripMark"]}))
+        mid_ = [sum(v) / 2 for v in zip(g["lips"], hand)]; hv = F.ev(HEAD_GET); F.ev(LOOKAT, [mid_, 0.32, 0.3]); F.wait(500); F.shot("blade-in-by-hand-glove-on-the-handle-teaching-display"); F.ev(HEAD_SET, hv); F.wait(300)
+        # the panels / people overlap look from the head of the bed, everything present (blade in: the teaching display is up)
+        F.overlap = F.ev(OVERLAP, "patient"); F.shot("head-of-bed-everything-present-blade-in")
+        # the right hand: the tube
+        tg = F.ev("(() => { const o = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('grip'); return o.getWorldPosition(o.position.clone()).toArray(); })()")
+        F.close_on("right", tg); q5 = tk(); rm = F.hs("right")
+        ok("9: the right hand pinches the tube while the left still holds the blade (two hands, pose mode each)", rm["mode"] == "feed" and F.hs("left")["mode"] == "feed" and q5["tube"]["where"] == "air", J(q5["dragging"]))
+        path("right", add(tg, sub(g["tubeLips"], q5["tube"]["aim"]), 1.05), 24, until=lambda q: q["tube"]["inMouth"]); rh = F.hs("right")["point"]; F.wait(300); q6 = tk()
+        toG = sub(q6["geometry"]["glottis"], q6["geometry"]["teethPoint"]); dG = unit(toG); out = path("right", add(rh, dG, math.hypot(*toG) * 0.9), 40); rh = F.hs("right")["point"]; q7 = tk()
+        out += path("right", add(rh, unit(sub(q7["geometry"]["carina"], q7["geometry"]["glottis"])), 0.12), 40, until=lambda q: q["tube"]["depthCm"] >= 21.5); sts = []; [sts.append(q["tube"]["state"]) for q in out if not sts or sts[-1] != q["tube"]["state"]]; q8 = tk()
+        hr_ = F.hs("right"); F.shot("tube-by-the-right-hand-through-the-cords")
+        ok("9: the tube moved by the right hand goes in at the mouth and on down to the trachea: %s" % " > ".join(sts), q6["tube"]["inMouth"] and sts and sts[-1] == "tracheal", J({"states": sts, "cm": q8["tube"]["depthCm"], "right_gap_m": hr_["gripGapM"], "mark": hr_["gripMark"]}))
+        ok("9: the constrained instrument shows: the right hand's glove is drawn on the tube (grip gap %s mm, marker %s)" % (round(hr_["gripGapM"] * 1000), hr_["gripMark"]), hr_["gripAt"] is not None, J({"tool": hr_["tool"], "gap": hr_["gripGapM"], "mark": hr_["gripMark"]}))
+        F.pinch("right", 0, 500); F.pinch("left", 0, 500); q9 = tk(); sn = F.snap()
+        ok("9: both hands open: the instruments stay; the engine has the tube (airway device %s)" % sn.get("airwayDevice"), sn.get("airwayDevice") == "intubated" or q9["tube"]["state"] == "tracheal", J({"dev": sn.get("airwayDevice"), "tube": q9["tube"]["state"], "cm": q9["tube"]["depthCm"]}))
+        r["how"] = "hand"; r["ok"] = bool(q8["tube"]["state"] == "tracheal")
+    if STOP <= 9: return F
+    # ---------------------------------------------------------------------------------- 10 blade out, cuff, stylet, circuit
+    with stage(F, 10, "blade out, cuff, stylet, circuit") as r:
+        notes = {}
+        bo = F.press_step("bladeout", "remove the blade", "Secure the airway"); notes["bladeout_step"] = bo
+        if tk()["scope"]["where"] == "mouth": notes["blade_still_in_mouth"] = True
+        # the blade is laid down by the hands' own 'Put it back'; here the assisted 'remove the blade' step did it
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        F.wait(500)
+        for h in ("left", "right"): F.calibrate(h)
+        # cuff: the syringe by hand onto the pilot balloon, then the held pinch on the cuff
+        sy = F.where("air:syringe")
+        if sy and sy["usable"]:
+            F.stand_at(sy["at"], 0.55, 0.3); F.close_on("right", F.where("air:syringe")["at"]); notes["syringe_held"] = F.held(); F.go_to("right", F.where("air:syringe@pilot")["at"]); F.wait(400); F.pinch("right", 0, 900); notes["syringe_docked"] = F.ev(TUBE + ".state()") and True
+            cf = F.where("air:cuff"); notes["cuff_thing"] = cf
+            if cf and cf["usable"]: F.close_on("right", cf["at"]); F.wait(2200); F.pinch("right", 0, 900)
+        cuff_done = F.case_run("!!C.done.cuff")
+        if not cuff_done: notes["cuff_by_step"] = F.press_step("cuff", "Inflate the cuff", "Secure the airway")
+        ok("10: the cuff is inflated (by the syringe in the hand and a held pinch: %s; otherwise by the step button)" % ("hand" if cuff_done else "step"), F.case_run("!!C.done.cuff"), J(notes))
+        st_ = F.where("air:stylet"); stylet_by = "step"
+        if st_ and st_["usable"]:
+            F.stand_at(st_["at"], 0.55, 0.3); F.close_on("right", st_["at"]); F.wait(300); F.pinch("right", 0, 700); stylet_by = "hand (pinch on the stylet ring)" if F.case_run("!!C.done.stylet") else "step"
+        if not F.case_run("!!C.done.stylet"): notes["stylet_step"] = F.press_step("stylet", "remove the stylet", "Secure the airway")
+        ok("10: the stylet is out (%s)" % stylet_by, F.case_run("!!C.done.stylet"), J({"by": stylet_by}))
+        cr = F.where("air:circuit"); circuit_by = "step"
+        if cr and cr["usable"]:
+            F.stand_at(cr["at"], 0.55, 0.3); F.close_on("right", cr["at"]); F.go_to("right", F.where("air:circuit@tube")["at"]); F.wait(400); F.pinch("right", 0, 900); circuit_by = "hand (take it, open over the tube)" if F.case_run("!!C.done.circuit") else "step"
+        if not F.case_run("!!C.done.circuit"): notes["circuit_step"] = F.press_step("circuit", "Connect the breathing circuit", "Secure the airway")
+        ok("10: the breathing circuit is on the tube (%s)" % circuit_by, F.case_run("!!C.done.circuit"), J({"by": circuit_by}))
+        r["how"] = "hand (cuff syringe, circuit where the things were usable) + ray (steps) - see the checks"; r["ok"] = bool(F.case_run("!!(C.done.cuff && C.done.stylet && C.done.circuit)")); F.shot("cuff-stylet-circuit-done"); r["detail"] = notes
+        if stylet_by == "step": flat_only("take the stylet out", "the stylet's ring was not a usable thing (or the pinch did not take it): the step button did it")
+    if STOP <= 10: return F
+    # ---------------------------------------------------------------------------------- 11 the ventilator
+    with stage(F, 11, "switch the selector to the ventilator and change a setting on the 3D panel; the engine ventilates and shows a capnogram") as r:
+        F.press_row("place:worktop", settle=1700)
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        look_hand(-0.3); F.wait(400)
+        for h in ("left", "right"): F.calibrate(h)
+        bv = F.where("mach:bagvent"); F.stand_at(bv["at"], 0.55, 0.1); sn0 = F.snap(); v0 = F.where("mach:bagvent")["value"]
+        # a pointing fingertip put on the selector presses it (the emulator's 'point' pose)
+        F.ev("__iwer.hands.right.poseId = 'point'"); F.wait(300)
+        for _ in range(30):
+            tip = F.ev("__ovxr.hand('right').joint('index-finger-tip').position.toArray()"); err = sub(F.where("mach:bagvent")["at"], tip)
+            if math.hypot(*err) < 0.004: break
+            F.ev(NUDGE, ["right", add(F.hs("right")["point"], err)]); F.wait(120)
+        F.wait(500); v1 = F.where("mach:bagvent")["value"]; lp = F.last(); F.ev("__iwer.hands.right.poseId = 'default'"); F.wait(300)
+        sn1 = F.snap(); ok("11: the fingertip on the bag/vent selector presses it: the selector changes (%s -> %s) and the engine's ventilator mode is %s" % (v0, v1, sn1.get("ventMode")), lp["type"] == "press" and lp["id"] == "mach:bagvent" and v1 != v0, J({"last": lp, "mode": sn1.get("ventMode")}))
+        # the 3D panel: a button poked by the fingertip, then one by the ray
+        vp = F.ev(MACH + ".state().vent"); ok("11: the ventilator panel is in the room beside the machine's own screen", vp and vp["shown"], J(vp and {"shown": vp["shown"], "ids": len(vp["ids"]), "at": vp["at"]}))
+        mode_now = F.snap().get("ventMode")
+        if mode_now != 1:
+            F.ray_select(F.where("mach:vent:mode1")["at"], settle=700)
+        tv0 = F.snap().get("ventSetTV")
+        # TEST INPUT: the panel's own 'more' on the tidal volume, three presses (the panel starts from the engine's value; no value is set by this script)
+        F.ev("__iwer.hands.right.poseId = 'point'"); F.wait(300)
+        for _ in range(3):
+            for _ in range(30):
+                tip = F.ev("__ovxr.hand('right').joint('index-finger-tip').position.toArray()"); err = sub(F.where("mach:vent:tv+")["at"], tip)
+                if math.hypot(*err) < 0.004: break
+                F.ev(NUDGE, ["right", add(F.hs("right")["point"], err)]); F.wait(120)
+            F.wait(500); F.ev(NUDGE, ["right", add(F.hs("right")["point"], [0, 0.05, 0])]); F.wait(500)
+        F.ev("__iwer.hands.right.poseId = 'default'"); F.wait(400); tv1 = F.snap().get("ventSetTV"); lp2 = F.last()
+        ok("11: a finger poked at 'tidal volume: more' on the 3D panel changes the engine's set tidal volume (%s -> %s mL)" % (tv0, tv1), tv1 is not None and tv0 is not None and tv1 > tv0, J({"last": lp2}))
+        flat_only("none for the ventilator", "mode, tidal volume, rate, PEEP and pressure are all on the 3D panel; the engine has no pressure limit setting (xr_vent_panel.js says so)")
+        F.case_run("(C.speed = 8, 1)"); F.wait(9000); F.case_run("(C.speed = 1, 1)"); sn2 = F.snap(); F.vitals("11 ventilating"); F.shot("ventilator-panel-while-ventilating")
+        ok("11: the engine ventilates mechanically with a capnogram (mode %s, minute ventilation %s, capnogram %s, EtCO2 %s)" % (sn2.get("ventMode"), sn2.get("mv"), sn2.get("capnogramPresent"), sn2.get("etco2")), sn2.get("ventMode") in (1, 2) and (sn2.get("mv") or 0) > 0 and sn2.get("capnogramPresent"), J({k: sn2.get(k) for k in ("ventMode", "mv", "tv", "ppeak", "capnogramPresent", "etco2", "airwayDevice", "spo2")}))
+        for aid, label in (("etco2", "end-tidal CO2"), ("chest", "chest rise"), ("breath", "both lungs"), ("secure", "Secure the tube")): F.press_step(aid, label, "Secure the airway")
+        r["how"] = "hand (selector, panel buttons) + ray (mode button, steps) + flat-only (clock speed)"; r["ok"] = bool(sn2.get("ventMode") in (1, 2) and sn2.get("capnogramPresent"))
+        F.overlap2 = F.ev(OVERLAP, "worktop")
+    if STOP <= 11: return F
+    # ---------------------------------------------------------------------------------- 12 "ready": the surgical timeline runs and the engine follows the stimulus
+    with stage(F, 12, "tell the surgeon you are ready: the team's timeline runs and the engine's stimulus moves heart rate and pressure") as r:
+        b0 = F.snap(); F.press_row("place:patient", settle=1700) if False else None
+        got = F.press_step("ready", "Tell the surgeon you are ready", "Maintain") or F.press_step("ready", "ready", "Maintain")
+        F.wait(800); ts0 = F.ev("__ov.periop.team.state()"); started = F.case_run("!!(C.surgery && C.surgery.started !== undefined ? C.surgery.t >= 0 : false)")
+        F.case_run("(C.speed = 8, 1)"); hist = []
+        for _ in range(26):
+            F.wait(2000); sn = F.snap(); ts = F.ev("({ phase: __ov.periop.team.state().phase, t: __ov.periop.case.surgery && __ov.periop.case.surgery.t })"); hist.append({"phase": ts["phase"], "t": ts["t"], "hr": sn.get("hr"), "map": sn.get("map"), "sbp": sn.get("sbp"), "stim": sn.get("surgicalStimulusEffective", sn.get("surgicalStimulusEff")), "raw": sn.get("surgicalStimulusRaw")})
+            if ts["phase"] in ("exposure", "dissection") and len(hist) > 6: break
+        F.case_run("(C.speed = 1, 1)"); F.vitals("12 under stimulus"); F.shot("surgery-under-way-team-and-drape")
+        hr0, hr1 = b0.get("hr"), hist[-1]["hr"]; m0, m1 = b0.get("map"), hist[-1]["map"]; phases = []; [phases.append(h["phase"]) for h in hist if not phases or phases[-1] != h["phase"]]
+        r["timeline"] = hist
+        ok("12: 'ready' pressed on the case panel (ray) starts the team's timeline: phases seen %s" % " > ".join(phases), got and len(phases) >= 3, J({"step": got, "phases": phases}))
+        stim = [h["raw"] for h in hist if h["raw"] is not None]
+        ok("12: the engine's surgical stimulus rises from 0 to %s and heart rate / mean pressure move with it (HR %s -> %s, MAP %s -> %s)" % (max(stim) if stim else None, hr0, hr1, m0, m1), bool(stim) and max(stim) > 0.2 and ((hr0 is not None and hr1 is not None and abs(hr1 - hr0) > 0.5) or (m0 is not None and m1 is not None and abs(m1 - m0) > 0.5)), J({"before": {k: b0.get(k) for k in ("hr", "map", "sbp")}, "last": hist[-1]}))
+        ok("12: the drape and the three staff figures are drawn (surgeon, scrub nurse, circulating nurse; drape %s)" % (ts0["drape"] and ts0["drape"]["drape"]), len(ts0["figs"]) == 3 and all(f["visible"] for f in ts0["figs"]), J({"figs": [(f["role"], f["at"]) for f in ts0["figs"]]}))
+        perf = F.ev(PERF, 6000); r["perf"] = perf; PERFS.append(perf); print("PERF in the OR with everything present (team, drape, ventilator panel, vitals, case panel, drug cart top):", J(perf), flush=True)
+        ok("12: (reported, not a pass/fail) frames a second, draw calls and triangles in the emulated session in the OR with everything present: %s" % J(perf), True, "")
+        r["how"] = "ray (the 'ready' step) + flat-only (clock speed)"; r["ok"] = bool(stim and max(stim) > 0.2)
+    if STOP <= 12: return F
+    # ---------------------------------------------------------------------------------- 13 the vaporizer by wrist roll
+    with stage(F, 13, "turn the vaporizer dial by wrist roll; the engine's agent concentration rises") as r:
+        F.press_row("place:worktop", settle=1700)
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        look_hand(-0.3); F.wait(400)
+        for h in ("left", "right"): F.calibrate(h)
+        dial = F.where("mach:sevo"); F.stand_at(dial["at"], 0.5, 0.1); dial = F.where("mach:sevo"); hd = F.head(); axis = unit([hd[0] - dial["at"][0], 0, hd[2] - dial["at"][2]]); b0 = F.snap(); v0 = dial["value"]
+        F.close_on("right", dial["at"]); m0 = F.hs("right"); vals = []
+        for k in range(10): F.ev(ROLL, ["right", axis, -math.radians(10)]); F.wait(250); vals.append(F.where("mach:sevo")["value"])
+        t1 = F.hs("right"); lt = F.last(); F.pinch("right", 0, 600); F.ev(SETQ, ["right", [0, 0, 0, 1]]); F.wait(300); v1 = F.where("mach:sevo")["value"]; s1 = F.snap()
+        ok("13: a pinch on the sevoflurane dial and a wrist roll turns it (%s -> %s; %s steps; the engine's dial %s%%)" % (v0, v1, t1["steps"], s1.get("vaporizer")), m0["mode"] == "turn" and t1["steps"] > 0 and (s1.get("vaporizer") or 0) > (b0.get("vaporizer") or 0), J({"values": vals, "mode": m0["mode"], "last": lt}))
+        F.case_run("(C.speed = 8, 1)"); F.wait(14000); F.case_run("(C.speed = 1, 1)"); s2 = F.snap(); F.vitals("13 agent running")
+        ag = {k: [b0.get(k), s2.get(k)] for k in s2 if "agent" in k.lower() or k in ("vaporizer", "etSevo", "etAgent", "mac", "inspAgent")}
+        ok("13: the agent concentration rises in the engine after the dial is turned: %s" % J(ag), any(isinstance(v[1], (int, float)) and isinstance(v[0], (int, float)) and v[1] > v[0] + 1e-4 for k, v in ag.items() if k != "vaporizerAgent"), J(ag))
+        r["how"] = "hand (wrist roll)"; r["ok"] = bool(m0["mode"] == "turn" and (s1.get("vaporizer") or 0) > (b0.get("vaporizer") or 0)); F.shot("vaporizer-dial-turned-by-the-wrist")
+    if STOP <= 13: return F
+    # ---------------------------------------------------------------------------------- 14 advance to closing, then emergence
+    with stage(F, 14, "advance the case clock to closing and do the emergence steps the list offers") as r:
+        F.case_run("(C.speed = 8, 1)"); ph = None
+        for _ in range(60):
+            F.wait(2500); ts = F.ev("({ phase: __ov.periop.team.state().phase, t: __ov.periop.case.surgery && __ov.periop.case.surgery.t })"); ph = ts["phase"]
+            if ph in ("closing", "dressing", "done"): break
+        F.case_run("(C.speed = 1, 1)"); F.vitals("14 at closing"); F.shot("closing-team-stepping-back")
+        ok("14: the clock is advanced to the surgeon closing (team phase '%s', %s s after ready)" % (ph, ts["t"]), ph in ("closing", "dressing", "done"), J(ts))
+        res = {}
+        # agent off by hand: roll the dial back
+        F.press_row("place:worktop", settle=1700) if F.st()["place"] != "worktop" else None
+        for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
+        for h in ("left", "right"): F.calibrate(h)
+        dial = F.where("mach:sevo"); F.stand_at(dial["at"], 0.5, 0.1); dial = F.where("mach:sevo"); hd = F.head(); axis = unit([hd[0] - dial["at"][0], 0, hd[2] - dial["at"][2]]); F.close_on("right", dial["at"])
+        for k in range(14): F.ev(ROLL, ["right", axis, math.radians(10)]); F.wait(220)
+        F.pinch("right", 0, 600); F.ev(SETQ, ["right", [0, 0, 0, 1]]); F.wait(300); dv = F.snap().get("vaporizer"); res["agent_off_by_hand"] = dv
+        # vent to bag: poke the selector
+        for aid, label, ph_ in (("closing", "The surgeon is closing", "Emerge"), ("spont", "spontaneous breathing", "Emerge"), ("untape", "Un-tape the eyes", "Emerge"), ("suctionop", "Suction the oropharynx", "Emerge"), ("loosen", "Loosen the tube tape", "Emerge"), ("reassess3", "hemodynamically stable", "Emerge"), ("commands", "open their eyes", "Emerge"), ("cuffdown", "Deflate the cuff", "Emerge"), ("extubate", "Extubate", "Emerge")):
+            res[aid] = F.press_step(aid, label, ph_); F.wait(500)
+        sn = F.snap(); done = F.case_run("Object.keys(C.done)"); r["done"] = done
+        ok("14: the emergence steps the list offers are pressed on the case panel (%s)" % ",".join(k for k in ("closing", "spont", "untape", "suctionop", "loosen", "reassess3", "commands", "cuffdown", "extubate") if k in done), "untape" in done, J({k: (v and v.get("did")) for k, v in res.items() if isinstance(v, dict) or v is None}))
+        ok("14: un-tape: the eye tape is off after 'Un-tape the eyes'", "untape" in done, "")
+        ok("14: extubation as the game supports it: the 'Extubate' step is recorded and the engine's airway device is '%s'" % sn.get("airwayDevice"), "extubate" in done or sn.get("airwayDevice") in ("extubated", "mask"), J({"dev": sn.get("airwayDevice"), "done_has_extubate": "extubate" in done}))
+        flat_only("extubation", "the tube is not pulled out by a hand: the 'Extubate' step on the case panel is the only way the game offers (a ray at the panel); the tube and cuff then leave the mouth")
+        flat_only("un-tape, loosen the tape, suction, ask the patient to open their eyes", "step buttons only; none has an object in the room to touch")
+        r["how"] = "hand (dial) + ray (steps) + flat-only (clock speed; the steps themselves have no object in the room)"; r["ok"] = bool("untape" in done)
+    if STOP <= 14: return F
+    # ---------------------------------------------------------------------------------- 15 end the case in XR; the debrief on the room's panel
+    with stage(F, 15, "end the case in XR (asked twice); the debrief is on the room's panel and the session is still presenting") as r:
+        F.press_row("place:patient", settle=1500) if False else None
+        F.face_panel(); F.press_row("end", settle=500); n1 = F.st(); running = F.ev("!!(__ov.periop.run && !__ov.periop.run.sheet)")
+        ok("15: one press on 'End the case' asks again and ends nothing", running and "again" in n1["notice"], n1["notice"][:100])
+        F.press_row("end", settle=1800); pg.wait_for_function("!!(__ov.periop.run && __ov.periop.run.sheet)", timeout=30000); F.wait(2000); e = F.st(); F.shot("debrief-in-the-room")
+        ok("15: the second press ends the case: the debrief is on the room's panel and the session is still presenting", e["presenting"] and e["page"]["open"] and len(e["page"].get("text") or "") > 100, J({"presenting": e["presenting"], "first": (e["page"].get("text") or "")[:80]}))
+        flat_only("none: the debrief is read in the room (paged)", "the run does not read it further; tools/xr_room_check.py compares it word for word with the flat debrief")
+        r["how"] = "ray"; r["ok"] = bool(e["presenting"] and e["page"]["open"])
+    overlap_checks(F)
+    return F
+
+
+def overlap_checks(F):
+    """The people and the panels, from the two places a student stands at (OVERLAP, above): measured at the stage where everything was present."""
+    for tag, ov in (("head of bed with the blade in (teaching display up)", getattr(F, "overlap", None)), ("machine with the ventilator panel up", getattr(F, "overlap2", None))):
+        if not ov: ok(f"people and panels, {tag}: measured", False, "no measurement was taken (the stage before it failed)"); continue
+        bad = []; seen = [q["name"] for q in ov["panels"]]
+        for q in ov["panels"]:
+            for who, f in list(q["hiddenByStaff"].items()) + list(q["hiddenByPanel"].items()):
+                if f > 0.10: bad.append(f"{q['name']} {int(f * 100)}% behind {who}")
+            if not q["facing"]: bad.append(f"{q['name']} faces away from the viewer")
+        ok(f"people and panels, {tag}: no panel ({', '.join(seen)}) is more than 10% hidden behind a staff figure or another panel and each faces the viewer" , not bad, J({"problems": bad, "eye": ov["eye"], "panels": [(q["name"], q["at"], q["hiddenByStaff"], q["hiddenByPanel"]) for q in ov["panels"]]}))
+        cs = ov.get("cartVsStaff") or []; ip = ov.get("ivport")
+        if cs: ok(f"people and panels, {tag}: no staff figure stands in the drug cart top's space (legs or body)", not any(c["legs"] or c["body"] for c in cs), J(cs))
+        if ip: ok(f"people and panels, {tag}: no staff figure's body is within 15 cm of the IV port", all(c["dist"] > 0.15 and not c["inside"] for c in ip["nearestStaffM"]), J(ip))
+
+with sync_playwright() as p:
+    F = None
+    try: F = main(p)
+    except Exception as e:
+        import traceback; traceback.print_exc(); ok("the run completed", False, repr(e)[:400])
+    finally:
+        try:
+            if F is not None:
+                errs = [e for e in F.s.errs if "401" not in e]; gl = [w for w in F.s.warns if "GL_INVALID" in w]
+                ok("no page errors and no graphics errors in or out of the session (the one 401 line of a fresh data folder is not counted)", not errs and not gl, J((errs + gl)[:4]))
+                still = F.ev(X + ".presenting") if F.pg and not F.pg.is_closed() else None
+                ok("the XR session was never left from the first stage to the last (still presenting when the run ends)", still is True, str(still))
+        except Exception as e: print("final checks:", repr(e)[:200])
+        good = sum(1 for c in CHECKS if c["ok"]); json.dump({"checks": CHECKS, "stages": STAGES, "flat_only": FLAT_ONLY, "vitals": VITALS, "perf": PERFS, "overlap": [getattr(F, "overlap", None), getattr(F, "overlap2", None)] if F else None}, open(os.path.join(OUT, "xr_full_case.json"), "w"), indent=1)
+        print("\nSTAGE TABLE"); [print(f"  {q['n']:>2}  {q['how']:<34} {'ok' if q['ok'] else 'NOT OK':<7} {q['stage']}") for q in STAGES]
+        print("FLAT-ONLY STEPS:"); [print("  - " + q["step"] + ": " + q["why"]) for q in FLAT_ONLY]
+        print(f"xr_full_case_check: {good} of {len(CHECKS)} pass (EMULATED headset: IWER; no XR device)")
+        try: F.s.b.close()
+        except Exception: pass
+        sys.exit(0 if good == len(CHECKS) and all(q["ok"] for q in STAGES) else 1)

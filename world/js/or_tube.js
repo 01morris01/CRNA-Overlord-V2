@@ -438,6 +438,14 @@ export async function mountTube({ world, hands, periop, airway }) {
 
   const behind = () => cam.getWorldPosition(V()).addScaledVector(cam.getWorldDirection(tv), -0.3);      // out of the picture and within reach: offered only in the "In reach" row (js/reach_bar.js), never as a ring on the picture
   const kit = { name: 'orTube', input, ui, view, blades: BLADES,
+    /** For the XR hands (js/xr_hands.js): the tool a given hand source ('xr-left', 'xr-right') has taken hold of through input.feed ('scope' | 'tube' | null), and the place on that
+     *  tool where a hand would hold it NOW, in the room (the laryngoscope's handle, the tube at the grip in the air or just outside the lips once it is in the mouth: the same points the
+     *  claim above and the hand poses of js/handshow.js use). The instrument is moved by the hand's displacement and then held to the blade's path, so this is where the instrument IS, not where the hand is. */
+    dragTool(id) { const d = drags.get(id); return d && d.mode === 'pose' ? d.tool : null; },
+    gripOf(tool, out = V()) { if (!st || !ctx) return null;
+      if (tool === 'scope') { const b = blades[st.scope.blade]; if (!b) return null; b.obj.updateWorldMatrix(true, false); return b.obj.localToWorld(out.copy(b.handle[0]).lerp(b.handle[1], 0.5)); }
+      if (tool === 'tube') { tube.updateWorldMatrix(true, false); if (st.tube.where === 'mouth') return tube.localToWorld(onTube(clamp(ETT.LEN - st.tube.m.L - SHOW.LIPS_OUT_M - SHOW.TUBE_HOLD_OUT_M, 0.03, 0.14), out)); return (parts.grip || tube).getWorldPosition(out); }
+      return null; },
     begin(c) { ctx = c; C = c.C; ghost(false); ensure(); st = C.airwayKit ||= blank(); Object.assign(st, blank()); lastP = null; paths = {}; anims = []; drags.clear(); op = null; report = null; live = true; prev = { inProg: false, tubed: false, tube: !!(C && C.done.tube), bladeout: !!(C && C.done.bladeout), blade: !!(C && C.done.blade), circuit: !!(C && C.done.circuit), stylet: !!(C && C.done.stylet), cuff: !!(C && C.done.cuff) }; setPlunger(0); setBalloon(0); scope = mac.obj;
       home(mac.obj, 'scope', true); home(miller.obj, 'miller', true); home(syringe, 'syringe', true); c.own('tube'); c.own('circuit'); c.own('scope'); c.own('jaw');
       if (!hands || !C || !c.P) { home(tube, 'tube', true); return; } const act = (id) => c.act(id);
