@@ -25,7 +25,7 @@ import * as THREE from 'three';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const PINCH = { close: 0.025, open: 0.045 };      // meters between the two fingertips
 const REACH = { take: 0.07, other: 0.05, place: 0.10, instrument: 0.15, poke: 0.014, grace: 0.30 };
-const SETTLE = { speed: 0.25, max: 0.15, touch: 0.012 };      // a pinch is acted on once the pinch point has stopped moving (m/s), or 0.15 s after it closed, or the fingertips touch (12 mm): not at the first frame under 25 mm, when the point is still on its way      // meters from the pinch point; seconds a lost hand keeps what it holds
+const SETTLE = { speed: 0.25, max: 0.5, touch: 0.012, steady: 0.004 };      // a pinch is acted on once the pinch point has stopped moving (m/s) AND the gap between the fingertips has stopped closing (4 mm a frame), or 0.5 s after it closed, or the fingertips touch (12 mm): not at the first frame under 25 mm, when the point is still on its way      // meters from the pinch point; seconds a lost hand keeps what it holds
 const ROLL_STEP = 20 * Math.PI / 180;      // radians of wrist roll for one step of a knob
 const INSTRUMENTS = ['air:scope', 'air:scope:miller', 'air:tube'];
 const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
@@ -39,7 +39,7 @@ export const JOINT_NAMES = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal
 export function mountXRHands({ world, hands, root, ctrls, say, input = () => null, airway = () => null, bench = () => null, rayBusy = () => false, onMiss = () => {} }) {
   const GLOVE = new THREE.MeshStandardMaterial({ color: 0x8fb8cf, roughness: 0.55, metalness: 0, transparent: false });
   const Y = V3(0, 1, 0), a = V3(), b = V3(), c = V3(), d = V3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s3 = V3();
-  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, closedAt: V3(), grip: V3() }));
+  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, why: null, closedAt: V3(), thumb: V3(), grip: V3() }));
   for (const h of H) { h.anchor.name = 'xr-hand-anchor-' + h.i; root.add(h.anchor); }
   // The honest picture while an instrument is held by pose (6 Dec 2026, ENGINEERING ASSUMPTION, needs people with real hands to judge): the airway moves the laryngoscope and the tube by
   // the hand's DISPLACEMENT and then holds them to the blade's path (js/or_tube.js), so the instrument is not where the tracked hand is. The glove is drawn gripping the instrument
@@ -93,7 +93,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     if (!src || !c0.ray.visible) { h.pinchD = null; return; }
     if (isHand) {
       const t = jointPos(c0, 'thumb-tip', a), ix = jointPos(c0, 'index-finger-tip', b);
-      if (t && ix) { h.pinchD = t.distanceTo(ix); h.point.copy(t).add(ix).multiplyScalar(0.5); h.tip.copy(ix); h.hasJoints = true; h.ok = true; }
+      if (t && ix) { h.pinchD = t.distanceTo(ix); h.point.copy(t).add(ix).multiplyScalar(0.5); h.tip.copy(ix); h.thumb.copy(t); h.hasJoints = true; h.ok = true; }
       if (c0.grip.visible) { c0.grip.updateWorldMatrix(true, false); c0.grip.matrixWorld.decompose(c, h.quat, s3); }
       else { const j = c0.hand.joints && c0.hand.joints.wrist; if (j && j.visible) { j.updateWorldMatrix(true, false); j.matrixWorld.decompose(c, h.quat, s3); } }
     } else if (c0.grip.visible) {
@@ -114,13 +114,14 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     if (how === 'select') { h.sel = true; if (!h.pend) pend(h, true); return true; }      // the runtime says pinch, before its joints say so: wait a few frames to see where the fingers are (frame); if they never close, it was the ray's
     return start(h, how);
   }
-  function pend(h, ev = false) { h.pend = { t: 0, last: h.point.clone(), ev }; }
-  function start(h, how) {
+  function pend(h, ev = false) { note(h, 'pend' + (ev ? ':ev' : '')); h.pend = { t: 0, last: h.point.clone(), ev }; }
+  const LOGN = []; const note = (h, what) => { LOGN.push([Math.round(performance.now()), h.i, what, h.pinchD == null ? null : Math.round(h.pinchD * 1000), h.point.toArray().map((v) => +v.toFixed(3))]); if (LOGN.length > 40) LOGN.shift(); };
+  function start(h, how) { note(h, 'start:' + how);
     const c0 = ctrls[h.i], isHand = !!(c0.src && c0.src.hand); void how; void isHand;
     const P = h.point, near = hands.near(P, Math.max(REACH.take, REACH.other)), top = near[0];
     // a docked syringe (drawing up, js/drug_bench.js): WHERE the pinch is decides it. On the plunger's rod or thumb pad: the plunger is pulled by the hand, the volume following how far the
     // hand goes back along the syringe. On the barrel: the syringe is taken off the vial. Not the order in which a ray would meet things.
-    { const bk = bench(), hit = bk && bk.partNear ? bk.partNear(P) : null;
+    { const bk = bench(); h.dbgPts = bk && bk.partNear ? { P: bk.partNear(P, true), closedAt: bk.partNear(h.closedAt, true), tip: bk.partNear(h.tip, true), thumb: bk.partNear(h.thumb, true), at: P.toArray().map((v) => +v.toFixed(3)) } : null; const hit = bk && bk.partNear ? (bk.partNear(P) || (h.hasJoints && (bk.partNear(h.closedAt) || bk.partNear(h.tip) || bk.partNear(h.thumb)))) || null : null;      /* the pinch point, then where the fingers last met, then each fingertip: the point is still moving while the fingers close */ h.why = hit ? hit.part + (hit.docked ? ' docked ' : ' connected ') + hit.sid : 'no syringe part at the pinch';
       if (hit && hit.part === 'plunger' && !hit.docked) { const r = hands.direct.hold('push:' + hit.sid); if (r) { h.mode = 'hold'; h.id = 'push:' + hit.sid; h.closed = true; h.sawEnd = false; return true; } }      // at the IV port: the plunger is pushed for as long as it is held
       else if (hit && hit.part === 'plunger') { if (bk.pullStart(hit.sid, P) != null) { h.mode = 'pull'; h.pull = hit.sid; h.id = 'draw:' + hit.sid; h.closed = true; h.sawEnd = false; h.last = { type: 'pull', id: h.id }; return true; } }
       else if (hit && hit.part === 'barrel') { const id = 'syr:' + hit.sid; if (hands.direct.act(id) && hands.held && hands.held.id === id) { h.id = id; h.mode = 'held'; h.thing = hands.held; h.closed = true; h.sawEnd = false; hands.carryOn(h.anchor, [0, 0, 0]); anchorTo(h); return true; } } }
@@ -142,7 +143,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
   function anchorTo(h) { h.anchor.position.copy(h.point); h.anchor.quaternion.copy(h.quat); h.anchor.updateMatrixWorld(true); }
 
   // ------------------------------------------------------------------ opening
-  function end(h, why = 'open') {
+  function end(h, why = 'open') { note(h, 'end:' + h.mode + ':' + why);
     const mode = h.mode; h.mode = null; h.closed = false; h.sawEnd = false;
     if (mode === 'feed') { feedPose('end', h); }
     else if (mode === 'held') { const th = h.thing; h.thing = null; if (hands.held && th && hands.held === th) { const pl = placeNear(th, h); if (pl.length && hands.direct.act(pl[0].id)) { /* put on the place it was opened over */ } else { hands.back(); say('Put back.'); } } }
@@ -171,8 +172,8 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
       // closing and opening: a hand by its pinch, a controller by its squeeze (the runtime's own events call begin() too, in js/xr.js: begin is idempotent)
       const closed = closedNow(h) || (!!h.pend && h.pinchD != null && h.pinchD < PINCH.open);
       if (closed && !h.closed && !h.mode && !h.pend && !rayBusy(h.i)) { if (isHand) pend(h); else if (!begin(h, 'squeeze')) h.closed = true; }
-      if (h.pend) { if (!closed) { if (h.pend.ev && h.pend.t < 0.2) h.pend.t += dt; else { const ev = h.pend.ev; h.pend = null; if (ev && h.sel && c0.selecting && !rayBusy(h.i)) onMiss(h.i); h.sel = false; } } else { h.pend.t += dt; const sp = dt > 0 ? h.point.distanceTo(h.pend.last) / dt : 9; h.pend.last.copy(h.point);
-        if (sp < SETTLE.speed || h.pend.t > SETTLE.max || h.pinchD < SETTLE.touch) { h.pend = null; if (!start(h, 'select')) { h.closed = true; if (h.sel && ctrls[h.i].selecting) onMiss(h.i); } h.sel = false; } } }      /* closed on nothing: the ray's select is this pinch's */
+      if (h.pend) { if (!closed) { if (h.pend.ev && h.pend.t < 0.2) h.pend.t += dt; else { const ev = h.pend.ev; h.pend = null; if (ev && h.sel && c0.selecting && !rayBusy(h.i)) onMiss(h.i); h.sel = false; } } else { h.pend.t += dt; const sp = dt > 0 ? h.point.distanceTo(h.pend.last) / dt : 9, dD = Math.abs(h.pinchD - (h.pend.lastD ?? 9)); h.pend.last.copy(h.point); h.pend.lastD = h.pinchD;
+        if ((sp < SETTLE.speed && dD < SETTLE.steady) || h.pend.t > SETTLE.max || h.pinchD < SETTLE.touch) { h.pend = null; if (!start(h, 'select')) { h.closed = true; if (h.sel && ctrls[h.i].selecting) onMiss(h.i); } h.sel = false; } } }      /* closed on nothing: the ray's select is this pinch's */
       if (!closed && h.closed) { h.closed = false; if (h.mode) end(h); }
       // while closed
       if (closed && h.pinchD != null && h.pinchD < PINCH.open) h.closedAt.copy(h.point);      // where the fingers last met: opening spreads thumb and finger, which moves the pinch point a few centimetres, so a place is judged from here
@@ -194,7 +195,8 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     active: (i) => !!H[i].mode,
     lost: (i) => { const h = H[i]; if (h.mode) end(h, 'lost'); h.closed = false; h.pend = null; h.sel = false; },
     reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; } for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
-    state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
+    state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, why: h.why || null, dbgPts: h.dbgPts || null, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
+    log: () => LOGN.slice(),
     meshes: () => gloves.map((g) => (g ? { visible: g.g.visible, joints: g.joints.count, bones: g.bones.count } : null)),
     /** A joint of a drawn glove, in the room, as the glove draws it (for the emulated check: the drawn joint against the joint the device reported). */
     drawnJoint(i, name) { const g = gloves[i], k = JOINT_NAMES.indexOf(name); if (!g || k < 0) return null; g.joints.getMatrixAt(k, m4); return V3().setFromMatrixPosition(m4).toArray(); },

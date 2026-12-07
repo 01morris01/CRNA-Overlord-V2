@@ -127,15 +127,16 @@ export function mountBench({ world, hands, api }) {
 
   // ---------------------------------------------------------------- for a tracked hand (js/xr_hands.js): which part of a docked syringe a pinch is on, and drawing by pulling
   // The choice of PLUNGER or BARREL is made by where the pinch point is along the syringe, not by the order a ray meets things: behind the barrel's back end (the flange) is the plunger's
-  // exposed rod and thumb pad; on the barrel's length is the barrel. Engineering assumption (the 4.5 cm sideways reach, the 4 mm margin at the flange, 3 cm past the plunger's full travel).
+  // exposed rod and thumb pad; on the barrel's length is the barrel. Engineering assumption (the 4.5 cm sideways reach, the 4 mm margin at the flange, twice the plunger's travel and 8 cm past the flange).
   const _m4 = new THREE.Matrix4(), _l = V();
   function geoOf(row) { if (row._xrGeo) return row._xrGeo; const g = row.v.g; g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), body = new THREE.Box3(), root = row.v.plunger;
     const inP = (o) => { for (let q = o; q; q = q.parent) if (q === root) return true; return false; };
     g.traverse((o) => { if (!o.isMesh || !o.geometry || inP(o)) return; o.geometry.computeBoundingBox(); body.union(o.geometry.boundingBox.clone().applyMatrix4(_m4.copy(inv).multiply(o.matrixWorld))); });
     return (row._xrGeo = { z0: body.min.z, z1: body.max.z }); }
   /** { part: 'plunger' | 'barrel', sid, docked, r (m from the syringe's axis), z } for the docked (on a vial) or connected (at the IV port) syringe whose axis a point of the room is nearest to, or null when it is on none. */
-  function partNear(p) { let best = null;
-    for (const [sid, row] of api.rows) { if (!(row.docked || row.connected) || !row.v) continue; const g = row.v.g; g.updateMatrixWorld(true); const geo = geoOf(row), sc = g.getWorldScale(V()).z || 1, l = g.worldToLocal(_l.copy(p)), r = Math.hypot(l.x, l.y) * sc, back = row.v.capacity * row.v.perMl + 0.03;
+  function partNear(p, loose = false) { let best = null;
+    for (const [sid, row] of api.rows) { if (!(row.docked || row.connected) || !row.v) continue; const g = row.v.g; g.updateMatrixWorld(true); const geo = geoOf(row), sc = g.getWorldScale(V()).z || 1, l = g.worldToLocal(_l.copy(p)), r = Math.hypot(l.x, l.y) * sc, back = row.v.capacity * row.v.perMl * 2 + 0.08;      /* the rod is as long as the travel and the thumb pad sits beyond it */
+      if (loose && (!best || r < best.r)) best = { part: null, sid, docked: !!row.docked, r: +r.toFixed(4), z: +l.z.toFixed(4), z0: +geo.z0.toFixed(4), z1: +geo.z1.toFixed(4), back: +back.toFixed(3) };
       if (r > 0.045 || l.z > geo.z1 + 0.02 || l.z < geo.z0 - back) continue; if (!best || r < best.r) best = { part: l.z < geo.z0 + 0.004 ? 'plunger' : 'barrel', sid, docked: !!row.docked, r: +r.toFixed(4), z: +l.z.toFixed(4) }; }
     return best; }
   /** The hand has closed on the plunger at p: from now the volume follows how far p has moved back along the syringe's axis (pullMove), from the volume it already holds. */
