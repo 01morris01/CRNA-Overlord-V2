@@ -22,7 +22,7 @@
  *      and the finger's place on the glass, and the consumer decides what the movement means (js/or_tube.js: movement on a plane
  *      facing you while a tool is in the air; along the tool's path once it is in the mouth). With the mouse locked for looking
  *      round, the ray stays under a point that the mouse moves from the middle of the picture.
- *    WebXR (NOT written yet; this is where it plugs in). On each XR frame, for each input source with a grip or a hand:
+ *    WebXR (js/xr_hands.js, 6 Dec 2026, emulator only; it was the part marked "not written yet" here: a pinch of a tracked hand, or the squeeze of a controller, at the laryngoscope or the tube feeds 'xr-left' / 'xr-right' with the pinch point as pose.pos). On each XR frame, for each input source with a grip or a hand:
  *        input.feed(type, { id: 'xr-' + src.handedness, hand: src.handedness, ray: { origin, dir } from the target-ray space,
  *                           pose: { pos, quat } from the grip space (or the wrist / index-thumb pinch point of a tracked hand) })
  *      with 'start' on selectstart / squeezestart (or a pinch closing), 'move' every frame while closed, 'end' on selectend.

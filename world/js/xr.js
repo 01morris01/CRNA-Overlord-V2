@@ -53,6 +53,10 @@
  *  station) are on it. A panel with something typed into (input, select, textarea) still ends the session so that the page can show it.
  *  The two-handed syringe task and the bag in the hand are drawn in front of your eyes (they follow the head), as on a screen.
  *
+ *    - Your hands (js/xr_hands.js): tracked hands are drawn as a jointed glove (a stand-in at the grip for controllers); a pinch within reach of a thing
+ *      takes, places, presses, holds or turns it with the hand itself (wrist roll for a knob), and a pinch at the laryngoscope or the tube feeds the
+ *      hand's pose to the airway (js/or_manip.js). The ray stays for what is out of reach. Emulator only.
+ *
  *  For other code (the laryngoscope and tube by hand): a small source of where each hand is.
  *      const h = xr.hand('left' | 'right')       // always an object; h.tracked is false when that hand is not there
  *      h.tracked     boolean   an input source of that handedness is connected and has a pose this frame
@@ -68,6 +72,7 @@
  */
 import * as THREE from 'three';
 import { mirrorable, createPageView } from './xr_debrief.js';      // a flat panel of the page (the debrief, a bay's panel) read and drawn in the room, paged
+import { mountXRHands } from './xr_hands.js';
 
 const PREFS_KEY = 'overlord.xr.prefs.v1';
 const PANEL = { w: 0.90, h: 0.62, pw: 1536, ph: 1056, dist: 1.2, y: 1.32, side: 0.66 };      // meters, pixels, meters, eye-ish height, radians to the side of where you face
@@ -160,7 +165,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     new MutationObserver(offer).observe(document.body, { childList: true }); const hud = document.getElementById('caseHud'); if (hud) new MutationObserver(offer).observe(hud, { childList: true, subtree: true }); offer(); });
 
   // ------------------------------------------------------------------ things drawn in the room (made on first entry)
-  let root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
+  let xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
   const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1 || !!extra.transparent, opacity, toneMapped: false, fog: false, depthTest: false, ...extra });
   function build() {
     root = new THREE.Group(); root.name = 'xr'; root.visible = false; scene.add(root);
@@ -174,11 +179,12 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
       c.dot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 8), basic(0xffffff)); c.dot.renderOrder = 41; c.dot.visible = false; root.add(c.dot);
       c.palm = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), basic(0xf0b45a, 0.9)); c.grip.add(c.palm);      // where the hand is, when no controller model is drawn
       c.ray.addEventListener('connected', (e) => { c.src = e.data || null; if (c.src && c.src.handedness === 'right') active = i; });
-      c.ray.addEventListener('disconnected', () => { if (sel && sel.i === i) endSelect(i, true); c.src = null; c.selecting = c.squeezing = false; });
+      c.ray.addEventListener('disconnected', () => { if (xh) xh.lost(i); if (sel && sel.i === i) endSelect(i, true); c.src = null; c.selecting = c.squeezing = false; });
       c.ray.addEventListener('selectstart', () => startSelect(i)); c.ray.addEventListener('selectend', () => endSelect(i, false));
-      c.ray.addEventListener('squeezestart', () => { c.squeezing = true; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; });
+      c.ray.addEventListener('squeezestart', () => { c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
       root.add(c.ray, c.grip, c.hand); ctrls.push(c);
     }
+    xh = mountXRHands({ world, hands, root, ctrls, say, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i) });      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
   }
   function ring() { const m = new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 40), basic(0xffffff, 0.95, { side: THREE.DoubleSide })); m.renderOrder = 39; m.frustumCulled = false; root.add(m); return m; }
 
@@ -236,7 +242,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
    *  registered before it. */
   let ending = false;
   function ended() {
-    if (!session) return; session.removeEventListener('end', ended); session = null; ending = true;
+    if (!session) return; if (xh) xh.reset(); session.removeEventListener('end', ended); session = null; ending = true;
     setTimeout(() => { ending = false;
       try { hands.rayUp(); hands.aim(null); hands.carryOn(null); } catch (e) { console.warn('xr: hands', e); }
       sel = null; hot = null; root.visible = false; for (const c of ctrls) { c.selecting = c.squeezing = false; c.dot.visible = false; }
@@ -386,11 +392,13 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     return hot;
   }
   function startSelect(i) {
-    const c = ctrls[i]; if (!c || !session) return; c.selecting = true; if (sel) return; active = i; const h = point(); sel = { i, grab: null, dir: rayOf(c).direction.clone(), acc: 0 };
+    const c = ctrls[i]; if (!c || !session) return; c.selecting = true; if (xh && xh.begin(i, 'select')) return; rayStart(i); }
+  function rayStart(i) {
+    const c = ctrls[i]; if (!c || !session || sel) return; active = i; const h = point(); sel = { i, grab: null, dir: rayOf(c).direction.clone(), acc: 0 };
     if (h && h.type === 'thing') sel.grab = hands.rayDown();      // a bag or a plunger is held from now; a knob is taken hold of
   }
   function endSelect(i, lost) {
-    const c = ctrls[i]; if (c) c.selecting = false; if (!sel || sel.i !== i) return; const s = sel; sel = null;
+    const c = ctrls[i]; if (c) c.selecting = false; if (xh && xh.endSelect(i)) return; if (!sel || sel.i !== i) return; const s = sel; sel = null;
     if (s.grab) { hands.rayUp(); return; } if (lost || !session) return;
     const h = point(); if (!h) { if (hands.held) hands.pick(); return; }
     if (h.type === 'panel') { const row = casePanel.rows[h.row]; if (row) { try { row.fn(); } catch (e) { console.warn('xr: panel', e); } caseSig = ''; } return; }
@@ -415,7 +423,8 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (uncover) { world.covered = false; uncover = false; }
     if (f && baseRef) { const vp = f.getViewerPose(baseRef); if (vp) { const p = vp.transform.position, o = vp.transform.orientation; head.pos.set(p.x, p.y, p.z); head.quat.set(o.x, o.y, o.z, o.w); head.ok = true; } }
     if (needPlace && head.ok) { const first = !placed; applyPlace(); if (first) uncover = true; }      // the next frame is the first one drawn from the place
-    for (const c of ctrls) { c.line.visible = !!c.src && c.i === active; c.palm.visible = !!c.src && c.grip.visible; }
+    for (const c of ctrls) { c.line.visible = !!c.src && c.i === active; c.palm.visible = !!c.src && c.grip.visible && !(xh && xh.drawn(c.i)); }
+    if (xh) xh.frame(dt);
     if ((!ctrls[active] || !ctrls[active].src) && ctrls[1 - active] && ctrls[1 - active].src && !sel) active = 1 - active;
     const h = point(), c = ctrls[active];
     // a knob in the hand: sweeping the ray sideways turns it
@@ -453,6 +462,8 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     support, prefs, detect: detectXR, enter: (m) => enter(m || modeFor()), leave, card, go,
     /** Where a hand is: see the top of this file. */
     hand: (h) => handState(h === 'left' ? 'left' : 'right'),
+    /** Your hands drawn and what they take hold of (js/xr_hands.js): its state, for checks. */
+    get xrHands() { return xh; },
     get presenting() { return !!session || ending; }, get session() { return session; },
     on(fn) { listeners.push(fn); return () => listeners.splice(listeners.indexOf(fn), 1); },
     setPref(k, v) { prefs[k] = v; savePrefs(prefs); if (session && k === 'room') setRoom(roomShownFor(seeThrough)); if (session && k === 'height') needPlace = true; },
