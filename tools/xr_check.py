@@ -136,9 +136,9 @@ def full(p):
     s.ev(TRIG, ["right", 0]); s.wait(600); o1 = s.ev("__ov.hands.where('mach:o2').value"); turns = s.ev("__ov.hands.last.type"); shot("o2-turned")
     ok("full: holding the trigger on the oxygen flow control and sweeping the ray sideways turns it, a step at a time", g == {"id": "mach:o2", "kind": "turn"} and o0 != o1 and turns == "turn", json.dumps({"before": o0, "after": o1}))
 
-    # ---- a flat panel of the page opened from XR is closed again, and that is said
-    select("cart:drugs", settle=900); fg = st(); sheet_hidden = s.ev("document.getElementById('orKit').hidden")
-    ok("full: selecting the drug drawer (a flat panel of the page, invisible in a headset) does not leave it open behind you: it is closed and the room's panel says why", sheet_hidden and "flat panel" in fg["notice"] and s.ev("__ov.hands.last.id") == "cart:drugs", fg["notice"])
+    # ---- the drug drawer in a headset: no flat sheet, the drug cart's top is laid out in the room instead (world/js/drug_bench.js; tools/xr_drugs_check.py does the drawing up)
+    select("cart:drugs", settle=900); fg = st(); sheet_hidden = s.ev("document.getElementById('orKit').hidden"); bench_open = s.ev("__ov.periop.kits.find(k => k.name === 'drugs').bench.state().open")
+    ok("full: selecting the drug drawer (it used to open a flat sheet, invisible in a headset, which was closed again with a notice) now opens no flat sheet and gives no flat-panel notice: the drug cart's top, with its vials, syringes and labels, is laid out in the room", sheet_hidden and "flat panel" not in fg["notice"] and s.ev("__ov.hands.last.id") == "cart:drugs" and bench_open, fg["notice"])
 
     # ---- the other way to move: a place button on the panel; and hands instead of controllers
     s.ev("__iwer.primaryInputMode = 'hand'"); s.wait(900); hs = st(); joint = s.ev("(() => { const j = __ovxr.hand('right').joint('index-finger-tip'); return j ? j.position.toArray() : null; })()")
