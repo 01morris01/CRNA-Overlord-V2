@@ -23,6 +23,7 @@ import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D2R = Math.PI / 180;
 const FLOW_STEPS = [0, 0.2, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10];      // what one click or one drag step of a flow knob moves between (L/min); the flowmeter's scale tops at 10
 const DIAL_STEPS = { Sevoflurane: [0, 0.2, 0.4, 0.6, 0.8, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8], Isoflurane: [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5, 3, 4, 5], Desflurane: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18] };
+const VENT_STEPS = { tv: ['setTidalVolume', 50, 50, 1500, 'ventSetTV'], rr: ['setRespiratoryRate', 1, 4, 40, 'ventSetRR'], peep: ['setPeep', 1, 0, 20, 'ventSetPeep'], pi: ['setPressureAbovePeep', 1, 5, 40, 'ventSetPressure'] };      // [engine setting, step, lowest, highest, snapshot field]: the numbers of the flat sheet's STEP table (js/or_kit_ui.js), used by the 3D ventilator panel (js/xr_vent_panel.js)
 const APL_STEPS = [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70];      // 1 = SP (fully open)
 const GAS = { o2: ['o2FlowLPerMin', 'o2Flow', 'Oxygen'], air: ['airFlowLPerMin', 'airFlow', 'Air'], n2o: ['n2oFlowLPerMin', 'n2oFlow', 'Nitrous oxide'] };
 const near = (list, v) => { let k = 0; for (let i = 0; i < list.length; i++) if (Math.abs(list[i] - v) < Math.abs(list[k] - v)) k = i; return k; };
@@ -34,9 +35,10 @@ export async function mountMachineKit({ world, hands, periop = null }) {
   const A = (p) => new URL('../../' + p, import.meta.url).href;
   const [gCtl, spec, DATA, gBel, bspec] = await Promise.all([world.loadModel('models/machine/controls.glb').catch(() => null), fetch(A('assets/models/machine/controls.json')).then((r) => r.json()).catch(() => null), fetch(A('data/world/or-kit.json')).then((r) => r.json()).catch(() => null),
     world.loadModel('models/machine/bellows.glb').catch(() => null), fetch(A('assets/models/machine/bellows.json')).then((r) => r.json()).catch(() => null)]);
+  let VP = null; try { const { mountVentPanel } = await import('./xr_vent_panel.js'); VP = { make: mountVentPanel }; } catch (e) { console.warn('the ventilator panel for XR could not be loaded', e); }
   const SP = spec ? spec.controls : {}, BAG = (DATA && DATA.bag) || { squeezeMlPerSecond: 600, flushLPerMin: 35 };
   const fitted = new WeakMap();      // machine -> { ov, parts }
-  let ctx = null, C = null, mach = null, ov = null, parts = {}, own = {}, flush = null, squeezing = null, listeners = [], bel = null, belNow = { excursion: 1, mode: 'bag', phase: 0, vt: 0, source: 'rest' };
+  let vent = null, ctx = null, C = null, mach = null, ov = null, parts = {}, own = {}, flush = null, squeezing = null, listeners = [], bel = null, belNow = { excursion: 1, mode: 'bag', phase: 0, vt: 0, source: 'rest' };
   const rec = () => (C.orKit ||= { checkout: {}, picks: [], flushes: [], squeezes: 0, delivered: 0, maskOnAt: null, maskOffAt: null, preoxFromFlowmeters: null });
   const snap = () => C.runner.snapshot(), T = () => C.runner.simTime;
   const changed = () => { for (const f of listeners) { try { f(); } catch (e) { /* a listener's own trouble */ } } if (ctx) ctx.dirty(false); };
@@ -68,7 +70,7 @@ export async function mountMachineKit({ world, hands, periop = null }) {
 
   // ------------------------------------------------------------------ what the controls do (one place for the 3D machine and the sheet)
   const api = {
-    get C() { return C; }, data: DATA, steps: { FLOW_STEPS, DIAL_STEPS, APL_STEPS },
+    get C() { return C; }, data: DATA, steps: { FLOW_STEPS, DIAL_STEPS, APL_STEPS, VENT: VENT_STEPS },
     on(fn) { listeners.push(fn); return () => listeners.splice(listeners.indexOf(fn), 1); },
     flow(gas) { return +snap()[GAS[gas][1]] || 0; },
     setFlow(gas, v) { if (!C) return null; if (flush && gas === 'o2') return { ok: false, say: 'Let go of the flush first.' }; const r = C.vent({ [GAS[gas][0]]: Math.max(0, Math.min(10, +v)) }); changed(); return { ok: r.ok, say: `${GAS[gas][2]} ${(+api.flow(gas)).toFixed(1)} L/min.` }; },
@@ -84,6 +86,8 @@ export async function mountMachineKit({ world, hands, periop = null }) {
     setMode(m) { if (!C) return null; const r = C.vent({ mode: m }); changed(); return r; },
     toggleBagVent() { return api.setMode(api.mode() === 0 ? 1 : 0); },
     setVent(patch) { if (!C) return null; const r = C.vent(patch); changed(); return r; },
+    /** One step of a ventilator setting up or down: the same arithmetic as the flat sheet's minus and plus (js/or_kit_ui.js). */
+    stepVent(k, dir) { const t = VENT_STEPS[k]; if (!C || !t) return null; const [key, by, lo, hi, field] = t, cur = +snap()[field] || 0; return api.setVent({ [key]: Math.min(hi, Math.max(lo, Math.round((cur + dir * by) / by) * by)) }); },
     // ---- O2 flush: held. Real: 35-75 L/min of O2 to the common gas outlet, bypassing the vaporizers. Here: BAG.flushLPerMin added to the
     // simulator's fresh gas while held, and the vaporizer's dial scaled so its output is diluted by that gas. Both are put back on release.
     flushStart() { if (!C || flush) return; const s = snap(), fgf = (+s.o2Flow || 0) + (+s.airFlow || 0) + (+s.n2oFlow || 0), add = BAG.flushLPerMin || 35;
@@ -135,7 +139,7 @@ export async function mountMachineKit({ world, hands, periop = null }) {
     turn('mach:apl', P.apl_knob, 'APL valve', () => (api.apl() <= 1 ? 'SP, fully open' : `${Math.round(api.apl())} cmH2O`), (n) => api.stepApl(n), { pad: 0.03 });
     if (P.bag_vent_switch) hands.add({ id: 'mach:bagvent', group: 'case', kind: 'press', obj: P.bag_vent_switch, pad: 0.03, reach: 1.5, label: 'Bag / vent selector', get: () => (api.mode() === 0 ? 'BAG' : 'VENT'), verb: () => (api.mode() === 0 ? 'Switch to VENT' : 'Switch to BAG'), use: () => { api.toggleBagVent(); } });
     if (P.o2_flush) hands.add({ id: 'mach:flush', group: 'case', kind: 'hold', obj: P.o2_flush, pad: 0.026, reach: 1.5, label: 'O₂ flush', verb: 'Press and hold', get: () => (flush ? 'flushing' : null), start: () => api.flushStart(), end: () => api.flushEnd() });
-    if (f.own.body && api.openSheet) hands.add({ id: 'mach:open', group: 'case', kind: 'press', obj: f.own.body, reach: 1.6, whileHolding: false, label: 'Anesthesia machine', verb: 'Open its controls', use: () => { api.openSheet('machine'); } }); }
+    if (f.own.body && api.openSheet) hands.add({ id: 'mach:open', group: 'case', kind: 'press', obj: f.own.body, reach: 1.6, whileHolding: false, label: 'Anesthesia machine', verb: 'Open its controls', when: () => !world.xrOn, use: () => { api.openSheet('machine'); } }); }      /* in an XR session the controls are on the machine itself (js/xr_vent_panel.js); the flat sheet cannot be seen there */
 
   // ------------------------------------------------------------------ the controls show the engine
   const AX = { z: V(0, 0, 1), y: V(0, 1, 0), x: V(1, 0, 0) }, q1 = new THREE.Quaternion();
@@ -164,9 +168,9 @@ export async function mountMachineKit({ world, hands, periop = null }) {
     return { excursion: +(1 - out).toFixed(4), mode: 'vent', phase: +phase.toFixed(3), vt: Math.round(vt), source: engine ? 'engine breath phase' : 'set rate', inspiring: phase < ti }; }
 
   const kit = { name: 'orMachine', api,
-    begin(c) { ctx = c; C = c.C; mach = c.machine; if (!C || !mach) return; const f = fit(mach); ov = f.ov; parts = f.parts; own = f.own; bel = f.bel ? { mesh: f.bel, i: f.belIdx } : null; rec(); things(); show(); changed(); },
-    end() { if (flush) api.flushEnd(); squeezing = null; for (const id of ['mach:o2', 'mach:air', 'mach:n2o', 'mach:sevo', 'mach:iso', 'mach:apl', 'mach:bagvent', 'mach:flush', 'mach:open']) hands.remove(id); if (ov) for (const k of Object.values(parts)) if (k.userData.rest) { k.position.copy(k.userData.rest.pos); k.quaternion.copy(k.userData.rest.quat); } ctx = null; C = null; mach = null; ov = null; },
-    update() { if (!C || !ctx) return; show(); const s = snap(), d = C.done, P = periop && periop.props;
+    begin(c) { ctx = c; if (VP && !vent) vent = VP.make({ world, hands, machine: api, periop }); try { vent && vent.begin(c); } catch (e) { console.warn('xr vent panel', e); } C = c.C; mach = c.machine; if (!C || !mach) return; const f = fit(mach); ov = f.ov; parts = f.parts; own = f.own; bel = f.bel ? { mesh: f.bel, i: f.belIdx } : null; rec(); things(); show(); changed(); },
+    end() { try { vent && vent.end(); } catch (e) { console.warn('xr vent panel', e); } if (flush) api.flushEnd(); squeezing = null; for (const id of ['mach:o2', 'mach:air', 'mach:n2o', 'mach:sevo', 'mach:iso', 'mach:apl', 'mach:bagvent', 'mach:flush', 'mach:open']) hands.remove(id); if (ov) for (const k of Object.values(parts)) if (k.userData.rest) { k.position.copy(k.userData.rest.pos); k.quaternion.copy(k.userData.rest.quat); } ctx = null; C = null; mach = null; ov = null; },
+    update() { if (!C || !ctx) return; show(); try { vent && vent.update(); } catch (e) { console.warn('xr vent panel', e); } const s = snap(), d = C.done, P = periop && periop.props;
       if (bel) { belNow = bellowsNow(s); bel.mesh.morphTargetInfluences[bel.i] = belNow.excursion; }
       // the mask through the circuit: the case's step "Mask on, 100% oxygen" (its own words) is recorded when the flowmeters give 100% oxygen
       if (C.maskOn && !d.preox && s.airwayDevice === 'mask' && !s.intubationInProgress && s.fio2 >= 0.995 && +s.o2Flow >= (BAG.preoxO2LPerMin || 10) - 1e-6) {      /* the simulator calls any oxygen-only flow 100%, even 0.2 L/min: the app's own pre-oxygenation flow is asked for too (or-kit.json bag.preoxNote) */ const k = rec(), at = T(); d.preox = { t: at, note: `mask on through the circuit, 100% oxygen at ${(+s.o2Flow).toFixed(1)} L/min from the flowmeters`, value: null, spo2: C.mon.spo2 ? Math.round(s.spo2) : null }; C.preoxAt ??= at; k.preoxFromFlowmeters = at; ctx.say(`Mask on, 100% oxygen: ${(+s.o2Flow).toFixed(1)} L/min from the flowmeters.`); ctx.dirty(); }
@@ -180,7 +184,7 @@ export async function mountMachineKit({ world, hands, periop = null }) {
         <p class="fine">PROPOSED SCORING, UNREVIEWED: not part of the rubric score above and not a grade. Items from ${src ? esc(src.by.split(';')[0]) + ', ' + esc(src.title) : 'the 2008 ASA pre-anesthesia checkout'}. The simulation has no machine faults, so every item can only come out normal.</p><ol class="rub">${rows}</ol>
         ${k.picks.length ? `<h3>Taken from the carts</h3><ul class="plain log">${k.picks.map((q) => `<li><b>${mmss(q.t)}</b> ${esc(q.name)} <span class="fine">(${q.cart} cart)</span></li>`).join('')}</ul><p class="fine">Recorded only: the simulation does not model blade, tube or adjunct choice.</p>` : ''}
         <h3>Bag, mask and flush</h3><p class="fine">${k.maskOnAt != null ? `Mask on through the circuit at ${mmss(k.maskOnAt)}${k.preoxFromFlowmeters != null ? `; 100% oxygen from the flowmeters at ${mmss(k.preoxFromFlowmeters)}` : ''}. ` : 'The mask was not put on through the circuit. '}${k.squeezes} squeeze${k.squeezes === 1 ? '' : 's'} of the bag (${Math.round(k.delivered)} mL reached the patient in all). ${k.flushes.length ? `O₂ flush used ${k.flushes.length} time${k.flushes.length === 1 ? '' : 's'}.` : 'O₂ flush not used.'}</p>`; },
-    state() { return { bellows: bel ? { ...belNow } : null, fitted: !!ov, parts: Object.keys(parts), flushing: !!flush, apl: C ? C.apl : null, maskOn: !!(C && C.maskOn), checkout: C && C.orKit ? Object.keys(C.orKit.checkout) : [], picks: C && C.orKit ? C.orKit.picks.map((q) => q.id) : [], knobs: ov ? { o2: +(+parts.knob_o2.userData.deg || 0).toFixed(1), air: +(+parts.knob_air.userData.deg || 0).toFixed(1), sevo: +(+parts.sevo_dial.userData.deg || 0).toFixed(1), apl: +(+parts.apl_knob.userData.deg || 0).toFixed(1), o2Bobbin: +parts.bobbin_o2_coarse.position.y.toFixed(4) } : null }; },
+    state() { return { vent: vent ? vent.state() : null, bellows: bel ? { ...belNow } : null, fitted: !!ov, parts: Object.keys(parts), flushing: !!flush, apl: C ? C.apl : null, maskOn: !!(C && C.maskOn), checkout: C && C.orKit ? Object.keys(C.orKit.checkout) : [], picks: C && C.orKit ? C.orKit.picks.map((q) => q.id) : [], knobs: ov ? { o2: +(+parts.knob_o2.userData.deg || 0).toFixed(1), air: +(+parts.knob_air.userData.deg || 0).toFixed(1), sevo: +(+parts.sevo_dial.userData.deg || 0).toFixed(1), apl: +(+parts.apl_knob.userData.deg || 0).toFixed(1), o2Bobbin: +parts.bobbin_o2_coarse.position.y.toFixed(4) } : null }; },
   };
   return kit;
 }
