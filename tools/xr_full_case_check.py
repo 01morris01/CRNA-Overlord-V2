@@ -400,12 +400,13 @@ def main(p):
         with stage(F, 8, "the drugs act: advance the case clock; the engine shows loss of consciousness, apnoea and relaxation") as r:
             flat_only("case clock speed", "the case's 1x / 2x / 8x buttons are on the flat case panel; the XR case panel has none, so the run sets the clock's speed with a direct call (C.setSpeed)")
             F.case_run("(C.setSpeed(8), 1)");
-            bis0 = F.snap().get("bis")
+            bis0 = F.snap().get("bis"); lo = 99; rr_lo = 99
             for _ in range(60):
                 F.wait(2500); sn = F.snap()
-                if (sn.get("bis") or 99) < 60 and (sn.get("spontaneousRR") or 0) < 1 and (sn.get("tofRatio") or 1) < 0.3: break
+                lo = min(lo, sn.get("bis") or 99); rr_lo = min(rr_lo, sn.get("spontaneousRR") if sn.get("spontaneousRR") is not None else 99)
+                if lo < (bis0 or 93) - 15 and (sn.get("tofRatio") or 1) < 0.3: break      # stop as soon as the effect is there: the patient is not being ventilated while the clock runs
             F.case_run("(C.setSpeed(1), 1)"); sn = F.snap(); r["engine"] = sn
-            ok("8: the engine shows the drugs' effect: bispectral index %s, spontaneous rate %s, train-of-four ratio %s" % (sn.get("bis"), sn.get("spontaneousRR"), sn.get("tofRatio")), (sn.get("bis") or 99) < (bis0 or 93) - 15 and (sn.get("tofRatio") or 1) < 0.9, J({"bis_before": bis0, **{k: sn.get(k) for k in ("bis", "spontaneousRR", "tofRatio", "status", "spo2", "hr", "map")}}))
+            ok("8: the engine shows the drugs' effect: lowest bispectral index %s (from %s), spontaneous rate then %s, train-of-four ratio %s" % (lo, bis0, sn.get("spontaneousRR"), sn.get("tofRatio")), lo < (bis0 or 93) - 15 and (sn.get("tofRatio") or 1) < 0.9, J({"bis_before": bis0, "bis_lowest_seen": lo, "spontaneous_rate_lowest_seen": rr_lo, **{k: sn.get(k) for k in ("bis", "spontaneousRR", "tofRatio", "status", "spo2", "hr", "map")}}))
             # the case's own steps for the induction, by ray
             got = {}
             for aid, label, ph in (("lash", "eyelash reflex", "Induce"), ("mask", "Mask-ventilate", "Induce"), ("apnea", "Confirm unconsciousness and apnea", "Induce"), ("reassess1", "Re-assess the vital signs", "Induce"), ("eyes", "Tape the eyes", "Induce"), ("tof", "train of four", "Induce"), ("callready", "ready to intubate", "Induce")):
