@@ -63,7 +63,10 @@ OVERLAP = """async (view) => { const T = await import('three'), w = __ov.world, 
   return out; }"""
 
 PERF = """async (ms) => { const x = __ovxr, r = __ov.world.renderer, f0 = x.state().frames, t0 = performance.now(); await new Promise((q) => setTimeout(q, ms)); const f1 = x.state().frames, t1 = performance.now(); const i = r.info;
-  return { fps: +((f1 - f0) / ((t1 - t0) / 1000)).toFixed(1), frames: f1 - f0, seconds: +((t1 - t0) / 1000).toFixed(1), calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, lines: i.render.lines, points: i.render.points }; }"""
+  const vis = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; }, tris = (m) => { const g = m.geometry; if (!g) return 0; const n = g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0); return n * (m.isInstancedMesh ? m.count : 1); }, by = {};
+  __ov.world.scene.children.forEach((c) => { let t = 0, meshes = 0; c.traverse((m) => { if (m.isMesh && vis(m)) { t += tris(m); meshes++; } }); if (t > 0) by[(c.name || c.type) + (c.userData && c.userData.role ? ':' + c.userData.role : '')] = [Math.round(t), meshes]; });
+  const top = Object.entries(by).sort((a, b) => b[1][0] - a[1][0]).slice(0, 10), staff = (__ov.periop.team.figs || []).map((f) => { let t = 0, n = 0; f.root.traverse((m) => { if (m.isMesh && vis(m)) { t += tris(m); n++; } }); return [f.role, Math.round(t), n]; });
+  return { fps: +((f1 - f0) / ((t1 - t0) / 1000)).toFixed(1), frames: f1 - f0, seconds: +((t1 - t0) / 1000).toFixed(1), calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, lines: i.render.lines, points: i.render.points, largestByTopLevelObject: top, staffTriangles: staff }; }"""
 STAGES, CHECKS, FLAT_ONLY, VITALS, PERFS = [], [], [], [], []
 def ok(name, cond, detail=""):
     CHECKS.append({"name": name, "ok": bool(cond), "detail": str(detail)[:2500]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:2500] if detail else ""), flush=True); return bool(cond)
@@ -112,7 +115,8 @@ class Full:
             if err < 0.003: break
         return self.ev(NUDGE, [h, P])
     def calibrate(self, h):
-        far = add(self.head(), [0.25 if h == "right" else -0.25, -0.45, -0.45]); self.go_to(h, far); self.wait(200); o = self.hs(h)["point"]; self.pinch(h, 1, 600); c = self.hs(h)["point"]; self.pinch(h, 0, 500); self.OFF[h] = sub(c, o); return self.OFF[h]
+        far = add(self.head(), [0.25 if h == "right" else -0.25, -0.45, -0.45])
+        self.go_to(h, far); self.wait(200); o = self.hs(h)["point"]; self.pinch(h, 1, 600); c = self.hs(h)["point"]; self.pinch(h, 0, 500); self.OFF[h] = sub(c, o); return self.OFF[h]
     def close_on(self, h, P, settle=650):
         self.go_to(h, sub(P, self.OFF[h])); self.wait(250); self.pinch(h, 1.0, settle); return dist(self.hs(h)["point"], P)
     def open_at(self, h, P=None, settle=700):
@@ -134,7 +138,16 @@ class Full:
         """A person steps and leans to a thing and looks at it: the head only (the hands stay where they are)."""
         self.ev(LOOKAT, [P, d, up]); self.wait(500)
     # ------------------------------------------------------------------ the ray (a tracked hand pointing, pinching)
-    def aim(self, at, hand="right", settle=350): self.ev(AIM, [hand, at, 0]); self.wait(settle)
+    def aim(self, at, hand="right", settle=350):
+        """Point a hand at a place in the room. A closed tracked hand within reach of something takes it (a pinch near the laryngoscope or the tube grabs it, near a vial takes the syringe), as a person's would: so the pointing hand is
+        put where nothing is within 12 cm of it, and the pose is tried from several places (lateral, forward, up from the eyes) until that is so."""
+        for lat, fwd, up in ((0.2, 0.22, 0.06), (0.35, 0.12, 0.18), (0.45, 0.05, 0.30), (0.2, 0.22, -0.30), (0.3, 0.1, 0.4)):
+            aim_js = AIM.replace("hand === 'left' ? -0.2 : 0.2", "hand === 'left' ? -%s : %s" % (lat, lat)).replace("addScaledVector(f, 0.22)", "addScaledVector(f, %s)" % fwd).replace("from.y += 0.06", "from.y += %s" % up)
+            self.ev(aim_js, [hand, at, 0]); self.wait(250)
+            pt = self.hs(hand)["point"]; ins = [self.where(i) for i in ("air:scope", "air:scope:miller", "air:tube")]
+            near = self.ev("(p) => __ov.hands.near(new (__ov.world.camera.position.constructor)(...p), 0.12).map(q => q.id)", pt)
+            if not near and all(not w or not w.get("at") or dist(w["at"], pt) > 0.22 for w in ins): break
+        self.wait(settle)
     def ray_pinch(self, hand="right", hold=220, settle=450): self.ev(TRIG, [hand, 1]); self.wait(hold); self.ev(TRIG, [hand, 0]); self.wait(settle)
     def ray_select(self, at, **kw): hd = kw.pop("hand", "right"); self.aim(at, hd); self.ray_pinch(hd, **kw)
     def row_at(self, rid): return self.ev("(i) => " + X + ".rowAt(i)", rid)
@@ -192,6 +205,10 @@ def stage(F, num, name):
     """Decorator-free stage runner: returns a record the stage fills in; exceptions make it 'failed' and the run goes on."""
     class _S:
         def __enter__(self_):
+            try:      # nothing is carried from one stage into the next by accident: a thing still in a hand from the stage before is put back where it lives, and said
+                h_ = F.ev("__ov.hands.held && __ov.hands.held.id")
+                if h_: print("   [stage start] still holding", h_, "-> put back", flush=True); F.ev("__ov.hands.back()")
+            except Exception: pass
             self_.rec = {"n": num, "stage": name, "how": "?", "ok": False, "notes": []}; STAGES.append(self_.rec); F.cur = self_.rec; print(f"\n=== stage {num}: {name}", flush=True); return self_.rec
         def __exit__(self_, et, ev, tb):
             if et is not None:
@@ -221,7 +238,7 @@ def main(p):
         flat_only("the 'Enter XR' button", "the session is requested by a page button (the browser needs a user gesture); the run calls the same function the button calls (__ovxr.enter) and never leaves the session after it")
         res = F.ev("(async () => { try { return await __ovxr.enter('immersive-ar'); } catch (e) { return String(e); } })()")
         pg.wait_for_function(X + ".presenting && " + X + ".state().placed && " + X + ".state().frames > 5", timeout=30000); F.wait(2000)
-        F.ev("__iwer.primaryInputMode = 'hand'"); F.wait(1500); F.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()"); F.wait(400)
+        F.ev("__iwer.primaryInputMode = 'hand'"); F.ev("(() => { window.__sq = 0; __ovxr.session.addEventListener('squeezestart', () => { window.__sq++; }); })()"); F.wait(1500); F.ev("(() => { for (const h of ['left', 'right']) __iwer.hands[h].updatePinchValue(0); })()"); F.wait(400)
         e = F.st(); r["how"] = "flat-only (the entry) then hand"; r["ok"] = bool(e["presenting"] and e["page"]["open"]); F.shot("bay-panel-in-the-room")
         ok("1: the session is presenting with the pre-op bay's panel drawn in the room, hands tracked", e["presenting"] and e["page"]["open"] and e["sources"][0]["kind"] == "hand", J({"rows": e["panel"]["rows"][:6], "sources": e["sources"]}))
     if STOP <= 1: return F
@@ -279,7 +296,10 @@ def main(p):
         key = drug.replace(" ", "_")
         if F.st()["place"] != "worktop": F.press_row("place:worktop", settle=1600)
         if not F.ev(K + ".bench.state().open"):
-            F.look_dir(F.where("cart:drugs")["at"]); F.ray_select(F.where("cart:drugs")["at"], settle=1500)
+            F.look_dir(F.where("cart:drugs")["at"]); F.aim(F.where("cart:drugs")["at"]); st_ = F.st(); print("DBGCART", J({"hot": st_["hot"], "notice": st_["notice"], "place": st_["place"], "where": F.where("cart:drugs"), "held": F.held(), "panel": st_["panel"]["at"]}), flush=True); F.ray_pinch(settle=1500)
+        for _ in range(20):
+            if F.ev(K + ".bench.state().cart"): break
+            F.wait(500)
         cart = F.ev(K + ".bench.state().cart"); F.stand_at([cart[0], cart[1] + 0.05, cart[2]], 0.6, 0.35)
         for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
         F.wait(300)
@@ -341,7 +361,7 @@ def main(p):
         with stage(F, 7, "give the induction agent and the relaxant: carry each syringe to the IV port and push by holding the plunger") as r:
             c0 = F.snap(); ce0 = {k: c0.get(k) for k in c0 if k.lower().endswith("ce") or k in ("bis", "tofRatio", "tof")}
             res = {}
-            for sid, drug, secs, key in (("sb4", "Propofol", 14.0, "propofolCe"), ("sb2", "Rocuronium", 6.0, "rocuroniumCe")):
+            for sid, drug, secs, key in (("sb4", "Propofol", 32.0, "propofolCe"), ("sb2", "Rocuronium", 9.0, "rocuroniumCe")):      # seconds the plunger is held: TEST INPUTS (the push rate is the game's, about 0.65 mL a second), long enough to empty each syringe
                 F.press_row("place:worktop", settle=1500) if F.st()["place"] != "worktop" else None
                 cart = F.ev(DRUGS + ".bench.state().cart"); F.stand_at([cart[0], cart[1] + 0.05, cart[2]], 0.6, 0.35)
                 for h in ("left", "right"): F.ev(SETQ, [h, [0, 0, 0, 1]])
@@ -620,6 +640,7 @@ with sync_playwright() as p:
             if F is not None:
                 errs = [e for e in F.s.errs if "401" not in e]; gl = [w for w in F.s.warns if "GL_INVALID" in w]
                 ok("no page errors and no graphics errors in or out of the session (the one 401 line of a fresh data folder is not counted)", not errs and not gl, J((errs + gl)[:4]))
+                sq = F.ev("window.__sq"); ok("device facts (owner's XREAL Aura, 7 Dec 2026): the whole case was done with tracked hands only (pinch, pull, open, wrist roll, fingertip, pointing hand) and the runtime fired %s squeeze events: nothing in the run needs a squeeze or a controller-only gesture" % sq, sq == 0, str(sq))
                 still = F.ev(X + ".presenting") if F.pg and not F.pg.is_closed() else None
                 ok("the XR session was never left from the first stage to the last (still presenting when the run ends)", still is True, str(still))
         except Exception as e: print("final checks:", repr(e)[:200])
