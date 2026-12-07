@@ -17,6 +17,11 @@
  *  returns both sides for checks. The label carries the drug's name, its concentration with units and the drawn volume.
  *  The valve of the IV line is one rigid piece on a flexible line: when your hands take it (js/handshow.js) it comes up off
  *  the arm and the line is redrawn to it; otherwise it lies where the model has it.
+ *  Drawing up by hand (js/drug_bench.js): empty syringes lie on a bench beside the machine ("blanks": records that are not in the case's
+ *  C.syringes yet). The first 0.1 mL drawn from a vial turns a blank into a real record (commit(): the same shape C.draw makes, with the
+ *  volume and mg = volume x the formulary's concentration), and from then on the syringe is the same kind of row as one drawn in the
+ *  flat Drugs tab: the same take, port and push path above. A syringe nobody has labelled says so (record.unlabelled) and its readout
+ *  does not name the drug; the engine still gets what is actually in it.
  *  Not modeled: dead space in the port and line (a flush is not needed for the drug to count), the speed of the push changing the
  *  drug's effect (the engine takes each part as a bolus).
  */
@@ -24,6 +29,7 @@ import * as THREE from 'three';
 import { DRUG_CLASS, fmtDose } from './cases.js';
 import { bodySites } from './body.js';
 import { mountHandShow } from './handshow.js';
+import { mountBench } from './drug_bench.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ID_MM = { 3: 8.66, 5: 12.07, 10: 14.43, 20: 19.13 };      // inside diameter of common US Luer-lock syringes (BD), mm
@@ -36,7 +42,7 @@ export async function mountDrugs({ world, hands }) {
   const MODEL = { 3: g3, 5: g5, 10: g10, 20: g20 }, extras = (g, key) => { try { let o = null; g.scene.traverse((q) => { if (!o && q.userData && q.userData[key]) o = q.userData[key]; }); return o ? (typeof o === 'string' ? JSON.parse(o) : o) : null; } catch { return null; } };
   const VIAL_INFO = gVial ? extras(gVial, 'vial') || {} : null, PORT_INFO = gPort ? extras(gPort, 'iv_port') || {} : {};
   const show = await mountHandShow({ world, hands }).catch((e) => { console.warn('hands: not shown', e); return null; });      // the picture of your own hands on this one task (js/handshow.js); the kit works the same without it
-  let ctx = null, C = null, P = null, rows = new Map(), port = null, portThing = null, onPort = null, pushing = null, flushT = 0, siteCache = null, line = null;
+  let ctx = null, C = null, P = null, bench = null, blanks = [], rg = null, rows = new Map(), port = null, portThing = null, onPort = null, pushing = null, flushT = 0, siteCache = null, line = null;
 
   // ---------------------------------------------------------------- a syringe you can see: barrel, plunger, tip, label
   function label(s) {
@@ -71,9 +77,43 @@ export async function mountDrugs({ world, hands }) {
   function make(s) { const v = fromModel(s) || standIn(s); v.g.name = 'syringe_' + s.id; v.g.userData.sid = s.id; return v; }
   /** The plunger where the record says it is: drawn volume minus what has been given. */
   const volOf = (s) => s.volMl || 10, mgPerMlOf = (s) => s.mgPerMl || s.totalMg / volOf(s);      // a drug with no stated concentration is drawn as 10 mL
-  function plungerTo(row) { const s = row.s, left = Math.max(0, volOf(s) * (1 - (s.givenMg + (row.pending || 0)) / s.totalMg)); row.left = left; const dr = show && show.drawing(row); row.v.plunger.position.z = row.v.z0 - row.v.travel(dr ? dr.mL : left); return left; }
+  function plungerTo(row) { const s = row.s, left = s.blank || !(s.totalMg > 0) ? 0 : Math.max(0, volOf(s) * (1 - (s.givenMg + (row.pending || 0)) / s.totalMg)); row.left = left; const dr = show && show.drawing(row); row.v.plunger.position.z = row.v.z0 - row.v.travel(dr ? dr.mL : left); return left; }
   /** What a syringe shows, read back from the model itself: the volume at the stopper's line, and the label's words. */
   const shownMl = (row) => (row.v.z0 - row.v.plunger.position.z) / row.v.perMl;
+  // ---------------------------------------------------------------- what a syringe says about itself (and what it does not)
+  const unlabelledOf = (s) => !!s.blank || !!s.unlabelled, mlTxt = (v) => `${(Math.round(v * 10) / 10).toFixed(1)} mL`, mgRound = (v) => Math.round(v * 1e9) / 1e9;
+  /** What a hand sees of a syringe's name: a labelled one names its drug; an unlabelled one does not (the room knows what is in it, the student has to). */
+  const nameOf = (row) => (unlabelledOf(row.s) ? (row.s.blank ? `Empty ${row.v.capacity} mL syringe` : `Unlabelled ${row.v.capacity} mL syringe`) : row.s.label);
+  /** The lines of the readout on or beside a syringe: drug, volume to 0.1 mL, mg (or mcg). An unlabelled syringe shows its volume only. */
+  function readoutLines(row) { const s = row.s, size = `${row.v.capacity} mL syringe`;
+    if (s.blank) return ['EMPTY', mlTxt(0), size]; if (s.unlabelled) return ['UNLABELLED', mlTxt(row.left), size];
+    return [s.drug, mlTxt(row.left), fmtDose(mgRound(row.left * mgPerMlOf(s)), s.unit)]; }
+  const readoutText = (row) => readoutLines(row).join('  ·  ');
+  function drawReadout(row) { const lines = readoutLines(row), unl = unlabelledOf(row.s), key = lines.join('|') + (unl ? 'u' : row.s.cls); if (row.roKey === key && row.ro) return; row.roKey = key;
+    const c = row.roCanvas || (row.roCanvas = document.createElement('canvas')); c.width = 512; c.height = 200; const g = c.getContext('2d'), col = unl ? '#c98a1b' : (DRUG_CLASS[row.s.cls] || DRUG_CLASS.other || ['', '#888'])[1];
+    g.clearRect(0, 0, 512, 200); g.fillStyle = 'rgba(10,12,16,0.86)'; g.beginPath(); g.roundRect(0, 0, 512, 200, 22); g.fill(); g.fillStyle = col; g.beginPath(); g.roundRect(0, 0, 512, 22, [22, 22, 0, 0]); g.fill();
+    g.fillStyle = '#ffffff'; g.font = '700 58px sans-serif'; g.fillText(lines[0], 22, 84, 468); g.font = '600 62px ui-monospace, Menlo, monospace'; g.fillText(lines[1], 22, 150, 300); g.font = '500 40px sans-serif'; g.fillStyle = '#d6d9de'; g.fillText(lines[2], unl ? 22 : 330, unl ? 190 : 148, unl ? 468 : 170);
+    if (!row.ro) { const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; row.ro = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); row.ro.scale.set(0.09, 0.0352, 1); row.ro.renderOrder = 8; row.ro.name = 'readout'; rg.add(row.ro); } else row.ro.material.map.needsUpdate = true; }
+  const _p = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
+  function placeReadout(row) { const on = (row.bench || world.xrOn) && !(row.s.blank && !row.docked && hands.held !== row.thing && hands.hover !== row.thing); if (!on) { if (row.ro) row.ro.visible = false; return; } drawReadout(row); const cam = world.camera; cam.updateMatrixWorld(); _r.setFromMatrixColumn(cam.matrixWorld, 0).normalize(); _u.setFromMatrixColumn(cam.matrixWorld, 1).normalize();
+    row.g.updateWorldMatrix(true, false); _p.set(0, 0, row.v.perMl * row.v.capacity * 0.45).applyMatrix4(row.g.matrixWorld).addScaledVector(_r, -0.075).addScaledVector(_u, 0.03); row.ro.position.copy(_p); row.ro.visible = row.g.visible !== false; }
+  /** The barrel's printed label: shown on a labelled syringe only, and rewritten from the record. */
+  function refreshLabel(row) { const s = row.s, lab = row.g.getObjectByName('label'); if (!lab) return; const show = !unlabelledOf(s); lab.visible = show; if (show && lab.material) { const old = lab.material.map; lab.material.map = label(s); lab.material.needsUpdate = true; if (old && old.dispose) old.dispose(); } }
+
+  // ---------------------------------------------------------------- the blanks on the bench, and what a hand draws into them
+  let blankN = 0;
+  /** A new empty syringe of a size the repo has a model for, lying where poseFn() says (a world pose { pos, q }). Not in C.syringes: nothing has been drawn. */
+  function newBlank(size, poseFn) { const s = { id: 'sb' + (++blankN), blank: true, drug: '', totalMg: 0, givenMg: 0, volMl: 0, syringeMl: size, label: '', pushes: [], given: false, pose: poseFn }; blanks.push(s); return s; }
+  /** Set what the syringe now holds (mL IN the syringe, to 0.1) of one drug. The first 0.1 mL makes the record (the shape C.draw makes, plus byHand/unlabelled); back to nothing
+   *  with nothing given makes it a blank again. mg is always mL x the formulary's mg per mL. Returns the row's record. */
+  function setContent(row, drugName, inMl) { const s0 = row.s, f = C.shelf.get(drugName), conc = f.mgPerMl, givenMl = s0.blank ? 0 : (s0.givenMg || 0) / conc, total = Math.round((inMl + givenMl) * 1e6) / 1e6, totalMg = mgRound(total * conc);
+    if (s0.blank) { if (!(inMl > 0)) return s0; const rec = { id: s0.id, drug: f.name, engineName: f.engineName, tier: f.tier, totalMg, givenMg: 0, label: `Unlabelled ${row.v.capacity} mL syringe`, cls: f.cls, unit: f.unit, given: false, drawnAt: C.runner.simTime, mgPerMl: conc, volMl: total, syringeMl: row.v.capacity, route: f.route || 'IV', pushes: [], unlabelled: true, byHand: true, pose: s0.pose };
+      blanks.splice(blanks.indexOf(s0), 1); C.syringes.push(rec); row.s = rec; refreshLabel(row); ctx.dirty(); return rec; }
+    if (!(total > 0) && !s0.pushes.length) { const b = { id: s0.id, blank: true, drug: '', totalMg: 0, givenMg: 0, volMl: 0, syringeMl: row.v.capacity, label: '', pushes: [], given: false, pose: s0.pose }; C.syringes.splice(C.syringes.indexOf(s0), 1); blanks.push(b); row.s = b; refreshLabel(row); ctx.dirty(); return b; }
+    s0.totalMg = totalMg; s0.volMl = total; if (!s0.unlabelled) { s0.label = `${s0.drug} ${fmtDose(totalMg, s0.unit)}`; refreshLabel(row); } ctx.dirty(); return s0; }
+  /** The label is stuck on the barrel: its words come from the drug that was drawn (the vial it came from), nothing else. */
+  function applyLabel(row) { const s = row.s; if (s.blank || !s.unlabelled) return false; s.unlabelled = false; s.labelledAt = C.runner.simTime; s.label = `${s.drug} ${fmtDose(s.totalMg, s.unit)}`; refreshLabel(row); ctx.dirty(); return true; }
+
   // ---------------------------------------------------------------- the vial a syringe is drawn from
   function vialLabel(s) { const c = document.createElement('canvas'); c.width = 384; c.height = 640; const g = c.getContext('2d'), t = labelText(s), col = (DRUG_CLASS[s.cls] || DRUG_CLASS.other || ['', '#ffffff'])[1];
     g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, 384, 640); g.save(); g.translate(384, 0); g.rotate(Math.PI / 2); g.fillStyle = col; g.fillRect(0, 0, 640, 44); g.fillStyle = '#111'; g.font = '700 58px sans-serif'; g.fillText(s.drug, 22, 128, 600);
@@ -136,7 +176,7 @@ export async function mountDrugs({ world, hands }) {
   function stopPush() { if (!pushing) return; const row = pushing.row; flush(row); const ml = pushing.ml; pushing = null; if (ml > 0.005) { const s = row.s, mg = ml * mgPerMlOf(s); ctx.say(`${s.drug}: ${ml.toFixed(1)} mL pushed${mg ? ` (${fmtDose(Math.round(mg * (s.unit === 'mcg' ? 1e4 : 10)) / (s.unit === 'mcg' ? 1e4 : 10), s.unit)})` : ''}; ${row.left.toFixed(1)} mL left in the syringe.`); } }
 
   const kit = { name: 'drugs',
-    begin(c) { ctx = c; C = c.C; P = c.P; siteCache = null; rows = new Map(); onPort = null; pushing = null; if (!C || !P || !c.machine || !hands) return; c.own('syringes');
+    begin(c) { ctx = c; C = c.C; P = c.P; siteCache = null; rows = new Map(); blanks = []; onPort = null; pushing = null; if (!C || !P || !c.machine || !hands) return; c.own('syringes'); rg = new THREE.Group(); rg.name = 'readouts'; world.scene.add(rg); if (bench) bench.begin(c);
       port = buildPort(); world.place(port, { at: P.root.position.clone(), room: c.room, envI: 0.5, shadow: false }); const site = ivSite();
       if (site) { const n = site.normal.clone().normalize(), ax = (site.axis || V(0, 0, 1)).clone().projectOnPlane(n).normalize(), x = V().crossVectors(n, ax).normalize(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, ax));
         const at = site.pos.clone().addScaledVector(n, 0.003); hands.settle(port, P.root, { pos: P.root.worldToLocal(at).toArray(), quat: P.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q) }, 0); }
@@ -144,31 +184,36 @@ export async function mountDrugs({ world, hands }) {
       if (show) show.begin({ ctx: c, get rows() { return rows; }, get onPort() { return onPort; }, get pushing() { return pushing; }, get port() { return port; }, makeVial: gVial ? makeVial : null, vialInfo: VIAL_INFO, setVialLeft,
         valveRest, valveNow, setValve, reseat, valveObj: () => line && line.valve, get valveLen() { return line ? line.len : 0.047; }, get hasLine() { return !!line; } });
       kit.update(0); },
-    end() { if (show) show.end(); if (pushing) stopPush(); for (const row of rows.values()) { if (row.thing) hands.remove(row.thing.id); hands.remove('push:' + row.s.id); world.unplace(row.g); } rows.clear(); if (port) { world.unplace(port); port = null; line = null; } if (portThing) hands.remove('ivport'); ctx = C = P = null; onPort = null; },
+    end() { if (bench) bench.end(); if (show) show.end(); if (pushing) stopPush(); for (const row of rows.values()) { if (row.thing) hands.remove(row.thing.id); hands.remove('push:' + row.s.id); world.unplace(row.g); if (row.ro) { row.ro.material.map.dispose(); row.ro.material.dispose(); } } rows.clear(); blanks = []; if (rg) { world.scene.remove(rg); rg = null; } if (port) { world.unplace(port); port = null; line = null; } if (portThing) hands.remove('ivport'); ctx = C = P = null; onPort = null; },
     update(dt) { if (!ctx || !C || !ctx.machine) return;
-      const want = C.syringes.filter((s) => !s.given || (rows.get(s.id) && rows.get(s.id).connected));
-      for (const [id, row] of rows) if (!want.includes(row.s)) { if (onPort === row) disconnect(row); hands.remove('syr:' + id); hands.remove('push:' + id); world.unplace(row.g); rows.delete(id); }
+      const want = C.syringes.filter((s) => !s.given || (rows.get(s.id) && rows.get(s.id).connected)).concat(blanks);
+      for (const [id, row] of rows) if (!want.includes(row.s)) { if (onPort === row) disconnect(row); if (row.docked && bench) bench.undock(row); hands.remove('syr:' + id); hands.remove('push:' + id); if (bench) bench.rowGone(row); world.unplace(row.g); if (row.ro) { rg.remove(row.ro); row.ro.material.map.dispose(); row.ro.material.dispose(); } rows.delete(id); }
       want.forEach((s, i) => { let row = rows.get(s.id);
-        if (!row) { const v = make(s); row = { s, v, g: v.g, i, pending: 0, left: 0, connected: false }; rows.set(s.id, row); const tp = trayPose(i); world.place(v.g, { at: tp.pos, room: ctx.room, envI: 0.5, shadow: false }); v.g.position.copy(tp.pos); v.g.quaternion.copy(tp.q);
+        if (!row) { const v = make(s); row = { s, v, g: v.g, i, pending: 0, left: 0, connected: false, docked: null, bench: !!s.pose }; rows.set(s.id, row); const tp = s.pose ? s.pose() : trayPose(i); world.place(v.g, { at: tp.pos, room: ctx.room, envI: 0.5, shadow: false }); v.g.position.copy(tp.pos); v.g.quaternion.copy(tp.q);
           const inPlunger = (o) => { for (let q = o; q; q = q.parent) if (q === v.plunger) return true; return false; }, body = []; v.g.traverse((o) => { if (o.isMesh && !inPlunger(o)) body.push(o); });      // the barrel, label and tip: where a hand takes hold; the plunger is for the thumb
-          row.thing = hands.add({ id: 'syr:' + s.id, sid: s.id, group: 'case', kind: 'take', obj: v.g, hit: body, pad: 0.012, reach: 1.5, hand: { pos: [-0.02, 0.03, 0.0], rot: [-2.891, -0.469, -2.356] },      /* tip away from you and a little left, the scale toward your left: the turn at which a right hand holding it by the flange has its forearm coming from the lower right */
-            when: () => !(show && show.busy(row)), label: () => `${s.label}${row.v.standIn ? ' (stand-in model)' : ''}`, verb: () => (row.connected ? 'Take it off the port' : 'Pick up'), get: () => `${row.left.toFixed(1)} mL in the syringe`,
-            holdHint: 'Carry it to the IV port at the right elbow and click the port to connect.', onTake: () => { if (row.connected) disconnect(row); const a = world.camera.aspect; row.thing.hand.pos[0] = a < 0.8 ? 0.08 * a - 0.21 : -0.02; },      /* on an upright phone or tablet the place a held thing rides (0.19 m right of the middle) is off the side of the picture: bring the syringe in */ onBack: () => { if (s.given) { ctx.say(`Empty ${s.drug} syringe discarded.`); } } });
+          row.thing = hands.add({ id: 'syr:' + s.id, sid: s.id, group: 'case', kind: 'take', obj: v.g, hit: body, pad: 0.012, reach: s.pose ? 2.2 : 1.5,      /* a syringe lying on the drug cart is reachable from where the cart can be seen (js/drug_bench.js) */ hand: { pos: [-0.02, 0.03, 0.0], rot: [-2.891, -0.469, -2.356] },      /* tip away from you and a little left, the scale toward your left: the turn at which a right hand holding it by the flange has its forearm coming from the lower right */
+            when: () => !(show && show.busy(row)), label: () => `${nameOf(row)}${row.v.standIn ? ' (stand-in model)' : ''}`, verb: () => (row.connected ? 'Take it off the port' : row.docked ? 'Take it off the vial' : 'Pick up'), get: () => readoutText(row),
+            holdHint: 'Carry it to the IV port at the right elbow and click the port to connect.', onTake: () => { if (row.connected) disconnect(row); if (row.docked && bench) bench.undock(row); const a = world.camera.aspect; row.thing.hand.pos[0] = a < 0.8 ? 0.08 * a - 0.21 : -0.02; },      /* on an upright phone or tablet the place a held thing rides (0.19 m right of the middle) is off the side of the picture: bring the syringe in */ onBack: () => { if (row.s.given) { ctx.say(`Empty ${row.s.drug} syringe discarded.`); } } });
           { v.g.updateMatrixWorld(true); const bb = new THREE.Box3(); v.plunger.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().copy(v.g.matrixWorld).invert().multiply(o.matrixWorld))); } }); row.thumb = V(0, 0, bb.isEmpty() ? -v.len : bb.min.z + 0.002); row.rear0 = bb.isEmpty() ? -v.len : bb.min.z; row.p0 = v.plunger.position.z; }      // the thumb rest: the rear of the plunger, in the syringe's own frame
-          row.push = hands.add({ id: 'push:' + s.id, group: 'case', kind: 'hold', obj: v.plunger, at: () => v.g.localToWorld(row.thumb.clone().setZ(row.thumb.z + v.plunger.position.z - row.p0)), pad: 0.014, reach: 1.5, when: () => row.connected && !hands.held,
-            label: () => `${s.label}: plunger`, verb: () => (s.given ? 'Empty: take the syringe off the port' : 'Press and hold to push'), get: () => `${row.left.toFixed(1)} of ${volOf(s).toFixed(1)} mL left`,
+          row.push = hands.add({ id: 'push:' + s.id, group: 'case', kind: 'hold', obj: v.plunger, at: () => v.g.localToWorld(row.thumb.clone().setZ(row.thumb.z + v.plunger.position.z - row.p0)), pad: 0.014, reach: s.pose ? 2.2 : 1.5, when: () => row.connected && !hands.held,
+            label: () => `${nameOf(row)}: plunger`, verb: () => (row.s.given ? 'Empty: take the syringe off the port' : 'Press and hold to push'), get: () => `${row.left.toFixed(1)} of ${volOf(row.s).toFixed(1)} mL left`,
             start: () => startPush(), end: () => stopPush() });
-          if (show) show.drawn(row); }
+          if (bench) bench.rowAdded(row); if (show && !row.bench) show.drawn(row); }
         row.i = i; });
       if (pushing && dt > 0) { const row = pushing.row, s = row.s; if (row.left <= 1e-4 || s.given) stopPush(); else { const ml = Math.min(row.left, PUSH_ML_PER_S * dt); pushing.ml += ml; row.pending += ml * mgPerMlOf(s); plungerTo(row); flushT += dt; if (flushT >= FLUSH_S) { flushT = 0; flush(row); } } }      // a hand pushes in real time, whatever the case clock's speed
-      for (const row of rows.values()) plungerTo(row); },
+      for (const row of rows.values()) { plungerTo(row); placeReadout(row); }
+      for (const s of C.syringes) if (s.byHand && s.pushes.length) { const g = C.given.find((q) => q.sid === s.id); if (g && g.unlabelled !== !!s.unlabelled) g.unlabelled = !!s.unlabelled; }      // the given record says whether the syringe was labelled
+      if (bench) bench.update(dt); },
     /** For checks: the record of one syringe, and where the kit thinks it is. */
-    state() { return { onPort: onPort && onPort.s.id, pushing: !!pushing, valveLifted: !!(line && line.lifted), rows: [...rows.values()].map((r) => ({ id: r.s.id, drug: r.s.drug, left: +r.left.toFixed(3), givenMg: r.s.givenMg, pushes: r.s.pushes.length, connected: r.connected, standIn: r.v.standIn, sizeMl: r.v.capacity })) }; },
+    state() { return { onPort: onPort && onPort.s.id, pushing: !!pushing, valveLifted: !!(line && line.lifted), rows: [...rows.values()].map((r) => ({ id: r.s.id, drug: r.s.drug, left: +r.left.toFixed(3), givenMg: r.s.givenMg, pushes: r.s.pushes.length, connected: r.connected, standIn: r.v.standIn, sizeMl: r.v.capacity,
+      blank: !!r.s.blank, byHand: !!r.s.byHand, unlabelled: unlabelledOf(r.s) && !r.s.blank, volMl: r.s.volMl, totalMg: r.s.totalMg, mgPerMl: r.s.mgPerMl || null, docked: r.docked ? r.docked.drug : null, readout: readoutLines(r) })), bench: bench ? bench.state() : null }; },
     /** For checks: one syringe as it SHOWS (read back from the model: the stopper's place against the model's scale, the label's words) beside what the record holds. */
     read(id) { const r = rows.get(id); if (!r) return null; const s = r.s, t = labelText(s), per = mgPerMlOf(s), shown = shownMl(r), dr = show && show.drawing(r);
       return { id, drug: s.drug, syringeMl: r.v.capacity, model: r.v.standIn ? 'stand-in' : 'syringe_' + r.v.capacity + 'ml', travelMPerMl: r.v.perMl, plungerOffsetM: +(r.v.z0 - r.v.plunger.position.z).toFixed(6), shownMl: +shown.toFixed(6), shownMg: +(shown * per).toFixed(6),
         label: t, labelOn: (() => { const l = r.g.getObjectByName('label'); return !!(l && l.visible); })(), drawing: dr ? dr.phase : null, record: { totalMg: s.totalMg, volMl: volOf(s), mgPerMl: per, givenMg: s.givenMg, pendingMg: r.pending || 0, leftMl: +(volOf(s) * (1 - (s.givenMg + (r.pending || 0)) / s.totalMg)).toFixed(4) } }; },
   };
   kit.show = show;      // for checks
+  bench = kit.bench = mountBench({ world, hands, api: { get ctx() { return ctx; }, get C() { return C; }, get rows() { return rows; }, get blanks() { return blanks; }, makeVial: gVial ? makeVial : null, setVialLeft, vialInfo: VIAL_INFO, sizes: [3, 5, 10, 20].filter((n) => MODEL[n]),
+    newBlank, span: (size) => { const m = MODEL[size]; if (!m) return [-0.1, 0.012]; const bb = new THREE.Box3().setFromObject(m.scene); return [bb.min.z, bb.max.z]; }, setContent, applyLabel, refreshLabel, labelText, thumbWorld: (row) => row.v.g.localToWorld(row.thumb.clone().setZ(row.thumb.z + row.v.plunger.position.z - row.p0)), unlabelledOf, nameOf, readoutText } });
   return kit;
 }
