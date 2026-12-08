@@ -41,23 +41,38 @@ export function mountEmerge({ world, hands, periop }) {
   // ------------------------------------------------------------------ the made-up things (stand-ins: no model of either is in the repo)
   function build() {
     if (built) return; built = true; root = new THREE.Group(); root.name = 'emerge_kit';
-    const tapeMat = mat(0xf2f1ec, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
-    // the roll: a ring of tape on its side on the head plate, with a free end lying out from it
-    const roll = new THREE.Group(); roll.name = 'tape_roll'; const body = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 28), mat(0xf4efe2)), core = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.0262, 20), mat(0x6f6a60)); roll.add(body, core);
-    const g = new THREE.PlaneGeometry(0.04, 0.02); g.rotateX(-Math.PI / 2); const strip = new THREE.Mesh(g, tapeMat); strip.name = 'tape_strip'; strip.userData.noOcclude = true; roll.add(strip);
-    // the Yankauer: handle (origin at its middle, the grip), curved tip toward -Z, bulb, the connector and a short length of tubing at the other end
-    const yank = new THREE.Group(); yank.name = 'yankauer'; const clear = mat(0xdfeef2, { transparent: true, opacity: 0.85, roughness: 0.25 }), white = mat(0xeeeeee);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.16, 16), clear); handle.rotation.x = Math.PI / 2; yank.add(handle);
-    const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.012, 10), white); vent.position.set(0, 0.0095, -0.02); yank.add(vent);
-    const tipCurve = new THREE.CatmullRomCurve3([V(0, 0, -0.08), V(0, 0, -0.125), V(0, -0.012, -0.165), V(0, -0.04, -0.19)]); yank.add(new THREE.Mesh(new THREE.TubeGeometry(tipCurve, 16, 0.0075, 12), clear));
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 14, 10), clear); bulb.position.set(0, -0.04, -0.19); yank.add(bulb);
-    const conn = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0085, 0.025, 14), white); conn.rotation.x = Math.PI / 2; conn.position.z = 0.0925; yank.add(conn);
-    const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0.1), V(0, 0, 0.16), V(0.02, -0.005, 0.24), V(0.05, -0.01, 0.3)]), 20, 0.0075, 10), mat(0xcfdde3)); yank.add(hose);
+    // 9 Dec 2026 (pilot/x3-grips2): the roll and the Yankauer are made up here (no model of either is in the repo) and now have a recognisable form, each under 1,500 triangles, built in code: the roll a ring of tape round a cardboard core with its free end
+    // lifting off the ring; the strip a thin sheet with a darker edge so that it can be seen against a hand; the Yankauer a rigid handle, a curved rigid shaft, a bulb tip with two side holes, a thumb vent and a short stub of tubing. Sizes are ENGINEERING ASSUMPTIONS (a 25 mm wide roll of
+    // 60 mm outer diameter; a 20 mm wide Yankauer handle; a 6 cm tubing stub); the Yankauer's tip is where it was (userData.tip), so the suction zone is unchanged.
+    const tapeMat = mat(0xf2f1ec, { roughness: 0.7, side: THREE.DoubleSide }), edgeMat = mat(0x2e6f8e, { roughness: 0.6, side: THREE.DoubleSide }), coreMat = mat(0x8a6f4a, { roughness: 0.85 });
+    const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    const roll = new THREE.Group(); roll.name = 'tape_roll';
+    const ring = new THREE.Mesh(lathe([[0.0205, -0.0125], [0.030, -0.0125], [0.030, 0.0125], [0.0205, 0.0125], [0.0205, -0.0125]], 32), mat(0xf4efe2, { side: THREE.DoubleSide })); ring.name = 'tape_ring';
+    const core = new THREE.Mesh(lathe([[0.0165, -0.0131], [0.0206, -0.0131], [0.0206, 0.0131], [0.0165, 0.0131], [0.0165, -0.0131]], 24), coreMat); core.name = 'tape_core';
+    const tab = (() => { const N = 8, pos = [], idx = [], R0 = 0.030, w = 0.0125; for (let i = 0; i <= N; i++) { const t = i / N, ang = -0.25 + t * 0.55, r = R0 + 0.0008 + t * t * 0.012, x = Math.cos(ang) * r, z = Math.sin(ang) * r - 0.0; const y = 0; pos.push(x, y - w, z, x, y + w, z); if (i) { const k = 2 * i; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, tapeMat); m.name = 'tape_tab'; return m; })();
+    roll.add(ring, core, tab);
+    // the strip taken from the roll: a thin sheet (a 0.6 mm box, 40 by 20 mm) with a 1.5 mm darker edge round it
+    const g = new THREE.BoxGeometry(0.04, 0.0006, 0.02); const strip = new THREE.Mesh(g, tapeMat); strip.name = 'tape_strip'; strip.userData.noOcclude = true; roll.add(strip);
+    const edges = (parent, m) => { for (const [w, d, x, z] of [[0.04, 0.0015, 0, 0.00925], [0.04, 0.0015, 0, -0.00925], [0.0015, 0.0170, 0.01925, 0], [0.0015, 0.0170, -0.01925, 0]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(w, 0.0008, d), m); e.position.set(x, 0, z); e.name = 'tape_edge'; e.raycast = () => {}; e.userData.noOcclude = true; parent.add(e); } };
+    edges(strip, edgeMat);
+    // the Yankauer: handle (origin at its middle, the grip), a curved rigid shaft toward -Z ending in a bulb tip with two side holes, a thumb vent, a barbed connector and a short stub of tubing at the other end
+    const yank = new THREE.Group(); yank.name = 'yankauer'; const clear = mat(0xdfeef2, { transparent: true, opacity: 0.85, roughness: 0.25 }), white = mat(0xeeeeee), dark = mat(0x23323a);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0095, 0.16, 20), clear); handle.rotation.x = Math.PI / 2; handle.name = 'yank_handle'; yank.add(handle);
+    const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.006, 12), white); vent.position.set(0, 0.0105, -0.03); vent.name = 'yank_vent'; yank.add(vent);
+    const ventHole = new THREE.Mesh(new THREE.CircleGeometry(0.0028, 10), dark); ventHole.rotation.x = -Math.PI / 2; ventHole.position.set(0, 0.0138, -0.03); yank.add(ventHole);
+    const tipCurve = new THREE.CatmullRomCurve3([V(0, 0, -0.078), V(0, 0.001, -0.115), V(0, -0.006, -0.155), V(0, -0.025, -0.182), V(0, -0.04, -0.19)]); const shaft = new THREE.Mesh(new THREE.TubeGeometry(tipCurve, 20, 0.0072, 12), clear); shaft.name = 'yank_shaft'; yank.add(shaft);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 14, 10), clear); bulb.position.set(0, -0.04, -0.19); bulb.name = 'yank_bulb'; yank.add(bulb);
+    for (const sx of [-1, 1]) { const hole = new THREE.Mesh(new THREE.CircleGeometry(0.0032, 10), dark); hole.position.set(sx * 0.0104, -0.0405, -0.19); hole.rotation.y = sx * Math.PI / 2; yank.add(hole); }
+    const conn = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0088, 0.025, 14), white); conn.rotation.x = Math.PI / 2; conn.position.z = 0.0925; conn.name = 'yank_connector'; yank.add(conn);
+    const barb = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0075, 0.012, 14), white); barb.rotation.x = Math.PI / 2; barb.position.z = 0.111; yank.add(barb);
+    const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0.115), V(0, -0.001, 0.14), V(0.006, -0.004, 0.168), V(0.015, -0.008, 0.185)]), 14, 0.0075, 10), mat(0xcfdde3)); hose.name = 'yank_tubing'; yank.add(hose);
+    const stubEnd = new THREE.Mesh(new THREE.CircleGeometry(0.0075, 10), dark); stubEnd.position.set(0.015, -0.008, 0.185); stubEnd.lookAt(V(0.021, -0.011, 0.2)); yank.add(stubEnd);
     yank.userData.tip = V(0, -0.04, -0.19);
-    // the proxy a peel takes hold of: a strip-sized plane, drawn only while it is in the hand
-    const pm = mat(0xf2f1ec, { transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }); pm.visible = false;
-    const peel = [0, 1].map((k) => { const m = new THREE.Mesh(g, pm); m.name = 'tape_peel_' + 'LR'[k]; m.userData.noOcclude = true; m.raycast = () => {}; return m; });      /* never hit by a ray or a probe: it is only a handle */
-    root.add(roll, yank); M = { roll, strip, yank, peel, peelMat: pm };
+    // the proxy a peel takes hold of: a strip-sized sheet with the same edge, drawn only while it is in the hand
+    const pm = mat(0xf2f1ec, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }); pm.visible = false; const pe = mat(0x2e6f8e, { transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }); pe.visible = false;
+    const peel = [0, 1].map((k) => { const m = new THREE.Mesh(g, pm); m.name = 'tape_peel_' + 'LR'[k]; m.userData.noOcclude = true; m.raycast = () => {}; edges(m, pe); return m; });      /* never hit by a ray or a probe: it is only a handle */
+    const peelVis = (v) => { pm.visible = v; pe.visible = v; };
+    root.add(roll, yank); M = { roll, strip, yank, peel, peelMat: pm, peelVis };
   }
   const placeKit = (c) => { const Tb = c.TABLE; M.roll.position.set(Tb.x + HEAD_PLATE.roll[0], Tb.y + HEAD_PLATE.roll[1], Tb.z + HEAD_PLATE.roll[2]); M.strip.position.set(0.062, 0.0, 0); M.strip.quaternion.identity(); M.strip.scale.set(1, 1, 1); M.strip.visible = true;
     M.yank.position.set(Tb.x + HEAD_PLATE.yank[0], Tb.y + HEAD_PLATE.yank[1], Tb.z + HEAD_PLATE.yank[2]); M.yank.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0)); M.yank.scale.set(1, 1, 1);      /* tip toward the patient's head, handle toward the crown */ };
@@ -105,8 +120,8 @@ export function mountEmerge({ world, hands, periop }) {
       const th = hands.add({ id: 'tape:peel:' + 'LR'[k], group: 'case', kind: 'take', obj: px, pad: 0.03, reach: 1.6, hand: { pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 },
         label: () => `Eye tape on the ${SIDE[k].toLowerCase()} lid`, verb: 'Pinch and pull', holdHint: 'Pull it away from the eye.',
         when: () => xr() && !!C && !C.done.untape && stripOn(k),
-        onTake: () => { st.peeling = k; st.arm[k] = false; M.peelMat.visible = true; log('peel_begun', { lid: 'LR'[k] }); return true; },
-        onBack: () => { st.peeling = null; M.peelMat.visible = false; log('peel_let_go', { lid: 'LR'[k], recovered: 'the strip stays on the lid' }); } });
+        onTake: () => { st.peeling = k; st.arm[k] = false; M.peelVis(true); log('peel_begun', { lid: 'LR'[k] }); return true; },
+        onBack: () => { st.peeling = null; M.peelVis(false); log('peel_let_go', { lid: 'LR'[k], recovered: 'the strip stays on the lid' }); } });
       th.home = { parent: P.root, pos: V(), quat: new THREE.Quaternion(), scale: V(1, 1, 1) }; st.peelTh[k] = th; st.things.push('tape:peel:' + 'LR'[k]);
     }
     // 3. the Yankauer
@@ -145,7 +160,7 @@ export function mountEmerge({ world, hands, periop }) {
         if (held !== th) { if (M.peel[k].parent !== P.root) P.root.add(M.peel[k]); M.peel[k].position.copy(lloc); M.peel[k].quaternion.identity(); M.peel[k].visible = stripOn(k); }
         else { const d = hands.hand.getWorldPosition(V()).distanceTo(lw);      // the hand's pinch point, not the strip's drawing (which flies in from where the hand was for its first frames): a pull needs a hand that was ON the strip (SET.armR) and has come away from it
           if (!st.arm[k] && d <= SET.armR) st.arm[k] = true; if (d > SET.armR * 1.5 && !st.arm[k]) st.arm[k] = false;
-          if (st.arm[k] && d >= SET.pullM && !st.removed[k]) { st.removed[k] = true; st.peeling = null; M.peelMat.visible = false; log('strip_peeled', { lid: 'LR'[k], mm: Math.round(d * 1000) }); hands.release(); M.peel[k].visible = false; P.root.attach(M.peel[k]);
+          if (st.arm[k] && d >= SET.pullM && !st.removed[k]) { st.removed[k] = true; st.peeling = null; M.peelVis(false); log('strip_peeled', { lid: 'LR'[k], mm: Math.round(d * 1000) }); hands.release(); M.peel[k].visible = false; P.root.attach(M.peel[k]);
             if (st.removed[0] && st.removed[1]) doStep('untape', 'two strips pulled off the lids'); else ctx.say(`Tape off the ${SIDE[k].toLowerCase()} lid. One more.`); } } }
       // the Yankauer: the tip in the mouth's zone while the pinch holds it; the time counts only then
       const yk = st.yankTh; if (yk && held === yk) { const mw = mouthWorld(), tip = M.yank.localToWorld(M.yank.userData.tip.clone()); if (mw && tip.distanceTo(mw) <= SET.suctionR && !C.done.suctionop) { st.dwell += dt; if (st.dwell >= SET.suctionDwellS) { log('yankauer_in_mouth', { s: +st.dwell.toFixed(1) }); st.dwell = 0; doStep('suctionop', 'tip held in the mouth while pinched'); } } else st.dwell = 0; } else if (yk) st.dwell = 0;

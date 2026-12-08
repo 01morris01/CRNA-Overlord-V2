@@ -83,8 +83,7 @@ same function the step's button calls (`C.act(id)`), exactly once.
 * Nothing here was seen on a headset (physical device: none), accepted by the owner (none) or reviewed by faculty (none).
 * The roll and the Yankauer are made-up shapes; their places on the head plate, the 3.5 cm / 4 cm / 5 cm distances, the 1 s dwell and the 14 cm grip are guesses.
 * The left and right lid names follow the figure's landmark names; whether they are the patient's own sides was not checked.
-* The pictures from the emulated hands show a fixed hand shape (IWER), and the blue gloved arms are the existing `handshow.js` arms; the strip is a pale 4 x 2 cm patch and is
-  hard to see beside the glove.
+* The pictures from the emulated hands show a fixed hand shape (IWER), and the blue gloved arms are the existing `handshow.js` arms; the strip is a 4 x 2 cm sheet (since 9 Dec 2026 with a darker teal edge so that it shows against the glove; the roll has a core and a free end and the Yankauer a curved shaft, a bulb tip with side holes and a short tubing stub, built in code under 1,500 triangles each: `docs/pilot/XR-GRIPS.md`).
 * The tube drawn out is laid on its tray when the hand opens; it is not shown going anywhere else. The circuit comes away with the tube: the flat game has no step for taking
   it off the tube and refuses to do it by hand ("not simulated here"), so the withdrawal does not need it off.
 * Ray users (no tracked hands) cannot pull a strip or take the tube out; the step buttons still do it.
