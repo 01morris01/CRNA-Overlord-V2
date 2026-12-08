@@ -20,6 +20,12 @@ const DEFS = {      // key: [default, min, max, step, unit, group, label]
   pokeLock:   [0.25, 0.05, 1.0, 0.05, 's', 'misc', 'Poke lock-out: one poke is one press'],
   deliberate: [0.03, 0.01, 0.08, 0.005, 'm', 'misc', 'A pinch this close to a grip is a grab, not a button'],
   rollStepDeg: [20, 5, 60, 1, 'deg', 'misc', 'Wrist roll for one step of a knob'],
+  graspClose: [0.85, 0.5, 1.2, 0.01, '', 'misc', 'Grasp closed under (mean fingertip-to-palm / hand size): holding an instrument by a fist'],
+  graspOpen:  [1.00, 0.7, 1.5, 0.01, '', 'misc', 'Grasp open over (both this and the pinch must be open to let go)'],
+  lossHold:   [1.5, 0.3, 4, 0.1, 's', 'misc', 'A lost hand holding an instrument: the instrument waits this long'],
+  lossNear:   [0.25, 0.05, 0.6, 0.01, 'm', 'misc', 'A returning hand re-attaches if within this of where it was lost'],
+  returnDebounce: [0.25, 0.0, 1.0, 0.05, 's', 'misc', 'A returned hand is judged open only after this long'],
+  blend:      [0.12, 0.03, 0.5, 0.01, 's', 'misc', 'Grab and release blend of the displayed hand and instrument'],
   gripFeed:   [0.035, 0.015, 0.08, 0.005, 'm', 'misc', 'Pinch within this of an instrument grip takes it'],
 };
 export const KEYS = Object.keys(DEFS);

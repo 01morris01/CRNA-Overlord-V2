@@ -362,7 +362,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     button(L, ph - 36 - 84, 168, 84, 'Leave XR', () => { leave(); }, { px: 30, id: 'leave' });
     if (m.end) button(L + 180, ph - 36 - 84, 200, 84, endArmed ? 'Press again' : m.endLabel || 'End the case', () => endCase(), { px: 30, on: !!endArmed, id: 'end' });
     if (diagX) button(L + 392, ph - 36 - 84, 168, 84, 'Diagnostics', () => { diagX.toggle(); caseSig = ''; }, { px: 30, on: diagX.open, id: 'diag' });      // the diagnostics panel (js/xr_diag.js)
-    g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Experimental. Not in XR yet: drugs, the machine checkout and carts, typing, speech.', LW, 2).forEach((l, i) => g.fillText(l, L, ph - 36 - 84 - 34 + i * 28));
+    g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Experimental. Drugs are in XR (draw up and push by hand). Not in XR, or not checked here: the machine checkout and carts, typing, speech.', LW, 2).forEach((l, i) => g.fillText(l, L, ph - 36 - 84 - 34 + i * 28));
     // ---- right column: the steps
     g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(RX - 22, 40, 2, ph - 80); let ry = 44;
     if (m.none || m.sheet) { g.fillStyle = DIM; g.font = FONT(36); wrap(g, m.sheet ? 'The debrief is not shown here: leave XR to read it.' : 'No case is running. Go to the pre-op bay to start one, or leave XR.', RW, 4).forEach((l, i) => g.fillText(l, RX, ry + 60 + i * 46));

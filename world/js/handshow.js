@@ -324,7 +324,8 @@ export async function mountHandShow({ world, hands }) {
   function late(dt) {
     if (!K) { if (rig.visible) rig.visible = false; return; }
     if (frozen) dt = 0;
-    const calm = isCalm(), on = world.prefs.hands !== false && world.firstPerson, R = ARM.R, L = ARM.L, held = hands.held, hr = held && held.sid ? K.rows.get(held.sid) : null; calmNow = calm;
+    const calm = isCalm(), on = world.prefs.hands !== false && world.firstPerson && !world.xrTrackedHands,      // XR with tracked hands: the person's own glove (js/xr_hands.js) is the hand; the stand-in arm is not drawn as well (controller-ray mode and the flat page are unchanged)
+       R = ARM.R, L = ARM.L, held = hands.held, hr = held && held.sid ? K.rows.get(held.sid) : null; calmNow = calm;
     readBody();
     if (prep && (hr === prep.row || !on || !K.rows.has(prep.row.s.id) || prep.row.connected)) endPrep(hr !== prep.row && !prep.row.connected);
     if (prep) stepPrep(dt, calm);

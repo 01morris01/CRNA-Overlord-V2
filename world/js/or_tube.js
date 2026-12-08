@@ -195,13 +195,14 @@ export async function mountTube({ world, hands, periop, airway }) {
   const X = V(1, 0, 0), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), s1 = V(), s2 = V(), q1 = new THREE.Quaternion();
   const REGM = () => view.holder.matrix;      // the airway model's frame in the patient's frame (js/or_view.js register)
   const aToL = (v) => v.applyMatrix4(REGM()), lToA = (v) => v.applyMatrix4(m2.copy(REGM()).invert()), aDirToL = (v) => v.transformDirection(REGM()), lDirToA = (v) => v.transformDirection(m2.copy(REGM()).invert());
+  let xrPoseHook = null;      // js/xr_hands.js (8 Dec 2026): called with each tool's pose as the game has it, may replace it (in the patient's frame) while a tracked hand holds the tool free in the air
   /** The laryngoscope in the airway model's frame: where its tip bears with no lift (tip0), where its tip is, the handle's axis, and the model's own place and turn. */
   function scopeGeom(sc = st.scope, over = {}) { const P = bladePath(sc.blade), b = blades[sc.blade], s = over.s ?? sc.s, x = over.x ?? sc.x, lift = over.lift ?? sc.lift, lever = over.lever ?? sc.lever;
     const tip0 = P.at(s).add(V(x, 0, 0)), c = tip0.clone().sub(P.lips).sub(V(x * 0.6, 0, 0)).addScaledVector(P.u, Math.max(0, 0.03 - s)).normalize(), psi = b.chord - Math.atan2(c.y, c.z) - lever, q = new THREE.Quaternion().setFromAxisAngle(X, psi), h = V(0, 1, 0).applyQuaternion(q);
     const tip = tip0.clone().addScaledVector(h, lift * K('LIFT_M')); return { P, tip0, tip, h, psi, q, pos: tip.clone().sub(b.tip.clone().applyQuaternion(q)) }; }
   /** Where the laryngoscope is to be drawn, in the patient's frame. */
   function scopePose(pos, q) { const sc = st.scope, mouth = sc.where === 'mouth', g = scopeGeom(sc, mouth ? {} : { s: 0, x: SHOW.X_ENTRY_M, lift: 0, lever: 0 }); m1.compose(g.pos, g.q, s2.set(1, 1, 1)).premultiply(REGM());
-    if (!mouth) { const E = lipsL('scope'), tip = sc.pose ? sc.tip : hover(sc.tip, E); m1.premultiply(m2.makeTranslation(tip.x - E.x, tip.y - E.y, tip.z - E.z)); } m1.decompose(pos, q, s2); }
+    if (!mouth) { const E = lipsL('scope'), tip = sc.pose ? sc.tip : hover(sc.tip, E); m1.premultiply(m2.makeTranslation(tip.x - E.x, tip.y - E.y, tip.z - E.z)); } m1.decompose(pos, q, s2); if (xrPoseHook) xrPoseHook('scope', pos, q, mouth); }
   /** The lips' point for a tool, in the patient's frame: where its tip is caught and goes onto its line. */
   const lipsL = (tool) => (tool === 'scope' ? aToL(bladePath(st.scope.blade).lips.clone().add(V(SHOW.X_ENTRY_M, 0, 0))) : aToL(V(...A.tubeEntry).addScaledVector(V(...A.u), -SHOW.LIPS_OUT_M)));
   /** The tube in the airway model's frame: the model's matrix that puts its tip at `tip` and the point L back along it at the teeth point, on the circle arcThrough gives. */
@@ -213,7 +214,7 @@ export async function mountTube({ world, hands, periop, airway }) {
   function tubePose(pos, q) { const tb = st.tube, mouth = tb.where === 'mouth';
     if (mouth) { const m = tb.m, E = entryNow(); bend.to(m.bendR || ETT.R, ETT.LEN - Math.max(m.L, 0.03)) && numerals.place(); tubeMatrix(V(...(m.tip || A.tubeEntry)), m.L, m1, E).premultiply(REGM()); }      /* ONE definition: the airway model's own tip, length and bend, from its own teeth point. Nothing here moves the tube or shortens it (the 4 Dec seat did, by up to 33 mm: docs/pilot/TUBE-ALIGNMENT.md) */
     else { bend.to(ETT.R) && numerals.place(); const E = V(...A.tubeEntry), t0 = E.clone().addScaledVector(V(...A.u), -SHOW.LIPS_OUT_M); tubeMatrix(t0, 0, m1).premultiply(REGM()); const El = lipsL('tube'), tip = tb.pose ? tb.tip : hover(tb.tip, El); m1.premultiply(m2.makeTranslation(tip.x - El.x, tip.y - El.y, tip.z - El.z)); }
-    m1.decompose(pos, q, s2); }
+    m1.decompose(pos, q, s2); if (xrPoseHook) xrPoseHook('tube', pos, q, mouth); }
   const tipW = (tool) => (tool === 'scope' ? scope.localToWorld(B().tip.clone()) : tube.localToWorld(onTube(ETT.LEN)));
 
   // ---- where things live
@@ -459,6 +460,7 @@ export async function mountTube({ world, hands, periop, airway }) {
     /** For the XR hands (js/xr_hands.js): the tool a given hand source ('xr-left', 'xr-right') has taken hold of through input.feed ('scope' | 'tube' | null), and the place on that
      *  tool where a hand would hold it NOW, in the room (the laryngoscope's handle, the tube at the grip in the air or just outside the lips once it is in the mouth: the same points the
      *  claim above and the hand poses of js/handshow.js use). The instrument is moved by the hand's displacement and then held to the blade's path, so this is where the instrument IS, not where the hand is. */
+    xrPose(f) { xrPoseHook = f; },
     dragTool(id) { const d = drags.get(id); return d && d.mode === 'pose' ? d.tool : null; },
     gripOf(tool, out = V()) { if (!st || !ctx) return null;
       if (tool === 'scope') { const b = blades[st.scope.blade]; if (!b) return null; b.obj.updateWorldMatrix(true, false); return b.obj.localToWorld(out.copy(b.handle[0]).lerp(b.handle[1], 0.5)); }

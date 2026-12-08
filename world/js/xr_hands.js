@@ -18,9 +18,13 @@
  *  3. THE INSTRUMENTS. A pinch at the laryngoscope or the tube is not a take: the hand's 6-degrees-of-freedom pose is fed to the airway's own
  *     hand input (js/or_manip.js input.feed, 'xr-left' / 'xr-right'), which js/or_tube.js reads in mode 'pose': the blade follows the hand in,
  *     lifts with it, and the tube follows the other.
+ *  4. HOLDING (8 Dec 2026, js/xr_grips.js, docs/pilot/XR-GRIPS.md). While a hand holds the laryngoscope or the tube it is DRAWN in a grip solved for that instrument (fingertips on the surface at the
+ *     instrument's own measured radius, the tracked hand's bone lengths and the wrist's twist kept), blended in over 120 ms. What the hand DOES is still read from the TRACKED joints only: it lets go when the
+ *     tracked pinch AND the tracked grasp are both open. A hand lost while it holds an instrument leaves it where it is for 1.5 s, drawn translucent, and takes it up again if it returns closed and near.
  *  All distances here are engineering assumptions (needs a person with real hands to tune), not clinical numbers.
  */
 import * as THREE from 'three';
+import { GRIPS, HandGrip, instrumentRig, graspMeasure, handFrame, frameFrom, palmSlab, drawRadius, CFG } from './xr_grips.js';      // 8 Dec 2026: how a hand is drawn while it holds an instrument, and the grasp measure that lets go (docs/pilot/XR-GRIPS.md)
 import { settings as S } from './xr_settings.js';      // the tunable numbers below live there (8 Dec 2026): defaults are the values that stood here; developer mode can change them
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -42,7 +46,7 @@ export const JOINT_NAMES = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal
 export function mountXRHands({ world, hands, root, ctrls, say, input = () => null, airway = () => null, bench = () => null, rayBusy = () => false, onMiss = () => {}, rayOnButton = () => false, diag = null }) {      // diag: the diagnostics (js/xr_diag.js), or null: every call to it is behind `if (diag)`
   const GLOVE = new THREE.MeshStandardMaterial({ color: 0x8fb8cf, roughness: 0.55, metalness: 0, transparent: false });
   const Y = V3(0, 1, 0), a = V3(), b = V3(), c = V3(), d = V3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s3 = V3();
-  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null, at: -9 }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, closedAt: V3(), thumb: V3(), grip: V3() }));
+  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null, at: -9 }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, closedAt: V3(), thumb: V3(), grip: V3(), gp: null, rig: null, handId: null, feedOff: V3(), fedPos: V3(), gClosed: false, grasp: null, limbo: null, lastGood: V3(), lastPos: null, lastR: null, fr: null }));
   for (const h of H) { h.anchor.name = 'xr-hand-anchor-' + h.i; root.add(h.anchor); }
   // The honest picture while an instrument is held by pose (6 Dec 2026, ENGINEERING ASSUMPTION, needs people with real hands to judge): the airway moves the laryngoscope and the tube by
   // the hand's DISPLACEMENT and then holds them to the blade's path (js/or_tube.js), so the instrument is not where the tracked hand is. The glove is drawn gripping the instrument
@@ -53,16 +57,20 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
   for (const h of H) { const g = new THREE.BufferGeometry().setFromPoints([V3(), V3(0, 0, 0.01)]); h.mark = new THREE.Line(g, markMat); h.mark.name = 'xr-grip-gap-' + h.i; h.mark.renderOrder = 38; h.mark.frustumCulled = false; h.mark.visible = false; root.add(h.mark); }
   function gripShift(h) {
     h.shift = null; h.gap = 0; h.tool = null; h.mark.visible = false; if (h.mode !== 'feed' || !h.ok) return;
-    const k = airway(); if (!k || !k.dragTool) return; const tool = k.dragTool('xr-' + handName(h.i)); if (!tool) return; const g = k.gripOf(tool, h.grip); if (!g) return;
+    const k = airway(); if (!k || !k.dragTool) return; const tool = k.dragTool('xr-' + (h.handId || handName(h.i))); if (!tool) return; const g = k.gripOf(tool, h.grip); if (!g) return;
     const sh = V3().copy(g).sub(h.point), L = sh.length(); if (L > GAP_MAX) return; h.tool = tool; h.shift = sh; h.gap = L;
     if (L > GAP_MARK) { const pos = h.mark.geometry.attributes.position; pos.setXYZ(0, g.x, g.y, g.z); pos.setXYZ(1, h.point.x, h.point.y, h.point.z); pos.needsUpdate = true; h.mark.geometry.computeBoundingSphere(); h.mark.computeLineDistances(); h.mark.visible = true; } }
   const handName = (i) => { const s = ctrls[i] && ctrls[i].src; return s && s.handedness === 'left' ? 'left' : 'right'; };
 
   // ------------------------------------------------------------------ the glove (a tracked hand) and the stand-in (a controller)
-  function makeGlove(i) {
-    const g = new THREE.Group(); g.name = 'xr-glove-' + i; g.visible = false;
-    const joints = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), GLOVE, JOINT_NAMES.length), bones = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, false), GLOVE, BONES.length);
-    joints.frustumCulled = bones.frustumCulled = false; joints.instanceMatrix.setUsage(THREE.DynamicDrawUsage); bones.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(joints, bones); root.add(g); return { g, joints, bones };
+  const GHOST = new THREE.MeshStandardMaterial({ color: 0x8fb8cf, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false });
+  const SPHERE = new THREE.SphereGeometry(1, 16, 12), TUBE = new THREE.CylinderGeometry(1, 1, 1, 14, 1, false), CUFF = new THREE.CylinderGeometry(1, 1, 1, 28, 1, false), BEAD = new THREE.TorusGeometry(1, 0.09, 8, 32);
+  function makeGlove(i, name = 'xr-glove-' + i) {
+    const g = new THREE.Group(); g.name = name; g.visible = false;
+    const joints = new THREE.InstancedMesh(SPHERE, GLOVE, JOINT_NAMES.length), bones = new THREE.InstancedMesh(TUBE, GLOVE, BONES.length);
+    joints.frustumCulled = bones.frustumCulled = false; joints.instanceMatrix.setUsage(THREE.DynamicDrawUsage); bones.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(joints, bones);
+    const palm = new THREE.Mesh(SPHERE, GLOVE), cuff = new THREE.Mesh(CUFF, GLOVE), bead = new THREE.Mesh(BEAD, GLOVE);      // the palm's filling, the glove's cuff and its rolled edge: so the hand ends in a cuff and not in a bare joint
+    for (const m of [palm, cuff, bead]) { m.matrixAutoUpdate = false; m.frustumCulled = false; g.add(m); } palm.name = 'palm'; cuff.name = 'cuff'; bead.name = 'bead'; root.add(g); return { g, joints, bones, palm, cuff, bead };
   }
   function makeStandIn(i) {
     const g = new THREE.Group(); g.name = 'xr-standin-' + i; g.visible = false; const mat = GLOVE, box = (w, h, l, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(x, y, z); return m; };
@@ -72,19 +80,40 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     const th = new THREE.Group(); th.position.set(side * -0.04, 0, 0.0); th.rotation.y = side * 0.7; th.add(box(0.017, 0.019, 0.055, 0, 0, -0.03)); g.add(th); fingers.push(th);
     return { g, fingers };
   }
-  const gloves = [], standIns = [];
-  function ensure(i) { if (!gloves[i]) { gloves[i] = makeGlove(i); const s = makeStandIn(i); standIns[i] = s; ctrls[i].grip.add(s.g); } }
-  const jointPos = (c0, name, out) => { const j = c0.hand && c0.hand.joints && c0.hand.joints[name]; if (!j || !j.visible) return null; j.updateWorldMatrix(true, false); return out.setFromMatrixPosition(j.matrixWorld); };
-  const radiusOf = (c0, name) => { const j = c0.hand && c0.hand.joints && c0.hand.joints[name]; return j && j.jointRadius ? j.jointRadius : 0.008; };
+  const gloves = [], standIns = [], ghosts = {};
+  function ensure(i) { if (!gloves[i]) { gloves[i] = makeGlove(i); const s = makeStandIn(i); standIns[i] = s; ctrls[i].grip.add(s.g); } for (const hd of ['left', 'right']) if (!ghosts[hd]) ghosts[hd] = makeGlove(0, 'xr-glove-lost-' + hd); }
+  // test hook (tools/xr_grip_check.py): a synthetic hand size. The tracked joints are scaled about the wrist as a smaller or larger hand's would be, and every measure here (pinch, grasp, reach) reads the scaled joints.
+  const TEST = [{ scale: 1 }, { scale: 1 }];
+  const jointPos = (c0, name, out) => { const j = c0.hand && c0.hand.joints && c0.hand.joints[name]; if (!j || !j.visible) return null; j.updateWorldMatrix(true, false); out.setFromMatrixPosition(j.matrixWorld);
+    const t = TEST[c0.i]; if (t && t.scale !== 1 && name !== 'wrist') { const w = c0.hand.joints.wrist; w.updateWorldMatrix(true, false); const wp = s3.setFromMatrixPosition(w.matrixWorld); out.sub(wp).multiplyScalar(t.scale).add(wp); } return out; };
+  const radiusOf = (c0, name) => { const j = c0.hand && c0.hand.joints && c0.hand.joints[name]; const t = TEST[c0.i]; return (j && j.jointRadius ? j.jointRadius : 0.008) * (t ? t.scale : 1); };
+  const trackedJoints = (c0) => { const J = {}, Rr = {}; for (const n of JOINT_NAMES) { const p = jointPos(c0, n, V3()); if (p) { J[n] = p.toArray(); Rr[n] = radiusOf(c0, n); } } return { J, R: Rr }; };
+  const sideOf = (h) => (h.mode === 'feed' || h.gp ? h.handId : null) || handName(h.i);
 
-  function drawGlove(h, c0) {
-    const G = gloves[h.i], pos = JOINT_NAMES.map((n) => { const p = jointPos(c0, n, V3()); if (p && h.shift) p.add(h.shift); return p; }); let any = false;
-    JOINT_NAMES.forEach((n, k) => { const p = pos[k]; if (!p) { m4.makeScale(0, 0, 0); G.joints.setMatrixAt(k, m4); return; } any = true; const r = radiusOf(c0, n); m4.compose(p, q.identity(), s3.set(r, r, r)); G.joints.setMatrixAt(k, m4); });
-    BONES.forEach(([p0, p1], k) => { const A = pos[JOINT_NAMES.indexOf(p0)], B = pos[JOINT_NAMES.indexOf(p1)]; if (!A || !B) { m4.makeScale(0, 0, 0); G.bones.setMatrixAt(k, m4); return; }
-      const dv = b.copy(B).sub(A), len = dv.length(); if (len < 1e-4) { m4.makeScale(0, 0, 0); G.bones.setMatrixAt(k, m4); return; } const r = Math.min(radiusOf(c0, p0), radiusOf(c0, p1)) * 0.95;
-      q.setFromUnitVectors(Y, dv.multiplyScalar(1 / len)); m4.compose(c.copy(A).add(B).multiplyScalar(0.5), q, s3.set(r, len, r)); G.bones.setMatrixAt(k, m4); });
-    G.joints.instanceMatrix.needsUpdate = G.bones.instanceMatrix.needsUpdate = true; G.g.visible = any; return any;
+  /** Paint a glove (joint spheres, bone tubes, palm filling, cuff) from joint positions (arrays) and radii. pos is the tracked hand, the hand in a grip, or the translucent hand of a lost one. */
+  function paint(G, pos, Rr, side, mat) {
+    let any = false; const hl = pos['middle-finger-tip'] && pos.wrist ? Math.hypot(pos['middle-finger-tip'][0] - pos.wrist[0], pos['middle-finger-tip'][1] - pos.wrist[1], pos['middle-finger-tip'][2] - pos.wrist[2]) : 0.17;
+    for (const m of [G.joints, G.bones, G.palm, G.cuff, G.bead]) m.material = mat;
+    JOINT_NAMES.forEach((n, k) => { const p = pos[n]; if (!p) { m4.makeScale(0, 0, 0); G.joints.setMatrixAt(k, m4); return; } any = true; const r = drawRadius(n, Rr[n], hl); m4.compose(a.fromArray(p), q.identity(), s3.set(r, r, r)); G.joints.setMatrixAt(k, m4); });
+    BONES.forEach(([p0, p1], k) => { const A = pos[p0], B = pos[p1]; if (!A || !B) { m4.makeScale(0, 0, 0); G.bones.setMatrixAt(k, m4); return; }
+      const dv = b.fromArray(B).sub(c.fromArray(A)), ln = dv.length(); if (ln < 1e-4) { m4.makeScale(0, 0, 0); G.bones.setMatrixAt(k, m4); return; } const r = Math.min(drawRadius(p0, Rr[p0], hl), drawRadius(p1, Rr[p1], hl)) * 0.95;
+      q.setFromUnitVectors(Y, dv.multiplyScalar(1 / ln)); m4.compose(c.fromArray(A).add(b.fromArray(B)).multiplyScalar(0.5), q, s3.set(r, ln, r)); G.bones.setMatrixAt(k, m4); });
+    G.joints.instanceMatrix.needsUpdate = G.bones.instanceMatrix.needsUpdate = true; G.g.visible = any;
+    const fr = any ? handFrame(pos, side) : null; for (const m of [G.palm, G.cuff, G.bead]) m.visible = !!fr;
+    if (fr) { const pm = palmSlab(pos, Rr, fr), X = V3(...fr.X), Yv = V3(...fr.Y), Zv = V3(...fr.Z);
+      m4.makeBasis(X, Yv, Zv); q.setFromRotationMatrix(m4); G.palm.matrix.compose(V3(...pm.center), q, s3.set(pm.half[0], pm.half[1], pm.half[2])); G.palm.matrixWorldNeedsUpdate = true;      // (the half-length along the hand is on Z, whose sign does not matter to an ellipsoid)
+      const back = V3(...fr.F).multiplyScalar(-1), rw = Math.max((Rr.wrist || 0.02) * 1.0, 0.12 * hl), cl = 0.14 * hl, w0 = V3(...pos.wrist); q2.setFromUnitVectors(Y, back);
+      G.cuff.matrix.compose(c.copy(w0).addScaledVector(back, cl / 2), q2, s3.set(rw, cl, rw)); G.cuff.matrixWorldNeedsUpdate = true;
+      q.setFromUnitVectors(V3(0, 0, 1), back); G.bead.matrix.compose(c.copy(w0).addScaledVector(back, cl), q, s3.set(rw, rw, rw)); G.bead.matrixWorldNeedsUpdate = true; }
+    return any; }
+  function drawGlove(h, c0, dt) {
+    const G = gloves[h.i], { J, R } = trackedJoints(c0), side = sideOf(h); h.grasp = graspMeasure(J); let pos = J;
+    const sh = h.shift ? h.shift.toArray() : null;
+    h.Jt = J; if (h.gp && h.rig) { const res = h.gp.update(dt, J, R, h.rig, h.fr || h.heldGrip ? null : sh, h.fr ? h.fr.c : h.heldGrip ? 0 : null, h.fr ? h.fr.Tover : null); followHand(h, dt, res, c0); if (res) pos = res.pos; else if (sh) pos = shiftAll(J, sh); if (h.gp.done()) { h.gp = null; h.rig = null; h.fr = null; h.heldGrip = false; } }
+    else if (sh) pos = shiftAll(J, sh);
+    h.lastPos = pos; h.lastR = R; return paint(G, pos, R, side, GLOVE);
   }
+  const shiftAll = (J, sh) => { const o = {}; for (const n in J) o[n] = [J[n][0] + sh[0], J[n][1] + sh[1], J[n][2] + sh[2]]; return o; };
   function drawStandIn(h, c0) {
     const S = standIns[h.i], curl = Math.max(c0.squeezing ? 1 : 0, c0.selecting ? 0.55 : 0); S.fingers.forEach((f, k) => { f.rotation.x = k < 4 ? -curl * 1.25 : 0; }); S.g.visible = true;
     if (h.shift) { c0.grip.updateWorldMatrix(true, false); S.g.position.copy(c0.grip.worldToLocal(a.copy(h.point).add(h.shift))).sub(c0.grip.worldToLocal(b.copy(h.point))); } else S.g.position.set(0, 0, 0);      // the stand-in goes to the instrument's grip too (gripShift)
@@ -103,15 +132,66 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
       c0.grip.updateWorldMatrix(true, false); c0.grip.matrixWorld.decompose(h.point, h.quat, s3); h.point.addScaledVector(d.set(0, 0, -1).applyQuaternion(h.quat), 0.05); h.tip.copy(h.point); h.pinchD = null; h.ok = true;      // a held grip: a point 5 cm in front of the palm, where the closed fingers meet
     }
   }
-  const closedNow = (h) => { const c0 = ctrls[h.i], isHand = !!(c0.src && c0.src.hand); if (isHand) return h.pinchD != null && (h.closed ? h.pinchD < PINCH.open : h.pinchD < PINCH.close); return !!c0.squeezing; };
+  /** Closed: a hand by its pinch (25 mm to close, 45 mm to open), a controller by its squeeze. While a hand holds an instrument (mode 'feed') whose grip lets go by pinch OR grasp (js/xr_grips.js GRASP: the fingers curled, as for a handle),
+ *  it also counts as closed while the TRACKED grasp is closed, with its own hysteresis; it is open only when both are. Read from the tracked joints, never from the drawn pose. */
+  const closedNow = (h) => { const c0 = ctrls[h.i], isHand = !!(c0.src && c0.src.hand); if (!isHand) return !!c0.squeezing;
+    const pinch = h.pinchD != null && (h.closed ? h.pinchD < PINCH.open : h.pinchD < PINCH.close);
+    if (h.mode === 'feed' && h.gp && h.gp.def.release !== 'pinch') { h.gClosed = h.grasp != null && (h.gClosed ? h.grasp < S.misc.graspOpen : h.grasp < S.misc.graspClose); return pinch || h.gClosed; } h.gClosed = false; return pinch; };
 
   // ------------------------------------------------------------------ closing: what does this hand take hold of
   /** How far a point is from an instrument's own grip (the handle, the tube's grip: js/or_tube.js gripOf), else from the instrument's middle. An instrument is grabbed only from close to its grip (REACH.instrument): the game's own reach test for a take is a long box around it. */
   const toolOf = (id) => (id === 'air:tube' ? 'tube' : 'scope');
   const instDist = (id, p) => { const k = airway(); const g = k && k.gripOf ? k.gripOf(toolOf(id), d) : null; if (g) return g.distanceTo(p); const w = hands.where(id); return w && w.at ? d.fromArray(w.at).distanceTo(p) : 9; };
   const nearestInstrument = (p) => { let best = null; for (const id of INSTRUMENTS) { const dd = instDist(id, p); if (!best || dd < best.d) best = { id, d: dd }; } return best; };
-  function feedPose(type, h) { const inp = input(); if (!inp) return false; const cam = world.camera.getWorldPosition(s3), dir = d.copy(h.point).sub(cam); if (dir.lengthSq() < 1e-8) dir.set(0, 0, -1); dir.normalize();
-    return inp.feed(type, { id: 'xr-' + handName(h.i), hand: handName(h.i), ray: { origin: cam.toArray(), dir: dir.toArray() }, pose: { pos: h.point.toArray(), quat: h.quat.toArray() } }); }
+  function feedPose(type, h) { const inp = input(); if (!inp) return false; const cam = world.camera.getWorldPosition(s3), pos = h.point.clone().sub(h.feedOff), dir = d.copy(pos).sub(cam); if (dir.lengthSq() < 1e-8) dir.set(0, 0, -1); dir.normalize(); const hn = h.handId || handName(h.i); h.fedPos.copy(pos);
+    return inp.feed(type, { id: 'xr-' + hn, hand: hn, ray: { origin: cam.toArray(), dir: dir.toArray() }, pose: { pos: pos.toArray(), quat: h.quat.toArray() } }); }      // feedOff: after a tracking loss the hand comes back somewhere else; the instrument carries on from where it was left
+  /** Take hold of an instrument by the hand's pose. If the other hand holds it, it is handed over (the pinch has to be on the instrument's own grip, within DELIBERATE): the other hand's hold ends, this hand's begins, and the instrument is not moved. */
+  function grabInstrument(h) {
+    h.handId = handName(h.i); h.feedOff.set(0, 0, 0); let ok = false; const k = airway();
+    if (k && k.gripOf && k.dragTool) { let near = null; for (const tool of ['tube', 'scope']) { const g = k.gripOf(tool, d); if (g) { const dd = g.distanceTo(h.point); if (!near || dd < near.dd) near = { tool, dd }; } }      // the instrument whose own grip this pinch is nearest
+      if (near && near.dd < S.misc.deliberate) for (const o of H) { if (o === h || o.mode !== 'feed' || !o.handId || k.dragTool('xr-' + o.handId) !== near.tool) continue;
+        dg('transfer', { from: o.handId, to: h.handId, tool: near.tool, gripToPinchMm: +(near.dd * 1000).toFixed(1) }); end(o, 'handed over'); o.closed = true; ok = feedPose('start', h); if (ok) say(`The ${near.tool === 'tube' ? 'tube' : 'laryngoscope'} is in your ${h.handId} hand now.`); break; } }
+    if (!ok) ok = feedPose('start', h); if (!ok) return false;
+    h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; h.limbo = null; h.gClosed = false; beginGrip(h); return true; }
+  const dg = (n, o, bad = false) => { if (diag) diag.event(n, o, bad); };
+  function beginGrip(h) { h.gp = null; h.rig = null; const k = airway(); const tool = k && k.dragTool ? k.dragTool('xr-' + h.handId) : null, def = tool && GRIPS[tool]; if (!def) return;
+    let rig = null; try { rig = instrumentRig(world, k, tool, def, () => new THREE.Vector3()); } catch (e) { console.warn('xr grips', e); } if (!rig) return; h.rig = rig; h.gp = new HandGrip(def, h.handId); dg('grip-start', { hand: h.handId, tool, grip: def.id, radiusMm: +(rig.inst.r * 1000).toFixed(2), pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), grasp: h.grasp == null ? null : +h.grasp.toFixed(3) }); const ob = rig.obj; if (ob) { ob.updateWorldMatrix(true, false); const M = ob.matrixWorld.clone(), n = rig.now(); h.fr = { tool, obj: ob, w: 0, rel: null, Mstart: M.clone(), Mfree: M.clone(), gl: n ? V3(...n.g).applyMatrix4(M.clone().invert()) : null, releasing: false, grown: false, c: 0, Tover: null, fixedClamp: !!gameMouth[tool] }; } }
+  // ------------------------------------------------------------------ the instrument follows the tracked hand (8 Dec 2026)
+  // While a hand holds the laryngoscope or the tube FREE in the air (not seated in the patient) the instrument is POSED FROM THE HAND: the pose that the grip fit gave it (js/xr_grips.js fitFrame: the instrument in the hand's frame) is kept in the hand's frame, so the
+  // displayed wrist is the tracked wrist and the instrument goes where the hand goes. The game's own state still decides what it MEANS (js/or_tube.js is given the hand's displacement and decides the mouth, the path, the lift): its pose is read through
+  // kit.xrPose and, while the instrument is free, only the DISPLAYED pose is replaced; the displacement fed to the game is corrected each frame (feedOff) so that the game's instrument sits where the hand holds it. Taking it blends the instrument into the hand over BLEND_S from where it lay;
+  // when the game constrains it (blade or tube in the mouth) the displayed instrument eases back to the game's pose and the hand stays on it; letting go eases it back the same way.
+  const gamePose = { scope: new THREE.Matrix4(), tube: new THREE.Matrix4() }, gameMouth = { scope: false, tube: false }, gm = new THREE.Matrix4(), gp0 = V3(), gq0 = new THREE.Quaternion(), gs0 = V3(), mA = new THREE.Matrix4(), ONE3 = V3(1, 1, 1);
+  const frameM = (fr) => new THREE.Matrix4().makeBasis(V3(...fr.X), V3(...fr.Y), V3(...fr.Z)).setPosition(V3(...fr.o));
+  function lerpM(A, B, t, out) { A.decompose(gp0, gq0, gs0); const p1 = gp0.clone(), q1 = gq0.clone(); B.decompose(gp0, gq0, gs0); return out.compose(p1.lerp(gp0, t), q1.slerp(gq0, t), ONE3); }
+  function xrPoseHook(tool, pos, q, mouth) { const ob = H.find((h) => h.fr && h.fr.tool === tool), par = ob && ob.fr.obj.parent; gameMouth[tool] = mouth; if (!par) { return; } par.updateWorldMatrix(true, false); gamePose[tool].compose(pos, q, ONE3).premultiply(par.matrixWorld);
+    const F = ob.fr; if (F.w <= 0) return; lerpM(F.grown ? gamePose[tool] : F.Mstart, F.Mfree, F.w, mA); mA.premultiply(gm.copy(par.matrixWorld).invert()).decompose(pos, q, gs0); }
+  /** A held thing that is not an airway instrument (the probe, a syringe's barrel, a vial: the game carries them on the hand's own pose already, so they follow the hand): the hand is drawn on it. Its axis is the longest side of its own bounding box,
+   *  its radius a quarter of the other two sides, the grip the table's entry for it (js/xr_grips.js), solved with that real axis and the pinch point. Contact is looser than for the instruments (these are not round). */
+  const HELD_GRIPS = false;      // OFF: tried on the oximeter probe 8 Dec 2026, the fingertips were 23 to 62 mm off its surface (its bounding box includes the cable: the axis and radius are wrong). Not wired, not verified.
+  function beginHeldGrip(h) { if (!HELD_GRIPS) return; const id = h.thing && h.thing.id, key = !id ? null : id.startsWith('syr:') ? 'syringe_barrel' : id === 'spo2probe' ? 'probe' : /vial/.test(id) ? 'vial' : null, ob = h.thing && h.thing.obj; if (!key || !ob || !h.Jt) return;
+    ob.updateWorldMatrix(true, true); const inv = ob.matrixWorld.clone().invert(), box = new THREE.Box3(), cs = []; ob.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; m.updateWorldMatrix(true, false); const rel = m.matrixWorld.clone().premultiply(inv); for (let i = 0; i < 8; i++) { cs.push(V3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(rel)); } });
+    box.setFromPoints(cs); const sz = box.getSize(V3()), k = sz.x >= sz.y && sz.x >= sz.z ? 0 : sz.y >= sz.z ? 1 : 2, ax = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)][k], oth = [sz.x, sz.y, sz.z].filter((_, i) => i !== k), r = Math.min(0.02, Math.max(0.004, (oth[0] + oth[1]) / 4)), ctr = box.getCenter(V3());
+    const side = h.handId || handName(h.i), T = handFrame(h.Jt, side); if (!T) return; const u = ax.clone().transformDirection(ob.matrixWorld), pw = h.point.clone(), gl0 = ctr.clone(), gW = gl0.clone().applyMatrix4(ob.matrixWorld);
+    const tL = (p) => [(p.x - T.o[0]) * T.X[0] + (p.y - T.o[1]) * T.X[1] + (p.z - T.o[2]) * T.X[2], (p.x - T.o[0]) * T.Y[0] + (p.y - T.o[1]) * T.Y[1] + (p.z - T.o[2]) * T.Y[2], (p.x - T.o[0]) * T.F[0] + (p.y - T.o[1]) * T.F[1] + (p.z - T.o[2]) * T.F[2]];
+    const t = pw.clone().sub(gW).dot(u), onAxis = gW.clone().addScaledVector(u, t), glNear = onAxis.clone().applyMatrix4(inv), dl = [u.x * T.X[0] + u.y * T.X[1] + u.z * T.X[2], u.x * T.Y[0] + u.y * T.Y[1] + u.z * T.Y[2], u.x * T.F[0] + u.y * T.F[1] + u.z * T.F[2]];
+    const def = { ...GRIPS[key], axis: dl, anchorL: tL(onAxis), axisExact: true, signFixed: true }, L = sz.getComponent(k);
+    h.rig = { tool: 'held', obj: ob, inst: { r, along: [-L * 0.25, L * 0.25], sign: 1 }, now() { ob.updateWorldMatrix(true, false); return { g: glNear.clone().applyMatrix4(ob.matrixWorld).toArray(), u: ax.clone().transformDirection(ob.matrixWorld).toArray() }; } }; h.gp = new HandGrip(def, side); h.heldGrip = true; }
+  let hookedKit = null;
+  function followHand(h, dt, res, c0) {      // after the glove was drawn: update the free record, the servo of what the game is fed
+    const F = h.fr; if (!F) return; const k = airway(); if (k && k.xrPose && hookedKit !== k) { k.xrPose(xrPoseHook); hookedKit = k; }
+    const mouth = gameMouth[F.tool], e0 = F.err == null ? 0 : F.err;      // CLAMPED = the game's instrument cannot be where the hand holds it (err = the gap between the grip the hand implies and the grip the game has, last frame): 20 mm to become clamped, under 12 mm to be free again
+    if (F.fixedClamp && !mouth) F.fixedClamp = false; if (F.fixedClamp) F.clamped = true;      // taken again while seated: the hand goes to the instrument and the old relative feed carries it (nothing pulls a seated tube toward the hand)
+    else if (mouth) { if (!F.clamped && e0 > 0.020) F.clamped = true; else if (F.clamped && e0 < 0.012) F.clamped = false; } else F.clamped = false;
+    F.c = F.clamped ? Math.min(1, (F.c || 0) + dt / S.misc.blend) : Math.max(0, (F.c || 0) - dt / S.misc.blend); const want = !F.releasing && !F.clamped ? 1 : 0; F.w = want ? Math.min(1, F.w + dt / S.misc.blend) : Math.max(0, F.w - dt / S.misc.blend); if (F.w >= 1) F.grown = true; if (F.releasing && F.w <= 0) { h.fr = null; return; }
+    if (!res || !res.fitFrame || !F.gl) return; const T = handFrame(h.Jt || {}, sideOf(h)); if (!T) return; const Tm = frameM(T);
+    const wj = c0.hand && c0.hand.joints && c0.hand.joints.wrist; if (!wj) return; wj.updateWorldMatrix(true, false); const Wm = wj.matrixWorld;
+    if (!F.rel) { F.rel = Tm.clone().multiply(frameM(res.fitFrame).invert()).multiply(F.obj.matrixWorld.clone()); F.W0inv = Wm.clone().invert(); }      // where the grip fit put the instrument, taken once at the first frame, and then kept rigid with the wrist joint (the knuckle frame moves a few degrees when the fingers flex)
+    if (!F.T0m) F.T0m = Tm.clone(); F.Mfree.copy(Wm).multiply(F.W0inv).multiply(F.rel);
+    { const e = mA.copy(Wm).multiply(F.W0inv).multiply(F.T0m).elements; F.Tover = frameFrom([e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]], T.sg, T.side); }      // the hand's frame kept rigid with the wrist joint from now on, so that flexing fingers do not turn it
+    const D = F.gl.clone().applyMatrix4(F.Mfree), G = F.gl.clone().applyMatrix4(gamePose[F.tool]), ev = D.sub(G); F.err = ev.length(); F.clampedWhy = F.clamped ? 'the model does not follow the hand there' : null;
+    if (!F.releasing && !F.fixedClamp && h.mode === 'feed' && F.err < 0.15) { const st = ev.multiplyScalar(0.6), cap = mouth ? 0.008 : 1; if (st.length() > cap) st.multiplyScalar(cap / st.length()); h.feedOff.sub(st); } }      // ABSOLUTE: each frame the game is moved toward the pose the hand's grip implies (in the mouth by at most 8 mm a frame, and not at all when it is 15 cm off), so when that pose is allowed the instrument stays in the hand
+
   function begin(h, how) {
     const c0 = ctrls[h.i], isHand = !!(c0.src && c0.src.hand);
     if (diag && diag.captures()) return false;      // the calibration task (js/xr_calib.js) reads the hands itself: nothing is taken, pressed or turned meanwhile (a ray select still reaches the panel)
@@ -146,9 +226,9 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     let panelWins = false; if (isHand && how === 'select' && rayOnButton(h.i)) { const k0 = airway(); let dg = 9; if (k0 && k0.gripOf) for (const tool of ['tube', 'scope']) { const g0 = k0.gripOf(tool, d); if (g0) dg = Math.min(dg, g0.distanceTo(P)); } panelWins = !(top && top.dc < S.misc.deliberate) && dg >= S.misc.deliberate; }
     // the laryngoscope and the tube are moved through the airway's own hand input, by the hand's pose (js/or_tube.js, mode 'pose')
     // a pinch within 3.5 cm of an instrument's own grip point (the handle, the tube's grip: where js/or_tube.js says a hand holds it) is a grab of that instrument unless the thing the pinch is nearest is closer still (it wins over an ECG lead lying on the same tray whose middle is further from the pinch than the grip is)
-    { const k = airway(); if (k && k.gripOf) for (const tool of ['tube', 'scope']) { const g = k.gripOf(tool, d); const dg = g ? g.distanceTo(P) : 9; if (!panelWins && g && dg < S.misc.gripFeed && (!top || (!INSTRUMENTS.includes(top.id) && dg < top.dc))) { if (feedPose('start', h)) { h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; return true; } } } }
+    { const k = airway(); if (k && k.gripOf) for (const tool of ['tube', 'scope']) { const g = k.gripOf(tool, d); const dg = g ? g.distanceTo(P) : 9; if (!panelWins && g && dg < S.misc.gripFeed && (!top || (!INSTRUMENTS.includes(top.id) && dg < top.dc))) { if (grabInstrument(h)) return true; } } }
     const ins = nearestInstrument(P), topIsIns = top && INSTRUMENTS.includes(top.id);
-    if (!panelWins && (topIsIns || (!top && ins && ins.d < REACH.instrument))) { if (feedPose('start', h)) { h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; return true; } if (!topIsIns) return false; }
+    if (!panelWins && (topIsIns || (!top && ins && ins.d < REACH.instrument))) { if (grabInstrument(h)) return true; if (!topIsIns) return false; }
     if (panelWins && topIsIns) return false;
     if (!top) return false;
     const th = top, kindReach = th.kind === 'take' ? REACH.take : REACH.other; if (th.eff > kindReach) return false;
@@ -166,8 +246,9 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
 
   // ------------------------------------------------------------------ opening
   function end(h, why = 'open') {
-    const mode = h.mode, endId = h.id, gapEnd = h.pinchD, pt = h.point.clone(); h.mode = null; h.closed = false; h.sawEnd = false; let outcome = null, placeMm = null;
-    if (mode === 'feed') { feedPose('end', h); }
+    const mode = h.mode, endId = h.id, gapEnd = h.pinchD, pt = h.point.clone(); h.mode = null; h.closed = false; h.sawEnd = false; let outcome = null, placeMm = null, airRelease = false; h.endWhy = why; if (mode === 'held' && h.gp) h.gp.release();
+    if (mode === 'feed' && (why === 'open' || why === 'returned open') && h.fr && !gameMouth[h.fr.tool]) { airRelease = true; }
+    if (mode === 'feed') { dg('grip-release', { hand: h.handId, why, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), grasp: h.grasp == null ? null : +h.grasp.toFixed(3), graspOpenOver: S.misc.graspOpen, pinchOpenOver: S.pinch.open }); feedPose('end', h); if (h.gp) h.gp.release(); if (h.fr) h.fr.releasing = true; h.gClosed = false; h.limbo = null; hideGhost(h.handId); if (airRelease && hands.held && INSTRUMENTS.includes(hands.held.id)) { hands.back(); say('Put back where it lives.'); outcome = 'put-back'; } }      // let go in the air: it goes back to its place with the game's own short ease (no surface test: a surface to leave it on is not known here)
     else if (mode === 'held') { const th = h.thing; h.thing = null; if (hands.held && th && hands.held === th) { const pl = placeNear(th, h); if (pl.length && hands.direct.act(pl[0].id)) { /* put on the place it was opened over */ outcome = 'placed:' + pl[0].id; placeMm = +(pl[0].dc * 1000).toFixed(1); } else { hands.back(); say('Put back.'); outcome = 'put-back'; } } }
     else if (mode === 'hold') hands.rayUp();
     else if (mode === 'pull') { const bk = bench(); if (bk && h.pull) bk.pullEnd(h.pull); h.pull = null; }
@@ -196,12 +277,35 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     if (hit && h.poke.armed && clock - h.poke.at >= S.misc.pokeLock) { h.poke.armed = false; h.poke.at = clock; h.poke.id = hit.id; hands.direct.act(hit.id); h.last = { type: 'poke', id: hit.id }; if (diag) { if (h.pk) h.pk.fired = true; diag.poke({ hand: handName(h.i), ok: true, thing: hit.id, toTargetMm: +(hit.dc * 1000).toFixed(1), edgeMm: +(hit.eff * 1000).toFixed(1), said: hands.said || null }); } }
     else if (!hit && !h.poke.armed) { if (!pointing || hands.near(ix, REACH.poke * 2.5, ['press']).length === 0) h.poke.armed = true; }
   }
+  // ------------------------------------------------------------------ a hand lost while it holds an instrument (8 Dec 2026; occlusion, one hand behind the other, comes the same way)
+  // The instrument stays exactly where the game has it (no feed moves it), the hand is drawn translucent where it was. For S.misc.lossHold seconds the hand may return: if it is back within S.misc.lossNear of where it was lost and CLOSED
+  // (tracked pinch or grasp), the hold carries on from where the instrument was left (feedOff keeps it from jumping); if it returns OPEN the instrument is let go like any release. After S.misc.lossHold the instrument is let go:
+  // seated in the patient it stays seated; in the air it is put back where it lives (nothing flies off, nothing falls through the floor). Hands are matched by handedness, not by slot.
+  function hideGhost(hand) { const G = hand && ghosts[hand]; if (G) { G.g.visible = false; } }
+  function enterLimbo(h) { if (h.limbo) return; dg('hold-lost-start', { hand: h.handId, holdS: S.misc.lossHold }); h.limbo = { t: 0, t0: performance.now(), hand: h.handId, point: h.lastGood.clone() }; const G = ghosts[h.handId]; if (G && h.lastPos) { paint(G, h.lastPos, h.lastR || {}, h.handId, GHOST); G.g.visible = true; } if (gloves[h.i]) gloves[h.i].g.visible = false; h.mark.visible = false; }
+  function moveHold(from, to) { for (const k of ['mode', 'id', 'closed', 'sawEnd', 'gp', 'rig', 'handId', 'fedPos', 'gClosed', 'thing', 'last', 'fr']) { to[k] = from[k]; } to.fedPos = from.fedPos.clone(); from.mode = null; from.fr = null; from.gp = null; from.rig = null; from.limbo = null; from.closed = false; from.id = null; from.thing = null; }
+  function giveUp(h) { dg('hold-lost-outcome', { hand: h.handId, outcome: 'timeout-set-down', seconds: +h.limbo.t.toFixed(2) }, true);
+    const k = airway(), hand = h.handId, tool = k && k.dragTool ? k.dragTool('xr-' + hand) : null; end(h, 'lost'); h.limbo = null; h.closed = false; hideGhost(hand);
+    const stt = k && k.state ? k.state() : null, where = tool && stt && stt[tool] ? stt[tool].where : null, nm = tool === 'tube' ? 'tube' : 'laryngoscope';
+    if (tool && where === 'air' && hands.held && INSTRUMENTS.includes(hands.held.id)) { hands.back(); say(`Your ${hand} hand was lost: the ${nm} went back where it lives.`); }
+    else if (tool) say(`Your ${hand} hand was lost: the ${nm} stays where it was.`); }
+  function limboStep(h) {
+    const L = h.limbo; L.t = (performance.now() - L.t0) / 1000; const j = ctrls.findIndex((q) => q.src && q.src.hand && q.src.handedness === L.hand && q.ray.visible);
+    if (j >= 0) { const hj = H[j]; read(hj, 0);
+      if (hj.ok) { const tj = trackedJoints(ctrls[j]), gr = graspMeasure(tj.J), closed = (hj.pinchD != null && hj.pinchD < PINCH.open) || (gr != null && gr < S.misc.graspOpen);
+        if (!closed) { L.openAt = L.openAt || performance.now(); if (performance.now() - L.openAt > S.misc.returnDebounce * 1000) { dg('hold-lost-outcome', { hand: L.hand, outcome: 'returned-open-released', seconds: +L.t.toFixed(2) }); end(h, 'returned open'); h.limbo = null; h.closed = false; hideGhost(L.hand); } return; }      // a hand that is tracked again is judged on its fingers only after a quarter of a second: its first frames can be wrong
+        L.openAt = 0;
+        if (hj.point.distanceTo(L.point) < S.misc.lossNear && (hj === h || !hj.mode)) { dg('hold-lost-outcome', { hand: L.hand, outcome: 'reattached', seconds: +L.t.toFixed(2), movedMm: +(hj.point.distanceTo(L.point) * 1000).toFixed(1) }); const fed = h.fedPos.clone(); if (hj !== h) moveHold(h, hj); hj.feedOff.copy(hj.point).sub(fed); hj.limbo = null; h.limbo = null; hj.closed = true; hj.lost = 0; hj.gClosed = true; hideGhost(L.hand); return; } } }
+    if (L.t > S.misc.lossHold) giveUp(h); }
   function frame(dt) {
-    clock += dt;
-    for (const h of H) { const c0 = ctrls[h.i]; if (!c0.src && !gloves[h.i]) continue; ensure(h.i); read(h, dt); gripShift(h); const isHand = !!(c0.src && c0.src.hand), shown = c0.ray.visible && !!c0.src;
+    clock += dt; CFG.blend = S.misc.blend; world.xrTrackedHands = H.some((q) => q.drawn && ctrls[q.i].src && ctrls[q.i].src.hand);
+    for (const h of H) if (h.limbo) limboStep(h);
+    for (const h of H) { const c0 = ctrls[h.i]; if (h.limbo) continue; if (!c0.src && !gloves[h.i]) continue; ensure(h.i); read(h, dt); gripShift(h); const isHand = !!(c0.src && c0.src.hand), shown = c0.ray.visible && !!c0.src;
       if (!shown || !h.ok) { h.mark.visible = false; gloves[h.i].g.visible = false; standIns[h.i].g.visible = false; h.drawn = false;
-        if (h.mode) { h.lost += dt; if (h.lost > REACH.grace || !c0.src) { if (diag) diag.event('hand-lost-holding', { hand: handName(h.i), thing: h.id, mode: h.mode, seconds: +h.lost.toFixed(2) }, true); end(h, 'lost'); } } continue; }
-      h.lost = 0; h.drawn = isHand ? drawGlove(h, c0) : (drawStandIn(h, c0), true); if (isHand) standIns[h.i].g.visible = false; else gloves[h.i].g.visible = false;
+        if (h.mode === 'feed' && h.gp) { enterLimbo(h); continue; }
+        if (h.mode) { h.lost += dt; if (h.lost > S.reach.grace || !c0.src) { if (diag) diag.event('hand-lost-holding', { hand: handName(h.i), thing: h.id, mode: h.mode, seconds: +h.lost.toFixed(2) }, true); end(h, 'lost'); } } continue; }
+      if (h.mode === 'held' && !h.gp && !h.heldTried) { h.heldTried = true; beginHeldGrip(h); } if (h.mode !== 'held') { h.heldTried = false; if (h.heldGrip && h.gp && h.gp.holding) h.gp.release(); }
+      h.lost = 0; if (h.ok) h.lastGood.copy(h.point); h.drawn = isHand ? drawGlove(h, c0, dt) : (drawStandIn(h, c0), true); if (isHand) standIns[h.i].g.visible = false; else gloves[h.i].g.visible = false;
       if (diag && diag.captures()) { if (h.mode) end(h, 'calibration'); h.pend = null; h.sel = false; h.closed = closedNow(h); continue; }      // the calibration task reads the hand itself
       // closing and opening: a hand by its pinch, a controller by its squeeze (the runtime's own events call begin() too, in js/xr.js: begin is idempotent)
       const closed = closedNow(h) || (!!h.pend && h.pinchD != null && h.pinchD < PINCH.open);
@@ -229,9 +333,15 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     endSelect: (i) => { const h = H[i]; if (!h.mode || !(ctrls[i].src && ctrls[i].src.hand)) return false; return true; },      // swallowed: a hand's own opening, past PINCH.open, ends it, not the runtime's (its pinch release is at its own, narrower, distance)
     endSqueeze: (i) => { const h = H[i]; if (!h.mode) return false; end(h); return true; },
     active: (i) => !!H[i].mode,
-    lost: (i) => { const h = H[i]; if (h.mode) end(h, 'lost'); h.closed = false; h.pend = null; h.sel = false; },
-    reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; } for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
+    lost: (i) => { const h = H[i]; if (h.mode === 'feed' && h.gp) { enterLimbo(h); h.pend = null; h.sel = false; return; } if (h.mode) end(h, 'lost'); h.closed = false; h.pend = null; h.sel = false; },      // a source that disappears while it holds an instrument is a tracking loss (limbo), not a release
+    reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; h.limbo = null; h.gp = null; h.rig = null; h.fr = null; } world.xrTrackedHands = false; for (const g of Object.values(ghosts)) g.g.visible = false; for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
     state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
+    /** Test hooks (tools/xr_grip_check.py): a synthetic hand size for a hand slot, and what the grip is doing. */
+    testHand: (i, o) => { TEST[i] = { ...TEST[i], ...o }; },
+    gripState: (i) => { const h = H[i], gp = h.gp; return { holding: !!h.mode && h.mode === 'feed', handId: h.handId, grip: gp ? gp.def.id : null, w: gp ? +gp.w.toFixed(3) : 0, swingDeg: gp ? +gp.swingDeg.toFixed(1) : null, wristDevMm: gp ? +(gp.wristDevM * 1000).toFixed(1) : null, rigR: h.rig ? +h.rig.inst.r.toFixed(5) : null, solverTipGapsMm: gp && gp.sol ? gp.sol.tipGapsMm : null, sign: gp && gp.sol ? gp.sol.sign : null, grasp: h.grasp == null ? null : +h.grasp.toFixed(3), gClosed: h.gClosed, limbo: h.limbo ? { t: +h.limbo.t.toFixed(2), hand: h.limbo.hand } : null, ghost: h.limbo && ghosts[h.limbo.hand] ? ghosts[h.limbo.hand].g.visible : false, endWhy: h.endWhy || null, clamped: h.fr ? !!h.fr.clamped : null, errMm: h.fr && h.fr.err != null ? +(h.fr.err * 1000).toFixed(1) : null, clampedWhy: h.fr ? h.fr.clampedWhy || null : null, feedOffM: +h.feedOff.length().toFixed(4), anchor: h.rig ? (() => { const n = h.rig.now(); return n ? { g: n.g, u: n.u } : null; })() : null }; },
+    ghostVisible: (hand) => !!(ghosts[hand] && ghosts[hand].g.visible),
+    trackedWristQuat: (i) => { const w = ctrls[i].hand && ctrls[i].hand.joints && ctrls[i].hand.joints.wrist; if (!w) return null; w.updateWorldMatrix(true, false); return new THREE.Quaternion().setFromRotationMatrix(w.matrixWorld).toArray(); },
+    drawnPalm: (i) => { const g = gloves[i]; if (!g) return null; const e = g.palm.matrix.elements; return { visible: g.palm.visible, center: [e[12], e[13], e[14]], matrix: e.slice() }; },
     meshes: () => gloves.map((g) => (g ? { visible: g.g.visible, joints: g.joints.count, bones: g.bones.count } : null)),
     /** A joint of a drawn glove, in the room, as the glove draws it (for the emulated check: the drawn joint against the joint the device reported). */
     drawnJoint(i, name) { const g = gloves[i], k = JOINT_NAMES.indexOf(name); if (!g || k < 0) return null; g.joints.getMatrixAt(k, m4); return V3().setFromMatrixPosition(m4).toArray(); },
