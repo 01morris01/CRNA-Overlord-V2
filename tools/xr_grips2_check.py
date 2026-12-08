@@ -15,6 +15,7 @@ import json, math, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
+import xr_wrap_measure as WM      # the wrap measure (9 Dec 2026): do the fingers go round the handle, not only touch it
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]; FLAGS = [a for a in sys.argv[1:] if a.startswith("--")]
 OUT = ARGS[0]; ACC = json.load(open(ARGS[1])); PORT = ARGS[2] if len(ARGS) > 2 else "8332"; os.makedirs(OUT, exist_ok=True); R = []
@@ -79,7 +80,9 @@ MEAS = """async ([slot, body]) => { const T = await import('three'), xh = __ovxr
   const pen = {}; for (const d in chain) { let worst = 1e9, at = ''; for (let k = 0; k < 4; k++) { const a = chain[d][k]; if (P[a] && !(d !== 'thumb' && k === 0 && false)) { const g = (dmin(all, P[a]) - Rr[a]) * 1000; if (g < worst) { worst = g; at = a; } }
       if (k < 3 && P[a] && P[chain[d][k + 1]]) { const b = chain[d][k + 1], mid = P[a].clone().add(P[b]).multiplyScalar(0.5), r = Math.min(Rr[a], Rr[b]) * 0.95, g = (dmin(all, mid) - r) * 1000; if (g < worst) { worst = g; at = a + '~' + b; } } } pen[d] = [worst, at]; }
   const deepest = Object.entries(pen).reduce((u, [d, w]) => (w[0] < u[1] ? [d + ':' + w[1], w[0]] : u), ['', 1e9]);
-  return { tips, pen, deepest, tris: all.length }; }"""
+  const gst = xh.gripState(slot), wrap = gst.anchor ? (__WRAP__)(T, xh, slot, (p) => dmin(all, p), new T.Vector3(...gst.anchor.g), new T.Vector3(...gst.anchor.u)) : null;
+  return { tips, pen, deepest, tris: all.length, wrap }; }"""
+MEAS = MEAS.replace("__WRAP__", WM.WRAP_JS)
 WRDIFF = """([slot, hand]) => { const xh = __ovxr.xrHands, th = __ovxr.hand(hand), nm = ['wrist', 'middle-finger-phalanx-proximal', 'index-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal'];
   const tr = {}, dr = {}; for (const n of nm) { const j = th.joint(n), d = xh.drawnJoint(slot, n); if (!j || !d) return null; tr[n] = j.position.toArray(); dr[n] = d; }
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), un = (a) => a.map((x) => x / len(a));
@@ -96,16 +99,22 @@ def ok(name, cond, detail=""):
 
 
 def run(p):
-    s = Session(p, PORT, ACC, "hands", 1280, 720); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+    s = Session(p, PORT, ACC, "hands", 1280, 720, scale=float(os.environ.get("XR_PIC_SCALE", "1"))); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
     s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip, body.xrshot #caseHud { visibility: hidden !important; }'; document.head.appendChild(st); });")
     s.warns = []; s.pg.on("console", lambda m: s.warns.append(m.text[:200]) if m.type == "warning" and ("GL_INVALID" in m.text or "THREE" in m.text or "xr" in m.text) else None)
     s.open_case(); s.wait(1500); pg = s.pg; n = [0]
-    def shot_crop(name, P, hand="right", dist_m=0.28, size=400):
+    key_axis = [False]
+    def shot_crop(name, P, hand="right", dist_m=0.28, size=int(os.environ.get("XR_PIC_SIZE", "400"))):
         """One picture from where the person looks (behind and above the hand, looking along it) and one from the side, the head moved there (an emulated head: the hands do not move), each cropped to the hand at the page's own resolution.
         The eye is tried at several places round the hand and the first with a clear line to the thing (a ray from the eye meets nothing but the hand and the thing first) is used."""
         hv = s.ev(HEAD_GET); outp = []; i = slot(hand)
-        for vn in ("operator", "side"):
-            eye = s.ev(PICKEYE, [i, P, vn, dist_m]); s.ev(LOOKFROM, [eye, P]); s.wait(450); s.ev("(v) => document.body.classList.toggle('xrshot', v)", True); s.ev(HIDEUI); s.wait(200); path = os.path.join(OUT, f"{name}-{vn}.png")
+        views = [("operator", None), ("side", None)]
+        an = (s.ev("(i) => __ovxr.xrHands.gripState(i)", i) or {}).get("anchor") if key_axis[0] else None
+        if an: views += [("endon", WM.end_on(an, 0.14, 1)), ("endonb", WM.end_on(an, 0.14, -1))] + [(nm_, [e_, t_]) for nm_, e_, t_ in WM.ring(an, 0.13, 6)]      # looking ALONG the handle's axis, and from a ring round it (9 Dec 2026): the pictures with a clear line are kept
+        for vn, fixed_eye in views:
+            if fixed_eye: s.ev(WM.LOOKEYE, fixed_eye); s.wait(450)
+            else: eye = s.ev(PICKEYE, [i, P, vn, dist_m]); s.ev(LOOKFROM, [eye, P]); s.wait(450)
+            s.ev("(v) => document.body.classList.toggle('xrshot', v)", True); s.ev(HIDEUI); s.wait(200); path = os.path.join(OUT, f"{name}-{vn}.png")
             pg.screenshot(path=path, clip={"x": 320 - size // 2, "y": 360 - size // 2, "width": size, "height": size}); s.ev("document.body.classList.remove('xrshot')"); s.ev(SHOWUI); outp.append(path)
         s.ev(HEAD_SET, hv); s.wait(250); return outp
     slot = lambda h: s.ev(SLOT, h); hst = lambda h: s.ev(ST, slot(h)); tgs = lambda h: s.ev(TGS, slot(h)); hs = lambda h: s.ev("(h) => __ovxr.xrHands.state().find(q => q.hand === h)", h)
@@ -146,7 +155,7 @@ def run(p):
         if not body: return {"label": label, "err": "no body"}
         m = s.ev(MEAS, [i, body]); digs = body["touch"]; names = {"thumb": "thumb", "index-finger": "index-finger", "middle-finger": "middle-finger", "ring-finger": "ring-finger", "pinky-finger": "pinky-finger"}
         tipgaps = {d: round(m["tips"].get(names[d], 99), 2) for d in digs}; wd = s.ev(WRDIFF, [i, h]) or {"posMm": 99, "angDeg": 99}
-        return {"label": label, "grip": body["grip"], "specMode": body["mode"], "tips": tipgaps, "worstTip": max(abs(v) for v in tipgaps.values()) if tipgaps else 0, "deepest": m["deepest"], "wrist": wd, "g": g, "tris": m["tris"], "tol": tol}
+        return {"label": label, "wrap": m.get("wrap"), "grip": body["grip"], "specMode": body["mode"], "tips": tipgaps, "worstTip": max(abs(v) for v in tipgaps.values()) if tipgaps else 0, "deepest": m["deepest"], "wrist": wd, "g": g, "tris": m["tris"], "tol": tol}
 
 
     # ------------------------------------------------------------------ the recording (--video only): one take of the hands at work, EMULATED, one eye, panels hidden; the frames are stitched into an mp4 by ffmpeg
@@ -221,7 +230,7 @@ def run(p):
         g = settled(h); r = measure_one(h, tid, "held", tol, label, size); r["taken"] = True; r["P"] = P; r["key"] = key; r["tid"] = tid
         if DEBUG: r["measure_after"] = s.ev("([id, P]) => __ovxr.xrHands.testMeasure(id, 'held', P)", [tid, g and r.get('g', {}).get('anchorAt') or P])
         if DEBUG: r["bodyC"] = s.ev("async ([id, mode]) => { const T = await import('three'), G = await import('/world/js/xr_grips.js'), b = G.gripForThing(id, mode).body, th = __ov.hands.things.get(id), c = new T.Vector3(); let n = 0; th.obj.traverse((m) => { if (m.isMesh && (b.meshes || []).some(q => q instanceof RegExp ? q.test(m.name) : q === m.name)) { m.updateWorldMatrix(true, false); const at = m.geometry.attributes.position; for (let i = 0; i < at.count; i++) { c.add(new T.Vector3(at.getX(i), at.getY(i), at.getZ(i)).applyMatrix4(m.matrixWorld)); n++; } } }); const bb = new T.Box3().setFromObject(th.obj); return [c.divideScalar(n).toArray(), th.obj.parent && th.obj.parent.name, th.obj.scale.toArray(), bb.min.toArray(), bb.max.toArray(), th.obj.getWorldQuaternion(new T.Quaternion()).toArray()]; }", [tid, "held"])
-        if pictures: r["pics"] = shot_crop(f"{key}-{tid.replace(':', '_')}-{h}", s.ev(BODYAT, [tid, "held", 0.5]))
+        if pictures: key_axis[0] = key == "yankauer"; r["pics"] = shot_crop(f"{key}-{tid.replace(':', '_')}-{h}", s.ev(BODYAT, [tid, "held", 0.5])); key_axis[0] = False
         pose(h, "default", 100); pinch(h, 0, 700); r["afterMode"] = hst(h)["mode"]; r["afterW"] = tgs(h)["w"]; r["heldAfter"] = s.ev(HELD)
         if size == 1.0:      # take it again: a second pinch on the same thing
             calibrate(h); P2 = s.ev(BODYAT, [tid, "held", "rim" if key == "bp_cuff" else 0.5]); close_on(h, P2, 600); st2 = hst(h); r["regrab_mode"] = st2["mode"]
@@ -360,6 +369,9 @@ def run(p):
         if not rs: return
         tips = [abs(v) for r in taken for v in r["tips"].values()]; pen = min((r["deepest"][1] for r in taken), default=-99)
         ok(f"{key}: every grab (3 hand sizes) took hold by a pinch and the grip was fully blended in ({len(taken)} of {len(rs)})", len(taken) == len(rs), J([(r["label"], r.get("mode"), r.get("wrong_thing")) for r in rs if r not in taken]))
+        if key == "yankauer":      # a power grip round a handle: wrapped, not only touched (9 Dec 2026)
+            vs = [(r["label"], WM.judge(r["wrap"]) if r.get("wrap") else (False, ["no wrap measure"], {})) for r in taken]; badw = [(l, v[1]) for l, v in vs if not v[0]]
+            ok(f"{key} WRAP: in all {len(taken)} cases every finger's middle and distal phalanx lies on the handle ({WM.LIM['gap_lo']} to +{WM.LIM['gap_hi']} mm), flexion of each finger at least {WM.LIM['flex']:.0f} degrees, each fingertip at least {WM.LIM['pad']:.0f} degrees round the axis from the palm, the thumb within {WM.LIM['thumb']} mm of the handle or the index finger", len(taken) == len(rs) and not badw, J({"failures": badw[:3], "case0": vs[0][1][2] if vs else None}))
         worst = max(tips, default=99); ok(f"{key}: every contact fingertip is within {tol} mm of the grip body's own triangles (worst {worst:.2f} mm over {len(tips)} fingertips)", len(taken) == len(rs) and worst <= tol, J([(r["label"], r["tips"]) for r in taken if max(abs(v) for v in r["tips"].values()) > tol]))
         ok(f"{key}: no finger joint or bone is more than {TOL_PEN} mm inside the grip body (deepest {pen:+.2f} mm)", len(taken) == len(rs) and pen >= -TOL_PEN, J([(r["label"], r["deepest"]) for r in taken if r["deepest"][1] < -TOL_PEN]))
         if fixed:

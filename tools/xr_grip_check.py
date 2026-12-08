@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
 from airway_drive import Airway
+import xr_wrap_measure as WM      # the wrap measure (9 Dec 2026): do the fingers go ROUND the handle, not only touch it
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]; FLAGS = [a for a in sys.argv[1:] if a.startswith("--")]
 OUT = ARGS[0]; ACC = json.load(open(ARGS[1])); PORT = ARGS[2] if len(ARGS) > 2 else "8323"; os.makedirs(OUT, exist_ok=True); R = []
@@ -59,10 +60,12 @@ MEAS = """async ([slot, tool, snap]) => { const T = await import('three'), kit =
   // the palm's filling (an ellipsoid the glove draws between the wrist and the knuckles): points on its surface against the grip axis at the instrument's measured radius
   let slabMin = null; const pm = xh.drawnPalm(slot); if (pm && pm.visible && gst.anchor && gst.rigR) { const e = pm.matrix, M = new T.Matrix4().fromArray(e), gA = new T.Vector3(...gst.anchor.g), uA = new T.Vector3(...gst.anchor.u); slabMin = 1e9;
     for (let i = 1; i < 14; i++) for (let j = 0; j < 24; j++) { const th = Math.PI * i / 14, ph = 2 * Math.PI * j / 24, q = new T.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).applyMatrix4(M).sub(gA), t = q.dot(uA); if (Math.abs(t) < 0.06) slabMin = Math.min(slabMin, (q.sub(uA.clone().multiplyScalar(t)).length() - gst.rigR) * 1000); } }
+  const wrap = (!snap && gst.anchor) ? (__WRAP__)(T, xh, slot, dmin, new T.Vector3(...gst.anchor.g), new T.Vector3(...gst.anchor.u)) : null;
   const tips = { thumb: gap['thumb-tip'], index: gap['index-finger-tip'], middle: gap['middle-finger-tip'], ring: gap['ring-finger-tip'], pinky: gap['pinky-finger-tip'] };
   const palmN = ['wrist', 'thumb-metacarpal', 'index-finger-metacarpal', 'middle-finger-metacarpal', 'ring-finger-metacarpal', 'pinky-finger-metacarpal'], palm = Math.min(...palmN.filter((q) => gap[q] != null).map((q) => gap[q]));
   const all = Object.entries(gap).concat(Object.entries(bone)).filter(([k]) => k !== 'wrist'), worst = all.reduce((u, w) => (w[1] < u[1] ? w : u), ['', 1e9]);
-  return { axisErr, slabMinMm: slabMin, tips, palmMinMm: palm, worstJoint: worst, minAnyMm: worst[1], tris: tris.length, gap, bone }; }"""
+  return { wrap, axisErr, slabMinMm: slabMin, tips, palmMinMm: palm, worstJoint: worst, minAnyMm: worst[1], tris: tris.length, gap, bone }; }"""
+MEAS = MEAS.replace("__WRAP__", WM.WRAP_JS)
 SNAPNAMES = ["wrist", "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"] + [f"{f}-{j}" for f in ("index-finger", "middle-finger", "ring-finger", "pinky-finger") for j in ("metacarpal", "phalanx-proximal", "phalanx-intermediate", "phalanx-distal", "tip")]
 # at the END of the frame in which a hand's hold ends, copy the DRAWN joints (what the person saw that frame) and the tracked pinch and grasp, so they can be measured later against the instrument's mesh
 INSTALL_SNAP = "([slot, names]) => { const xh = __ovxr.xrHands; window.__snap = null; window.__armed = false; if (!xh.__orig) xh.__orig = xh.frame; xh.frame = (dt) => { xh.__orig(dt); if (window.__armed && !window.__snap && !xh.state()[slot].mode) { const J = {}, Rr = {}; for (const n of names) { J[n] = xh.drawnJoint(slot, n); Rr[n] = xh.drawnJointRadius(slot, n); } const g = xh.gripState(slot), kit = __ov.periop.kits.find((q) => q.name === 'orTube'), gp = kit.gripOf('scope', new __ov.world.camera.position.constructor()), M = {}; let best = 9, hm = null; __ov.world.scene.traverse((o) => { if (o.userData && o.userData.blade && o.getObjectByName && o.getObjectByName('handle')) { const m = o.getObjectByName('handle'); m.updateWorldMatrix(true, false); const d = Math.hypot(m.matrixWorld.elements[12] - gp.x, m.matrixWorld.elements[13] - gp.y, m.matrixWorld.elements[14] - gp.z); if (d < best) { best = d; hm = m; } } }); if (hm) { hm.updateWorldMatrix(true, true); hm.traverse((m) => { M[m.uuid] = m.matrixWorld.elements.slice(); }); } window.__snap = { M, J, Rr, w: g.w, pinchMm: xh.state()[slot].pinchMm, grasp: g.grasp, holding: g.holding }; } }; }"
@@ -104,12 +107,13 @@ SIZES = {"small": 0.85, "medium": 1.0, "large": 1.15}
 
 
 def run(p):
-    s = Session(p, PORT, ACC, "hands", 1280, 720); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+    s = Session(p, PORT, ACC, "hands", 1280, 720, scale=float(os.environ.get("XR_PIC_SCALE", "1"))); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
     s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip { visibility: hidden !important; }'; document.head.appendChild(st); });")
     s.warns = []; s.pg.on("console", lambda m: s.warns.append(m.text[:200]) if m.type == "warning" and ("GL_INVALID" in m.text or "THREE" in m.text) else None)
     s.open_case(); s.wait(1500); pg = s.pg; a = Airway(s); a.induce(); n = [0]; frames = []; fdir = os.path.join(OUT, "frames")
-    def shot(name):
-        n[0] += 1; s.ev("(v) => document.body.classList.toggle('xrshot', v)", True); s.wait(150); path = os.path.join(OUT, f"grip-{n[0]:02d}-{name}.png"); pg.screenshot(path=path); s.ev("document.body.classList.remove('xrshot')"); return path
+    CROP = {"x": 0, "y": 180, "width": 640, "height": 360}      # the middle of the left eye (CSS px); at XR_PIC_SCALE=2 it is 1280x720 pixels, one eye
+    def shot(name, crop=False):
+        n[0] += 1; s.ev("(v) => document.body.classList.toggle('xrshot', v)", True); s.wait(150); path = os.path.join(OUT, f"grip-{n[0]:02d}-{name}.png"); pg.screenshot(path=path, clip=CROP) if crop else pg.screenshot(path=path); s.ev("document.body.classList.remove('xrshot')"); return path
     def rec(tag=""):      # a frame for the video: one eye, hidden panels
         if not VIDEO: return
         os.makedirs(fdir, exist_ok=True); s.ev("(v) => document.body.classList.toggle('xrshot', v)", True); pg.screenshot(path=os.path.join(fdir, f"f{len(frames):04d}.png"), clip={"x": 0, "y": 0, "width": 640, "height": 720}); s.ev("document.body.classList.remove('xrshot')"); frames.append(tag)
@@ -184,11 +188,14 @@ def run(p):
         wait_gripped(h); wr = s.ev(WRDIFF, [slot(h), h]); smp = s.ev("window.__sampOn = false; window.__samp"); bl = [q for q in smp if q["w"] < 1 and q["pos"] is not None]
         if held_pose: s.ev(HOLDPOSE, [h, held_pose]); s.wait(600)
         m = s.ev(MEAS, [slot(h), tool]); g = gs(h); st = hst(h)
-        out = {"label": label, "taken": True, "tips": m["tips"], "palm": m["palmMinMm"], "slab": m["slabMinMm"], "axisErr": m["axisErr"], "worst": m["worstJoint"], "swing": g["swingDeg"], "wristDevMm": g["wristDevMm"], "rigR_mm": round(g["rigR"] * 1000, 2), "sign": g["sign"], "solver": g["solverTipGapsMm"], "w": g["w"], "pinchMm": st["pinchMm"], "grasp": g["grasp"], "tris": m["tris"], "held_pose": held_pose, "hold": hst(h)["mode"], "wr": wr, "blend": {"n": len(bl), "maxPosMm": max((q["pos"] for q in bl), default=None), "maxAngDeg": max((q["ang"] for q in bl), default=None), "startPosMm": bl[0]["pos"] if bl else None}, "dbg": {"pinch": st["point"], "grip": kg(tool), "wristTracked": s.ev(TWRIST, h), "wristDrawn": s.ev(WRIST, slot(h)), "gap": hst(h).get("gripGapM")}}
+        out = {"label": label, "taken": True, "wrap": m.get("wrap"), "tips": m["tips"], "palm": m["palmMinMm"], "slab": m["slabMinMm"], "axisErr": m["axisErr"], "worst": m["worstJoint"], "swing": g["swingDeg"], "wristDevMm": g["wristDevMm"], "rigR_mm": round(g["rigR"] * 1000, 2), "sign": g["sign"], "solver": g["solverTipGapsMm"], "w": g["w"], "pinchMm": st["pinchMm"], "grasp": g["grasp"], "tris": m["tris"], "held_pose": held_pose, "hold": hst(h)["mode"], "wr": wr, "blend": {"n": len(bl), "maxPosMm": max((q["pos"] for q in bl), default=None), "maxAngDeg": max((q["ang"] for q in bl), default=None), "startPosMm": bl[0]["pos"] if bl else None}, "dbg": {"pinch": st["point"], "grip": kg(tool), "wristTracked": s.ev(TWRIST, h), "wristDrawn": s.ev(WRIST, slot(h)), "gap": hst(h).get("gripGapM")}}
         if PICTURES and qname == "level" and not held_pose:      # the grip from the operator's side and from beside it: the head moved, the hands not
             P = kg(tool); hv = s.ev(HEAD_GET)
-            for vn, (dd, up, yaw) in (("operator", (0.34, 0.24, 0)), ("side", (0.34, 0.06, 1.5708))):
-                s.ev(LOOKAT, [P, dd, up, yaw]); s.wait(450); shot(f"{tool}-{h}-{label.replace('/', '-')}-{vn}")
+            for vn, (dd, up, yaw) in (("operator", (0.17, 0.12, 0)), ("side", (0.17, 0.03, 1.5708))):
+                s.ev(LOOKAT, [P, dd, up, yaw]); s.wait(450); shot(f"{tool}-{h}-{label.replace('/', '-')}-{vn}", crop=True)
+            an = gs(h).get("anchor")
+            if an and tool == "scope":      # the end-on view: the eye on the handle's axis, looking along it, so that the wrap round the cylinder can be seen (9 Dec 2026); from the butt end (a) and from the blade end (b)
+                for sg_, vn in ((1, "endon-a"), (-1, "endon-b")): e_, t_ = WM.end_on(an, 0.15, sg_); s.ev(WM.LOOKEYE, [e_, t_]); s.wait(450); shot(f"{tool}-{h}-{label.replace('/', '-')}-{vn}", crop=True)
             s.ev(HEAD_SET, hv); s.wait(300)
         pose(h, "default", 200); pinch(h, 0, 500); out["after"] = s.ev(WRDIFF, [slot(h), h]); s.ev("(a) => __ovxr.xrHands.testHand(a[0], { scale: 1 })", [slot(h), 1.0]); return out
     results = {"scope": [], "tube": []}
@@ -204,6 +211,9 @@ def run(p):
         ok(f"{tool}: all {len(rs)} grabs (3 hand sizes x 3 orientations + one rolled over; --quick: fewer) took hold by pinch and the grip was fully blended in", len(taken) == len(rs) and all(r["w"] >= 0.999 for r in taken), J([(r['label'], r.get('mode')) for r in rs if not r['taken']]))
         ok(f"{tool}: every contact digit's drawn fingertip is within {TOL_TIP_MM} mm of the instrument's real surface in all {len(taken)} cases (worst |gap| {worst_tip:.2f} mm, digits {digits})", worst_tip <= TOL_TIP_MM and len(taken) == len(rs), J({"worst_mm": round(worst_tip, 2)}))
         if tool == "scope": ok(f"scope: the palm's filling is on the handle and not in it: lowest gap of its surface to the grip axis in all {len(taken)} cases {min(r['slab'] for r in taken):+.2f} mm (tolerance -{TOL_PEN_MM} to +{TOL_TIP_MM})", all(r['slab'] is not None and -TOL_PEN_MM <= r['slab'] <= TOL_TIP_MM for r in taken) and len(taken) == len(rs), J([(r['label'], round(r['slab'], 2)) for r in taken]))
+        if tool == "scope":
+            vs = [(r["label"], WM.judge(r["wrap"]) if r.get("wrap") else (False, ["no wrap measure"], {})) for r in taken]; badw = [(l, v[1]) for l, v in vs if not v[0]]
+            ok(f"scope WRAP: in all {len(taken)} cases every finger's middle and distal phalanx lies on the handle (gap {WM.LIM['gap_lo']} to +{WM.LIM['gap_hi']} mm), total flexion of each finger at least {WM.LIM['flex']:.0f} degrees, each fingertip at least {WM.LIM['pad']:.0f} degrees round the handle axis from the palm, the thumb within {WM.LIM['thumb']} mm of the handle or the index finger", len(taken) == len(rs) and not badw, J({"failures": badw[:3], "case0": vs[0][1][2] if vs else None}))
         wp = max(r["wr"]["posMm"] for r in taken); wa = max(r["wr"]["angDeg"] for r in taken); bp = max((r["blend"]["maxPosMm"] or 0) for r in taken); ba = max((r["blend"]["maxAngDeg"] or 0) for r in taken); ap = max(r["after"]["posMm"] for r in taken)
         ok(f"{tool}: held FREE the displayed wrist IS the tracked wrist in all {len(taken)} cases: worst {wp:.2f} mm and {wa:.2f} degrees (limit 5 mm, 5 degrees)", len(taken) == len(rs) and wp <= 5 and wa <= 5, J([(r["label"], round(r["wr"]["posMm"], 2), round(r["wr"]["angDeg"], 2)) for r in taken][:4]))
         ok(f"{tool}: during the 120 ms grab blend (fingers and instrument moving into the hand) the displayed wrist stays on the tracked wrist: worst {bp:.2f} mm, {ba:.2f} degrees over {sum(r['blend']['n'] for r in taken)} frames; after release {ap:.2f} mm", bp <= 5 and ba <= 5 and ap <= 1, J([(r["label"], r["blend"]) for r in taken][:2]))
@@ -213,6 +223,8 @@ def run(p):
     # mirror: the scope in the RIGHT hand and the tube in the LEFT, where the game lets either hand take either
     for tool, h, digits in (("scope", "right", ["thumb", "index", "middle", "ring", "pinky"]), ("tube", "left", ["thumb", "index", "middle"])):
         r = contact_run(tool, h, "mirror/medium/level", 1.0, "level"); wt = max((abs(r["tips"][d]) for d in digits), default=99) if r["taken"] else 99
+        if tool == "scope" and r["taken"]:
+            jw = WM.judge(r["wrap"]) if r.get("wrap") else (False, ["no wrap measure"], {}); ok("mirror WRAP: the scope in the right hand is wrapped as the left hand's is (middle and distal phalanges on the handle, flexion, pads on the far side, thumb)", jw[0], J({"failures": jw[1][:4], "m": jw[2]}))
         ok(f"mirror: the {tool} in the {h} hand: taken, grip drawn, every contact fingertip within {TOL_TIP_MM} mm (worst {wt:.2f}) and nothing deeper than {TOL_PEN_MM} mm ({r.get('worst', ['', 0])[1]:+.2f})", r["taken"] and wt <= TOL_TIP_MM and r["worst"][1] >= -TOL_PEN_MM, J({k: r.get(k) for k in ("tips", "worst", "swing")}))
     # held by a fist alone: pinch open (45.2 mm in the emulator's fist) but grasp closed: the scope is still held and the fingers wrap it
     r = contact_run("scope", "left", "fist-hold", 1.0, "level", held_pose="fist")
