@@ -45,9 +45,9 @@ export const FIELD = [0, 1.17, 0.45];      // fallback only (when the patient ha
 export const UMB_BELOW_NOTCH = 0.42;
 // `at` x is metres across from the table's centre; `dz` is metres along from the umbilicus (feet-ward positive): the operators stand at the patient's sides at abdomen level, 0.1 to 0.5 m below the umbilicus
 export const PLACES = {
-  surgeon: { at: [-0.72, 0, 0], dz: 0.5, face: 'field', file: 'surgeon' },
-  scrub: { at: [0.72, 0, 0], dz: 0.15, face: 'field', file: 'scrub' },
-  circ: { at: [1.75, 0, 0], dz: 0.85, file: 'circulator', aim: [0.95, 0.15], spots: { A: [1.75, 0.85], B: [1.55, 0.2] } },
+  surgeon: { at: [0.63, 0, 0], dz: 0.2, aim: [0, 0.2], face: 'field', file: 'surgeon' },      // the patient's LEFT, at the table's edge (the IV is in the patient's right arm; see the document, section 1b)
+  scrub: { at: [-0.64, 0, 0], dz: 0.32, aim: [0, 0.32], face: 'field', file: 'scrub' },      // the patient's RIGHT, below the IV arm, holding the scope across the umbilicus
+  circ: { at: [1.75, 0, 0], dz: 0.85, file: 'circulator', aim: [0.95, 0.15], spots: { A: [1.75, 0.85], B: [1.55, 0.2], C: [1.75, 1.22] }, back: [1.75, 1.66] },      // C: at the back table (centre `back`), where the supply pack is opened
 };
 export const DRAPE = { margin: 0.06, window: [0.10, 0.08] };      // the drape's head-end edge is this far (m) past the lowest ECG lead site toward the feet (an ether-screen edge at the upper chest is conventional: engineering assumption, needs faculty review); the fenestration's half sizes (across, along) centred on the umbilicus
 
@@ -75,10 +75,10 @@ export const IDLE_POSE = 'waiting';
  *  Engineering assumptions for a laparoscopic umbilical hernia repair with a mesh (the case's own bay text); not anatomy teaching. */
 export const ANCHORS = {
   umb: [0, 0, 0],                    // FIELD-RELATIVE (x, -, z from the umbilicus): the umbilicus = the middle of the drape's opening
-  portL: [0.04, 0, 0.03],            // working ports lateral to the umbilicus, the patient's left and right
-  portR: [-0.05, 0, 0.03],
+  portL: [0.045, 0, 0.035],          // working ports lateral to the umbilicus, the patient's left and right, one a little below it and one a little above, so that the two handles do not cross
+  portR: [-0.04, 0, -0.04],
   tray: [0.0, 1.22, 0.38],           // FIELD-RELATIVE: the instrument tray over the patient's thighs, its post beyond the foot end of the table, x,y,z (y metres above the floor): a prop made in code (js/or_team.js), a simple stand-in
-  monitor: [1.78, 1.60, 0.37],       // the laparoscopy monitor: taken to be the screen on the room's ceiling pendant (eq_pendant), straight across the table from the surgeon
+  monitor: [-1.05, 1.6, 0.95],       // the laparoscopy monitor: a screen on a stand at the patient's right and foot-ward (made in code), across the table from the surgeon, who stands on the patient's left
   tower: [1.72, 1.30, 0.30],         // the pendant's controls / insufflator the circulating nurse works at (from spot B beside it); the room's pendant is at about (1.83, 0.37)
 };
 
@@ -92,57 +92,57 @@ export const SCRIPT = {
   handover: {
     surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'anaes' }]],
     scrub: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'tray' }]],
-    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['chart', 'pen'], look: 'anaes', stroke: 'write' }]] },
   timeout: {
     surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'patient' }]],
     scrub: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'surgeon' }]],
-    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['chart', 'pen'], look: 'anaes', stroke: 'write' }]] },
   prep: {
     surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]],
     scrub: [[6, { L: ['chest', null], R: ['tray', 'prepstick'], look: 'tray' }], [1e9, { L: ['chest', null], R: ['umb', 'prepstick'], look: 'field', stroke: 'circle' }]],
-    circ: [[1e9, { L: ['tower', null], R: ['chest', null], look: 'monitor', at: 'B' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['pack', null], look: 'pack', at: 'C', stroke: 'open' }]] },
   drape: {
     surgeon: [[3, { L: ['chest', null], R: ['chest', null], look: 'tray' }], [1e9, { L: ['umb', null], R: ['umbSide', null], look: 'field', stroke: 'smooth' }]],
-    scrub: [[3, { L: ['chest', null], R: ['chest', null], look: 'tray' }], [1e9, { L: ['umb', null], R: ['umbSide', null], look: 'field', stroke: 'smooth' }]],
-    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+    scrub: [[3, { L: ['chest', null], R: ['chest', null], look: 'tray' }], [1e9, { L: ['umb', null], R: ['chest', null], look: 'field', stroke: 'smooth' }]],      // her right hand stays up: from her place below the IV arm the far side of the field is out of its reach
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['chart', 'pen'], look: 'field', stroke: 'write' }]] },
   incision: {
     surgeon: [[3, { L: ['chest', null], R: ['chest', null], look: 'field' }], [13, { L: ['umb', null], R: ['umb', 'scalpel'], look: 'field', stroke: 'cut' }], [17, { L: ['chest', null], R: ['chest', null], look: 'field' }], [1e9, { L: ['umb', null], R: ['umbHigh', 'trocar'], look: 'field', stroke: 'push' }]],
     scrub: [[1e9, { L: ['umbSide', 'suction'], R: ['chest', null], look: 'field' }]],
-    circ: [[1e9, { L: ['tower', null], R: ['chest', null], look: 'monitor', at: 'B' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['tower', null], look: 'tower', at: 'B' }]] },
   exposure: {
     surgeon: [[18, { L: ['umb', null], R: ['portR', 'trocar'], look: 'field', stroke: 'push' }], [38, { L: ['umb', null], R: ['portL', 'trocar'], look: 'field', stroke: 'push' }], [1e9, { L: ['portL', 'grasper'], R: ['portR', 'grasper2'], look: 'monitor', stroke: 'work' }]],
     scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['chest', null], look: 'field' }]],
-    circ: [[1e9, { L: ['tower', null], R: ['chest', null], look: 'monitor', at: 'B' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['tower', null], look: 'tower', at: 'B' }]] },
   dissection: {
     surgeon: [[1e9, { L: ['portL', 'grasper'], R: ['portR', 'grasper2'], look: 'monitor', stroke: 'work' }]],
     scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['chest', null], look: 'field' }]],
-    circ: [[1e9, { L: ['tower', null], R: ['chest', null], look: 'monitor', at: 'B' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['tower', null], look: 'tower', at: 'B' }]] },
   quiet: {
     surgeon: [[1e9, { L: ['portL', 'grasper'], R: ['portR', 'grasper2'], look: 'monitor', stroke: 'steady' }]],
     scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['tray', 'mesh'], look: 'field' }]],
-    circ: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'monitor', at: 'B' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['tower', null], look: 'tower', at: 'B' }]] },
   resume: {
     surgeon: [[1e9, { L: ['portL', 'grasper'], R: ['portR', 'driver'], look: 'monitor', stroke: 'work' }]],
     scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['chest', null], look: 'field' }]],
-    circ: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'monitor', at: 'B' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['tower', null], look: 'tower', at: 'B' }]] },
   closing: {
     surgeon: [[40, { L: ['portL', 'grasper'], R: ['portR', 'driver'], look: 'monitor', stroke: 'steady' }], [1e9, { L: ['umb', 'grasper'], R: ['umb', 'driver'], look: 'field', stroke: 'stitch' }]],
     scrub: [[40, { L: ['umbHigh', 'scope'], R: ['chest', null], look: 'field' }], [1e9, { L: ['umbSide', 'suction'], R: ['chest', null], look: 'field' }]],
-    circ: [[60, { L: ['tower', null], R: ['chest', null], look: 'monitor', at: 'B' }], [1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+    circ: [[60, { L: ['chart', 'clipboard'], R: ['tower', null], look: 'tower', at: 'B' }], [1e9, { L: ['chart', 'clipboard'], R: ['chart', 'pen'], look: 'anaes', stroke: 'write' }]] },
   dressing: {
     surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]],
     scrub: [[1e9, { L: ['umb', null], R: ['umbSide', 'dressing'], look: 'field', stroke: 'smooth' }]],
-    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['chart', 'pen'], look: 'anaes', stroke: 'write' }]] },
   done: {
     surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'anaes' }]],
     scrub: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]],
-    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+    circ: [[1e9, { L: ['chart', 'clipboard'], R: ['chart', 'pen'], look: 'anaes', stroke: 'write' }]] },
 };
 /** What each role does when the team is NOT working (waiting to be told ready, held at a gate, or held at the learner's request): the safe point. */
 export const HOLD_ACT = {
   surgeon: { L: ['chest', null], R: ['chest', null], look: 'idle' },
   scrub: { L: ['chest', null], R: ['chest', null], look: 'idle' },
-  circ: { L: ['chart', null], R: ['chart', null], look: 'idle' },
+  circ: { L: ['chart', 'clipboard'], R: ['chart', null], look: 'idle' },
 };
 /** Which ports show, by phase and seconds into it: [phase, from]. A port is a short cannula standing in the abdomen; the umbilical one first. */
 export const PORTS = { umb: ['incision', 24], portR: ['exposure', 14], portL: ['exposure', 34], gone: ['closing', 48] };

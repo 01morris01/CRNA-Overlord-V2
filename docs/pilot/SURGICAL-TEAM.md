@@ -14,8 +14,13 @@ What the repository holds about laparoscopy is a handful of facts for a *cholecy
 
 - **The field is the umbilicus of the patient on the table**: the figure's own sternal-notch landmark plus 0.42 m toward the feet (`UMB_BELOW_NOTCH`; engineering assumption, needs faculty/anatomy review). The three ports are the umbilical one and two working ports within 6 cm of it (right 5.8 cm, left 5 cm). `or_team_check` computes the umbilicus independently and compares.
 - **The drape** now covers the lower torso and the legs, from an edge 6 cm past the lowest ECG lead site, with a fenestration (0.20 m across, 0.16 m along) centred on the umbilicus. The chest, the airway end and the lead sites stay clear (an ether-screen edge at the upper chest is the convention; engineering assumption, needs faculty review). The patient's arms lie at the sides and the cloth drapes over them. The drape fades in over the first 45 s of its phase.
-- **People:** the surgeon stands at the patient's right and the scrub nurse (assistant, holding the scope) at the patient's left, 0.72 m from the table's centre and 0.12 to 0.15 m below the umbilicus, facing the field. The instrument tray is over the thighs; each tool lies on its owner's half. The circulating nurse works at two places and walks between them with stepped feet (crab-wise: her body turns first, then the feet step): at the count sheet (A) and beside the room's ceiling pendant (B, taken to carry the laparoscopy monitor and the insufflator, unverified).
-- **Circulating nurse by phase:** handover, time-out, draping, dressing, done: at A, writing on the count sheet (initial count, closing count at `closing` from 60 s); prep, incision, exposure through closing: at B, hand on the pendant's controls, looking at the monitor. Opening supplies is not shown (the supply cart is across the room).
+- **People (9 Dec revision):** the **IV is in the patient's right arm** (`kit_drugs.js`: "IV port, right antecubital"), 0.13 m above the umbilicus and 0.25 m to the patient's right, and the student stands there to push drugs. So the **surgeon stands on the patient's LEFT** (the non-IV side) at the table's edge, 0.10 m below the umbilicus, squared to the table, hips 2 cm or more clear of the table's own top (checked against the table's slabs in its own frame: the room yaws the table 7.5 degrees, and the axis-aligned box of it was 12 cm too wide at each side, which is why he used to stand 0.72 m out with straight arms). The **scrub nurse (assistant, holds the scope) stands on the patient's right**, 0.32 m below the umbilicus, below the IV arm. For a laparoscopic umbilical hernia the operator commonly stands opposite the monitor: **engineering assumption, needs faculty review**; the laparoscopy monitor is therefore a screen on a stand at the patient's right and foot-ward (made in code), across from him. The circulating nurse works at three places: the count sheet (A), beside the room's ceiling pendant (B, taken to carry the insufflator, unverified) and the back table (C), and walks between them with stepped feet.
+- **The "Bedside" place** (`periop.js` `viewSpot('side')`, the case panel's fourth button, key 4) used to stand 0.82 m to the patient's left at chest level plus 0.25 m, which is now the surgeon's place. It now stands 0.82 m to the patient's **right** (the IV arm's side), 0.1 m below the chest landmark instead of 0.25 m, and still looks at the chest. `movement_check` checks it sees the chest and "the near hand"; the near hand is now the patient's right hand (the IV arm). Reason: from the left, the surgeon's shoulder is between any viewpoint and the patient's left hand.
+- **Working ports** are one a little below and one a little above the umbilicus (5.7 cm each) so the two handles, which lean toward the surgeon with their handles splayed, do not cross.
+- **Posture:** each hand holding a tool is placed where a bent arm holds it (about 0.38 m ahead of the shoulder, 0.18 m below it, a little toward the middle); the tool then lies on the line from its port (or skin point) to that place, which sets its lean and how deep it is in. The spine leans about 12 degrees (taken low in the back), the clavicles are held to the torso (in this rig they are the neck's children and used to turn with the head), the elbow pole points down and slightly back.
+- **Hands:** each hand's frame (fingers, palm normal, knuckle line), every finger's curl axis and a synthesised fingertip come from the rig's bind pose (see `rigHand` in `or_team.js`); fingers close until the fingertips touch the handle. A hand on the drape lies on its surface, the palm along the cloth.
+- **Drape:** the cloth now lies on the patient's own surface (before, the patient was still hidden when it was built, so it was flat at the table's height and hands were measured against that).
+- **Circulating nurse by phase:** handover, time-out, draping, closing from 60 s, dressing, done: at A with the count sheet (clipboard, left hand) and a pen (right hand) writing; prep: at the back table C opening the supply pack (the flap lifts over 40 s); incision to closing: at B, clipboard in the left hand, right hand on the pendant's controls.
 
 ## 2. How the team is driven: state first, clock second
 
@@ -72,7 +77,7 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 |---|---|---|---|---|---|
 | surgeon | 0-8 | at the chest, held up (sterile) | at the chest, held up (sterile) | the anaesthesia provider (the camera) | nothing |
 | assistant / scrub nurse | 0-8 | at the chest, held up (sterile) | at the chest, held up (sterile) | the tray | nothing |
-| circulating nurse | 0-8 | at the waist (count sheet / chart) | at the waist (count sheet / chart) | the anaesthesia provider (the camera) | stands at spot A (at the count sheet) |
+| circulating nurse | 0-8 | count sheet on a clipboard at the waist | pen, writing on the count sheet | the anaesthesia provider (the camera) | clipboard and pen in hand; stands at spot A (at the count sheet) |
 
 ### 2. Surgical time-out (`timeout`, 8 to 45 s)
 
@@ -86,7 +91,7 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 |---|---|---|---|---|---|
 | surgeon | 0-37 | at the chest, held up (sterile) | at the chest, held up (sterile) | the anaesthesia provider (the camera) | nothing |
 | assistant / scrub nurse | 0-37 | at the chest, held up (sterile) | at the chest, held up (sterile) | the surgeon | nothing |
-| circulating nurse | 0-37 | at the waist (count sheet / chart) | at the waist (count sheet / chart) | the anaesthesia provider (the camera) | stands at spot A (at the count sheet) |
+| circulating nurse | 0-37 | count sheet on a clipboard at the waist | pen, writing on the count sheet | the anaesthesia provider (the camera) | clipboard and pen in hand; stands at spot A (at the count sheet) |
 
 ### 3. Skin prep (`prep`, 45 to 130 s)
 
@@ -101,7 +106,7 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 | surgeon | 0-85 | at the chest, held up (sterile) | at the chest, held up (sterile) | the surgical field | nothing |
 | assistant / scrub nurse | 0-6 | at the chest, held up (sterile) | sponge stick (skin prep) at the tray | the tray | sponge stick (skin prep) on the skin at the tray |
 | assistant / scrub nurse | 6-85 | at the chest, held up (sterile) | sponge stick (skin prep) at the umbilicus | the surgical field | sponge stick (skin prep) on the skin at the umbilicus |
-| circulating nurse | 0-85 | at the pendant's controls | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
+| circulating nurse | 0-85 | count sheet on a clipboard at the waist | opening the supply pack on the back table | the supply pack | clipboard in hand; stands at spot C (at the back table); the pack's flap lifts over 40 s |
 
 ### 4. Draping (`drape`, 130 to 200 s)
 
@@ -116,8 +121,8 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 | surgeon | 0-3 | at the chest, held up (sterile) | at the chest, held up (sterile) | the tray | nothing |
 | surgeon | 3-70 | at the umbilicus | at the skin beside the umbilicus | the surgical field | hand on the drape near the umbilicus; hand on the drape near the skin beside the umbilicus |
 | assistant / scrub nurse | 0-3 | at the chest, held up (sterile) | at the chest, held up (sterile) | the tray | nothing |
-| assistant / scrub nurse | 3-70 | at the umbilicus | at the skin beside the umbilicus | the surgical field | hand on the drape near the umbilicus; hand on the drape near the skin beside the umbilicus |
-| circulating nurse | 0-70 | at the waist (count sheet / chart) | at the waist (count sheet / chart) | the surgical field | stands at spot A (at the count sheet) |
+| assistant / scrub nurse | 3-70 | at the umbilicus | at the chest, held up (sterile) | the surgical field | hand on the drape near the umbilicus |
+| circulating nurse | 0-70 | count sheet on a clipboard at the waist | pen, writing on the count sheet | the surgical field | clipboard and pen in hand; stands at spot A (at the count sheet) |
 
 ### 5. Incision (`incision`, 200 to 230 s)
 
@@ -134,7 +139,7 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 | surgeon | 13-17 | at the chest, held up (sterile) | at the chest, held up (sterile) | the surgical field | nothing |
 | surgeon | 17-30 | at the umbilicus | trocar at the umbilical port | the surgical field | hand on the drape near the umbilicus; trocar through the umbilical port |
 | assistant / scrub nurse | 0-30 | suction at the skin beside the umbilicus | at the chest, held up (sterile) | the surgical field | suction on the skin at the skin beside the umbilicus |
-| circulating nurse | 0-30 | at the pendant's controls | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
+| circulating nurse | 0-30 | count sheet on a clipboard at the waist | at the pendant's controls | the pendant's insufflator display (assumed) | clipboard in hand; stands at spot B (beside the pendant) |
 
 ### 6. Exposure (`exposure`, 230 to 330 s)
 
@@ -148,9 +153,9 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 |---|---|---|---|---|---|
 | surgeon | 0-18 | at the umbilicus | trocar at the patient's right working port | the surgical field | hand on the drape near the umbilicus; trocar through the patient's right working port |
 | surgeon | 18-38 | at the umbilicus | trocar at the patient's left working port | the surgical field | hand on the drape near the umbilicus; trocar through the patient's left working port |
-| surgeon | 38-100 | grasper (left port) at the patient's left working port | grasper (right port) at the patient's right working port | the laparoscopy monitor (the ceiling pendant) | grasper (left port) through the patient's left working port; grasper (right port) through the patient's right working port |
+| surgeon | 38-100 | grasper (left port) at the patient's left working port | grasper (right port) at the patient's right working port | the laparoscopy monitor (stand at the patient's right) | grasper (left port) through the patient's left working port; grasper (right port) through the patient's right working port |
 | assistant / scrub nurse | 0-100 | laparoscope at the umbilical port | at the chest, held up (sterile) | the surgical field | laparoscope through the umbilical port |
-| circulating nurse | 0-100 | at the pendant's controls | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
+| circulating nurse | 0-100 | count sheet on a clipboard at the waist | at the pendant's controls | the pendant's insufflator display (assumed) | clipboard in hand; stands at spot B (beside the pendant) |
 
 ### 7. Main part: heavier work (`dissection`, 330 to 480 s)
 
@@ -162,9 +167,9 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 
 | role | seconds | L hand | R hand | looks at | touches the field / stands |
 |---|---|---|---|---|---|
-| surgeon | 0-150 | grasper (left port) at the patient's left working port | grasper (right port) at the patient's right working port | the laparoscopy monitor (the ceiling pendant) | grasper (left port) through the patient's left working port; grasper (right port) through the patient's right working port |
+| surgeon | 0-150 | grasper (left port) at the patient's left working port | grasper (right port) at the patient's right working port | the laparoscopy monitor (stand at the patient's right) | grasper (left port) through the patient's left working port; grasper (right port) through the patient's right working port |
 | assistant / scrub nurse | 0-150 | laparoscope at the umbilical port | at the chest, held up (sterile) | the surgical field | laparoscope through the umbilical port |
-| circulating nurse | 0-150 | at the pendant's controls | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
+| circulating nurse | 0-150 | count sheet on a clipboard at the waist | at the pendant's controls | the pendant's insufflator display (assumed) | clipboard in hand; stands at spot B (beside the pendant) |
 
 ### 8. Main part: lighter work (`quiet`, 480 to 560 s)
 
@@ -176,9 +181,9 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 
 | role | seconds | L hand | R hand | looks at | touches the field / stands |
 |---|---|---|---|---|---|
-| surgeon | 0-80 | grasper (left port) at the patient's left working port | grasper (right port) at the patient's right working port | the laparoscopy monitor (the ceiling pendant) | grasper (left port) through the patient's left working port; grasper (right port) through the patient's right working port |
+| surgeon | 0-80 | grasper (left port) at the patient's left working port | grasper (right port) at the patient's right working port | the laparoscopy monitor (stand at the patient's right) | grasper (left port) through the patient's left working port; grasper (right port) through the patient's right working port |
 | assistant / scrub nurse | 0-80 | laparoscope at the umbilical port | rolled mesh at the tray | the surgical field | laparoscope through the umbilical port |
-| circulating nurse | 0-80 | at the chest, held up (sterile) | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
+| circulating nurse | 0-80 | count sheet on a clipboard at the waist | at the pendant's controls | the pendant's insufflator display (assumed) | clipboard in hand; stands at spot B (beside the pendant) |
 
 ### 9. Main part: heavier work again (`resume`, 560 to 720 s)
 
@@ -190,9 +195,9 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 
 | role | seconds | L hand | R hand | looks at | touches the field / stands |
 |---|---|---|---|---|---|
-| surgeon | 0-160 | grasper (left port) at the patient's left working port | needle driver at the patient's right working port | the laparoscopy monitor (the ceiling pendant) | grasper (left port) through the patient's left working port; needle driver through the patient's right working port |
+| surgeon | 0-160 | grasper (left port) at the patient's left working port | needle driver at the patient's right working port | the laparoscopy monitor (stand at the patient's right) | grasper (left port) through the patient's left working port; needle driver through the patient's right working port |
 | assistant / scrub nurse | 0-160 | laparoscope at the umbilical port | at the chest, held up (sterile) | the surgical field | laparoscope through the umbilical port |
-| circulating nurse | 0-160 | at the chest, held up (sterile) | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
+| circulating nurse | 0-160 | count sheet on a clipboard at the waist | at the pendant's controls | the pendant's insufflator display (assumed) | clipboard in hand; stands at spot B (beside the pendant) |
 
 ### 10. Closing (`closing`, 720 to 840 s)
 
@@ -204,12 +209,12 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 
 | role | seconds | L hand | R hand | looks at | touches the field / stands |
 |---|---|---|---|---|---|
-| surgeon | 0-40 | grasper (left port) at the patient's left working port | needle driver at the patient's right working port | the laparoscopy monitor (the ceiling pendant) | grasper (left port) through the patient's left working port; needle driver through the patient's right working port |
+| surgeon | 0-40 | grasper (left port) at the patient's left working port | needle driver at the patient's right working port | the laparoscopy monitor (stand at the patient's right) | grasper (left port) through the patient's left working port; needle driver through the patient's right working port |
 | surgeon | 40-120 | grasper (left port) at the umbilicus | needle driver at the umbilicus | the surgical field | grasper (left port) through the umbilical port; needle driver through the umbilical port |
 | assistant / scrub nurse | 0-40 | laparoscope at the umbilical port | at the chest, held up (sterile) | the surgical field | laparoscope through the umbilical port |
 | assistant / scrub nurse | 40-120 | suction at the skin beside the umbilicus | at the chest, held up (sterile) | the surgical field | suction on the skin at the skin beside the umbilicus |
-| circulating nurse | 0-60 | at the pendant's controls | at the chest, held up (sterile) | the laparoscopy monitor (the ceiling pendant) | stands at spot B (beside the pendant) |
-| circulating nurse | 60-120 | at the waist (count sheet / chart) | at the waist (count sheet / chart) | the tray | stands at spot A (at the count sheet) |
+| circulating nurse | 0-60 | count sheet on a clipboard at the waist | at the pendant's controls | the pendant's insufflator display (assumed) | clipboard in hand; stands at spot B (beside the pendant) |
+| circulating nurse | 60-120 | count sheet on a clipboard at the waist | pen, writing on the count sheet | the anaesthesia provider (the camera) | clipboard and pen in hand; stands at spot A (at the count sheet) |
 
 ### 11. Dressing (`dressing`, 840 to 900 s)
 
@@ -223,7 +228,7 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 |---|---|---|---|---|---|
 | surgeon | 0-60 | at the chest, held up (sterile) | at the chest, held up (sterile) | the surgical field | nothing |
 | assistant / scrub nurse | 0-60 | at the umbilicus | dressing applicator at the skin beside the umbilicus | the surgical field | hand on the drape near the umbilicus; dressing applicator on the skin at the skin beside the umbilicus |
-| circulating nurse | 0-60 | at the waist (count sheet / chart) | at the waist (count sheet / chart) | the surgical field | stands at spot A (at the count sheet) |
+| circulating nurse | 0-60 | count sheet on a clipboard at the waist | pen, writing on the count sheet | the surgical field | clipboard and pen in hand; stands at spot A (at the count sheet) |
 
 ### 12. Done (`done`, 900 to 960 s)
 
@@ -237,7 +242,7 @@ Notation: L and R are the figure's own left and right hands. "Touches the field"
 |---|---|---|---|---|---|
 | surgeon | 0-60 | at the chest, held up (sterile) | at the chest, held up (sterile) | the anaesthesia provider (the camera) | nothing |
 | assistant / scrub nurse | 0-60 | at the chest, held up (sterile) | at the chest, held up (sterile) | the surgical field | nothing |
-| circulating nurse | 0-60 | at the waist (count sheet / chart) | at the waist (count sheet / chart) | the anaesthesia provider (the camera) | stands at spot A (at the count sheet) |
+| circulating nurse | 0-60 | count sheet on a clipboard at the waist | pen, writing on the count sheet | the anaesthesia provider (the camera) | clipboard and pen in hand; stands at spot A (at the count sheet) |
 
 
 (Each tool is picked from its place on the tray before the row says it is in the hand, and laid back when the next row no longer asks for it; the surgeon's tools are on his half of the tray, the scrub nurse's on hers. A phase boundary therefore shows a short pick-up or put-down, which is not a separate row.)
@@ -259,20 +264,20 @@ The label table (`world/js/effects.js`) says the same: `ready`, `closing`, `paus
 
 ## 6. Tools and props (made in code; no models, no downloads)
 
-Scalpel, trocar, laparoscope, grasper (two), needle driver, suction, sponge stick, rolled mesh, dressing; the tray with its arm and post; three port stubs. Box and 6- to 8-sided cylinder parts merged into one mesh each with vertex colours, one shared material. Triangle and draw-call counts are printed by `or_team_check.py` (`team cost:`) and reported in the evidence folder. **The laparoscopy monitor is taken to be the screen on the room's existing ceiling pendant (`eq_pendant`), straight across the table from the surgeon; whether that pendant shows a screen is unverified.** No image of anatomy is shown anywhere.
+Scalpel, trocar, laparoscope, grasper (two), needle driver, suction, sponge stick, rolled mesh, dressing; the tray with its arm and post; three port stubs. Box and 6- to 8-sided cylinder parts merged into one mesh each with vertex colours, one shared material. Triangle and draw-call counts are printed by `or_team_check.py` (`team cost:`) and reported in the evidence folder. Added 9 Dec, also in code: the circulating nurse's count sheet on a clipboard and her pen (168 triangles), a back table with a supply pack and its hinged flap, and a floor stand with the laparoscopy monitor. **The laparoscopy monitor is a stand-in screen at the patient's right and foot-ward, across from the surgeon; its position is an engineering assumption. The pendant is taken to carry the insufflator (unverified).** No image of anatomy is shown anywhere.
 
-## 7. Visual pass: defects carried forward (owner's notes of 8 and 11 Dec: stiff movement, gowns, arms, tools, hands)
+## 7. Visual pass: where each figure stands (9 Dec). Walter is the visual target; none of the three meets it, and nothing here is accepted
 
-Walter is the visual target for each of the three staff figures, and none of them meets it. Measured numbers are in `or_team_check` (run of 11 Dec) and the pictures in the evidence folder.
+Measured numbers are in `or_team_check` (run of 9 Dec) and the pictures in the evidence folder.
 
-- **Surgeon:** gown smoothing (Taubin plus boundary smoothing at load) removed the chest and sleeve lumps; still open: a step near the cuff, the ragged hem with the scrubs showing through (skin weights), green scrub top at the nape, no seams, ties or cuffs. **Arms still fail the 11 Dec posture asked for:** standing 0.72 m from the table's centre and 0.5 m below the umbilicus (the nearest he can stand without hiding the Bedside view, `movement_check`, and without his body coming within 15 cm of the IV port, `xr_full_case_check`), his arms reach almost straight to the ports in the laparoscopic phases (elbow up to 168 degrees, upper arm up to 78 from vertical; 18 of 32 tool-holding hands outside 70-130 / 45). Hands: the fist is turned to the handle but the nearest finger joint is 2 to 14 cm from the handle axis (limit asked: under 1 cm); the rig has no fingertip bone and the curl axis was found by trial.
-- **Scrub nurse (assistant):** same gown defects; her elbows are inside the asked range in the laparoscopic phases (the failing hands are the surgeon's); the scope is held in one posture; finger gap 2 cm best case, 12 cm while the prep stick is being picked up; the surgeon's and her hands rest 2 to 7 cm above the drape at the field (limit asked: 2).
-- **Circulating nurse:** scrubs only, no gown; the count sheet is not built (her hands hold nothing while she 'counts', see `team-01`); opening supplies is not shown; her hand at the pendant touches nothing (no controls modelled); she turns, then steps: no walking cycle; no clips.
-- **All three:** motion is IK plus easing and idle motion; eyes are not driven; no blinking; legs nearly straight (no pelvis drop: the knees would reach into the table base); the head tilt to the monitor is within the neck's range only.
-- **Tools:** now 0.3 to 0.46 m long with handles, a camera head and light post on the scope, hubs on the trocar; still boxes and cylinders, no jaws or ratchets.
-- **Drape:** fades in; no towel clips; the port stubs stand on the cloth.
-- **Eye covers (reported, not edited):** the eye tape is `eye_tape_L/R` in `periop.js` (`fitTape`, material `M.tape` = 0xf2f1ec, 60% opacity). That is near-white, not blue; this module adds nothing near the head. A blue cast in `flat-07` is the room light on a pale transparent plane, or the cushion (0x8fc3cf) beside it. Not this change.
-- **Not shown at all:** the laparoscopy picture, insufflation, the abdomen under the instruments, blood or smoke.
+- **Surgeon:** now at the patient's left, at the table's edge; in the 12 laparoscopic samples his tool-holding elbows are 89 to 118 degrees and his upper arms 30 to 44 degrees from vertical (the posture assertion passes at all 32 hands); fingertips 0 to 0.3 cm from the handle surface. Still wrong: the gown is a smooth sheet (no seams, ties or cuffs) with a rounded bulge at each shoulder and a fold at the chest; the neckline shows a hard-edged piece of scrub top where the under-gown triangles were hidden; the thumb does not reach the handle (4 to 5 cm at full curl: its curl axes are taken from the rig but its opposition is not solved); the fingers other than the nearest touch only some of the time (ring and little fingers 1 to 3 cm off); the free hand rests on the drape with a nearly straight arm (it is out of easy reach at the umbilicus from the table's edge); no clips, no eye or blink motion.
+- **Scrub nurse (assistant):** at the patient's right below the IV arm; elbows 80 to 107, upper arms 34 to 36; same gown and finger defects; the scope is held in one posture; her right hand stays at the chest through the draping because the far side of the field is out of her reach.
+- **Circulating nurse:** scrubs only, no gown; now holds a count sheet on a clipboard (a flat board with lines, 120 triangles) and a pen, and opens a supply pack on a back table; the clipboard is a box, the pen a cylinder, the pack a box with a hinged flap; her hand at the pendant touches nothing (no controls modelled); she turns, then steps: no walking cycle; no clips; she writes with small strokes, not letters.
+- **All three:** motion is IK plus easing and idle motion; eyes are not driven; no blinking; knees bent 2 cm; the head tilt to the monitor is within the neck's range only.
+- **Gown (what was done, what remains):** hem trimmed straight, skin weights smoothed over the shoulders and upper arms, the body's own trunk triangles under it not drawn. Remains: the smooth-sheet look, the shoulder bulge, the collar.
+- **Tools:** 0.34 to 0.5 m long with handles, a camera head and light post on the scope; boxes and cylinders, no jaws or ratchets; the instruments go in about 0.15 to 0.3 m, so the part above the cloth is short.
+- **Drape:** lies on the patient's own surface (it was flat at the table's height before: the patient was not yet shown when it was built), covers the arms; fades in; no towel clips.
+- **Not shown at all:** the laparoscopy picture on the monitor, insufflation, the abdomen under the instruments, blood or smoke.
 
 ## 8. Not verified
 

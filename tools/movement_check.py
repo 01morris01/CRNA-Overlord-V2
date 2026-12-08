@@ -272,7 +272,7 @@ with sync_playwright() as p:
           if (k === 'patient') return [['the face', w(P.root, P.lm.nose)], ['the mouth', w(P.root, P.lm.mouth)], ['the chest', w(P.root, P.lm.chest)]];
           if (k === 'monitor') return [['the monitor screen', scr('screen_monitor')]];
           if (k === 'worktop') return [['the middle of the worktop', w(m, [0.3, 0.92, 0.12])], ['the ventilator screen', scr('screen_vent')], ['the monitor screen', scr('screen_monitor')], ['the oxygen flow knob', w(m, [0.08, 1.145, 0.03])], ['the sevoflurane dial', w(m, [0.35, 1.335, -0.05])]];
-          if (k === 'side') return [['the chest', w(P.root, P.lm.chest)], ['the near hand', w(P.root, P.lm.handL)]];
+          if (k === 'side') return [['the chest', w(P.root, P.lm.chest)], ['the near hand (the IV arm, on the patient right)', w(P.root, P.lm.handR)]];
           if (k === 'door') return [['the doorway', [o.world.level.stations.or.at[0] - 1.37, 1.1, o.world.level.stations.or.at[1]]]]; }""", k)
     for k, name in (("patient", "Head of bed"), ("monitor", "Monitor"), ("worktop", "Machine"), ("side", "Bedside"), ("door", "Door")):
         pg.click(f'#caseHud [data-view="{k}"]'); pg.wait_for_timeout(900); s = st(); tg = [q for q in target(k) if q[1]]; r = pg.evaluate(SEE, [[q[1] for q in tg], 0.09])
