@@ -115,7 +115,7 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
         """A picture of the left eye with the panels hidden, from the operator's place (head above and behind the patient's head, looking at the mouth) or from the side."""
         shots[0] += 1; hv = s.ev(HEAD_GET); g = tk()["geometry"]; mid = at or g["lips"]
         hd_ = unit([g["lips"][0] - g["carina"][0], 0, g["lips"][2] - g["carina"][2]])      # from the chest toward the head, level: the operator stands there and looks down the bed
-        dd, up, yaw = {"operator": (0.42, 0.34, 0), "side": (0.34, 0.08, 1.5708)}[view]
+        dd, up, yaw = {"operator": (0.42, 0.34, 0), "side": (0.34, 0.08, 1.5708), "close": (0.20, 0.03, 1.5708)}[view]
         aw = Rot.from_rotvec([0, yaw, 0]).apply(hd_).tolist()
         s.ev(LOOKFROM, [mid, dd, up, 0, aw]); s.wait(450)
         if DBG:
@@ -241,7 +241,7 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     for _ in range(10): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade seated and lifted (holding)", None)
     q1 = tk(); grip_gap("left", "scope", "blade seated and lifted")
     ok(f"[{tag}] blade: in the mouth, tip {q1['blade']['contact']}, depth {q1['scope']['depth']:.3f} of the seat, lift {q1['scope']['lift']:.2f}", q1["scope"]["where"] == "mouth" and q1["blade"]["contact"] == "vallecula" and q1["scope"]["lift"] > 0.9, J({"scope": q1["scope"], "contact": q1["blade"]["contact"]}))
-    if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side")
+    if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side"); shot("blade-seated-and-lifting-hand-close-up", "close", at=kg("scope"))
 
     # ------------------------------------------------------------------ the right hand takes the tube and brings it in from the right corner of the mouth
     Wr_, siR, hwR = grab("right", "tube"); g = tk()["geometry"]; E_ = g["teethPoint"]; glot = g["glottis"]; esoP = g["esophagus"]
@@ -320,7 +320,7 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     if mode in ("tracheal", "hold"): ok(f"[{tag}] tracheal: the tube is in the trachea (route {q4['tube']['route']}, state {q4['tube']['state']})", q4["tube"]["route"] == "trachea" and q4["tube"]["state"] == "tracheal", J(q4["tube"]))
     if mode == "esophageal": ok(f"[{tag}] oesophageal: the hand aimed posterior (toward the oesophageal inlet) and the model has the tube in the oesophagus (route {q4['tube']['route']}, state {q4['tube']['state']})", q4["tube"]["route"] == "esophagus", J(q4["tube"]))
     if mode == "deep": ok(f"[{tag}] too deep: the hand advanced the tube past the carina and the model says so (state {q4['tube']['state']}, depth {q4['tube']['depthCm']} cm, tip to carina {q4['tube']['tipToCarinaCm']} cm)", q4["tube"]["state"] in ("mainstem_right", "mainstem") or (q4["tube"]["tipToCarinaCm"] is not None and q4["tube"]["tipToCarinaCm"] < 0), J(q4["tube"]))
-    if PICTURES and mode == "tracheal": shot("tube-at-the-cords-and-depth-both-hands", "operator"); shot("tube-at-the-cords-and-depth-both-hands", "side")
+    if PICTURES and mode == "tracheal": shot("tube-at-the-cords-and-depth-both-hands", "operator"); shot("tube-at-the-cords-and-depth-both-hands", "side"); shot("tube-at-depth-right-hand-close-up", "close", at=kg("tube"))
     if mode == "hold": return {"samples": samples, "tube": q4["tube"], "errs": [], "warns": []}      # both hands left holding, the session left to the caller (tools/xr_grip_check.py)
     if mode != "tracheal":
         # both hands let go and the case is left: this scenario is about where the tube went

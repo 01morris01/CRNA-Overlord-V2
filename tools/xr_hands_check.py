@@ -257,8 +257,10 @@ def run(p):
     # ------------------------------------------------------------------ the owner's XREAL Aura, 7 Dec 2026 (device test page): hands only, NO squeeze events, and a stray non-hand source beside the hands
     sq = s.ev("window.__sqCount || 0")
     ok("device facts: no squeeze event is needed or seen: with tracked hands every take, press, hold, turn and instrument grab above was done by pinch (joint distance) and select; the runtime fired %d squeezestart events (the Aura fires none)" % sq, sq == 0, J({"squeezestart_events": sq}))
-    tg2 = s.ev("(() => { const k = __ov.periop.kits.find(q => q.name === 'orTube'); const m = k.state().tube.depthCm / 100; return k.seatAt.tube(m, 0.115).g; })()")      # the tube's grip as the airway has it (seated: just outside the lips); the model's `grip` node is where the tube is held in the air, and the circuit's place and the pilot balloon are nearer to it once the tube is seated
-    hv2_ = s.ev(HEAD_GET); s.ev(LOOKAT, [tg2, 0.45, 0.30]); s.wait(500)      # the head close to the mouth: the emulated hand can be put only so far from it, and the seated tube's grip is further from the head than the tube on its tray was
+    for h_ in ("left", "right"): s.ev(SETQ, [h_, [0, 0, 0, 1]])      # the hands were turned about by the absolute driver (tools/xr_seat_check.py): close_on's pinch offset was calibrated with the hand level, so the hand is made level again before it is sent to a point
+    s.wait(400)
+    tg2 = s.ev("(() => { const k = __ov.periop.kits.find(q => q.name === 'orTube'); return k.gripOf('tube', new (__ov.world.camera.position.constructor)()).toArray(); })()")      # the tube's grip as the airway has it (seated: just outside the lips); the model's `grip` node is where the tube is held in the air, and the circuit's place and the pilot balloon are nearer to it once the tube is seated
+      # the head close to the mouth: the emulated hand can be put only so far from it, and the seated tube's grip is further from the head than the tube on its tray was
     close_on("right", tg2); rm0 = hs("right")["mode"]; held0 = held(); n_src0 = len(s.ev(X + ".state().sources"))
     s.ev(X + ".testSource(2, { handedness: 'left', profiles: ['generic-trigger-squeeze'], targetRayMode: 'tracked-pointer', hand: null })"); s.wait(400)
     for ev in ("selectstart", "squeezestart", "selectend", "squeezeend", "selectstart", "selectend"): s.ev(X + ".testEvent(2, '%s')" % ev); s.wait(150)
