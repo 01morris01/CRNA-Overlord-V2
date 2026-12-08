@@ -38,7 +38,7 @@ const SITTING_ID = /^s[a-z0-9]{8,40}$/, HOUR = 3600000, MAX_BODY = 32 * 1024, KE
  *  (<root>.protected/exam), or, in a plain checkout, data/exam itself. null when there is no bank. */
 export function examDir(root, env = process.env) {
   const stated = (env.OVERLORD_PROTECTED || '').trim();
-  for (const d of [stated && join(stated, 'exam'), `${root}.protected/exam`, join(root, 'data', 'exam')]) if (d && existsSync(join(d, 'index.json'))) return d;
+  for (const d of [stated && join(stated, 'exam'), join(`${root}.protected`, 'exam'), join(root, 'data', 'exam')]) if (d && existsSync(join(d, 'index.json'))) return d;
   return null;
 }
 /** readSave(userId) returns the account's stored world save (the data, or null). Without it nobody is eligible. */
