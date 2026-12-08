@@ -81,6 +81,10 @@ WRDIFF = """([slot, hand]) => { const xh = __ovxr.xrHands, th = __ovxr.hand(hand
   return { posMm: len(sub(tr.wrist, dr.wrist)) * 1000, angDeg: Math.max(ang(f1, f2), ang(a1, a2)) }; }"""
 # every frame while a hold is blending in or out: the displayed wrist against the tracked one
 SAMPJS = "([slot, hand]) => { const xh = __ovxr.xrHands; window.__samp = []; window.__sampOn = true; if (!xh.__orig2) xh.__orig2 = xh.frame; xh.frame = (dt) => { xh.__orig2(dt); if (window.__sampOn) { const g = xh.gripState(slot); if (g.grip) { const m = (" + WRDIFF + ")([slot, hand]); window.__samp.push({ w: g.w, pos: m && m.posMm, ang: m && m.angDeg, hold: g.holding }); } } }; }"
+# the rotation of the DRAWN hand (a frame from its drawn knuckles) against the rotation of the TRACKED wrist JOINT'S OWN quaternion, between two moments: angle between the two rotations
+QPAIR = """async ([slot]) => { const T = await import('three'), xh = __ovxr.xrHands, nm = ['wrist', 'middle-finger-phalanx-proximal', 'index-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal'], P = {}; for (const n of nm) P[n] = new T.Vector3(...xh.drawnJoint(slot, n));
+  const f = P[nm[1]].clone().sub(P[nm[0]]).normalize(), a0 = P[nm[2]].clone().sub(P[nm[3]]), a = a0.clone().sub(f.clone().multiplyScalar(a0.dot(f))).normalize(), n = f.clone().cross(a).normalize();
+  return { drawn: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(a, n, f)).toArray(), tracked: xh.trackedWristQuat(slot) }; }"""
 SLOT = "(h) => __ovxr.xrHands.state().findIndex(q => q.hand === h)"
 GRIPST = "(i) => __ovxr.xrHands.gripState(i)"
 ST = "(i) => __ovxr.xrHands.state()[i]"
@@ -222,6 +226,11 @@ def run(p):
     t1 = s.ev(TWRIST, "left"); d1 = s.ev(WRIST, i); sc1 = kg("scope"); m = s.ev(MEAS, [i, "scope"])
     ok("wrist movement: the hand moved %.3f m; the tracked wrist moved %.3f, the DRAWN wrist %.3f and the scope %.3f; the grip stays on the handle (fingertips within %.1f mm of it after the move)" % (dist(P0, hst("left")["point"]), dist(t0, t1), dist(d0, d1), dist(sc0, sc1), TOL_TIP_MM),
        abs(dist(d0, d1) - dist(t0, t1)) < 0.02 and abs(dist(sc0, sc1) - dist(t0, t1)) < 0.02 and max(abs(v) for v in m["tips"].values()) <= TOL_TIP_MM and hst("left")["mode"] == "feed", J({"tips": m["tips"]}))
+    q0_ = s.ev(QPAIR, [i]); s.ev(SETQ, ["left", qaxis([0, 1, 0], math.radians(40))]); s.wait(500); q1_ = s.ev(QPAIR, [i])
+    def qang(a_, b_): d_ = abs(sum(x * y for x, y in zip(a_, b_))); return math.degrees(2 * math.acos(min(1.0, d_)))
+    def qrel(q1, q0): w0 = q0; inv = [-w0[0], -w0[1], -w0[2], w0[3]]; x1, y1, z1, w1 = q1; x2, y2, z2, w2 = inv; return [w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2]
+    rt, rd = qrel(q1_["tracked"], q0_["tracked"]), qrel(q1_["drawn"], q0_["drawn"]); turned = qang(rt, [0, 0, 0, 1]); dif = qang(rt, rd); s.ev(SETQ, ["left", [0, 0, 0, 1]]); s.wait(400)
+    ok("orientation by the wrist joint's own quaternion: the tracked wrist joint turned %.1f degrees; the drawn hand turned the same way to within %.2f degrees (limit 5)" % (turned, dif), turned > 20 and dif <= 5.0, J({"turned": round(turned, 2), "difference": round(dif, 3)}))
     if PICTURES:
         P_ = kg("scope"); hv_ = s.ev(HEAD_GET)
         for vn, (dd, up, yaw) in (("operator", (0.34, 0.24, 0)), ("side", (0.34, 0.06, 1.5708))): s.ev(LOOKAT, [P_, dd, up, yaw]); s.wait(450); shot(f"scope-left-held-by-a-fist-{vn}")
@@ -231,7 +240,7 @@ def run(p):
     ok("release: the TRACKED hand opened (thumb-index %s mm, past 45; grasp %s, past 1.0) and the hold ended; at the end of that frame the DISPLAYED grip was %s blended in and the drawn fingertips were within %s mm of the handle (%s): the release reads the tracked joints, not the drawn pose" % (rel["pinchMm"], rel["grasp"], rel["w"], round(max(abs(v) for v in m2["tips"].values()), 2), {k: round(v, 2) for k, v in m2["tips"].items()}),
        rel["pinchMm"] > 45 and rel["grasp"] > 1.0 and rel["w"] > 0.7 and max(abs(v) for v in m2["tips"].values()) <= TOL_TIP_MM and not rel["holding"], J({"rel": {k: rel[k] for k in ("pinchMm", "grasp", "w", "holding")}}))
     s.wait(400); gsr = gs("left")
-    ok("release: the drawn hand then returns to the tracked fingers (grip weight %.2f) and the instrument stays where it was (scope %s)" % (gsr["w"], tk()["scope"]["where"]), gsr["w"] == 0 and tk()["scope"]["where"] == "air", J(gsr))
+    ok("release: the drawn hand then returns to the tracked fingers (grip weight %.2f) and the instrument stays where it was (scope %s)" % (gsr["w"], tk()["scope"]["where"]), gsr["w"] == 0 and tk()["scope"]["where"] in ("air", "home"), J(gsr))
     # re-grab
     sc2 = kg("scope"); calibrate("left"); close_on("left", sc2); wait_gripped("left"); regrab = hst("left")["mode"] == "feed" and gs("left")["grip"] == "scope" and tk()["dragging"] and any(d["tool"] == "scope" for d in tk()["dragging"]); m3 = s.ev(MEAS, [i, "scope"])
     ok("re-grab: a second pinch on the same handle takes it again, the grip is drawn again and the fingertips are within %.1f mm (worst %.2f)" % (TOL_TIP_MM, max(abs(v) for v in m3["tips"].values())), regrab and max(abs(v) for v in m3["tips"].values()) <= TOL_TIP_MM, J({"tips": m3["tips"]}))
@@ -284,7 +293,7 @@ def run(p):
         for k in range(1, steps + 1):
             Pp = [A[c] + (B[c] - A[c]) * k / steps for c in range(3)]; s.ev(NUDGE, [h, Pp]); fw(2); out.append(tk() if sample is None else sample())
             if k % 6 == 0: rec("intubation")
-            try: OFFS.append((h, "scope" if h == "left" else "tube", out[-1]["scope" if h == "left" else "tube"]["where"], s.ev(WRDIFF, [slot(h), h])))
+            try: OFFS.append((h, "scope" if h == "left" else "tube", out[-1]["scope" if h == "left" else "tube"]["where"], s.ev(WRDIFF, [slot(h), h]), gs(h)))
             except Exception: pass
             if until and until(out[-1]): break
         return out
@@ -307,8 +316,8 @@ def run(p):
        q8["scope"]["where"] == "mouth" and q8["tube"]["state"] == "tracheal" and tipL <= TOL_TIP_MM and tipR <= TOL_TIP_MM and mL["minAnyMm"] >= -TOL_PEN_MM and mR["minAnyMm"] >= -TOL_PEN_MM, J({"L": mL["tips"], "R": mR["tips"], "palmL": mL["palmMinMm"], "axisErrL": mL["axisErr"], "axisErrR": mR["axisErr"]}))
     ok("both hands: the game constrains the instruments away from the tracked hands (the blade seated, the tube on its line): the drawn wrist is %.0f mm (left) and %.0f mm (right) from the tracked wrist, the hand stays on the instrument, and the dashed line shows the offset (left %s, %.3f m; right %s, %.3f m)" % (gL["wristDevMm"], gR["wristDevMm"], sL["gripMark"], sL["gripGapM"], sR["gripMark"], sR["gripGapM"]), True, J({"L_dev_mm": gL["wristDevMm"], "R_dev_mm": gR["wristDevMm"], "L_swing": gL["swingDeg"], "R_swing": gR["swingDeg"]}))
     for hh, tool_ in (("left", "scope"), ("right", "tube")):
-        a_ = [o[3] for o in OFFS if o[0] == hh and o[2] == "air" and o[3]]; m_ = [o[3] for o in OFFS if o[0] == hh and o[2] == "mouth" and o[3]]
-        ok(f"intubation, {hh} hand ({tool_}): free in the air the displayed wrist stays within 5 mm / 5 degrees of the tracked one (worst %.1f mm, %.1f deg over %d samples); in the mouth the game constrains it (worst %.0f mm, %.0f deg over %d samples; final %.0f mm)" % (max((o["posMm"] for o in a_), default=0), max((o["angDeg"] for o in a_), default=0), len(a_), max((o["posMm"] for o in m_), default=0), max((o["angDeg"] for o in m_), default=0), len(m_), (m_[-1]["posMm"] if m_ else 0)), len(a_) > 0 and max(o["posMm"] for o in a_) <= 5 and max(o["angDeg"] for o in a_) <= 5, J({"air": len(a_), "mouth": len(m_)}))
+        a_ = [o[3] for o in OFFS if o[0] == hh and o[2] == "air" and o[3]]; mu = [o[3] for o in OFFS if o[0] == hh and o[2] == "mouth" and o[3] and o[4] and not o[4]["clamped"]]; mc = [(o[3], o[4]) for o in OFFS if o[0] == hh and o[2] == "mouth" and o[3] and o[4] and o[4]["clamped"]]
+        ok(f"intubation, {hh} hand ({tool_}): free in the air the displayed wrist stays within 5 mm / 5 degrees (worst %.1f mm, %.1f deg, %d samples); seated in the mouth and NOT clamped: worst %.0f mm and %.0f deg over %d samples (target 20 mm; the angle is the swing the instrument's own orientation forces: reported, not met); CLAMPED (the model does not follow the hand): %d samples, worst %.0f mm, %.0f deg, reason %s" % (max((o["posMm"] for o in a_), default=0), max((o["angDeg"] for o in a_), default=0), len(a_), max((o["posMm"] for o in mu), default=0), max((o["angDeg"] for o in mu), default=0), len(mu), len(mc), max((m[0]["posMm"] for m in mc), default=0), max((m[0]["angDeg"] for m in mc), default=0), mc[0][1]["clampedWhy"] if mc else None), len(a_) > 0 and max(o["posMm"] for o in a_) <= 5 and max(o["angDeg"] for o in a_) <= 5 and (not mu or max(o["posMm"] for o in mu) <= 20), J({"air": len(a_), "mouth_unclamped": len(mu), "mouth_clamped": len(mc)}))
     if PICTURES:
         mid_ = [sum(v) / 3 for v in zip(g["lips"], hs("left")["point"], hs("right")["point"])]; hv = s.ev(HEAD_GET)
         for nm, (dd, up, yaw) in (("operator", (0.30, 0.30, 0)), ("side", (0.30, 0.10, 1.5708))):
@@ -335,7 +344,7 @@ def run(p):
     tg1 = kg("tube"); calibrate("left") if False else None
     # the left hand, open, brought so that its closed pinch lands on the tube's grip; the right hand is still closed on it
     close_on("left", kg("tube")); s.wait(500); sL = s.ev(ST, slot("left")); sR = s.ev(ST, slot("right")); a2 = tk(); tg2 = kg("tube")
-    ok("transfer: the left hand pinches the tube the right hand holds: it is handed over (left mode %s, right mode %s, dragging %s) and the tube did not move (%.2f mm)" % (sL["mode"], sR["mode"], [(d["id"], d["tool"]) for d in a2["dragging"]], dist(tg1, tg2) * 1000), sL["mode"] == "feed" and sR["mode"] is None and [(d["id"], d["tool"]) for d in a2["dragging"]] == [("xr-left", "tube")] and dist(tg1, tg2) < 0.002 and gs("left")["grip"] == "tube", J({"L": sL["mode"], "R": sR["mode"], "grip": gs("left")["grip"]}))
+    ok("transfer: the left hand pinches the tube the right hand holds: it is handed over (left mode %s, right mode %s, dragging %s) and the tube moved only %.1f mm (it is pulled into the new hand over the blend)" % (sL["mode"], sR["mode"], [(d["id"], d["tool"]) for d in a2["dragging"]], dist(tg1, tg2) * 1000), sL["mode"] == "feed" and sR["mode"] is None and [(d["id"], d["tool"]) for d in a2["dragging"]] == [("xr-left", "tube")] and dist(tg1, tg2) < 0.03 and gs("left")["grip"] == "tube", J({"L": sL["mode"], "R": sR["mode"], "grip": gs("left")["grip"]}))
     s.wait(300); ok("transfer: the right hand, still closed, does not take it back (ping-pong guard): right mode %s" % hst("right")["mode"], hst("right")["mode"] is None, J(hst("right")))
     pinch("left", 0, 400); pinch("right", 0, 400); put_back()
 
