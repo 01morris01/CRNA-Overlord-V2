@@ -63,6 +63,7 @@ export function patchDynamic(mats, light) {
 export async function createWorld({ host, state, touch = false, els, onStation, onProgress = () => {} }) {
   const t0 = performance.now(), bytes = { n: 0 };
   const prefs = Object.assign({ quality: touch ? 'low' : 'high', fov: 62, sens: 1, mouseLook: !touch, view: 'third', captions: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, diag: false }, state.game.prefs || {}); state.game.prefs = prefs;
+  let xrCheap = false;      /* set by js/xr_perf.js for the length of an XR session: glass is drawn as plain see-through plastic, as on 'low' */
   const NOCLEAR = new URLSearchParams(location.search).has('noclear'), NOINCR = new URLSearchParams(location.search).has('nowarmincr'), fresh = new Set();      // ?noclear and ?nowarmincr: the old paths, for A/B runs (see clearCost and warm); fresh: placed since the last warm-up
   const Q = () => ({ high: { dpr: 2, shadow: 4096, lm: 'lightmap.jpg', mirror: 1024, aniso: 8 }, medium: { dpr: 1.5, shadow: 2048, lm: 'lightmap.jpg', mirror: 512, aniso: 4 }, low: { dpr: 1, shadow: 1024, lm: 'lightmap-2k.jpg', mirror: 0, aniso: 2 } })[prefs.quality];
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: true });      /* stencil: the mouth is a portal onto the airway model (js/or_view.js); three.js makes no stencil buffer unless asked */ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr));
@@ -341,7 +342,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   // square centimeters of plastic: in the operating room that was 197 of 410 draw calls a frame (measured 28 Nov 2026, EMULATED
   // phone, 'low'). On 'low' such a part is drawn as ordinary see-through plastic instead (blended, no refraction), and gets its
   // own look back when the quality is raised. Nothing is hidden.
-  function clearCost(root = scene) { const low = prefs.quality === 'low' && !NOCLEAR; let n = 0;
+  function clearCost(root = scene) { const low = (prefs.quality === 'low' || xrCheap) && !NOCLEAR; let n = 0;
     root.traverse((o) => { if (!o.isMesh || !o.material) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshPhysicalMaterial) continue; const u = m.userData;
       if (low && m.transmission > 0) { u.ovClear = { transmission: m.transmission, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite }; m.opacity = Math.min(m.opacity, 0.3 + 0.6 * (1 - m.transmission)); m.transmission = 0; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; n++; }
       else if (!low && u.ovClear) { Object.assign(m, u.ovClear); delete u.ovClear; m.needsUpdate = true; n++; } } });
@@ -484,6 +485,8 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     bookmark(name, { person = null } = {}) { const v = VIEWS[name]; if (!v) return false; enabled = false; hideWalker = !person; if (person) { P.x = person[0]; P.z = person[1]; P.yaw = person[2] || 0; }
       camera.position.set(...v[0]); camera.lookAt(new THREE.Vector3(...v[1])); camera.fov = v[2]; camera.updateProjectionMatrix(); cam.glide = { hold: true }; const r = rooms.find((q) => q.name === roomAt(v[0][0], v[0][1], v[0][2], 0.3)); exposure = EXPOSURE * (r ? r.exposure : 1); return true; },
     views: Object.keys(VIEWS),
+    /** js/xr_perf.js: for the length of an XR session, transmissive glass is drawn blended (clearCost); put back when it ends. Returns how many materials changed. */
+    setXRCheap(v) { v = !!v; if (v === xrCheap) return 0; xrCheap = v; const n = clearCost(); if (n) warmSoon(); return n; },
     setPref(k, v) { prefs[k] = v; if (k === 'view') cam.dist = v === 'first' ? 0 : 3.3; if (k === 'quality') { clearCost(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr)); sun.shadow.mapSize.set(Q().shadow, Q().shadow); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; size(); } if (k === 'diag' && els.diag) els.diag.hidden = !v; },
     stats() { const s = [...times].sort((a, b) => a - b), q = (p) => s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2) : 0; return { fps, cpuMs: q(0.5), cpuP95: q(0.95), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, loadMs: Math.round(api.loadMs), bytes: bytes.n, pixels: [renderer.domElement.width, renderer.domElement.height], quality: prefs.quality }; },
     toast(html, seconds = 5) { if (!els.toast) return; els.toast.innerHTML = html; els.toast.classList.add('on'); clearTimeout(api._tt); api._tt = setTimeout(() => els.toast.classList.remove('on'), seconds * 1000); },

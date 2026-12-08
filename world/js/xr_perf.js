@@ -7,6 +7,10 @@
  *     walls, nothing in the room can see it, and the room's shell is hidden in AR, yet whenever the head faces its direction the combined
  *     view frustum of the two eyes reaches it, so the scene was drawn four more times a frame (measured: JS 47 ms against 13 ms; tools/xr_profile.py).
  *     While a session is running the pool is kept out of the draw unless the room you are in can see the forecourt (js/institute.js SEES).
+
+ *  2. Transmission glass drawn as plain see-through plastic (the 'low' quality's own treatment, js/institute.js clearCost). A transmissive material
+ *     makes three draw the whole opaque scene a second time into its own picture for each view; the drug vials' glass, the syringe barrels, the
+ *     machine's windows and the masks are transmissive on 'high' and 'medium'. world.setXRCheap(true) applies the 'low' treatment for the session.
  */
 import * as THREE from 'three';
 
@@ -15,7 +19,7 @@ const FORECOURT_SEES = new Set(['forecourt', 'arrival', 'court', 'gallery']);   
 const WHICH = (() => { try { const v = new URLSearchParams(location.search).get('xrperf'); if (v == null) return { refl: true, cheap: true, merge: true }; const l = v.split(','); return { refl: l.includes('refl'), cheap: l.includes('cheap'), merge: l.includes('merge') }; } catch { return { refl: true, cheap: true, merge: true }; } })();
 
 export function createXRPerf({ world, getRoom = () => (world.P && world.P.room) || null }) {
-  let on = false; const hiddenRefl = [], stats = { reflectorsHidden: 0, hiddenReason: null };
+  let on = false; const hiddenRefl = [], stats = { reflectorsHidden: 0, hiddenReason: null, cheapMaterials: 0 };
   
   function reflectors() { const out = []; world.scene.traverse((o) => { if (o.isReflector) out.push(o); }); return out; }
   function hideReflectors() {
@@ -27,8 +31,8 @@ export function createXRPerf({ world, getRoom = () => (world.P && world.P.room) 
   function restoreReflectors() { for (const r of hiddenRefl) r.visible = true; hiddenRefl.length = 0; stats.reflectorsHidden = 0; }
 
   return {
-    sessionStart() { on = true; if (WHICH.refl) hideReflectors(); },
-    sessionEnd() { on = false; restoreReflectors(); },
+    sessionStart() { on = true; if (WHICH.refl) hideReflectors(); if (WHICH.cheap && world.setXRCheap) stats.cheapMaterials = world.setXRCheap(true); },
+    sessionEnd() { on = false; restoreReflectors(); if (world.setXRCheap) world.setXRCheap(false); stats.cheapMaterials = 0; },
     state() { return { on, which: WHICH, ...stats }; },
   };
 }
