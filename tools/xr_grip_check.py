@@ -43,8 +43,9 @@ LOOKAT = """async ([P, dist, up, yaw]) => { const T = await import('three'), x =
 # gap of every drawn joint of one hand slot to the real mesh of the instrument it holds
 MEAS = """async ([slot, tool, snap]) => { const T = await import('three'), kit = __ov.periop.kits.find(q => q.name === 'orTube'), g = kit.gripOf(tool, new T.Vector3()), xh = __ovxr.xrHands; let mesh = null;
   if (tool === 'scope') { let best = 9; __ov.world.scene.traverse((o) => { if (o.userData && o.userData.blade && o.getObjectByName && o.getObjectByName('handle')) { const m = o.getObjectByName('handle'); m.updateWorldMatrix(true, false); const d = new T.Vector3().setFromMatrixPosition(m.matrixWorld).distanceTo(g); if (d < best) { best = d; mesh = m; } } }); }
+  else if (tool === 'held') mesh = __ov.hands.held.obj;
   else mesh = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('tube');
-  mesh.updateWorldMatrix(true, true); const tris = []; mesh.traverse((m) => { if (!m.isMesh || !m.geometry) return; const pos = m.geometry.attributes.position, idx = m.geometry.index, v = (i) => new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+  mesh.updateWorldMatrix(true, true); const tris = []; mesh.traverse((m) => { if (!m.isMesh || !m.geometry) return; const MW = snap && snap.M && snap.M[m.uuid] ? new T.Matrix4().fromArray(snap.M[m.uuid]) : m.matrixWorld, pos = m.geometry.attributes.position, idx = m.geometry.index, v = (i) => new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(MW);
     const n = idx ? idx.count / 3 : pos.count / 3; for (let t = 0; t < n; t++) { const a = idx ? idx.getX(3 * t) : 3 * t, b = idx ? idx.getX(3 * t + 1) : 3 * t + 1, c = idx ? idx.getX(3 * t + 2) : 3 * t + 2; tris.push(new T.Triangle(v(a), v(b), v(c))); } });
   const tmp = new T.Vector3(), dmin = (p) => { let best = 1e9; for (const tr of tris) { tr.closestPointToPoint(p, tmp); const d = tmp.distanceTo(p); if (d < best) best = d; } return best; };
   const names = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'].concat(['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'].flatMap((f) => ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((j) => f + '-' + j)));
@@ -64,13 +65,22 @@ MEAS = """async ([slot, tool, snap]) => { const T = await import('three'), kit =
   return { axisErr, slabMinMm: slabMin, tips, palmMinMm: palm, worstJoint: worst, minAnyMm: worst[1], tris: tris.length, gap, bone }; }"""
 SNAPNAMES = ["wrist", "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"] + [f"{f}-{j}" for f in ("index-finger", "middle-finger", "ring-finger", "pinky-finger") for j in ("metacarpal", "phalanx-proximal", "phalanx-intermediate", "phalanx-distal", "tip")]
 # at the END of the frame in which a hand's hold ends, copy the DRAWN joints (what the person saw that frame) and the tracked pinch and grasp, so they can be measured later against the instrument's mesh
-INSTALL_SNAP = "([slot, names]) => { const xh = __ovxr.xrHands; window.__snap = null; window.__armed = false; if (!xh.__orig) xh.__orig = xh.frame; xh.frame = (dt) => { xh.__orig(dt); if (window.__armed && !window.__snap && !xh.state()[slot].mode) { const J = {}, Rr = {}; for (const n of names) { J[n] = xh.drawnJoint(slot, n); Rr[n] = xh.drawnJointRadius(slot, n); } const g = xh.gripState(slot); window.__snap = { J, Rr, w: g.w, pinchMm: xh.state()[slot].pinchMm, grasp: g.grasp, holding: g.holding }; } }; }"
+INSTALL_SNAP = "([slot, names]) => { const xh = __ovxr.xrHands; window.__snap = null; window.__armed = false; if (!xh.__orig) xh.__orig = xh.frame; xh.frame = (dt) => { xh.__orig(dt); if (window.__armed && !window.__snap && !xh.state()[slot].mode) { const J = {}, Rr = {}; for (const n of names) { J[n] = xh.drawnJoint(slot, n); Rr[n] = xh.drawnJointRadius(slot, n); } const g = xh.gripState(slot), kit = __ov.periop.kits.find((q) => q.name === 'orTube'), gp = kit.gripOf('scope', new __ov.world.camera.position.constructor()), M = {}; let best = 9, hm = null; __ov.world.scene.traverse((o) => { if (o.userData && o.userData.blade && o.getObjectByName && o.getObjectByName('handle')) { const m = o.getObjectByName('handle'); m.updateWorldMatrix(true, false); const d = Math.hypot(m.matrixWorld.elements[12] - gp.x, m.matrixWorld.elements[13] - gp.y, m.matrixWorld.elements[14] - gp.z); if (d < best) { best = d; hm = m; } } }); if (hm) { hm.updateWorldMatrix(true, true); hm.traverse((m) => { M[m.uuid] = m.matrixWorld.elements.slice(); }); } window.__snap = { M, J, Rr, w: g.w, pinchMm: xh.state()[slot].pinchMm, grasp: g.grasp, holding: g.holding }; } }; }"
 # a short loss done inside ONE page evaluate, so that the time the hand is gone does not depend on how fast the page answers the checker: disconnect, wait, (optionally open the hand,) reconnect, wait until the runtime lists the hand again
 LOSS_JS = """async ([hand, goneMs, open]) => { const xh = __ovxr.xrHands, k = __ov.periop.kits.find(q => q.name === 'orTube'), v = () => new __ov.world.camera.position.constructor(), nap = (ms) => new Promise(r => setTimeout(r, ms)), at = () => k.gripOf('scope', v()).toArray();
   const g0 = at(); __iwer.hands[hand].connected = false; await nap(goneMs); const ghost = xh.ghostVisible(hand), g1 = at(), lim = xh.state().filter(q => q.mode === 'feed' && q.hand === null).length;
   if (open) { __iwer.hands[hand].poseId = 'default'; __iwer.hands[hand].updatePinchValue(0); }
   __iwer.hands[hand].connected = true; const t0 = performance.now(); while (!xh.state().some(q => q.hand === hand) && performance.now() - t0 < 3000) await nap(20); if (!open) __iwer.hands[hand].updatePinchValue(1); await nap(500);
-  const i = xh.state().findIndex(q => q.hand === hand), st = xh.state()[i], gs = xh.gripState(i); return { ghost, held_while_lost: lim, moved_while_lost_mm: Math.hypot(g1[0] - g0[0], g1[1] - g0[1], g1[2] - g0[2]) * 1000, mode: st.mode, back_ms: Math.round(performance.now() - t0), jump_mm: Math.hypot(at()[0] - g1[0], at()[1] - g1[1], at()[2] - g1[2]) * 1000, limbo: gs.limbo, ghost_after: xh.ghostVisible(hand), feedOffM: gs.feedOffM, grip: gs.grip }; }"""
+  const i = xh.state().findIndex(q => q.hand === hand), st = xh.state()[i], gs = xh.gripState(i); return { ghost, held_while_lost: lim, moved_while_lost_mm: Math.hypot(g1[0] - g0[0], g1[1] - g0[1], g1[2] - g0[2]) * 1000, mode: st.mode, back_ms: Math.round(performance.now() - t0), jump_mm: Math.hypot(at()[0] - g1[0], at()[1] - g1[1], at()[2] - g1[2]) * 1000, limbo: gs.limbo, ghost_after: xh.ghostVisible(hand), feedOffM: gs.feedOffM, grip: gs.grip, endWhy: gs.endWhy }; }"""
+# the DRAWN wrist and hand axes against the TRACKED ones (what the device reports): position in mm, and the angle between the two hands' forward and across axes (degrees)
+WRDIFF = """([slot, hand]) => { const xh = __ovxr.xrHands, th = __ovxr.hand(hand), nm = ['wrist', 'middle-finger-phalanx-proximal', 'index-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal'];
+  const tr = {}, dr = {}; for (const n of nm) { const j = th.joint(n), d = xh.drawnJoint(slot, n); if (!j || !d) return null; tr[n] = j.position.toArray(); dr[n] = d; }
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), un = (a) => a.map((x) => x / len(a));
+  const ax = (P) => { const f = un(sub(P[nm[1]], P[nm[0]])), a0 = sub(P[nm[2]], P[nm[3]]), k = dot(a0, f), a = un([a0[0] - f[0] * k, a0[1] - f[1] * k, a0[2] - f[2] * k]); return [f, a]; };
+  const [f1, a1] = ax(tr), [f2, a2] = ax(dr), ang = (u, v) => Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) * 180 / Math.PI;
+  return { posMm: len(sub(tr.wrist, dr.wrist)) * 1000, angDeg: Math.max(ang(f1, f2), ang(a1, a2)) }; }"""
+# every frame while a hold is blending in or out: the displayed wrist against the tracked one
+SAMPJS = "([slot, hand]) => { const xh = __ovxr.xrHands; window.__samp = []; window.__sampOn = true; if (!xh.__orig2) xh.__orig2 = xh.frame; xh.frame = (dt) => { xh.__orig2(dt); if (window.__sampOn) { const g = xh.gripState(slot); if (g.grip) { const m = (" + WRDIFF + ")([slot, hand]); window.__samp.push({ w: g.w, pos: m && m.posMm, ang: m && m.angDeg, hold: g.holding }); } } }; }"
 SLOT = "(h) => __ovxr.xrHands.state().findIndex(q => q.hand === h)"
 GRIPST = "(i) => __ovxr.xrHands.gripState(i)"
 ST = "(i) => __ovxr.xrHands.state()[i]"
@@ -165,18 +175,18 @@ def run(p):
     # ------------------------------------------------------------------ contact: three hand sizes x three (four) orientations, both instruments
     def contact_run(tool, h, label, scale, qname, held_pose=None):
         put_back(); s.ev("(a) => __ovxr.xrHands.testHand(a[0], { scale: a[1] })", [slot(h), scale]); s.ev(SETQ, [h, ORIENTS[qname]]); s.wait(200); pose(h, "default", 200); calibrate(h)
-        gp = kg(tool); close_on(h, gp); g0 = gs(h); mode = hst(h)["mode"]
+        gp = kg(tool); s.ev(SAMPJS, [slot(h), h]); close_on(h, gp); g0 = gs(h); mode = hst(h)["mode"]
         if mode != "feed": return {"label": label, "taken": False, "mode": mode, "gp": gp}
-        wait_gripped(h)
+        wait_gripped(h); wr = s.ev(WRDIFF, [slot(h), h]); smp = s.ev("window.__sampOn = false; window.__samp"); bl = [q for q in smp if q["w"] < 1 and q["pos"] is not None]
         if held_pose: s.ev(HOLDPOSE, [h, held_pose]); s.wait(600)
         m = s.ev(MEAS, [slot(h), tool]); g = gs(h); st = hst(h)
-        out = {"label": label, "taken": True, "tips": m["tips"], "palm": m["palmMinMm"], "slab": m["slabMinMm"], "axisErr": m["axisErr"], "worst": m["worstJoint"], "swing": g["swingDeg"], "wristDevMm": g["wristDevMm"], "rigR_mm": round(g["rigR"] * 1000, 2), "sign": g["sign"], "solver": g["solverTipGapsMm"], "w": g["w"], "pinchMm": st["pinchMm"], "grasp": g["grasp"], "tris": m["tris"], "held_pose": held_pose, "hold": hst(h)["mode"], "dbg": {"pinch": st["point"], "grip": kg(tool), "wristTracked": s.ev(TWRIST, h), "wristDrawn": s.ev(WRIST, slot(h)), "gap": hst(h).get("gripGapM")}}
+        out = {"label": label, "taken": True, "tips": m["tips"], "palm": m["palmMinMm"], "slab": m["slabMinMm"], "axisErr": m["axisErr"], "worst": m["worstJoint"], "swing": g["swingDeg"], "wristDevMm": g["wristDevMm"], "rigR_mm": round(g["rigR"] * 1000, 2), "sign": g["sign"], "solver": g["solverTipGapsMm"], "w": g["w"], "pinchMm": st["pinchMm"], "grasp": g["grasp"], "tris": m["tris"], "held_pose": held_pose, "hold": hst(h)["mode"], "wr": wr, "blend": {"n": len(bl), "maxPosMm": max((q["pos"] for q in bl), default=None), "maxAngDeg": max((q["ang"] for q in bl), default=None), "startPosMm": bl[0]["pos"] if bl else None}, "dbg": {"pinch": st["point"], "grip": kg(tool), "wristTracked": s.ev(TWRIST, h), "wristDrawn": s.ev(WRIST, slot(h)), "gap": hst(h).get("gripGapM")}}
         if PICTURES and qname == "level" and not held_pose:      # the grip from the operator's side and from beside it: the head moved, the hands not
             P = kg(tool); hv = s.ev(HEAD_GET)
             for vn, (dd, up, yaw) in (("operator", (0.34, 0.24, 0)), ("side", (0.34, 0.06, 1.5708))):
                 s.ev(LOOKAT, [P, dd, up, yaw]); s.wait(450); shot(f"{tool}-{h}-{label.replace('/', '-')}-{vn}")
             s.ev(HEAD_SET, hv); s.wait(300)
-        pose(h, "default", 200); pinch(h, 0, 500); s.ev("(a) => __ovxr.xrHands.testHand(a[0], { scale: 1 })", [slot(h), 1.0]); return out
+        pose(h, "default", 200); pinch(h, 0, 500); out["after"] = s.ev(WRDIFF, [slot(h), h]); s.ev("(a) => __ovxr.xrHands.testHand(a[0], { scale: 1 })", [slot(h), 1.0]); return out
     results = {"scope": [], "tube": []}
     for tool, h, digits in (("scope", "left", ["thumb", "index", "middle", "ring", "pinky"]), ("tube", "right", ["thumb", "index", "middle"])):
         for sn, sc in (SIZES if not QUICK else {"medium": 1.0}).items():
@@ -189,6 +199,9 @@ def run(p):
         ok(f"{tool}: all {len(rs)} grabs (3 hand sizes x 3 orientations + one rolled over; --quick: fewer) took hold by pinch and the grip was fully blended in", len(taken) == len(rs) and all(r["w"] >= 0.999 for r in taken), J([(r['label'], r.get('mode')) for r in rs if not r['taken']]))
         ok(f"{tool}: every contact digit's drawn fingertip is within {TOL_TIP_MM} mm of the instrument's real surface in all {len(taken)} cases (worst |gap| {worst_tip:.2f} mm, digits {digits})", worst_tip <= TOL_TIP_MM and len(taken) == len(rs), J({"worst_mm": round(worst_tip, 2)}))
         if tool == "scope": ok(f"scope: the palm's filling is on the handle and not in it: lowest gap of its surface to the grip axis in all {len(taken)} cases {min(r['slab'] for r in taken):+.2f} mm (tolerance -{TOL_PEN_MM} to +{TOL_TIP_MM})", all(r['slab'] is not None and -TOL_PEN_MM <= r['slab'] <= TOL_TIP_MM for r in taken) and len(taken) == len(rs), J([(r['label'], round(r['slab'], 2)) for r in taken]))
+        wp = max(r["wr"]["posMm"] for r in taken); wa = max(r["wr"]["angDeg"] for r in taken); bp = max((r["blend"]["maxPosMm"] or 0) for r in taken); ba = max((r["blend"]["maxAngDeg"] or 0) for r in taken); ap = max(r["after"]["posMm"] for r in taken)
+        ok(f"{tool}: held FREE the displayed wrist IS the tracked wrist in all {len(taken)} cases: worst {wp:.2f} mm and {wa:.2f} degrees (limit 5 mm, 5 degrees)", len(taken) == len(rs) and wp <= 5 and wa <= 5, J([(r["label"], round(r["wr"]["posMm"], 2), round(r["wr"]["angDeg"], 2)) for r in taken][:4]))
+        ok(f"{tool}: during the 120 ms grab blend (fingers and instrument moving into the hand) the displayed wrist stays on the tracked wrist: worst {bp:.2f} mm, {ba:.2f} degrees over {sum(r['blend']['n'] for r in taken)} frames; after release {ap:.2f} mm", bp <= 5 and ba <= 5 and ap <= 1, J([(r["label"], r["blend"]) for r in taken][:2]))
         ok(f"{tool}: no drawn joint or bone is more than {TOL_PEN_MM} mm inside the instrument in any case (deepest {worst_pen:+.2f} mm)", worst_pen >= -TOL_PEN_MM and len(taken) == len(rs), J({"deepest_mm": round(worst_pen, 2), "where": [r["worst"][0] for r in taken if r["worst"][1] == worst_pen]}))
         ok(f"{tool}: the displayed hand differs from a held pose of the tracked fingers: the solver's own gaps agree with the mesh gaps (|solver - mesh| under 2 mm for every contact digit)", all(abs(r["solver"][{"thumb": "thumb", "index": "index-finger", "middle": "middle-finger", "ring": "ring-finger", "pinky": "pinky-finger"}[d]] - r["tips"][d]) < 2.0 for r in taken for d in digits if r["solver"] and {"thumb": "thumb", "index": "index-finger", "middle": "middle-finger", "ring": "ring-finger", "pinky": "pinky-finger"}[d] in r["solver"]), J([(r["label"], r["solver"]) for r in taken][:2]))
     json.dump(results, open(os.path.join(OUT, "contact.json"), "w"), indent=1)
@@ -265,11 +278,14 @@ def run(p):
     # ------------------------------------------------------------------ both hands through an intubation, the blade seated and the tube in the trachea
     g = tk()["geometry"]
     for h in ("left", "right"): s.ev(SETQ, [h, [0, 0, 0, 1]]); pose(h, "default", 100)
+    OFFS = []
     def path(h, B, steps, until=None, sample=None):
         A = hs(h)["point"]; out = []
         for k in range(1, steps + 1):
             Pp = [A[c] + (B[c] - A[c]) * k / steps for c in range(3)]; s.ev(NUDGE, [h, Pp]); fw(2); out.append(tk() if sample is None else sample())
             if k % 6 == 0: rec("intubation")
+            try: OFFS.append((h, "scope" if h == "left" else "tube", out[-1]["scope" if h == "left" else "tube"]["where"], s.ev(WRDIFF, [slot(h), h])))
+            except Exception: pass
             if until and until(out[-1]): break
         return out
     gps = kg("scope"); close_on("left", gps); wait_gripped("left"); q0 = tk()
@@ -290,6 +306,9 @@ def run(p):
     ok("both hands: with the blade seated in the vallecula and the tube in the trachea (%s, %.1f cm) the DISPLAYED hands are still on their instruments: left fingertips within %.2f mm (palm %+.1f), right within %.2f mm; deepest joint %+.1f / %+.1f mm" % (q8["tube"]["state"], q8["tube"]["depthCm"], tipL, mL["palmMinMm"], tipR, mL["minAnyMm"], mR["minAnyMm"]),
        q8["scope"]["where"] == "mouth" and q8["tube"]["state"] == "tracheal" and tipL <= TOL_TIP_MM and tipR <= TOL_TIP_MM and mL["minAnyMm"] >= -TOL_PEN_MM and mR["minAnyMm"] >= -TOL_PEN_MM, J({"L": mL["tips"], "R": mR["tips"], "palmL": mL["palmMinMm"], "axisErrL": mL["axisErr"], "axisErrR": mR["axisErr"]}))
     ok("both hands: the game constrains the instruments away from the tracked hands (the blade seated, the tube on its line): the drawn wrist is %.0f mm (left) and %.0f mm (right) from the tracked wrist, the hand stays on the instrument, and the dashed line shows the offset (left %s, %.3f m; right %s, %.3f m)" % (gL["wristDevMm"], gR["wristDevMm"], sL["gripMark"], sL["gripGapM"], sR["gripMark"], sR["gripGapM"]), True, J({"L_dev_mm": gL["wristDevMm"], "R_dev_mm": gR["wristDevMm"], "L_swing": gL["swingDeg"], "R_swing": gR["swingDeg"]}))
+    for hh, tool_ in (("left", "scope"), ("right", "tube")):
+        a_ = [o[3] for o in OFFS if o[0] == hh and o[2] == "air" and o[3]]; m_ = [o[3] for o in OFFS if o[0] == hh and o[2] == "mouth" and o[3]]
+        ok(f"intubation, {hh} hand ({tool_}): free in the air the displayed wrist stays within 5 mm / 5 degrees of the tracked one (worst %.1f mm, %.1f deg over %d samples); in the mouth the game constrains it (worst %.0f mm, %.0f deg over %d samples; final %.0f mm)" % (max((o["posMm"] for o in a_), default=0), max((o["angDeg"] for o in a_), default=0), len(a_), max((o["posMm"] for o in m_), default=0), max((o["angDeg"] for o in m_), default=0), len(m_), (m_[-1]["posMm"] if m_ else 0)), len(a_) > 0 and max(o["posMm"] for o in a_) <= 5 and max(o["angDeg"] for o in a_) <= 5, J({"air": len(a_), "mouth": len(m_)}))
     if PICTURES:
         mid_ = [sum(v) / 3 for v in zip(g["lips"], hs("left")["point"], hs("right")["point"])]; hv = s.ev(HEAD_GET)
         for nm, (dd, up, yaw) in (("operator", (0.30, 0.30, 0)), ("side", (0.30, 0.10, 1.5708))):

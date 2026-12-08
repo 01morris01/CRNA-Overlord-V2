@@ -79,7 +79,7 @@ export const GRIPS = {
 /** Typical adult hand ratios, used to size the drawn glove from the tracked hand's own length (wrist to middle fingertip). ENGINEERING ASSUMPTION, recalled from the
  *  US Army ANSUR II adult survey (2012, hand length about 17 to 20 cm, hand breadth about 7.7 to 8.9 cm, wrist breadth about 5.2 to 6.0 cm): not re-checked against the tables here.
  *  radius is the finger's bone radius at the knuckle as a fraction of hand length; the drawn radius shrinks 15 percent to the tip. */
-export const PROPORTIONS = { wristHalfWidth: 0.150, palmHalfWidth: 0.225, palmHalfThick: 0.075, cuffLen: 0.45, cuffFlare: 1.12, knuckle: { thumb: 0.060, 'index-finger': 0.052, 'middle-finger': 0.054, 'ring-finger': 0.050, 'pinky-finger': 0.043 } };
+export const PROPORTIONS = { wristHalfWidth: 0.150, palmHalfWidth: 0.225, palmHalfThick: 0.075, cuffLen: 0.14, cuffFlare: 1.0, knuckle: { thumb: 0.060, 'index-finger': 0.052, 'middle-finger': 0.054, 'ring-finger': 0.050, 'pinky-finger': 0.043 } };
 /** Drawn radius of a joint: the tracked joint's own reported radius (the glove is at the device's true scale; js/xr_hands_check.py asserts it), else a typical-hand fallback from
  *  PROPORTIONS when a device reports none. */
 export function drawRadius(name, trackedR, handLen) {
@@ -152,7 +152,8 @@ export function solveGrip(J, R, side, def, inst) {
   const loc = {}; for (const n of JOINTS) if (J[n]) loc[n] = toLocal(T, J[n]);
   // the grip axis in the hand's frame, and where it passes
   let axisL = unit(def.axis), anchorL;
-  if (def.type === 'power') anchorL = [0, 0, def.palmAt * Lp];
+  if (def.axisExact) { axisL = unit(def.axis); anchorL = def.anchorL.slice(); }      // a held thing whose real axis and place were measured (js/xr_hands.js beginHeldGrip)
+  else if (def.type === 'power') anchorL = [0, 0, def.palmAt * Lp];
   else { const th = loc['thumb-tip'], ix = loc['index-finger-tip']; let e = sub(th, ix); const sep = len(e); e = sep < 0.008 ? unit([0.8, 0.45, -0.1]) : unit(e); axisL = unit(sub(axisL, mul(e, dot(axisL, e)))); anchorL = mul(add(sep > 0.03 ? add(ix, mul(e, 0.03)) : th, ix), 0.5); }      // between thumb and index fingertip (a grab is made with them together; an open hand is treated as if they were 3 cm apart)
   let sign = inst.sign || 1; if (!inst.sign && inst.axisWorld) { const dw = dirWorld(T, axisL); sign = dot(dw, inst.axisWorld) >= 0 ? 1 : -1; } axisL = mul(axisL, sign);
   const slab = slabLocal(loc, rr, S); if (def.type === 'power') anchorL[1] = palmClearance(loc, rr, anchorL, axisL, inst, slab);      // the axis lies where the palm's own spheres just touch it
@@ -181,6 +182,8 @@ export function fitFrame(T, sol, u, g) {
   if (s > 1e-9) { const k = unit(ax), ang = Math.atan2(s, c); X = rot(X, k, ang); Y = rot(Y, k, ang); Z = rot(Z, k, ang); } else if (c < 0) { X = mul(X, -1); Z = mul(Z, -1); }      // an exactly opposite axis cannot happen with the sign chosen by the tracked hand
   const F = mul(Z, T.sg), fr = { o: [0, 0, 0], X, Y, Z, F, sg: T.sg, side: T.side, q: qFromCols(X, Y, Z) }; fr.o = sub(g, dirWorld(fr, sol.anchorL));
   return { frame: fr, swingDeg: deg(Math.atan2(s, c)) }; }
+/** A frame from an origin and the three columns of its rotation. */
+export function frameFrom(o, X, Y, Z, sg, side) { return { o, X, Y, Z, F: mul(Z, sg), sg, side, q: qFromCols(X, Y, Z) }; }
 /** A blend of two frames (rotation by slerp). */
 export function blendFrame(A, B, t) { const q = qSlerp(A.q, B.q, t), [X, Y, Z] = colsFromQ(q); return { o: lerp(A.o, B.o, t), X, Y, Z, F: mul(Z, A.sg), sg: A.sg, side: A.side, q }; }
 
@@ -188,11 +191,11 @@ export function blendFrame(A, B, t) { const q = qSlerp(A.q, B.q, t), [X, Y, Z] =
 export class HandGrip {
   constructor(def, side) { this.def = def; this.side = side; this.sol = null; this.t = 0; this.holding = true; this.w = 0; this.last = null; this.swingDeg = 0; this.wristDevM = 0; }
   /** J, R: tracked joints and radii now. rig: { now() -> { g, u } , inst } (the instrument's grip frame in the room). shift: the old "carry the glove by this much" vector or null. */
-  update(dt, J, R, rig, shift = null) {
-    const T = handFrame(J, this.side); if (!T) return null; const now = rig.now(); if (!now) return null;
+  update(dt, J, R, rig, shift = null, frameW = null, Tover = null) {
+    const T = Tover || handFrame(J, this.side); if (!T) return null; const now = rig.now(); if (!now) return null;
     if (!this.sol) { this.sol = solveGrip(J, R, this.side, this.def, { ...rig.inst, axisWorld: now.u, sign: this.def.signFixed ? 1 : 0 }); if (!this.sol) return null; }
     this.t += dt; this.w = this.holding ? smooth(this.t / BLEND_S) : Math.max(0, this.w - dt / BLEND_S);
-    const fit = fitFrame(T, this.sol, now.u, now.g); this.swingDeg = fit.swingDeg; const T2 = shift ? { ...T, o: add(T.o, shift) } : T, D = blendFrame(T2, fit.frame, this.w);
+    const fit = fitFrame(T, this.sol, now.u, now.g); this.swingDeg = fit.swingDeg; const T2 = shift ? { ...T, o: add(T.o, shift) } : T, D = blendFrame(T2, fit.frame, frameW == null ? this.w : frameW);      // frameW: 0 while the instrument is posed from the hand (the displayed wrist IS the tracked wrist), up to 1 when the game holds the instrument elsewhere
     this.wristDevM = dist(fit.frame.o, T.o); const pos = {};
     for (const n of JOINTS) { const lt = J[n] ? toLocal(T, J[n]) : null, lg = this.sol.loc[n] || lt; if (!lt && !lg) continue; pos[n] = toWorld(D, lerp(lt || lg, lg, this.w)); }
     const palmLocal = this.sol.palm; this.last = { pos, frame: D, palm: { c: toWorld(D, palmLocal.center), half: palmLocal.half, frame: D }, w: this.w, fitFrame: fit.frame }; return this.last; }
@@ -219,7 +222,7 @@ export function instrumentRig(world, kit, tool, def, V3) {
     const sc = colScale(W.matrixWorld), sg = dot(sub(tl(gw), ctr), ax), s0 = L0, s1 = L1, sAnchor = clamp(s0 + (def.alongHinge || 0.04) / sc, s0, s1);
     // (the anchor is alongHinge metres from the hinge end of the handle; extents are along +axis, measured from the anchor)
     const inst = { r, along: [-(sAnchor - s0 - 0.004) * sc, (s1 - sAnchor - 0.004) * sc], sign: 0 };
-    return { tool, inst, handleLenM: (s1 - s0) * sc, gripAxisS: sg, now() { W.updateWorldMatrix(true, false); const u = unit(applyDir(W.matrixWorld, ax)), c = apply(W.matrixWorld, add(ctr, mul(ax, sAnchor - dot(ctr, ax)))); return { g: c, u }; } }; }
+    return { tool, obj: W, inst, handleLenM: (s1 - s0) * sc, gripAxisS: sg, now() { W.updateWorldMatrix(true, false); const u = unit(applyDir(W.matrixWorld, ax)), c = apply(W.matrixWorld, add(ctr, mul(ax, sAnchor - dot(ctr, ax)))); return { g: c, u }; } }; }
   if (tool === 'tube') { const T = world.scene.getObjectByName('tracheal_tube'); if (!T) return null; const node = T.getObjectByName('tube'); if (!node) return null; const R0 = (kit.state && kit.state().tube && kit.state().tube.bendRadiusM) || 0.14;
     T.updateWorldMatrix(true, true); const inv = T.matrixWorld.clone().invert(), tl = (p) => { const e = inv.elements; return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]; };
     const sOf = (p) => R0 * Math.atan2(p[2], R0 - p[1]), cen = (sv) => [0, R0 * (1 - Math.cos(sv / R0)), R0 * Math.sin(sv / R0)], sg = sOf(tl(gw)), parts = []; let n = 0;
@@ -230,5 +233,5 @@ export function instrumentRig(world, kit, tool, def, V3) {
     if (n < 24) return null;
     const axis = () => { let c = [0, 0, 0], hi = [0, 0, 0], lo = [0, 0, 0], nc = 0, nh = 0, nl = 0; for (const { m, a, idx, ss } of parts) { m.updateWorldMatrix(true, false); for (let k = 0; k < idx.length; k++) { const i = idx[k], q = apply(m.matrixWorld, [a.getX(i), a.getY(i), a.getZ(i)]); c = add(c, q); nc++; if (ss[k] > sg + 0.004) { hi = add(hi, q); nh++; } else if (ss[k] < sg - 0.004) { lo = add(lo, q); nl++; } } } return { g: mul(c, 1 / nc), u: unit(sub(mul(hi, 1 / Math.max(nh, 1)), mul(lo, 1 / Math.max(nl, 1)))) }; };
     const a0 = axis(), rs = []; for (const { m, a, idx } of parts) for (const i of idx) { const q = apply(m.matrixWorld, [a.getX(i), a.getY(i), a.getZ(i)]), d = sub(q, a0.g); rs.push(len(sub(d, mul(a0.u, dot(d, a0.u))))); }
-    rs.sort((x, y) => x - y); return { tool, inst: { r: rs[Math.floor(rs.length * 0.9)], along: [-0.03, 0.03], sign: 1 }, now: axis }; }      // the 90th percentile of the distances: the tube's outside surface (the mesh also has its inner wall)
+    rs.sort((x, y) => x - y); return { tool, obj: T, inst: { r: rs[Math.floor(rs.length * 0.9)], along: [-0.03, 0.03], sign: 1 }, now: axis }; }      // the 90th percentile of the distances: the tube's outside surface (the mesh also has its inner wall)
   return null; }

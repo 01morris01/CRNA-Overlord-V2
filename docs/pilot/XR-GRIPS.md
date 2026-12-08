@@ -42,10 +42,23 @@ The displayed hand is solved once when a hand takes hold and then moves rigidly 
 6. **Blend** the displayed hand from the tracked fingers to the grip pose over `BLEND_S` = 120 ms (frame / palm origin by lerp, rotation by slerp, each joint
    in hand-local coordinates by lerp), and back again over the same time when the hand lets go.
 
-Between the tracked hand and the displayed hand the **wrist** differs by the swing and the game's constraint: with the instrument lifted away from
+(SUPERSEDED by "The instrument follows the hand" below for an instrument held free in the air; still true when the game constrains the instrument.) Between the tracked hand and the displayed hand the **wrist** differs by the swing and the game's constraint: with the instrument lifted away from
 the tray, or the blade seated, the displayed wrist is tens of centimetres from the tracked one (125 mm and 463 mm in the emulated intubation). That is the
 game's rule, not the grip's: the instrument is not where the real hand is, the displayed hand stays on it, and the existing dashed line shows the offset.
 In AR (the XREAL Aura is see-through) the real hand will be visible away from the glove; nobody has looked at that.
+
+## The instrument follows the hand (added later on 8 Dec after review)
+
+Owner's requirement: in AR the real hand is visible, so the glove must sit ON it. Now, while the laryngoscope or the tube is held FREE in the air (not seated in the patient), the instrument is POSED FROM THE HAND: the pose the grip fit gives it is kept rigid with the tracked wrist
+joint, the displayed wrist is the tracked wrist (measured 0.00 mm and 0.00 degrees), and the fingers blend onto it. Taking it blends the instrument from where it lay into the hand over 120 ms.
+How (js/xr_hands.js `followHand`, `xrPoseHook`): the game still decides the instrument's state; `or_tube.js` computes each tool's pose as before and now offers it to a hook (`kit.xrPose`, installed only by xr_hands, so the flat page is unchanged) which replaces the DISPLAYED pose while the
+instrument is free. The displacement fed to the game is corrected each frame (`feedOff`, gain 0.6) so that the game's own instrument sits where the hand holds it; without that, the game's mouth-capture test would run on a pose the hand never made.
+The old "lift to lip height" (`hover` in or_tube.js) was never the cause: with a pose feed it is off. The 0.2 m gap came from `toAir` re-orienting the tool about its tip; the hook removes it from the picture.
+When the game constrains the instrument (blade or tube seated in the mouth) the displayed instrument eases back to the game's pose over 120 ms, the displayed hand stays on it (the old swing-and-anchor fit) and the dashed line shows the offset. Measured through the emulated intubation: scope worst 128 mm and 87 degrees,
+tube worst 405 mm and 134 degrees between the displayed and the tracked wrist while seated. That does NOT meet the "within 2 cm unless the game clamps" request: the game's seated blade and tube lie along their paths, and the emulator's hand holds them at an orientation that is nowhere near; the hand is turned to meet the instrument.
+Letting go eases the instrument back to the game's pose over 120 ms (its orientation changes: the game's air pose is fixed). Held things that are not airway instruments (probe, syringe barrel, vial) are NOT wired: an attempt on the probe (`HELD_GRIPS` in xr_hands.js, left off) put fingertips 23 to 62 mm off because its bounding box includes the cable.
+The glove's cuff is now a short sleeve (0.14 of the hand length, wrist width, no flare).
+Edits in `or_tube.js` (another helper's file): `let xrPoseHook = null;` before `scopeGeom`, one call `if (xrPoseHook) xrPoseHook('scope', pos, q, mouth);` at the end of `scopePose`, the same for `tubePose` (`'tube'`), and `xrPose(f) { xrPoseHook = f; },` before `dragTool` in the kit object. `or_manip.js` is untouched.
 
 ## Release: tracked data, never the displayed pose
 
