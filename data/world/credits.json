@@ -199,7 +199,7 @@
      "source": "https://github.com/microsoft/Microsoft-Rocketbox",
      "licence": "MIT",
      "licenceUrl": "../assets/characters/LICENSE-Microsoft-Rocketbox.txt",
-     "usedIn": "Player characters, animation clips, stand-in patient"
+     "usedIn": "Player characters, animation clips, stand-in patient, the operating-room team figures (surgeon, scrub nurse, circulating nurse)"
     },
     {
      "title": "MakeHuman base mesh, skins, hair and clothes (via MPFB 2.0.18)",

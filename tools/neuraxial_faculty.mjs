@@ -6,11 +6,12 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { timelineSVG } from '../world/js/neuraxial_plot.js';
 import { SimRunner } from '../crisis-sim/ui/simRunner.js';
 import { ASSUMPTIONS, SOURCED, SEGMENTS, segmentName, REGRESSION_POPULATION, regressionSupport, predictPeakCoded } from '../crisis-sim/sim/neuraxialSystem.js';
 import { SOURCES, CHECKLIST, PATIENTS, TEST_POINTS, STERILE, LAYERS, VARIANTS, VARIANT_TEXT, LAYER_DEPTH_MM, CHECKPOINTS } from '../world/data/neuraxial.js';
-const ROOT = new URL('..', import.meta.url).pathname, OUT = ROOT + 'docs/pilot/faculty/'; mkdirSync(OUT, { recursive: true });
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = ROOT + 'docs/pilot/faculty/'; mkdirSync(OUT, { recursive: true });
 const tmp = mkdtempSync(tmpdir() + '/nx-'); execFileSync('node', [ROOT + 'tools/neuraxial_case_check.mjs', tmp], { stdio: 'pipe' }); const RUNS = JSON.parse(readFileSync(tmp + '/runs.json'));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const CSS = `:root{--bg:#f6f4ef;--ink:#1c2126;--dim:#5a646d;--line:#d6d1c6;--card:#fff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181c;--ink:#e8ecee;--dim:#9aa6ae;--line:#2c343b;--card:#1b2126}}:root[data-theme=dark]{--bg:#14181c;--ink:#e8ecee;--dim:#9aa6ae;--line:#2c343b;--card:#1b2126}

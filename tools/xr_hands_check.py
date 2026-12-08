@@ -267,8 +267,8 @@ def run(p):
     ok("device facts: a third, non-hand source ('left controller or pointer') present beside the two hands is ignored: it is listed as stray, takes no source slot of a hand, its select and squeeze do nothing, and what the right hand holds (the tube, by pose) is neither dropped nor stolen", rm0 == "feed" and rm1 == "feed" and st3["strays"] == [2] and len(sn) == n_src0 == 2 and all(q["kind"] == "hand" for q in sn) and not s.ev("__ov.hands.held"), J({"mode_before": rm0, "mode_after": rm1, "strays": st3["strays"], "sources": sn, "notice": st3["notice"]}))
     s.ev(X + ".testSource(2, null)"); s.wait(300); pinch("right", 0, 500)
     ok("device facts: the stray source going away changes nothing; the right hand opens and lets the tube go as before", hs("right")["mode"] is None and st()["strays"] == [] and len(st()["sources"]) == 2, J({"mode": hs("right")["mode"], "sources": len(st()["sources"])}))
-    errs = [e for e in s.errs if "401" not in e]
-    ok("no page errors and no graphics errors in or out of the session (the one 401 line of a fresh data folder is not counted)", not errs and not s.warns, J((errs + s.warns)[:4]))
+    errs = [e for e in s.errs]
+    ok("no page errors and no graphics errors in or out of the session (any 401 or 403 counts)", not errs and not s.warns, J((errs + s.warns)[:4]))
     s.b.close()
 
 

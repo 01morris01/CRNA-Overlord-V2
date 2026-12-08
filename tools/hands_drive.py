@@ -8,6 +8,7 @@ IV port). Everything goes through the real UI of the running game; what is test 
 Emulation only: a Chrome window on this computer at a phone's or tablet's size with touch emulation. Not a real device."""
 import json
 import drug_ui
+from auth_setup import ensure_account
 
 WORLD = "window.__ov && __ov.world && __ov.places && __ov.periop && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className"
 KIT = "__ov.periop.kits.find(q => q.name === 'drugs')"; SHOW = KIT + ".show"; H = "#caseHud"
@@ -68,6 +69,7 @@ class Session:
     def open_case(self, start=True):
         """Test setup: the throwaway account, a fresh save, a character, sound off. Then the app's own direct route to a running
         case in the operating room: ?go=bay1, "Go without a plan, as practice", "With the step list"."""
+        ensure_account(self.base.split("/world/")[0], self.acc)      # test setup over HTTP, so the page's own sign-in is not answered 401 (tools/auth_setup.py)
         pg = self.pg; pg.goto(self.base + "blank.html")
         pg.evaluate("""async ([u, p, prefs]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
           const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; st.game.prefs = Object.assign(st.game.prefs || {}, prefs); s.save(st); localStorage.setItem('overlord_world_mute', '1');

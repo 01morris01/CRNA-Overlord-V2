@@ -9,6 +9,7 @@ game never shows them. The case is started with a chosen seed (epidural variant)
 panel and the room said about who she is at each step, and which figure file was on the bed."""
 import sys, json, os
 from playwright.sync_api import sync_playwright
+from auth_setup import ensure_account
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3]; PRE = sys.argv[4] if len(sys.argv) > 4 else ""; B = f"http://127.0.0.1:{PORT}/world/"; os.makedirs(OUT, exist_ok=True)
 WORLD = "window.__ov && __ov.world && __ov.places && __ov.neuraxial && document.getElementById('veil').classList.contains('off') && document.body.dataset.screen === 'world' && !document.getElementById('wipe').className"
 P = "#wPlace"; K = "__ov.neuraxial.case"
@@ -17,7 +18,8 @@ WHO = """(() => { const nx = __ov.neuraxial, E = document.getElementById('wPlace
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"])
     pg = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1, service_workers="block").new_page(); errs = []
-    pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:300]) if m.type in ("error", "warning") and "404" not in m.text and "401" not in m.text else None)
+    pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:300]) if m.type in ("error", "warning") and "404" not in m.text else None)
+    ensure_account(B.split("/world/")[0], ACC)      # test setup over HTTP (tools/auth_setup.py)
     pg.goto(B + "blank.html"); pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
       const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'coat', colour: 'asmade' }; Object.assign(st.game.prefs ||= {}, { mouseLook: false, quality: 'high' }); s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
     pg.goto(B + "?go=labor"); pg.wait_for_function(WORLD, timeout=180000); pg.wait_for_timeout(4000); who = {}

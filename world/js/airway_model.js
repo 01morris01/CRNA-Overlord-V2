@@ -207,7 +207,7 @@ export function tubeFrom(j = {}) {
 }
 /** The straight-line distance between two points of a circular arc of radius R that are s apart along it, and the reverse. */
 export const chordOf = (s, R) => 2 * R * Math.sin(clamp(s / (2 * R), 0, Math.PI / 2)), arcOf = (c, R) => 2 * R * Math.asin(clamp(c / (2 * R), 0, 1));
-export const tubeNew = () => ({ L: 0, route: 'pharynx', q: 0, gate: null, blocked: null, deflected: false, side: null, state: 'in_mouth', tip: null, aim: [0, 0], stop: null });
+export const tubeNew = () => ({ cleared: false, L: 0, route: 'pharynx', q: 0, gate: null, blocked: null, deflected: false, side: null, state: 'in_mouth', tip: null, aim: [0, 0], stop: null });
 
 /** Where the tip is aimed: a point of the surface through the oesophageal inlet (aim 0, 0) and the glottis. aim = [toward the patient's left, forward], each -1..1. */
 export function aimPoint(A, aim, stylet) {
@@ -242,22 +242,37 @@ function routePoint(A, s, q) {      // the tip, q metres past the gate
   if (q <= A.tracheaLen) return on(q);
   return add(A.carina, mul(s.side === 'left' ? A.bronL : A.bronR, q - A.tracheaLen));
 }
+/** The length of the tube's own centre line from the teeth point E to its tip when the tip is q metres down the lumen: the tube CONFORMS to the route, so its centre line is the
+ *  circle through E, the gate G (where the tip entered the lumen) and the tip, and the length is that circle's arc from E to the tip. (It used to be Lg + q, with the drawn tube a
+ *  circle through E and the tip only: it passed several millimetres off the gate, through the arytenoids in the picture.) Over the first 20 mm the arc is blended into Lg, the
+ *  free arc to the gate, so that the length is continuous as the tip crosses the folds. EVERYTHING that reads "how much tube is out of the teeth" reads this one length. */
+export function lumenLen(A, s, E, Lg, q) {
+  if (q <= 0) return Lg;      // at the gate itself the circle is not defined by three points: it is the free arc
+  const G = s.gate.p, Q = routePoint(A, s, q), a = dist(E, G), b = dist(G, Q), c = dist(E, Q), x2 = len(cross(sub(G, E), sub(Q, E)));
+  const via = (Qp) => { const bb = dist(G, Qp), cc = dist(E, Qp), xx = len(cross(sub(G, E), sub(Qp, E))); if (xx < 1e-9) return cc; const rho = a * bb * cc / (2 * xx); return 2 * rho * Math.asin(clamp(cc / (2 * rho), 0, 1)); };
+  const eps = 0.001, delta = Lg - via(routePoint(A, s, eps)) - eps, fade = Math.max(0, 1 - q / 0.02);
+  return (x2 < 1e-9 ? c : via(Q)) + delta * fade;
+}
+/** The q at which lumenLen = L (monotone: bisection). */
+function solveQ(A, s, E, Lg, L, max) { if (L <= Lg) return 0; if (lumenLen(A, s, E, Lg, max) <= L) return max; let lo = 0, hi = max; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lumenLen(A, s, E, Lg, m) < L) lo = m; else hi = m; } return (lo + hi) / 2; }
 /** One step of the tube. s: the state (tubeNew()); it is changed and returned.
- *  inp: { dL (metres advanced through the teeth; negative withdraws), aim: [left, forward] each -1..1, stylet (bool), epiglottis (0..1, from bladeStep), glottisOpen (0..1) }
+ *  inp: { dL (metres advanced through the teeth; negative withdraws), entry ([x, y, z] asset frame: where the tube crosses the plane of the incisors' edges NOW; default A.tubeEntry, the middle of the opening with a blade holding the jaw wide; js/or_tube.js passes the place the tube lies against the upper incisors once the blade is out), aim: [left, forward] each -1..1, stylet (bool), epiglottis (0..1, from bladeStep), glottisOpen (0..1) }
  *  T: tubeFrom(). After the step: s.L (arc length from the tip to the teeth), s.tip, s.route, s.q, s.state, s.blocked, s.out (true when drawn back out past the teeth). */
 export function tubeStep(A, T, s, inp) {
-  const E = A.tubeEntry, R = T.R, open = inp.glottisOpen == null ? K('GLOTTIS_OPEN_RELAXED') : inp.glottisOpen, e = inp.epiglottis || 0, auth = inp.stylet ? 1 : K('NO_STYLET_AUTHORITY');
+  const E = inp.entry || A.tubeEntry, R = T.R, open = inp.glottisOpen == null ? K('GLOTTIS_OPEN_RELAXED') : inp.glottisOpen, e = inp.epiglottis || 0, auth = inp.stylet ? 1 : K('NO_STYLET_AUTHORITY');
   s.aim = [clamp(inp.aim ? inp.aim[0] : 0, -1, 1), clamp(inp.aim ? inp.aim[1] : 0, -1, 1)]; s.out = false; s.stop = null;
   let L = s.L + (inp.dL || 0); if (L < 0) { s.out = true; L = 0; } L = Math.min(L, T.len - 0.02);
   for (let pass = 0; pass < 3; pass++) {
     if (s.route !== 'pharynx') {      // in a lumen: along it, or back out through the gate. Here the tube conforms to the lumen: each metre through the teeth is a metre along it
       const max = s.route === 'esophagus' ? K('ESO_MAX_M') : A.tracheaLen + K('BRONCHUS_MAX_M'), Lg = arcOf(dist(s.gate.p, E), R);
       if (L < Lg - 1e-9) { s.route = 'pharynx'; s.q = 0; s.side = null; s.gate = null; continue; }      // drawn back above the gate: free in the pharynx again
-      let q = L - Lg; if (q >= max) { q = max; L = Lg + max; s.stop = 'end_of_route'; }
-      if (s.route === 'trachea') { const past = q > A.tracheaLen; if (past && !s.side) s.side = s.aim[0] * auth >= K('BRONCHUS_LEFT_AIM') ? 'left' : 'right'; if (!past) s.side = null; }      // which bronchus is decided as the tip reaches the carina
-      s.q = q; s.tip = routePoint(A, s, q); s.blocked = null; break;
+      s.cleared = true;      // a tip that has been down a lumen has passed the epiglottis: drawn back above the gate it retraces its own way (see the pharynx branch)
+      let q = solveQ(A, s, E, Lg, L, max); if (q >= max - 1e-9) { q = max; L = lumenLen(A, s, E, Lg, max); s.stop = 'end_of_route'; }
+      if (s.route === 'trachea') { const past = q > A.tracheaLen; if (past && !s.side) { s.side = s.aim[0] * auth >= K('BRONCHUS_LEFT_AIM') ? 'left' : 'right'; q = solveQ(A, s, E, Lg, L, max); } if (!past) s.side = null; }      // which bronchus is decided as the tip reaches the carina
+      s.q = q; s.Lg = Lg; s.tip = routePoint(A, s, q); s.blocked = null; break;
     }
     let aim = aimPoint(A, s.aim, !!inp.stylet), target = aim.p, hit = leafHit(A, e, E, target), blockAt = Infinity; s.deflected = false;
+    if (hit && s.cleared) { if (chordOf(L, R) < Math.max(0, hit.t * dist(E, target) - T.od / 2) - 1e-4) s.cleared = false; else hit = null; }      /* a tube that has been down a lumen and is drawn back has already gone past the epiglottis: it is not stopped by it again on the way out (before this it jumped back to the leaf as the tip came above the folds) */
     if (hit && aim.F < K('ESO_ZONE_AP_M')) { s.deflected = true; target = A.eso; aim = { ...aim, X: 0, F: 0 }; hit = null; }      // not aimed forward at all: it slides behind the leaf
     if (hit) blockAt = Math.max(0, hit.t * dist(E, target) - T.od / 2);
     const D = dist(E, target), dir = unit(sub(target, E)), c = chordOf(L, R), zone = s.deflected ? 'esophagus' : zoneAt(A, aim.X, aim.F, open);
@@ -266,22 +281,25 @@ export function tubeStep(A, T, s, inp) {
     if (zone === 'trachea' || zone === 'esophagus') { s.route = zone; s.gate = { p: target, X: aim.X, F: aim.F, deflected: s.deflected, epiglottis: +e.toFixed(3) }; s.q = 0; s.side = null; continue; }      // through: the same length again, now in the lumen
     L = Math.min(L, arcOf(D, R)); s.tip = target; s.blocked = zone; break;
   }
-  s.L = L; s.bendR = bendRadius(dist(s.tip, E), L, R); return Object.assign(s, describe(A, T, s));
+  s.L = L; s.bendR = bendRadius(dist(s.tip, E), L, R); return Object.assign(s, describe(A, T, s, E));
 }
 /** The radius of the circle on which an arc of length L spans a chord c: the tube as drawn once it conforms to a lumen (its own radius R while it is free). */
 export function bendRadius(c, L, R) { if (!(L > 0) || !(c > 0)) return R; if (Math.abs(arcOf(c, R) - L) < 1e-7) return R; if (L <= c * (1 + 1e-7)) return 50; let lo = c / 2, hi = 50; if (L >= lo * Math.PI) return lo; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (arcOf(c, m) > L) lo = m; else hi = m; } return (lo + hi) / 2; }
-function describe(A, T, s) {
+/** The state from where the tip is. In a lumen the cuff's place against the folds is the tube's own length past the gate measured ALONG THE DRAWN CIRCLE (s.L less the arc of that circle from the teeth point to the gate), so it is the number the drawing shows. */
+function describe(A, T, s, E) {
   const o = { depthCm: +(s.L * 100).toFixed(2), cuffBelowFoldsM: null, tipToCarinaM: null, clearanceM: null }; let st = 'in_mouth';
   if (s.blocked) st = 'blocked:' + s.blocked;
   else if (s.route === 'esophagus') st = s.q >= K('ESO_IN_M') ? 'esophageal' : 'in_mouth';
-  else if (s.route === 'trachea') { o.cuffBelowFoldsM = +(s.q - T.cuff1).toFixed(4); o.tipToCarinaM = +(A.tracheaLen - s.q).toFixed(4); o.clearanceM = +((K('TRACHEA_DIAMETER_M') - T.od) / 2).toFixed(4);
-    st = s.q > A.tracheaLen ? 'mainstem_' + (s.side || 'right') : s.q >= T.cuff1 ? 'tracheal' : s.q >= T.cuff0 ? 'cuff_at_folds' : 'between_folds'; }
+  else if (s.route === 'trachea') { const qa = Math.max(0, s.L - arcOf(dist(E, s.gate.p), s.bendR)); o.cuffBelowFoldsM = +(qa - T.cuff1).toFixed(4); o.tipToCarinaM = +(A.tracheaLen - s.q).toFixed(4); o.clearanceM = +((K('TRACHEA_DIAMETER_M') - T.od) / 2).toFixed(4);
+    st = s.q > A.tracheaLen ? 'mainstem_' + (s.side || 'right') : qa >= T.cuff1 ? 'tracheal' : qa >= T.cuff0 ? 'cuff_at_folds' : 'between_folds'; }
   o.state = st; return o;
 }
-/** The rigid tube as drawn: the circle of radius R through the teeth point E and the tip, bowed toward the patient's back (its centre toward the front).
- *  Returns { centre, normal } of that circle; the tube lies on the short arc from E to tip. */
-export function arcThrough(A, E, tip, R) {
-  const ch = sub(tip, E), c = len(ch) || 1e-6, m = lerp(E, tip, 0.5), t = unit(ch); let f = sub(A.w, mul(t, dot(A.w, t))); if (len(f) < 1e-6) f = [0, 0, 1]; f = unit(f);
+/** The tube as drawn: the circle of radius R through the teeth point E and the tip. Free in the pharynx it is bowed toward the patient's back (its centre toward the front);
+ *  once the tip is in a lumen the circle is the one through E, the gate `via` and the tip (the plane and the side it bows to are then the gate's). Returns { centre, normal, chord }; the tube lies on the short arc from E to tip. */
+export function arcThrough(A, E, tip, R, via = null) {
+  const ch = sub(tip, E), c = len(ch) || 1e-6, m = lerp(E, tip, 0.5), t = unit(ch); let f = null;
+  if (via) { const g = sub(via, E), perp = sub(g, mul(t, dot(g, t))); if (len(perp) > 1e-5) f = mul(unit(perp), -1); }
+  if (!f) { f = sub(A.w, mul(t, dot(A.w, t))); if (len(f) < 1e-6) f = [0, 0, 1]; f = unit(f); }
   return { centre: add(m, mul(f, Math.sqrt(Math.max(0, R * R - c * c / 4)))), normal: unit(cross(t, f)), chord: c };
 }
 

@@ -21,7 +21,8 @@ export const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-f
 export const DIGITS = ['thumb', ...FINGERS];
 const chainNames = (d) => (d === 'thumb' ? ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'] : [`${d}-phalanx-proximal`, `${d}-phalanx-intermediate`, `${d}-phalanx-distal`, `${d}-tip`]);
 export const JOINTS = ['wrist', ...['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'], ...FINGERS.flatMap((f) => ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((j) => `${f}-${j}`))];
-export const BLEND_S = 0.12;      // seconds from the tracked fingers to the grip pose and back (the owner's "about 120 ms")
+export const BLEND_S = 0.12;      // default; js/xr_hands.js sets CFG.blend from js/xr_settings.js
+export const CFG = { blend: 0.12 };      // seconds from the tracked fingers to the grip pose and back (the owner's "about 120 ms")
 /** The grasp measure and its release hysteresis. grasp = mean distance of the four fingertips from the palm centre, divided by the hand's own
  *  wrist-to-middle-knuckle length (so it does not depend on hand size). IWER's emulated hand: open 1.1, claw 0.9, grip 0.67, tripod 0.69, fist 0.22.
  *  ENGINEERING ASSUMPTION, to be tuned on a real device: closed under 0.85, open again over 1.00 (the gap is the hysteresis). */
@@ -194,7 +195,7 @@ export class HandGrip {
   update(dt, J, R, rig, shift = null, frameW = null, Tover = null) {
     const T = Tover || handFrame(J, this.side); if (!T) return null; const now = rig.now(); if (!now) return null;
     if (!this.sol) { this.sol = solveGrip(J, R, this.side, this.def, { ...rig.inst, axisWorld: now.u, sign: this.def.signFixed ? 1 : 0 }); if (!this.sol) return null; }
-    this.t += dt; this.w = this.holding ? smooth(this.t / BLEND_S) : Math.max(0, this.w - dt / BLEND_S);
+    this.t += dt; this.w = this.holding ? smooth(this.t / CFG.blend) : Math.max(0, this.w - dt / CFG.blend);
     const fit = fitFrame(T, this.sol, now.u, now.g); this.swingDeg = fit.swingDeg; const T2 = shift ? { ...T, o: add(T.o, shift) } : T, D = blendFrame(T2, fit.frame, frameW == null ? this.w : frameW);      // frameW: 0 while the instrument is posed from the hand (the displayed wrist IS the tracked wrist), up to 1 when the game holds the instrument elsewhere
     this.wristDevM = dist(fit.frame.o, T.o); const pos = {};
     for (const n of JOINTS) { const lt = J[n] ? toLocal(T, J[n]) : null, lg = this.sol.loc[n] || lt; if (!lt && !lg) continue; pos[n] = toWorld(D, lerp(lt || lg, lg, this.w)); }
