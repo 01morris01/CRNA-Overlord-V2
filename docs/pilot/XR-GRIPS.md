@@ -1,4 +1,4 @@
-# Hands on instruments in XR: grips, release, loss (8 Dec 2026)
+# Hands on instruments in XR: grips, release, loss (8 Dec 2026; held THINGS 9 Dec 2026: last section)
 
 Branch `pilot/x2-grip`. Code: `world/js/xr_grips.js` (the grip table and the solver, no three.js), `world/js/xr_hands.js` (drawing, taking, releasing,
 loss, transfer), checks `tools/xr_grips.test.mjs` (node) and `tools/xr_grip_check.py` (browser, EMULATED).
@@ -107,22 +107,15 @@ about 17 to 20 cm, hand breadth 7.7 to 8.9 cm, wrist breadth 5.2 to 6.0 cm) and 
 
 ## The grip table (`GRIPS` in `xr_grips.js`)
 
-"Wired" means a scene object feeds the grip today. The rest are data the solver can take, labelled, but nothing draws them yet.
+"Wired" means a scene object feeds the grip today.
 
 | Instrument | Hand | Grip | Release by | Label | Wired |
 |---|---|---|---|---|---|
 | Laryngoscope handle | left (mirrors to either) | power (hammer) grip, handle across the palm slanted 22 degrees, 4 fingers wrap, thumb on the blade side, palm 40 mm below the hinge end | pinch or grasp | engineering assumption / needs faculty review | yes |
 | Tracheal tube | right (mirrors) | pencil-like three-finger hold, thumb pad and index pad on opposite sides, middle finger below, ring and little finger tucked | pinch or grasp | engineering assumption / needs faculty review | yes |
-| Syringe barrel | either | pencil hold on the barrel | pinch | engineering assumption | no |
-| Syringe plunger (pull / push) | either | thumb pad on the press, or thumb and finger on the rod | pinch | engineering assumption | no |
-| Face mask | left | C (thumb, index) and E (three fingers) hold | pinch or grasp | needs faculty review | no |
-| Cuff syringe | either | as the syringe barrel | pinch | engineering assumption | no |
-| Stylet (pull out) | either | pinch on the ring, draw straight back | pinch | engineering assumption | no |
-| Circuit connector | either | whole-hand power grip | pinch or grasp | engineering assumption | no |
-| Drug vial | either | palm and fingers round the body | pinch or grasp | engineering assumption | no |
-| Dial or knob | either | thumb and index fingertips on the rim, the wrist's roll turns it | pinch | engineering assumption | no (js/xr_hands.js turns knobs by roll) |
-| ECG lead clip | either | pinch at the jaws | pinch | engineering assumption | no |
-| Oximeter probe | either | held by its body between thumb and fingers | pinch | engineering assumption | no |
+| every other thing a hand can hold, press, turn or pull (syringe barrel and plunger, label, mask, circuit, ECG clip, probe, cuff, tape strip, Yankauer, flow knobs, vaporizer dials, APL, selector, flush, bag) | see "Held THINGS" below | | | | | | one row each, with the body sub-mesh, the contact error and the status |
+
+(9 Dec 2026: the data-only rows that stood here for the syringe, mask, cuff syringe, stylet, circuit connector, vial, dial, clip and probe are replaced by the table in "Held THINGS".)
 
 Nothing is "sourced". No published description of a laryngoscope or tube grip was read for this work; the postures are a plausible shape for a picture. The way the handle is held in particular (which face of the
 handle the palm is on, where along it) is not fixed by the code: the palm sits on whichever face the tracked wrist's twist puts it, and the hold is 40 mm from the hinge end.
@@ -134,7 +127,7 @@ See "Flat-page arm" below: NOT changed in this branch, and why.
 ## Test hooks
 
 `xrHands.testHand(slot, { scale })` scales the tracked joints about the wrist (a synthetic hand size; every pinch, grasp and reach reads the scaled joints) and `gripState(slot)` / `ghostVisible(hand)`
-report what the grip is doing. Both are read-only to the game and are used only by `tools/xr_grip_check.py`.
+report what the grip is doing. Both are read-only to the game and are used only by `tools/xr_grip_check.py`. For the held things (9 Dec): `testForceGrips(bool)` draws an entry whether or not it is `wired`, `thingGripState(slot)` reports the thing, grip, grip weight, wrist deviation, fixed gating, measured parts and solve time, and `testMeasure(id, mode, point)` returns the measured body; used only by `tools/xr_grips2_check.py`.
 
 
 ## Flat-page arm (`arms.json`): not changed
@@ -203,3 +196,116 @@ Other measured results of the same run:
 
 **What the wrist offset means.** In the air, before the blade is in the mouth, the game lifts a tool taken from the tray to the height of the lips (`hover` in `or_tube.js`) while the real hand is still at the tray: the grip gap the existing dashed line shows is 0.23 m for the
 laryngoscope and 0.26 m for the tube, and the hand is turned (80 to 134 degrees, minimal swing) to lay its grip axis along the instrument's axis, so the drawn wrist is 0.12 to 0.5 m from the tracked one. That is the old constraint, now with a hand drawn on the instrument at the end of it.
+
+## Held THINGS: a grip for each (9 Dec 2026, branch `pilot/x3-grips2`)
+
+Owner's instruction: "Implement a separate grip pose for each instrument. Blend the displayed fingers into contact with the handle or tube while preserving tracked wrist movement" and "Make the hands visibly hold the instruments."
+The laryngoscope and the tube have had one since `pilot/x2-grip` (above). This section is every OTHER thing a hand can take, press, turn or pull in the full OR case. Code: `world/js/xr_grips.js` (the table `GRIPS`, the solver, `gripForThing`),
+`world/js/xr_hands.js` (`beginThingGrip`, `measureThing`, `followThing`, `lateThings`, `gateFixed`), props in `world/js/or_emerge.js`, check `tools/xr_grips2_check.py` (browser, EMULATED), node tests `tools/xr_grips.test.mjs`.
+
+**Everything here is EMULATED** (IWER 2.9.2: a fixed set of named hand poses carried with the wrist, three synthetic hand sizes made by scaling the tracked joints about the wrist). Physical-device result: none. Owner's visual acceptance: none.
+Faculty review: none (the grips are postures chosen for a picture; the ones that stand for a clinical technique are marked "needs faculty review").
+
+### What each grip is made of
+
+Every row of the table below has an EXPLICIT definition in `GRIPS` (`xr_grips.js`):
+
+* **the grip body**, a NAMED sub-mesh (or two, for the plunger push), never the whole bounding box. The probe's body is `spo2_body_white`, not its box with the cable; the plunger's is `plunger_2`, the barrel's is `barrel_1`. At the moment the hand takes hold
+  the body's triangles are read from the scene and sampled (about 3,000 points over the triangles by area, plus the vertices: a smooth tube has vertices only at its ends), and the body is measured from its OWN geometry: the axis (a given direction, or the principal axis
+  of the points), the radius (the 50th to 90th percentile of the points' distance from the axis inside the band the hand may hold it in: `band`, `rq`), or, for a flat or irregular body, its own surface: an oriented box (`shape: 'box'`) or the sampled surface with outward normals
+  (`shape: 'cloud'`, signed gap, or two-sided for a thin sheet, `unsigned`);
+* **the grip frame on it**: the anchor is the point of the body's axis (inside the band) nearest the pinch, the axis, and for a flat body the thin direction. For a body too big to be held round its axis (the blood pressure cuff, the reservoir bag) the anchor is the
+  surface point nearest the pinch (`at: 'surface'`), the thin direction that surface's normal;
+* **the grip type** (`type`): pencil / tripod (thumb and two fingers), pinch (thumb and index finger), power (whole hand round a handle), rim (thumb and index fingertips on opposite sides of a knob or dial), thumb-push (thumb on a pad or button);
+* **the hand(s)** (`hand`), **the release** (`release`: pinch only, or pinch or grasp, as for the instruments), **the registry ids it draws** (`things`, by hand mode);
+* **the basis**, `engineering assumption`, and `needs faculty review` where it stands for a clinical technique (the mask). Nothing is "sourced".
+
+The solver is the one of the instruments (each digit bent in its own flexion plane to put its fingertip on the body's surface, nothing inside it; the tracked hand's bone lengths kept), generalised: coaxial parts (a barrel and a thumb pad), boxes and sampled surfaces besides
+cylinders, and, for a flat body, a search before the solve: 8 twists about the axis x 3 slides along it x 4 lifts off the palm, tried on a box of the body's size (coarse digit solves), the best five tried on the real surface, the thing kept off the palm's filling. One solve takes about 40 ms in the
+emulator's browser on this Mac (`gripState.solveMs`); on a phone-class device it will be several times that and nobody has measured it.
+
+### Free things and fixed things
+
+* **Free** (taken and carried: syringe by its barrel, label, mask, circuit, ECG clip, probe, cuff, tape strip, Yankauer): the thing is POSED FROM THE HAND, exactly as the instruments are (`followThing`, `lateThings`). The grip fit gives the thing's place in the hand's frame; that is kept
+  rigid with the tracked wrist joint, so the displayed wrist IS the tracked wrist (0 mm in the check) and the thing goes where the hand goes. Taking blends the thing from where it lay into the hand over `S.misc.blend` (120 ms) and the fingers from the tracked ones onto the body over the same time.
+  The game's own `hands.update` easing of a taken thing runs first and `lateThings` places the thing after it, so the game's rules (what the thing means, where it may be put) are untouched; letting go gives the thing back to the game's own put-back or place.
+* **Fixed** (a knob, a dial, the lever, the flush button, the bag on its mount, a plunger of a syringe docked on a vial or connected at the IV port): the thing stays where it is. The grip takes the hand AS IT ARRIVES (`axisFromHand`: the thing's axis seen from the hand is the grip's axis, so the
+  hand is not swung to meet it) and the hand is drawn on the thing only while the wrist the grip needs is within **30 mm** of the tracked wrist (`fixedReach`, hysteresis 15 %: `gateFixed`; events `grip-on-thing` / `grip-too-far`); otherwise the tracked hand is drawn as it is and the pinch, the roll
+  and the ray act as before. The pull of a plunger follows the plunger (the hand moves with the rod); the push keeps the hand on the barrel and re-solves the thumb every frame against the pad as it goes in (`live`).
+* **Two hands on one syringe**: while one hand pulls or pushes the plunger of a docked or connected syringe, the other hand's pinch on the barrel is a STEADY (mode `steady`, no game action: it does not take the syringe off the vial or the port) and is drawn with the barrel grip.
+
+Release is read from the TRACKED fingers only (pinch, or pinch and grasp for the entries whose release is "either"), as for the instruments; tracking loss and transfer reuse the instruments' logic (a lost hand lets go after `S.reach.grace`, 0.3 s, and the game puts the thing back; the
+thing stays where it was while the hand is lost; a thing cannot be handed from hand to hand: the game lets a hand take only what is not held). `grip-start` and `grip-release` are logged to the diagnostics (`xr_diag.js`) for these things too, with the thing, the grip, the body, the radius, and on release the reason.
+
+### The table (every thing a hand can take, press, turn or hold in the full OR case)
+
+Registry ids come from `__ov.hands.things` at run time in the OR case (the drug cart opened: syringes `syr:*`, `draw:*`, `push:*`, labels `lbl:*`, vials `dock:*`/`nudge:*`). **Contact error** = the worst over every run of the check (3 hand sizes; the syringe barrel also on all four syringe sizes, 3, 5, 10 and 20 mL):
+the distance from a drawn fingertip to the body's own triangles, the deepest finger joint or bone inside the body (negative = inside), and the displayed wrist against the tracked wrist (free: must be 0, fixed: under 30 mm). Everything EMULATED.
+
+| Thing | Grip type | Hand | Mode | Grip body (sub-mesh) | Basis | Contact error (emulated) | Status |
+|---|---|---|---|---|---|---|---|
+| Syringe barrel (3, 5, 10, 20 mL; the cuff syringe) | tripod | either | free | `barrel_1` | engineering assumption | tip 1.2 mm, deepest -1.2 mm, wrist offset 0.00 mm (free) | drawn |
+| Syringe plunger, pull (draw up) | pinch | either | fixed | `plunger_2` | engineering assumption | tip 1.4 mm, deepest -1.4 mm, wrist offset 0.2 mm (fixed) | drawn |
+| Syringe plunger, push (at the IV port; the cuff syringe) | thumbpush | either | fixed | `barrel:barrel_1 + pad:plunger_2 + rod:plunger_2` | engineering assumption | tip 1.6 mm, deepest -1.6 mm, wrist offset 0.2 mm (fixed) | drawn |
+| Drug label (blank sticker) | pinch | either | free | `label_blank` | engineering assumption | tip 0.2 mm, deepest +0.0 mm, wrist offset 0.00 mm (free) | drawn |
+| Face mask | tripod | left | free | `connector` | needs faculty review | tip 0.2 mm, deepest -0.2 mm, wrist offset 0.00 mm (free) | drawn |
+| Breathing circuit Y-piece and elbow | tripod | either | free | `y_piece` | engineering assumption | tip 1.0 mm, deepest -1.0 mm, wrist offset 0.00 mm (free) | drawn |
+| ECG lead clip (RA, LA, RL, LL, V) | pinch | either | free | `/^lead_[A-Z]+_3$/` | engineering assumption | tip 1.7 mm, deepest -1.7 mm, wrist offset 0.00 mm (free) | drawn |
+| Oximeter probe | tripod | either | free | `spo2_body_white` | engineering assumption | tip 0.6 mm, deepest -0.5 mm, wrist offset 0.00 mm (free) | drawn |
+| Blood pressure cuff | pinch | either | none | `nibp_cuff_fabric` | engineering assumption | - | plain tracked hand: the cuff is an open fabric shell 14 cm across: a pinch on a sheet that size put the thumb or index fingertip 6 to 28 mm off its surface, or a finger up to 8 mm inside it, in some of the three hand sizes (xr_grips2_check, 9 Dec); the sampled-surface grip below is kept as data and is NOT drawn: the plain tracked hand carries the cuff |
+| Eye-tape strip (from the roll, and the strip on a lid) | pinch | either | free | `tape_strip /^tape_peel_/` | engineering assumption | tip 0.3 mm, deepest -0.0 mm, wrist offset 0.00 mm (free) | drawn |
+| Yankauer suction handle | power | either | free | `yank_handle` | engineering assumption | tip 0.7 mm, deepest -0.4 mm, wrist offset 0.00 mm (free) | drawn |
+| Flow knob (O2, air, N2O) | rim | either | fixed | `/^knob_o2$|^knob_air$|^anesthesia_machine_8$/` | engineering assumption | tip 0.6 mm, deepest -0.6 mm, wrist offset 0.3 mm (fixed) | drawn |
+| Vaporizer dial (sevoflurane, isoflurane) | rim | either | fixed | `/^sevo_dial_1$|^anesthesia_machine_6$/` | engineering assumption | tip 0.5 mm, deepest -0.5 mm, wrist offset 0.2 mm (fixed) | drawn |
+| APL (pop-off) valve knob | rim | either | fixed | `apl_knob_1` | engineering assumption | tip 0.2 mm, deepest -0.3 mm, wrist offset 0.2 mm (fixed) | drawn |
+| Bag / vent selector (lever) | pinch | either | fixed | `bag_vent_switch` | engineering assumption | tip 0.1 mm, deepest -0.1 mm, wrist offset 17.2 mm (fixed) | drawn |
+| O2 flush button | thumbpush | either | fixed | `o2_flush_1` | engineering assumption | tip 0.2 mm, deepest -0.2 mm, wrist offset 5.3 mm (fixed) | drawn |
+| Reservoir bag (squeeze) | pinch | either | fixed | `bag` | engineering assumption | tip 1.8 mm, deepest -1.8 mm, wrist offset 2.7 mm (fixed) | drawn |
+| Stylet ring (pull out) | pinch | either | none | `None` | engineering assumption | - | plain tracked hand: a press that plays an animation: the ring leaves the tube at once, so there is no steady body to hold; the plain tracked hand is drawn |
+| Drug vial | power | either | none | `None` | engineering assumption | - | plain tracked hand: a vial is not a thing a hand takes in this game (the syringe docks on a fixed place on the cart): nothing to hold; the plain tracked hand is drawn |
+| Ventilator mode selector (XR panel) | poke | either | none | `None` | engineering assumption | - | plain tracked hand: a flat panel in the room pressed with a pointing fingertip or the ray: there is no body to hold; the plain tracked hand is drawn |
+
+Not in the table because they are the same grip on the same body, not measured one by one: the ECG leads LA, RL and LL (the check runs RA with the right hand and V with the left; every lead is the same model), the second eye-tape strip, and the peel handles `tape:peel:L` / `tape:peel:R`
+(the same strip geometry, offered only at the emergence stage of the case), the Miller blade (the laryngoscope entry of `x2`), the cuff syringe on the pilot balloon (`air:syringe` held is measured with the barrel entry; `air:cuff` pushed shares the push entry and was not pushed separately), and the stylet (no grip).
+`mach:open` (the machine's drawer front) and the monitors and cart fronts are presses on big furniture, not things held.
+
+
+### How a person does each one in the headset (all EMULATED)
+
+* **Take** a free thing: close the thumb and index finger on it (within the usual take reach, `S.reach.take`). Within about 0.12 s of the fingers having closed the glove goes onto the body named in the table and the thing is in the hand, following it; open the hand to let go (over a ringed place it goes there, anywhere else it goes back where it lives, the game's own rule).
+* **Draw up**: take an empty syringe, open the hand over a vial's ring (it docks), close on the thumb pad behind the barrel and draw the hand straight back along the syringe: the plunger follows the hand and the volume with it. The other hand's pinch on the barrel steadies it (it is not taken off the vial). **Push**: at the IV port close on the thumb pad and hold: the plunger goes in as long as the pinch holds (the game's rule, unchanged).
+* **Turn** a flow knob, vaporizer dial or the APL valve: pinch its rim and roll the wrist (20 degrees a step, unchanged). **Press** the bag/vent lever or the O2 flush button: pinch it. **Squeeze** the bag: pinch it.
+
+### What the check measures, and what it does not
+
+`tools/xr_grips2_check.py` (`--pictures`, `--video`, `--force`, `--only=KEY`): for every row of the table, for each thing it draws, for the small, medium and large synthetic hand: the hand takes (or presses, turns, pulls) the thing with a pinch, then the DRAWN glove is measured against the TRIANGLES of the grip
+body's own sub-mesh (point-to-triangle distance, in the page, no code shared with the solver): every contact fingertip within 5 mm (2 mm for the syringe barrel and plunger), no joint or bone more than 2 mm inside any part of the body, the displayed wrist against the tracked wrist (0 for free holds, under 30 mm for fixed
+things), release from the tracked fingers, re-grab. Also: the plunger moving with the hand and the thumb staying on the pad as it goes in; both hands on one syringe; a fixed thing taken with the hand off to the side (the plain tracked hand where the grip would need the wrist more than 30 mm away); a short and a long tracking loss while a thing is held;
+the table's wired flags; the diagnostics events; the two props' triangle counts. It does NOT measure: any real hand (IWER's hand is a fixed set of poses: no jitter, no dropout, no noise), any device, whether the picture looks like a hand holding the thing (that is the pictures, looked at by the author and by nobody else), time on a phone-class CPU.
+
+### Limits of the table, said plainly
+
+* The grip is a posture CHOSEN for a picture. Which fingers touch, where along the body, which face the thumb is on: engineering assumptions. The mask and the way a student actually holds a syringe or a lead are techniques that need faculty review; the C-and-E mask hold on a face is NOT drawn (it needs a face to hold against).
+* A thing is held by its named body only. The rest of the thing (the cable of the probe, the tubing of the Yankauer, the hose of the circuit) is not part of the contact and can pass through the hand.
+* The glove has no skin: a joint sphere on a surface is a point contact; a finger lying along a body touches it along a line the check samples at the joints and the bone midpoints only.
+* The three hand sizes are the tracked joints scaled about the wrist, not three people's hands.
+* A thing that is carried leaves where it lay and arrives in the hand over 120 ms; for a big thing (the cuff, the bag) that is a visible swing.
+* Thing grips are drawn for tracked HANDS only. A controller still gets the plain stand-in hand.
+### Measured (emulated, 9 Dec 2026, `tools/xr_grips2_check.py`: 95 of 95; `tools/xr_grips.test.mjs`: 56 of 56; `tools/xr_grip_check.py` (the instruments): 39 of 42, the same three scope assertions failing at the base commit 09e91d2 (worst fingertip 3.6 mm on the small hand's little finger against the 3.0 mm target))
+
+Every row above passes its own contact, penetration, wrist, release and re-grab assertions in all three synthetic hand sizes; the plunger's pull keeps the thumb and finger on the rod as it moves (the volume rises with the hand), the thumb stays on the pad as the plunger goes in at the port,
+and (a lesson, 9 Dec) the thumb's re-solve while the plunger goes in is done only when the pad has moved by about a millimetre: solving it every frame cost frame time, the case clock runs on frame time, and `xr_full_case_check` went to 77 of 78 (the induction agent's effect on the bispectral index fell short of its threshold); with the throttle it is 78 of 78. A second hand's pinch on the barrel while the first pulls is a steady (no game action) with its own contact. A knob taken with the hand off to the side where the grip would need the wrist further than 30 mm gets the plain tracked hand (the check reads grip weight 0 and drawn wrist = tracked wrist). A short tracking loss (0.12 s) is carried through, a long one lets go and the game puts the probe back.
+The evidence: `review/x3-20261209/grips2/` (25 picture pairs, one from behind and above the hand and one from beside it, cropped to the hand at the page's resolution; `xr_grips2_check.json`, `free.json`, `fixed.json`, `plunger.json`, `table.json`; a recording `grips2-hands-at-work-EMULATED.mp4`).
+
+**What still looks wrong, said plainly** (judged by one person looking at the pictures; nobody else has):
+
+* In the pictures from behind the hand, the glove covers a small thing (the label, the clip, the probe): the contact can only be judged from the side pictures, where fingertips are on the body.
+* A digit the table does not ask to touch (the middle, ring and little fingers of a pinch; the fingers of the bag and the plunger push) is left near the tracked shape and only kept out of the body: in the APL and bag pictures the index finger stands out straight, like pointing, beside a thumb that pinches.
+* The glove, the clear syringe barrel, the white label and the pale clip are all pale blue-white: little contrast, hard to read at 0.3 m.
+* The blood pressure cuff has no grip (above): the plain tracked hand carries it.
+* The hand blends onto the thing over 120 ms from the tracked fingers; for a thing that lay 20 cm from the hand (the cuff, the bag) the thing swings into the hand.
+* The recording shows approach and release with open hands (the emulator's hand is a fixed set of poses) and the thing is hidden by the hand in places.
+
+**Not verified**: any device (the XREAL Aura's hand joints, radii, noise, loss); any real hand; whether a student sees these as how a syringe, a lead or a mask is held (the table is engineering assumptions, the mask is marked needs faculty review); the time of a solve on a phone-class CPU (about 40 ms here, but the check never measured it on anything else); the peels
+`tape:peel:*` and the leads LA, RL, LL individually; the stylet (no grip).
+

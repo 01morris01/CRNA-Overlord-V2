@@ -60,3 +60,31 @@ test('the grip table: every entry says which hand, what basis, and whether it is
   assert.ok(G.GRIPS.scope.wired && G.GRIPS.tube.wired && G.GRIPS.scope.hand === 'left' && G.GRIPS.tube.hand === 'right');
 });
 const GRIPS_ = () => G.GRIPS;
+
+// ---------------------------------------------------------------- held THINGS (pilot/x3-grips2, 9 Dec 2026): boxes, sampled surfaces, the table's thing matching, a fixed thing taken as the hand arrives
+test('partGap: a cylinder (capsule round its axis segment), an oriented box and a sampled surface give a signed gap, positive outside', () => {
+  const cyl = { t: 'cyl', p0: [0, 0, 0], d: [0, 0, 1], lo: -0.02, hi: 0.02, r: 0.01 }; assert.ok(Math.abs(G.partGap(cyl, [0.015, 0, 0]) - 0.005) < 1e-9); assert.ok(G.partGap(cyl, [0.005, 0, 0]) < 0);
+  const box = { t: 'box', c: [0, 0, 0], u: [[0, 0, 1], [1, 0, 0], [0, 1, 0]], h: [0.02, 0.001, 0.01] }; assert.ok(Math.abs(G.partGap(box, [0.004, 0, 0]) - 0.003) < 1e-9, 'a face'); assert.ok(Math.abs(G.partGap(box, [0, 0.02, 0]) - 0.01) < 1e-9, 'beyond the wide edge'); assert.ok(G.partGap(box, [0, 0, 0]) < 0, 'inside');
+});
+test('flat things: a tripod round a probe-sized box and a pinch on a strip put the contact digits on the faces (3 hand sizes, 3 poses), whatever way the box was turned', () => {
+  const probe = { r: 0.016, along: [-0.0117, 0.0467], parts: [{ id: 'body', shape: 'box', half: [0.016, 0.0186], along: [-0.0117, 0.0467] }], sign: 1, axisWorld: [0, 1, 0] }, strip = { r: 0.0005, along: [-0.02, 0.02], parts: [{ id: 'body', shape: 'box', half: [0.0003, 0.01], along: [-0.02, 0.02] }], sign: 1, axisWorld: [0, 1, 0] };
+  for (const [key, inst] of [['probe', probe], ['tape_strip', strip]]) for (const pose of ['pinch', 'tripod']) for (const scale of [0.85, 1, 1.15]) { const { J, R } = hand(pose, { scale }), sol = G.solveGrip(J, R, 'right', { ...G.GRIPS[key], axisFromHand: false }, inst); assert.ok(sol, key);
+    for (const [d, gap] of Object.entries(sol.tipGapsMm)) assert.ok(Math.abs(gap) < 1.5, `${key} ${pose} ${scale} ${d} gap ${gap} mm`); assert.ok(sol.flat); }
+});
+test('a fixed thing is taken as the hand arrives: axisFromHand keeps the grip axis where the hand has it, so the fit turns the hand by nothing', () => {
+  const { J, R } = hand('pinch', { ax: [1, 0, 0], ang: 0.5 }), T = G.handFrame(J, 'right'), u = [0.3, 0.2, -0.93], len = Math.hypot(...u), uu = u.map((v) => v / len), knob = { r: 0.017, along: [-0.01, 0.02], sign: 0, axisWorld: uu };
+  const sol = G.solveGrip(J, R, 'right', G.GRIPS.knob, knob), g = G.toWorld(T, sol.anchorL), fit = G.fitFrame(T, sol, uu, g); assert.ok(fit.swingDeg < 1e-6, 'swing ' + fit.swingDeg); assert.ok(dist(fit.frame.o, T.o) < 1e-6, 'the wrist does not move when the anchor is where the hand has it');
+  for (const d of Object.keys(sol.tipGapsMm)) assert.ok(Math.abs(sol.tipGapsMm[d]) < 2.0, `${d} ${sol.tipGapsMm[d]}`);
+});
+test('HandGrip.setHolding: a hand drawn on a fixed thing only while it is within reach goes to the tracked hand and back without a jump', () => {
+  const { J, R } = hand('pinch', {}), rig = { inst: { ...SCOPE }, now: () => ({ g: [0, 1.2, -0.4], u: [0, 1, 0] }) }, gp = new G.HandGrip(G.GRIPS.scope, 'right'); for (let i = 0; i < 14; i++) gp.update(0.011, J, R, rig); assert.equal(gp.w, 1);
+  gp.setHolding(false); gp.update(0.03, J, R, rig); const w1 = gp.w; assert.ok(w1 < 1 && w1 > 0); gp.setHolding(true); gp.update(0.0001, J, R, rig); assert.ok(Math.abs(gp.w - w1) < 0.15, 'no jump back to the start: ' + gp.w + ' vs ' + w1); assert.ok(!gp.done());
+  gp.release(); for (let i = 0; i < 30; i++) gp.update(0.011, J, R, rig); assert.ok(gp.done());
+});
+test('the table of things: every entry that draws a thing names its grip body, its mode and the registry ids it draws; none draws two things with one id; the entries with no grip say why', () => {
+  const seen = new Map(); for (const [k, d] of Object.entries(G.GRIPS)) { if (k === 'scope' || k === 'tube') continue;
+    if (d.mode === 'none') { assert.ok(d.reason && d.reason.length > 20, k + ' says why it has no grip'); continue; } assert.ok(d.body && d.things && (d.mode === 'free' || d.mode === 'fixed'), k); assert.ok(/engineering assumption|needs faculty review/.test(d.basis), k);
+    if (d.mode === 'fixed') assert.ok(d.fixedReach > 0 && d.fixedReach <= 0.03 + 1e-9, k + ' fixed reach'); for (const [mode, ids] of Object.entries(d.things)) for (const q of ids) { const key = mode + ' ' + String(q); assert.ok(!seen.has(key), key + ' is drawn by two entries'); seen.set(key, k); } }
+  assert.equal(G.gripForThing('syr:sb3', 'held').id, 'syringe_barrel'); assert.equal(G.gripForThing('draw:sb3', 'pull').id, 'syringe_plunger'); assert.equal(G.gripForThing('push:sb7', 'hold').id, 'syringe_push'); assert.equal(G.gripForThing('air:cuff', 'hold').id, 'syringe_push');
+  assert.equal(G.gripForThing('ecg:LL', 'held').id, 'ecg_clip'); assert.equal(G.gripForThing('mach:sevo', 'turn').id, 'vaporizer_dial'); assert.equal(G.gripForThing('mach:o2', 'turn').id, 'knob'); assert.equal(G.gripForThing('nope', 'held'), null);
+});
