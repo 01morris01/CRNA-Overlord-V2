@@ -58,6 +58,19 @@ def phase_expected(t, table):
     return k["id"]
 
 
+def table_hits(joints, TL, r=0.09, margin=0.02):
+    """The table's own slabs against the figure's hips, thighs, calves and feet. Each joint is a sphere of 9 cm (the pad the old test put round them) and 2 cm is kept clear. Done in the table's own frame:
+    the room turns the table by about 7.5 degrees, and the axis-aligned box of a 2 m table turned that far is 12 cm too wide at each side. Returns the (joint, slab, gap) of every hit."""
+    M = TL["inv"]; hits = []
+    for n, p in joints.items():
+        x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12]; y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13]; z = M[2] * p[0] + M[6] * p[1] + M[10] * p[2] + M[14]
+        for y0, y1, x0, x1, z0, z1 in TL["bands"]:
+            if y + r <= y0 or y - r >= y1: continue
+            dx = max(x0 - x, 0, x - x1); dz = max(z0 - z, 0, z - z1); gap = math.hypot(dx, dz) - r - margin
+            if gap < 0: hits.append((n, round(y0, 2), round(gap, 3)))
+    return hits
+
+
 def overlap(a, b, pad=0.0):
     return all(a["min"][i] < b["max"][i] + pad and a["max"][i] > b["min"][i] - pad for i in range(3))
 
@@ -66,6 +79,9 @@ BOXES = """async () => { const T = await import('three'), w = __ov.world, out = 
   const box = (o) => { const b = new T.Box3().setFromObject(o); return { min: b.min.toArray(), max: b.max.toArray() }; };
   const find = (re) => { let r = null; w.scene.traverse((o) => { if (!r && o.name && re.test(o.name) && o.visible && o.children.length > 0) r = o; }); return r; };
   out.table = box(find(/^eq_op_table$/)); out.machine = box(find(/^eq_anesthesia_machine$/));
+  { let m = null; w.scene.traverse((o) => { if (!m && o.name === 'op_table_0') m = o; }); m.updateWorldMatrix(true, false); const pos = m.geometry.attributes.position, v = new T.Vector3(), bands = {};      /* the table's own slabs, in its own frame, in slices 5 cm tall */
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const k = Math.floor(v.y * 20 + 1e-6) / 20, b = bands[k] ||= [k, k + 0.05, 1e9, -1e9, 1e9, -1e9]; b[2] = Math.min(b[2], v.x); b[3] = Math.max(b[3], v.x); b[4] = Math.min(b[4], v.z); b[5] = Math.max(b[5], v.z); }
+    out.tableLocal = { inv: m.matrixWorld.clone().invert().elements, bands: Object.values(bands), yaw: m.parent.rotation.y }; }
   const carts = []; w.scene.traverse((o) => { if (/cart/i.test(o.name) && /^eq_/.test(o.name) && o.visible) carts.push([o.name, box(o)]); }); out.carts = carts;
   const tb = __ov.periop.team.state().table; out.anaes = { min: [tb[0] - 0.3, 0, tb[2] - 1.26 - 0.3], max: [tb[0] + 0.3, 1.9, tb[2] - 1.26 + 0.3] }; return out; }"""
 SITES = """async () => { const T = await import('three'), { bodySites } = await import('/world/js/body.js'), tm = __ov.periop.team, P = tm.P; const s = bodySites(P, { heightM: 1.72 });
@@ -100,11 +116,11 @@ def run(p):
         pg.screenshot(path=os.path.join(OUT, f"flat-{n[0]:02d}-{name}.png")); s.ev("document.getElementById('teamHide').textContent = ''")
     tb = st["table"]; field = st["field"]; head = (tb[0], tb[2] - 1.26, [field[0], 1.2, field[2] - 0.0])
     # ---- places and boxes
-    bx = s.ev(BOXES); fz = st["anchors"]["umb"][2] - tb[2]; at = {"surgeon": (-0.72, fz + 0.5), "scrub": (0.72, fz + 0.15), "circ": (1.75, fz + 0.85)}
+    bx = s.ev(BOXES); fz = st["anchors"]["umb"][2] - tb[2]; PL = s.ev("(async () => (await import('/world/js/or_team_data.js')).PLACES)()"); at = {r: (PL[r]["at"][0], fz + PL[r]["dz"]) for r in ("surgeon", "scrub", "circ")}      # where the data file puts each figure
     ok("each figure stands where the data file puts it (metres from the table's centre; within 3 cm: the weight shift moves the root up to 1.2 cm)", all(abs(f["at"][0] - (tb[0] + at[f["role"]][0])) < 0.03 and abs(f["at"][2] - (tb[2] + at[f["role"]][1])) < 0.03 for f in st["figs"]), json.dumps({f["role"]: [round(f["at"][0] - tb[0], 2), round(f["at"][2] - tb[2], 2)] for f in st["figs"]}))
     bad = []
     for f in st["figs"]:
-        if overlap(f["low"], bx["table"]): bad.append((f["role"], "table"))
+        if table_hits(f["joints"], bx["tableLocal"]): bad.append((f["role"], "table", table_hits(f["joints"], bx["tableLocal"])[:2]))
         if overlap(f["box"], bx["machine"]): bad.append((f["role"], "machine"))
         if overlap(f["box"], bx["anaes"]): bad.append((f["role"], "anaesthetist's place"))
         for nm, c in bx["carts"]:
@@ -112,7 +128,7 @@ def run(p):
     for i, a in enumerate(st["figs"]):
         for b in st["figs"][i + 1:]:
             if overlap(a["box"], b["box"]): bad.append((a["role"], b["role"]))
-    ok("none of the three stands in the table (hips, legs and feet against the table's box), the machine, the anaesthetist's standing place, a cart, or each other", not bad, f"overlaps: {bad}; carts tested: {[c[0] for c in bx['carts']]}")
+    ok("none of the three stands in the table (hips, thighs, calves and feet: spheres of 9 cm plus 2 cm to spare against the table's own slabs in its own frame), the machine, the anaesthetist's standing place, a cart, or each other", not bad, f"overlaps: {bad}; carts tested: {[c[0] for c in bx['carts']]}")
     reach = [r for f in st["figs"] for r in f.get("reach", [])]
     shot("0-before-ready-from-anaesthetist-place", head)
     # ---- before ready the timeline is off, the drape is not there
@@ -347,7 +363,7 @@ def doc_check():
 # MOTION: per phase, per figure, per hand: where the table says
 PIN = """async ([id, u]) => { const d = await import('/world/js/or_team_data.js'), S = __ov.periop.case.surgery; if (!S.on) S.start(0); if (!S._step) S._step = S.step; S.step = () => {}; S.eff = d.SURGERY.find((q) => q.id === id).at + u; S.mode = 'run'; S.phase = id; S.paused = false; }"""
 INSERTED = {"trocar", "scope", "grasper", "grasper2", "driver"}; SURFACE = {"scalpel", "prepstick", "suction", "dressing"}
-AMP = {"circle": 0.075, "cut": 0.02, "push": 0.03, "work": 0.02, "steady": 0.01, "stitch": 0.03, "smooth": 0.12, None: 0.0}
+AMP = {"circle": 0.075, "cut": 0.02, "push": 0.03, "work": 0.02, "steady": 0.01, "stitch": 0.03, "smooth": 0.12, "write": 0.03, "open": 0.06, None: 0.0}
 PIC_U = {"handover": 4, "timeout": 20, "prep": 40, "drape": 40, "incision": 8, "exposure": 70, "dissection": 60, "quiet": 40, "resume": 80, "closing": 70, "dressing": 30, "done": 40}
 
 
@@ -372,6 +388,13 @@ def judge(st, fig, act, tbl):
     for sd, side in ((1, "L"), (-1, "R")):
         where, tool = act[side]; g = fig["grips"][side]; car = fig["carry"][side]
         if car != tool: miss.append(f"{side} carries {car}, table says {tool}"); continue
+        if tool in st.get("held", {}):      # the circulating nurse's count sheet and pen (listed apart from the surgical tools)
+            h = st["held"][tool]
+            if h["holder"] != f"{role}.{side}": miss.append(f"{side}: {tool} is held by {h['holder']}")
+            e = to_world(fig, (0.0, 1.0, 0.3))
+            if math.dist(g, h["pos"]) > 0.05 and tool == "clipboard": miss.append(f"{side}: grip is {math.dist(g, h['pos']):.3f} m from the {tool}")
+            if math.dist(g, e) > 0.3: miss.append(f"{side}: the {tool} hand is {math.dist(g, e):.2f} m from the waist-height writing place")
+            continue
         if tool:
             t = st["tools"][tool]
             if t["holder"] != f"{role}.{side}": miss.append(f"{side}: {tool} is held by {t['holder']}")
@@ -391,7 +414,7 @@ def judge(st, fig, act, tbl):
             continue
         if where == "chest": e = to_world(fig, (sd * 0.12, 1.3, 0.3)); tol = 0.08
         elif where == "chart": e = to_world(fig, (sd * 0.1, 1.0, 0.25)); tol = 0.09
-        elif where == "tray": e = (A["tray"][0] + (-0.26 if role == "surgeon" else 0.26) + sd * 0.02, A["tray"][1] + 0.08, A["tray"][2] + sd * 0.07); tol = 0.1
+        elif where == "tray": e = (A["tray"][0] + (0.26 if tbl["places"][role]["at"][0] > 0 else -0.26) + sd * 0.02, A["tray"][1] + 0.08, A["tray"][2] + sd * 0.07); tol = 0.1
         elif where == "tower": e = A["tower"]; tol = 0.14
         elif where in ("edgeL", "edgeR"):
             if abs(g[0] - edge[where]) > 0.14 or not (tb[1] - 0.05 < g[1] < A["umb"][1] + 0.25): miss.append(f"{side}: hand not at the drape's {where}: x {g[0] - tb[0]:+.2f}, y {g[1]:.2f}")
@@ -402,7 +425,7 @@ def judge(st, fig, act, tbl):
             continue
         if math.dist(g, e) > tol: miss.append(f"{side}: hand {math.dist(g, e):.3f} m from {where}")
     # gaze: the head's forward direction against the named target, computed here
-    look = act["look"]; names = {"anaes": st["anaes"], "monitor": A["monitor"], "tray": A["tray"], "patient": A["headP"], "field": st["field"]}
+    look = act["look"]; names = {"anaes": st["anaes"], "monitor": A["monitor"], "tower": A["tower"], "pack": A["pack"], "tray": A["tray"], "patient": A["headP"], "field": st["field"]}
     for o in st["figs"]:
         if o["role"] in ("surgeon", "scrub"): names[o["role"]] = o["head"]
     if fig["look"] != look: miss.append(f"looks at {fig['look']}, table says {look}")
@@ -415,7 +438,7 @@ def judge(st, fig, act, tbl):
 def motion_check(p):
     s = Session(p, PORT, ACC, "team-motion", 871, 553); s.open_case(start=True); pg = s.pg; s.wait(2000); pg.wait_for_function("__ov.periop.team.state().on", timeout=30000)
     s.ev(SECURE); s.ev("__ov.periop.case.start()")
-    data = s.ev("(async () => { const d = await import('/world/js/or_team_data.js'); return { script: d.SCRIPT, hold: d.HOLD_ACT, surgery: d.SURGERY.map(({ id, at }) => ({ id, at })), end: d.END_AT, ports: d.PORTS }; })()")
+    data = s.ev("(async () => { const d = await import('/world/js/or_team_data.js'); return { places: d.PLACES, script: d.SCRIPT, hold: d.HOLD_ACT, surgery: d.SURGERY.map(({ id, at }) => ({ id, at })), end: d.END_AT, ports: d.PORTS }; })()")
     s.ev("(() => { const C = __ov.periop.case; C.act('ready'); C.setSpeed(1); })()")
     n = [0]
     def shot(tag, view):
@@ -477,10 +500,12 @@ def motion_check(p):
                 shot(f"{ph}-anaesthetist-place", V_HEAD); shot(f"{ph}-foot-of-table", V_FOOT)
         results[ph] = miss_all
         ok(f"phase `{ph}`: each figure's hands, tool (in the right hand, its tip at the port or the field, within 5 cm of the hand), gaze and planted feet are where docs/pilot/SURGICAL-TEAM.md says, at {len(segs)} moment(s) of the phase", not miss_all, "; ".join(miss_all[:5]))
-    ok("every hand-over and pick-up settled by itself: no phase needed more than 30 s of real time to bring the hands and tools to the table's state, and none was forced", max(settle_times) < 30 and s.ev("__ov.periop.team.state().forced") == 0, json.dumps({"max_settle_s": max(settle_times), "forced": s.ev("__ov.periop.team.state().forced"), "slow": slow}))
+    stl = s.ev("__ov.periop.team.state().settle")
+    stl = s.ev("__ov.periop.team.state().settle")
+    ok("every hand-over and pick-up settled by itself: no phase needed more than 30 s of real time to bring the hands and tools to the table's state, none was forced, and (measured in the page over the whole run) after every new pose, a goal that moved more than 6 cm between two frames, the grip was within 3 cm of it in under 2 s", max(settle_times) < 30 and s.ev("__ov.periop.team.state().forced") == 0 and stl["n"] > 30 and stl["max"] < 2.0, json.dumps({"max_settle_s": max(settle_times), "forced": s.ev("__ov.periop.team.state().forced"), "slow": slow, "poses_measured": stl["n"], "mean_pose_s": round(stl["sum"] / max(1, stl["n"]), 2), "max_pose_s": round(stl["max"], 2)}))
     # ports and drape contact: the ports show when the table says
     ok(f"operating posture, {n_arm} tool-holding hands in the operating phases: elbow angle 70 to 130 degrees and upper arm within 45 degrees of vertical (measured from the shoulder, elbow and wrist joints)", not arm_miss, f"{len(arm_miss)} outside: " + "; ".join(arm_miss[:6]))
-    ok(f"hands closed on handles, {n_fing} tool-holding hands: the nearest finger's distal joint is within 1 cm of the handle's surface (axis distance minus a 1 cm handle radius). The rig's finger joints are the nearest thing to a fingertip", not fing_miss, f"{len(fing_miss)} not: " + "; ".join(fing_miss[:6]))
+    ok(f"hands closed on handles, {n_fing} tool-holding hands: the nearest finger's FINGERTIP is within 1 cm of the handle's surface (axis distance minus a 1 cm handle radius). The rig has no tip bone: the fingertip is synthesised from the rig (the distal bone's point one segment beyond it, on the pad side), so this is stricter than the distal joint the assertion used before", not fing_miss, f"{len(fing_miss)} not: " + "; ".join(fing_miss[:6]))
     ok(f"no operator hand floats above the drape: {n_drape} hands the script puts on the drape (edge, or beside the field) are within 2 cm of the drape surface", not drape_miss, f"{len(drape_miss)} above: " + "; ".join(drape_miss[:6]))
     # the circulating nurse works at two places and walks between them with stepped feet
     cres = []
