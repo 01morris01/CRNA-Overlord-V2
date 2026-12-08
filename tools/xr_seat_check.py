@@ -88,7 +88,7 @@ class Wr:
 
 def new_session(p, mode):
     """A browser at the head of the bed with the case running (mode 'extubate': a case handed over asleep and intubated, bay 4) and the airway kit; the case is induced for the others (test setup, said so)."""
-    s = Session(p, PORT, ACC, "hands", 1280, 720); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+    s = Session(p, PORT, ACC, "hands", 1280, 720, scale=float(os.environ.get("XR_PIC_SCALE", "1"))); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
     s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #caseHud, body.xrshot #byHand { display: none !important; }'; document.head.appendChild(st); });")
     s.warns = []; s.pg.on("console", lambda m: s.warns.append(m.text[:200]) if m.type == "warning" and ("GL_INVALID" in m.text or "THREE" in m.text) else None)
     if mode == "extubate":      # a case handed over asleep and intubated (bay 4, kind 'emergence'): the tube is the engine's and is shown in place (js/or_tube.js); setup is the page's own route, as tools/xr_manual_check.py
@@ -115,9 +115,14 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
         """A picture of the left eye with the panels hidden, from the operator's place (head above and behind the patient's head, looking at the mouth) or from the side."""
         shots[0] += 1; hv = s.ev(HEAD_GET); g = tk()["geometry"]; mid = at or g["lips"]
         hd_ = unit([g["lips"][0] - g["carina"][0], 0, g["lips"][2] - g["carina"][2]])      # from the chest toward the head, level: the operator stands there and looks down the bed
-        dd, up, yaw = {"operator": (0.42, 0.34, 0), "side": (0.34, 0.08, 1.5708), "close": (0.20, 0.03, 1.5708)}[view]
-        aw = Rot.from_rotvec([0, yaw, 0]).apply(hd_).tolist()
-        s.ev(LOOKFROM, [mid, dd, up, 0, aw]); s.wait(450)
+        if view == "end":      # looking ALONG the handle's axis from its butt end (9 Dec 2026), to see the fingers go round it
+            an_ = (s.ev(GRIPST, slot("left")) or {}).get("anchor")
+            if an_: e_, t_ = WM.end_on(an_, 0.15, 1); s.ev(WM.LOOKEYE, [e_, t_])
+        else:
+            dd, up, yaw = {"operator": (0.42, 0.34, 0), "side": (0.34, 0.08, 1.5708), "close": (0.20, 0.03, 1.5708)}[view]
+            aw = Rot.from_rotvec([0, yaw, 0]).apply(hd_).tolist()
+            s.ev(LOOKFROM, [mid, dd, up, 0, aw])
+        s.wait(450)
         if DBG:
             for h_, t_ in (("left", "scope"), ("right", "tube")):
                 try: m_ = s.ev(MEAS, [slot(h_), t_]); print('DBG shot', name, view, h_, {k: round(v, 1) for k, v in m_['tips'].items()}, 'w', gs(h_)['w'], 'where', tk()[t_]['where'], flush=True)
@@ -165,6 +170,8 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
         """The drawn fingertips against the instrument's OWN mesh (xr_grip_check's MEAS: point to triangle, minus the joint's radius): every contact fingertip within 5 mm of the surface and none more than 2 mm inside it."""
         m = s.ev(MEAS, [slot(h), tool]); dg = ["thumb", "index", "middle", "ring", "pinky"] if tool == "scope" else ["thumb", "index", "middle"]; tips = {d: round(m["tips"][d], 2) for d in dg}
         ok(f"[{tag}] while seated the {h} hand's fingertips are on the {'handle' if tool == 'scope' else 'tube'} ({label}): gaps {tips} mm, deepest joint {m['minAnyMm']:+.1f} mm, palm spheres {m['palmMinMm']:+.1f} mm, palm filling {m['slabMinMm']} (limits: every tip within 5 mm of the surface, none more than 2 mm inside)", all(-2 <= v <= 5 for v in tips.values()) and m["minAnyMm"] >= -2, J({"tips": tips, "deepest": m["worstJoint"]}))
+        if tool == "scope":      # 9 Dec 2026: wrapping, not only touching (xr_wrap_measure.py); asserted at every place the check measures the seated scope hand
+            jw = WM.judge(m["wrap"]) if m.get("wrap") else (False, ["no wrap measure"], {}); ok(f"[{tag}] while seated the {h} hand WRAPS the handle ({label}): every finger's middle and distal phalanx within {WM.LIM['gap_lo']} to +{WM.LIM['gap_hi']} mm of it, flexion of each finger at least {WM.LIM['flex']:.0f} degrees, each fingertip at least {WM.LIM['pad']:.0f} degrees round the axis from the palm, thumb within {WM.LIM['thumb']} mm of the handle or the index finger", jw[0], J({"failures": jw[1][:5], "m": jw[2]}))
     def sample(h, tool, tag2, wr_true):
         r = s.ev(REC_JS, [slot(h), h, tool])
         if r: r.update({"tool": tool, "stage": tag2}); samples.append(r)
@@ -242,7 +249,7 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     for _ in range(10): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade seated and lifted (holding)", None)
     q1 = tk(); grip_gap("left", "scope", "blade seated and lifted")
     ok(f"[{tag}] blade: in the mouth, tip {q1['blade']['contact']}, depth {q1['scope']['depth']:.3f} of the seat, lift {q1['scope']['lift']:.2f}", q1["scope"]["where"] == "mouth" and q1["blade"]["contact"] == "vallecula" and q1["scope"]["lift"] > 0.9, J({"scope": q1["scope"], "contact": q1["blade"]["contact"]}))
-    if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side"); shot("blade-seated-and-lifting-hand-close-up", "close", at=kg("scope"))
+    if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side"); shot("blade-seated-and-lifting-hand-close-up", "close", at=kg("scope")); shot("blade-seated-and-lifting-hand-endon", "end", at=kg("scope"))
 
     # ------------------------------------------------------------------ the right hand takes the tube and brings it in from the right corner of the mouth
     Wr_, siR, hwR = grab("right", "tube"); g = tk()["geometry"]; E_ = g["teethPoint"]; glot = g["glottis"]; esoP = g["esophagus"]

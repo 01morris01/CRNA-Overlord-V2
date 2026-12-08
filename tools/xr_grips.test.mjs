@@ -88,3 +88,28 @@ test('the table of things: every entry that draws a thing names its grip body, i
   assert.equal(G.gripForThing('syr:sb3', 'held').id, 'syringe_barrel'); assert.equal(G.gripForThing('draw:sb3', 'pull').id, 'syringe_plunger'); assert.equal(G.gripForThing('push:sb7', 'hold').id, 'syringe_push'); assert.equal(G.gripForThing('air:cuff', 'hold').id, 'syringe_push');
   assert.equal(G.gripForThing('ecg:LL', 'held').id, 'ecg_clip'); assert.equal(G.gripForThing('mach:sevo', 'turn').id, 'vaporizer_dial'); assert.equal(G.gripForThing('mach:o2', 'turn').id, 'knob'); assert.equal(G.gripForThing('nope', 'held'), null);
 });
+
+// ---------------------------------------------------------------- wrapping, not touching (9 Dec 2026, pilot/x4-wrap): the power grip's four fingers go ROUND the handle
+// The measure is the one tools/xr_wrap_measure.py takes on the drawn glove, here on the solver's own pose in hand-local coordinates, for the measured handle radius (13.75 mm) and the three hand sizes in the poses a hand takes hold from.
+const wrapOf = (sol, R) => { const c = sol.cyl, sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], ln = (a) => Math.hypot(...a), sc = (a, k) => a.map((x) => x * k);
+  const surf = (q, r) => { const rel = sb(q, c.p0), t = Math.max(c.lo, Math.min(c.hi, dt(rel, c.d))); return (ln(sb(q, [c.p0[0] + c.d[0] * t, c.p0[1] + c.d[1] * t, c.p0[2] + c.d[2] * t])) - c.r - r) * 1000; }, perp = (q) => { const r = sb(q, c.p0); return sb(r, sc(c.d, dt(r, c.d))); };
+  const pd = G.palmContactDir({ c: sol.palm.center, h: sol.palm.half }, c.p0, c.d), ang = (u, v) => Math.acos(Math.max(-1, Math.min(1, dt(u, v) / ln(u) / ln(v)))) * 180 / Math.PI, out = {};
+  for (const f of ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) { const P = ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((j) => sol.loc[`${f}-${j}`]), mid = (i) => sc([P[i][0] + P[i + 1][0], P[i][1] + P[i + 1][1], P[i][2] + P[i + 1][2]], 0.5), rr = (j) => R[`${f}-${j}`] * 0.95, b = [1, 2, 3, 4].map((k) => sb(P[k], P[k - 1]));
+    out[f] = { mid: surf(mid(2), Math.min(rr('phalanx-intermediate'), rr('phalanx-distal'))), dist: surf(mid(3), Math.min(rr('phalanx-distal'), rr('tip'))), flex: ang(b[0], b[1]) + ang(b[1], b[2]) + ang(b[2], b[3]), pad: ang(perp(P[4]), pd) }; }
+  return out; };
+for (const side of ['left', 'right']) for (const pose of ['pinch', 'tripod']) for (const scale of [0.85, 1, 1.15]) {
+  test(`scope WRAP, ${side} hand, ${pose}, scale ${scale}: middle and distal phalanx on the handle (-2..+4 mm), flexion over 120, fingertips over 150 degrees round the axis from the palm`, () => {
+    const { J, R } = hand(pose, { scale, side }), inst = { r: 0.01375, along: [-0.036, 0.081] }, sol = G.solveGrip(J, R, side, G.GRIPS.scope, { ...inst, sign: 0, axisWorld: [0, 1, 0] }), w = wrapOf(sol, R);
+    for (const [f, m] of Object.entries(w)) { assert.ok(m.mid <= 4 && m.mid >= -2 && m.dist <= 4 && m.dist >= -2, `${f} mid ${m.mid.toFixed(1)} dist ${m.dist.toFixed(1)} mm`); assert.ok(m.flex >= 120, `${f} flexion ${m.flex.toFixed(0)}`); assert.ok(m.pad >= 150, `${f} pad ${m.pad.toFixed(0)} deg`); }
+  });
+}
+test('the straight-finger pose is what the wrap measure refuses: four fingers laid straight along a handle fail it', () => {
+  const { J, R } = hand('default', {}), sol = G.solveGrip(J, R, 'right', G.GRIPS.scope, { r: 0.01375, along: [-0.036, 0.081], sign: 0, axisWorld: [0, 1, 0] }), straight = { ...sol, loc: { ...sol.loc } };
+  for (const f of ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) for (const j of ['phalanx-intermediate', 'phalanx-distal', 'tip']) straight.loc[`${f}-${j}`] = J[`${f}-${j}`].map((v, i) => v - 0 * i);      // the tracked, open fingers (not in the handle's frame: a deliberately wrong pose)
+  const w = wrapOf(straight, R); assert.ok(Object.values(w).some((m) => m.mid > 4 || m.flex < 120 || m.pad < 150), 'an open hand passes the wrap measure: ' + JSON.stringify(w));
+});
+test('the pointing index: a pinch on a knob leaves the index with its second joint bent', () => {
+  const { J, R } = hand('pinch', {}), sol = G.solveGrip(J, R, 'right', G.GRIPS.knob, { r: 0.017, along: [-0.01, 0.02], sign: 0, axisWorld: [0, 0.3, 0.95] }), P = ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal'].map((j) => sol.loc['index-finger-' + j]);
+  const v1 = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v2 = [P[2][0] - P[1][0], P[2][1] - P[1][1], P[2][2] - P[1][2]], a = Math.acos((v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]) / Math.hypot(...v1) / Math.hypot(...v2)) * 180 / Math.PI;
+  assert.ok(a >= 25, 'the index is straight beyond its first knuckle: second joint ' + a.toFixed(0) + ' degrees'); assert.ok(Math.abs(sol.tipGapsMm['index-finger']) < 1, 'the tip is still on the rim');
+});

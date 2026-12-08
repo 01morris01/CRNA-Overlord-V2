@@ -61,7 +61,7 @@ const CURL_PINCH = { thumb: null, 'index-finger': null, 'middle-finger': [60, 75
 export const GRIPS = {
   scope: { id: 'scope', label: 'Laryngoscope handle', hand: 'left', type: 'power', release: 'either', wired: true, basis: 'engineering assumption / needs faculty review',
     note: 'Left-hand power (hammer) grip on the handle just below the blade hinge: the handle lies across the palm under the knuckles, slanted 22 degrees toward the index finger, four fingers wrap it, the thumb rests on the side of the handle toward the blade. Which face the palm is on is the tracked wrist\'s own twist.',
-    axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, alongHinge: 0.040, touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'], 'ring-finger': ['tip'], 'pinky-finger': ['tip'] },
+    axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, palmTry: [0.8, 0.72, 0.64, 0.56, 0.48], axisTry: [22, 14, 6], alongHinge: 0.040, touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'], 'ring-finger': ['tip'], 'pinky-finger': ['tip'] },
     curl: { thumb: [35, 35], 'index-finger': [60, 80], 'middle-finger': [62, 82], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFree: true },
   tube: { id: 'tube', label: 'Tracheal tube', hand: 'right', type: 'pencil', release: 'either', wired: true, basis: 'engineering assumption / needs faculty review',
     note: 'Right-hand pencil-like hold about a third of the way along from the machine end: the tube lies between the pad of the thumb and the pad of the index finger, the middle finger supports it from below, the ring and little fingers are tucked. The tube end points the way the fingers point.',
@@ -106,7 +106,7 @@ export const GRIPS = {
     body: { meshes: ['tape_strip', /^tape_peel_/], shape: 'box', axis: 'long', band: [0.05, 0.4], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
   yankauer: { id: 'yankauer', label: 'Yankauer suction handle', hand: 'either', type: 'power', release: 'either', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: ['suction:yankauer'] },
     note: 'The rigid handle in the whole hand, four fingers round it, the thumb along it (the thumb vent is not modelled).',
-    body: { meshes: ['yank_handle'], shape: 'cyl', axis: [0, 0, 1], band: [0.25, 0.75], rq: 0.5, at: 'nearest' }, axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, touch: T5, curl: CURL_POW, signFree: true },
+    body: { meshes: ['yank_handle'], shape: 'cyl', axis: [0, 0, 1], band: [0.25, 0.75], rq: 0.5, at: 'nearest' }, axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, palmTry: [0.8, 0.72, 0.64, 0.56, 0.48], axisTry: [22, 14, 6], touch: T5, curl: CURL_POW, signFree: true },
   knob: { id: 'knob', axisFromHand: true, twistFree: true, label: 'Flow knob (O2, air, N2O)', hand: 'either', type: 'rim', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { turn: ['mach:o2', 'mach:air', 'mach:n2o'] },
     note: 'Thumb and index fingertips on opposite sides of the knob\'s rim; the wrist\'s roll about its axis turns it (js/xr_hands.js), and a cylinder is the same under any roll.',
     body: { meshes: [/^knob_o2$|^knob_air$|^anesthesia_machine_8$/], shape: 'cloud', axis: 'long', band: [0.0, 1.0], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
@@ -213,13 +213,13 @@ export function partGap(P, q) {
   return cylDist(P, q) - P.r; }
 const gapAll = (parts, q) => { let g = 1e9; for (const P of parts) { const v = partGap(P, q); if (v < g) g = v; } return g; };
 /** Cost of one pose of a digit (mm squared): penetration of any part is heavy, a touching digit's tip is pulled to the surface of the part it touches, the rest pulls toward a preferred curl. */
-function cost(parts, own, p, radii, touchTip, prior, a1, f2) {
+function cost(parts, own, p, radii, touchTip, prior, a1, f2, pw = 0.0035) {
   let c = 0, tipGap = 0; for (const [q, rr, isTip] of samples(p, radii)) { const gap = (gapAll(parts, q) - rr) * 1000; if (gap < -0.2) c += 25 * (gap + 0.2) * (gap + 0.2); if (isTip) tipGap = (partGap(own, q) - rr) * 1000; }
-  if (touchTip) c += 4 * tipGap * tipGap; if (prior) c += 0.0035 * (sqr(deg(a1) - prior[0]) + sqr(deg(f2) - prior[1])); return { c, tipGap }; }
+  if (touchTip) c += 4 * tipGap * tipGap; if (prior) c += pw * (sqr(deg(a1) - prior[0]) + sqr(deg(f2) - prior[1])); return { c, tipGap }; }
 const sqr = (x) => x * x;
 /** Solve one digit: grid search over the first bend and the second bend, then refine. Returns { a1, f2, joints, tipGapMm, cost }. */
-function solveDigit({ root, e1, e2, lens, radii, kappa, ranges, parts, own, touchTip, prior, coarse = false }) {
-  let best = null; const tryAt = (a1d, f2d) => { const a1 = rad(a1d), f2 = rad(f2d), p = chainPos(root, e1, e2, lens, a1, f2, kappa), r = cost(parts, own, p, radii, touchTip, prior, a1, f2); if (!best || r.c < best.c) best = { c: r.c, a1: a1d, f2: f2d, tipGap: r.tipGap }; };
+function solveDigit({ root, e1, e2, lens, radii, kappa, ranges, parts, own, touchTip, prior, pw, coarse = false }) {
+  let best = null; const tryAt = (a1d, f2d) => { const a1 = rad(a1d), f2 = rad(f2d), p = chainPos(root, e1, e2, lens, a1, f2, kappa), r = cost(parts, own, p, radii, touchTip, prior, a1, f2, pw); if (!best || r.c < best.c) best = { c: r.c, a1: a1d, f2: f2d, tipGap: r.tipGap }; };
   const st = coarse ? 7 : 3; for (let a = ranges.a1[0]; a <= ranges.a1[1]; a += st) for (let f = ranges.f2[0]; f <= ranges.f2[1]; f += st) tryAt(a, f);
   if (!coarse) for (let s = 1.5; s >= 0.2; s /= 2) { const b0 = best; for (let da = -3; da <= 3; da += s) for (let df = -3; df <= 3; df += s) tryAt(clamp(b0.a1 + da, ranges.a1[0], ranges.a1[1]), clamp(b0.f2 + df, ranges.f2[0], ranges.f2[1])); }
   const joints = chainPos(root, e1, e2, lens, rad(best.a1), rad(best.f2), kappa); return { a1: best.a1, f2: best.f2, joints, tipGapMm: best.tipGap, cost: best.c }; }
@@ -235,6 +235,41 @@ function palmClearance(loc, rr, anchor, d, inst, slab) {
   for (const n of sph) { const c = loc[n], R = rr(n), da = c[0] - anchor[0], df = c[2] - anchor[2], t = da * d[0] + df * d[2], per = Math.abs(da * d[2] - df * d[0]), need = inst.r + R; if (t < inst.along[0] - R || t > inst.along[1] + R || per >= need) continue; v = Math.max(v, c[1] + Math.sqrt(need * need - per * per)); }
   if (slab) { const nrm = [-d[2], d[0]]; for (let t = inst.along[0]; t <= inst.along[1]; t += 0.002) for (let w = -inst.r; w <= inst.r + 1e-9; w += inst.r / 3) { const a = anchor[0] + d[0] * t + nrm[0] * w - slab.c[0], f = anchor[2] + d[2] * t + nrm[1] * w - slab.c[2], e = (a / slab.h[0]) ** 2 + (f / slab.h[2]) ** 2; if (e >= 1) continue; v = Math.max(v, slab.c[1] + slab.h[1] * Math.sqrt(1 - e) + Math.sqrt(Math.max(0, inst.r * inst.r - w * w))); } }      // and the palm's filling
   return v < -0.5 ? inst.r + 0.01 : v + 0.0003; }
+/** The least gap (m) between the palm's filling (ellipsoid c, h) and a cylinder of radius r about the axis through `anchor` with direction `axis`, within 6 cm of the anchor along it: the same measure tools/xr_grip_check.py takes on the drawn palm. */
+export function palmGap(slab, anchor, axis, r) { let best = 1e9; for (let i = 1; i < 14; i++) for (let j = 0; j < 24; j++) { const th = Math.PI * i / 14, ph = 2 * Math.PI * j / 24, q = [slab.c[0] + slab.h[0] * Math.sin(th) * Math.cos(ph), slab.c[1] + slab.h[1] * Math.cos(th), slab.c[2] + slab.h[2] * Math.sin(th) * Math.sin(ph)], rr = sub(q, anchor), t = dot(rr, axis); if (Math.abs(t) > 0.06) continue; best = Math.min(best, len(sub(rr, mul(axis, t))) - r); } return best; }
+/** Where the palm touches the grip axis: the direction (square to the axis, unit) from the axis to the nearest point of the palm's filling (an ellipsoid c, h along a, v, f) within 6 cm of the anchor along the axis. The wrap angle of a finger is measured from it. */
+export function palmContactDir(slab, anchor, axis) {
+  let best = 1e9, dir = [0, -1, 0]; for (let i = 1; i < 14; i++) for (let j = 0; j < 24; j++) { const th = Math.PI * i / 14, ph = 2 * Math.PI * j / 24, q = [slab.c[0] + slab.h[0] * Math.sin(th) * Math.cos(ph), slab.c[1] + slab.h[1] * Math.cos(th), slab.c[2] + slab.h[2] * Math.sin(th) * Math.sin(ph)], r = sub(q, anchor), t = dot(r, axis); if (Math.abs(t) > 0.06) continue;
+    const pp = sub(r, mul(axis, t)), l = len(pp); if (l < best) { best = l; dir = mul(pp, 1 / (l || 1)); } } return dir; }
+// ---------------------------------------------------------------- the wrap solver (power grips; 9 Dec 2026, pilot/x4-wrap)
+/** WHY THE POWER GRIP USED TO LOOK LIKE AN OPEN HAND ON A HANDLE (found 9 Dec 2026, owner rejection "the glove hovers open-fingered over the laryngoscope handle").
+ *  solveDigit asked of every digit only that its FINGERTIP touch the surface (cost 4 * tipGap^2) and that nothing be inside it; how the rest of the finger lay was decided by a prior of 0.0035 per degree squared
+ *  towards two curl angles, which is a hundred times weaker than a millimetre of tip gap. A tip is on the surface of a cylinder for any of hundreds of shapes, the cheapest of which (for a hand whose knuckles are
+ *  a few centimetres from the handle) was a finger laid across the near face of the handle, only the tip touching, and the palm turned away. The check measured the tip only, so it passed.
+ *  The wrap solver below asks for what wrapping IS: the middle and the distal phalanx lie ON the surface, the fingertip points back round it past the far side from the palm, the finger is flexed at its three joints by well over
+ *  120 degrees in all, and nothing is inside the handle. The finger's flexion plane may swing a little (abduction, within the same limit as before) so that it lies square to the handle. A finger's own proximal phalanx is free (it
+ *  leaves the knuckle where the palm lets it). The thumb is not solved here: it keeps the tip-on-surface rule (it closes over the handle from the side, or lies along it: ENGINEERING ASSUMPTION, a thumb along the handle's blade side). */
+export const RELAX = { pip: 32, a1: 45, w: 0.05 };      // degrees: the least the pinching index's second joint is bent (see the pointing index, below)
+export const WRAP = { flexMin: 135, padMin: 180, gapTarget: 0.4, padW: 1.0, midW: 45, tipW: 60 };      // degrees of flexion and of angle round the axis wanted (the checks assert 120 and 150: this is the margin the solver aims at); gapTarget: mm, the bone surface a little inside the handle's
+function chainPos3(root, e1, e2, lens, a1, f2, f3) { const dir = (a) => add(mul(e1, Math.cos(a)), mul(e2, Math.sin(a))), p = [root]; let a = a1, q = root; for (let i = 0; i < 3; i++) { if (i === 1) a += f2; if (i === 2) a += f3; q = add(q, mul(dir(a), lens[i])); p.push(q); } return p; }
+/** One finger wrapped round the power-grip cylinder. mc: unit direction of the digit's own metacarpal in hand-local; palmDir: unit vector from the grip axis toward the palm, square to the axis. Returns { a1, f2, f3, abd, joints, tipGapMm, cost, flex, pad, gaps }. */
+function solveWrapDigit({ root, e1, e2, lens, radii, kappa, lim, parts, own, mc, palmDir, axisD, axisP, coarse = false, gt = WRAP.gapTarget }) {
+  const perpOf = (q) => { const r = sub(q, axisP); return sub(r, mul(axisD, dot(r, axisD))); };
+  const angRound = (q) => { const v = perpOf(q), l = len(v); if (l < 1e-9) return 0; return deg(Math.acos(clamp(dot(v, palmDir) / l, -1, 1))); };
+  const eval1 = (abd, a1, f2, f3) => { const e1r = abd ? unit(rot(e1, e2, rad(abd))) : e1, p = chainPos3(root, e1r, e2, lens, rad(a1), rad(f2), rad(f3)), sm = samples(p, radii); let c = 0; const g = [];
+    const boneR = [0, 0, Math.min(radii[1], radii[2]) * 0.95, 0, Math.min(radii[2], radii[3]) * 0.95];      // a bone is drawn as a tube of the smaller of its two joints' radii times 0.95 (js/xr_hands.js paint): that is the radius the surface is judged by
+    for (let i = 0; i < sm.length; i++) { const [q, rr0] = sm[i], rr = boneR[i] || rr0, gap = (gapAll(parts, q) - rr) * 1000; g.push(gap); if (gap < -0.2) c += 150 * (gap + 0.2) * (gap + 0.2); if (i === 2 || i === 4) c += WRAP.midW * (gap - gt) * (gap - gt); else if (i === 5) c += WRAP.tipW * (gap - 0.4) * (gap - 0.4); }      // 2: middle phalanx, 4: distal phalanx, 5: the tip: ON the surface
+    for (let i = 1; i < sm.length; i++) { const t = dot(sub(sm[i][0], axisP), axisD), ex = Math.max(own.lo - 0.004 - t, t - own.hi - 0.004, 0) * 1000; if (ex > 0) c += 8 * ex * ex; }      // a finger stays on the length of handle that was measured (past its ends is the hinge, the flange, the cap: not a cylinder of that radius)
+    const b = [sub(root, mc), sub(p[1], p[0]), sub(p[2], p[1]), sub(p[3], p[2])], ang = (u, v) => deg(Math.acos(clamp(dot(unit(u), unit(v)), -1, 1))), flex = ang(b[0], b[1]) + ang(b[1], b[2]) + ang(b[2], b[3]), pad = angRound(p[3]);
+    if (flex < WRAP.flexMin) c += 0.02 * sqr(WRAP.flexMin - flex); if (pad < WRAP.padMin) c += WRAP.padW * sqr(WRAP.padMin - pad);
+    c += 0.002 * sqr(f3 - kappa * f2) + 0.01 * abd * abd; const tipGap = (partGap(own, sm[5][0]) - sm[5][1]) * 1000; return { c, g, flex, pad, tipGap, p }; };
+  const R = { a1: [-20, 100], f2: [0, 110], f3: [0, 90] }; let best = null; const seeds = [];
+  const sg = coarse ? 8 : 6; for (let abd = -lim; abd <= lim + 1e-9; abd += coarse ? lim : lim / 2) for (let a1 = R.a1[0]; a1 <= R.a1[1]; a1 += sg) for (let f2 = R.f2[0]; f2 <= R.f2[1]; f2 += sg) { const f3 = clamp(kappa * f2, R.f3[0], R.f3[1]), r = eval1(abd, a1, f2, f3); seeds.push({ c: r.c, v: [abd, a1, f2, f3] }); }
+  seeds.sort((x, y) => x.c - y.c);
+  const lo = [-lim, R.a1[0], R.f2[0], R.f3[0]], hi = [lim, R.a1[1], R.f2[1], R.f3[1]];
+  for (const sd of seeds.slice(0, coarse ? 2 : 3)) { let v = sd.v.slice(), cur = eval1(...v).c; for (let st = 4; st >= (coarse ? 0.5 : 0.25); st /= 2) { let moved = true, guard = 0; while (moved && guard++ < 40) { moved = false; for (let k = 0; k < 4; k++) for (const sg of [-1, 1]) { const w = v.slice(); w[k] = clamp(w[k] + sg * st, lo[k], hi[k]); const r = eval1(...w); if (r.c < cur - 1e-9) { cur = r.c; v = w; moved = true; } } } } if (!best || cur < best.c) best = { c: cur, v }; }
+  const r = eval1(...best.v); return { a1: best.v[1], f2: best.v[2], f3: best.v[3], abd: best.v[0], joints: r.p, tipGapMm: r.tipGap, cost: r.c, flex: r.flex, pad: r.pad, gaps: r.g }; }
+
 // ---------------------------------------------------------------- solving a grip
 /** Solve the grip for ONE tracked hand and ONE instrument, in the hand's own frame.
  *  J: tracked joints (world arrays), R: tracked joint radii (metres) by joint name, side, def: a GRIPS entry,
@@ -260,17 +295,22 @@ export function solveGrip(J, R, side, def, inst) {
   const buildPartsAt = (defs, aL, xL, nLc, wLc) => defs.map((q) => { const lo = q.along[0], hi = q.along[1]; if (q.shape === 'cloud') return cloudPart(q, aL, xL, nLc, wLc); if (q.shape === 'box') return { id: q.id, t: 'box', c: add(aL, mul(xL, (lo + hi) / 2)), u: [xL, nLc, wLc], h: [(hi - lo) / 2, q.half[0], q.half[1]], lo, hi, r: q.half[0] };
     return { id: q.id, t: 'cyl', p0: aL, d: xL, lo, hi, r: q.r }; });
   const defs0 = inst.parts && inst.parts.length ? inst.parts : [{ id: 'body', shape: 'cyl', r: inst.r, along: inst.along }];
-  const nP = [0, 1, 0];
+  const nP = [0, 1, 0]; let relaxOn = false;
   /** One digit solved against `parts` (hand-local), aiming at the axis through aL: { result of solveDigit, names } or null. */
   const evalDigit = (d, parts, aL, xL, coarse = false) => {
+    if (def.type === 'power' && d === 'thumb') parts = parts.map((q) => (q.t === 'cyl' ? { ...q, r: q.r + 0.0012 } : q));      // the handle is not a perfect cylinder: the thumb is kept 1.2 mm off the measured radius (its tip went 1.6 mm into the mesh at the large hand)
     const byId = Object.fromEntries(parts.map((q) => [q.id, q])), names = chainNames(d); if (names.some((n) => !loc[n])) return null; const lp = names.map((n) => loc[n]), lens = [dist(lp[0], lp[1]), dist(lp[1], lp[2]), dist(lp[2], lp[3])], radii = names.map(rr), root = lp[0];
     const restDir0 = sub(lp[1], lp[0]); let e1 = unit([restDir0[0], 0, restDir0[2]]);      // the digit's own direction in the palm plane
+    if (def.type === 'power' && d !== 'thumb' && !def.noWrap && loc[`${d}-metacarpal`]) {      // a finger round a handle: wrapped (solveWrapDigit), not just touched
+      const palmDir = slab ? palmContactDir(slab, aL, xL) : [0, -1, 0];
+      const s = solveWrapDigit({ root, e1, e2: nP, lens, radii, kappa: 0.7, lim: 60, parts, own: parts[0], mc: loc[`${d}-metacarpal`], palmDir, axisD: xL, axisP: aL, coarse, gt: def.wrapGap != null ? def.wrapGap : WRAP.gapTarget });
+      return { names, touch: true, s: { ...s, a1: s.a1, f2: s.f2 } }; }
     const touch = def.touch[d] ? true : false, lim = d === 'thumb' ? 70 : 22, own = (def.touchPart && byId[def.touchPart[d]]) || parts[0];
     if (touch) { const reach = add(root, mul(e1, lens[0] + lens[1] * 0.6)), at = def.touchAt && def.touchAt[d] != null ? def.touchAt[d] : null, tq = at != null ? own.lo + at * (own.hi - own.lo) : dot(sub(reach, aL), xL), q = add(aL, mul(xL, clamp(tq, own.lo, own.hi))), dd = sub(q, root), dp = [dd[0], 0, dd[2]];
       if (len(dp) > 1e-4) { const ang = Math.atan2(dot(cross(e1, unit(dp)), nP), dot(e1, unit(dp))); e1 = unit(rot(e1, nP, clamp(ang, -rad(lim), rad(lim)))); } }
     const e2 = nP; const prior0 = def.curl[d]; const prior = prior0 === undefined ? null : prior0 === null ? anglesOf(lp, e1, e2) : prior0;
     const ranges = d === 'thumb' ? { a1: [-90, 100], f2: [-20, 80] } : { a1: [-20, 100], f2: [0, 115] }, kappa = d === 'thumb' ? 0.9 : 0.7;
-    return { names, touch, s: solveDigit({ root, e1, e2, lens, radii, kappa, ranges, parts, own, touchTip: touch, prior, coarse }) }; };
+    return { names, touch, s: solveDigit({ root, e1, e2, lens, radii, kappa, ranges, parts, own, touchTip: touch, prior: relaxOn && d === 'index-finger' ? [RELAX.a1, RELAX.pip] : prior, pw: relaxOn && d === 'index-finger' ? RELAX.w : undefined, coarse }) }; };
   // A thing with flat sides (a box or a sampled surface) cares which way its faces face and where along itself it is held: try 8 twists about the axis, 3 slides along it and 4 lifts off the palm on a box of the body's size, keep the one whose touching digits cost least
   // (a tripod round a probe cannot be had with the faces turned the wrong way: the index and middle fingers lie side by side across the knuckles), the thing kept off the palm's filling. Then the real part is solved at that twist and slide.
   const flatDefs = defs0.some((q) => q.shape === 'box' || q.shape === 'cloud');
@@ -283,6 +323,20 @@ export function solveGrip(J, R, side, def, inst) {
     cands.sort((x, y) => x.c - y.c); let best = cands[0];
     if (defs0.some((q) => q.shape === 'cloud')) { let bc = 1e18; for (const cd of cands.slice(0, 5)) { const pr = buildPartsAt(defs0, cd.aLc, axisL, cd.nLc, cd.wLc); let c = 0; for (const d of DIGITS) { const r = evalDigit(d, pr, cd.aLc, axisL, true); if (r) c += r.s.cost; } if (c < bc) { bc = c; best = cd; } } }      // the best few on the box are tried on the real surface
     nL = best.nLc; wL = best.wLc; anchorL = best.aLc; }
+  // POWER GRIP: where along the palm the handle lies decides whether the four fingers can wrap it (a handle lying close behind the knuckles leaves the fingers too long for it and they overshoot it; one deeper in the palm, they fit): the places
+  // the table allows are tried and the one whose four wrapped fingers cost least is kept. The axis direction and the palm clearance are the table's; only the place along the palm moves, and the hold FREE keeps the tracked wrist exactly whatever it is.
+  if (def.type === 'power' && !def.noWrap && !def.axisExact) { const sg0 = axisL[0] < 0 ? -1 : 1, cands = [];      // two passes: every place with coarse fingers, then the best three with the finger solve in full
+    for (const ad of def.axisTry || [null]) { const xL = ad == null ? axisL : mul(unit([Math.cos(rad(ad)), 0, Math.sin(rad(ad))]), sg0), nX = unit(sub(nL, mul(xL, dot(nL, xL)))), wX = cross(xL, nX);
+      for (const pa of def.palmTry || [def.palmAt]) for (const lift of [-0.001, -0.0004, 0.0006]) { const aL = [0, 0, pa * Lp]; aL[1] = palmClearance(loc, rr, aL, xL, inst, slab) + lift; const pr = buildPartsAt(defs0, aL, xL, nX, wX), pg = slab ? palmGap(slab, aL, xL, inst.r) * 1000 : 0;
+        const pen = 6 * Math.abs(pa - def.palmAt) + (pg > 0.8 ? 40 * sqr(pg - 0.8) : 0) + Math.abs(lift) * 500 + (ad == null ? 0 : 0.05 * Math.abs(ad - 22));      // lift: at most 2 mm off the palm (the check allows the palm's filling to be up to 3 mm from the handle)
+        let c = pen; for (const d of FINGERS) { const r = evalDigit(d, pr, aL, xL, true); if (r) c += r.s.cost; } cands.push({ c, pen, aL, xL, nX, wX, pr }); } }
+    cands.sort((u, v) => u.c - v.c); let best = null; for (const cd of cands.slice(0, 3)) { let c = cd.pen; for (const d of FINGERS) { const r = evalDigit(d, cd.pr, cd.aL, cd.xL, false); if (r) c += r.s.cost; } if (!best || c < best.c) best = { c, cd }; }
+    anchorL = best.cd.aL; axisL = best.cd.xL; nL = best.cd.nX; wL = best.cd.wX; }
+  // THE POINTING INDEX (9 Dec 2026, owner: "the index finger sticks straight out"): the emulator's pinch pose has the index nearly straight beyond its first knuckle, and a pinch on a thing that does not come to the hand (a knob, the bag) is drawn
+  // with the finger as the tracked hand has it, so the pinching index pointed at the thing. For the pinch and rim grips the pinch point is slid back toward the wrist (hand-local, 0, 0.8, 1.6 or 2.2 cm, the first that does it) until the solved index has its
+  // second joint bent at least RELAX.pip degrees with its tip on the surface; the hand is drawn that much nearer the thing, which the fixed-thing reach (3 cm of wrist) allows for. ENGINEERING ASSUMPTION: 32 degrees is a relaxed pinch's second knuckle.
+  relaxOn = (def.type === 'pinch' || def.type === 'rim') && !!def.touch['index-finger'] && !def.noRelax && !def.axisExact;
+  if (relaxOn) { let pick = null; for (const dl of [0, 0.008, 0.016, 0.022]) { const aL2 = [anchorL[0], anchorL[1], anchorL[2] - dl], pr = buildPartsAt(defs0, aL2, axisL, nL, wL), r = evalDigit('index-finger', pr, aL2, axisL, true); if (r && r.s.f2 >= RELAX.pip && Math.abs(r.s.tipGapMm) < 0.8) { pick = aL2; break; } } if (pick) anchorL = pick; else relaxOn = false; }      // none curls it with the tip on the surface: the finger is drawn as it was (the bag: a sampled surface the hand cannot be brought nearer to without the index going into it)
   let parts = buildPartsAt(defs0, anchorL, axisL, nL, wL); const cyl = parts[0];
   const out = { loc: {}, axisL, anchorL, nL, flat: parts.some((q) => q.t === 'box' || q.t === 'cloud'), exactN: parts.some((q) => q.t === 'cloud'), sign, tipGapsMm: {}, size: S, cyl, parts, T0: T, digits: {} };
   for (const n of ['wrist', 'thumb-metacarpal', ...FINGERS.map((f) => `${f}-metacarpal`), ...FINGERS.map((f) => `${f}-phalanx-proximal`)]) out.loc[n] = loc[n];      // the palm is rigid; knuckles are the roots of the fingers
