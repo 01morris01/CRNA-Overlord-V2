@@ -74,6 +74,31 @@ export async function mountDrugs({ world, hands }) {
     const size = s.syringeMl || 10, info = extras(src, 'syringe') || {}, perMl = info.travel_m_per_mL || 0.06 / size, cap = info.capacity_mL || size, z0 = plunger.position.z;      // the model's own scale: travel per mL from its inside diameter
     return { g, plunger, len: perMl * cap, standIn: false, travel: (ml) => perMl * ml, perMl, capacity: cap, info, z0 };
   }
+  // ---------------------------------------------------------------- XR level of detail (7 Dec 2026)
+  // Measured at the drug cart in the OR: each syringe model is about 14,000 triangles (the barrel 7,600 with its markings, the plunger 6,400), and 16 lie on the cart: about 225,000 triangles, drawn twice
+  // (once for each eye) on a headset that ran a nine-cube scene at 71 frames a second. Only under world.xrOn, a syringe that is not in a hand, not on a vial, not on the port and farther than LOD_NEAR
+  // from the eyes is drawn with a simplified copy of its barrel and plunger meshes (three's SimplifyModifier, built once for each model and shared by every syringe of that size, a few percent of the
+  // triangles); within LOD_NEAR, or when held, docked, connected, the full model. The flat page never gets this. Nothing on the cart changes: same syringes, same places, same hit tests (the meshes keep their bounds).
+  const LOD_NEAR = 0.6, LOD_FAR = 0.75, LOD_MIN_TRIS = 1500, LOD_KEEP = 0.1;      // meters (ENGINEERING ASSUMPTIONS, as the owner's brief: about arm's reach); only meshes above LOD_MIN_TRIS are simplified (the printed label is 28 triangles); the share of vertices kept
+  let SIMP = null, simpTried = false, lodOn = true; const lodGeo = new Map();
+  async function loadSimplify() { if (simpTried) return; simpTried = true; try { const [m, u] = await Promise.all([import('three/addons/modifiers/SimplifyModifier.js'), import('three/addons/utils/BufferGeometryUtils.js')]); SIMP = { mod: new m.SimplifyModifier(), merge: u.mergeVertices }; } catch (e) { console.warn('syringe LOD: no simplifier', e); } }
+  const trisOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  function lodGeometry(geo) { if (lodGeo.has(geo.uuid)) return lodGeo.get(geo.uuid); let out = null;
+    try { const merged = SIMP.merge(geo.clone()), n = merged.attributes.position.count; out = SIMP.mod.modify(merged, Math.floor(n * (1 - LOD_KEEP))); out.computeBoundingBox(); out.computeBoundingSphere(); if (!(trisOf(out) > 50)) out = null; } catch (e) { console.warn('syringe LOD: simplify failed', e); out = null; }
+    lodGeo.set(geo.uuid, out); return out; }
+  const _w = new THREE.Vector3();
+  /** One syringe's level of detail for this frame; returns true when it built a simplified geometry (the caller builds at most one a frame). */
+  function lodRow(row, built) { const xr = !!world.xrOn;
+    if (!xr || !SIMP || !lodOn) { if (row.lod && row.lod.state === 'lo') setLod(row, false); return false; }
+    if (!row.lod) { row.lod = { state: 'hi', parts: [] }; row.g.traverse((o) => { if (o.isMesh && o.geometry && trisOf(o.geometry) > LOD_MIN_TRIS) row.lod.parts.push({ m: o, hi: o.geometry, lo: undefined }); }); }
+    const cam = world.camera.getWorldPosition(_w), d = row.g.getWorldPosition(new THREE.Vector3()).distanceTo(cam);
+    const use = hands.held === row.thing || !!row.docked || row.connected || (pushing && pushing.row === row) || (show && show.busy(row));
+    const wantLo = !use && d > (row.lod.state === 'lo' ? LOD_NEAR : LOD_FAR);
+    if (!wantLo) { if (row.lod.state === 'lo') setLod(row, false); return false; }
+    let did = false; for (const p of row.lod.parts) if (p.lo === undefined) { const cached = lodGeo.has(p.hi.uuid); if (!cached && (built || did)) return did; p.lo = lodGeometry(p.hi); if (!cached) did = true; }
+    if (row.lod.state === 'hi' && row.lod.parts.length && row.lod.parts.every((p) => p.lo)) setLod(row, true); return did; }
+  function setLod(row, lo) { for (const p of row.lod.parts) if (p.lo || !lo) p.m.geometry = lo ? p.lo : p.hi; row.lod.state = lo ? 'lo' : 'hi'; }
+  const lodState = () => { const o = { xr: !!world.xrOn, simplifier: !!SIMP, rows: [], tris: 0 }; for (const [id, row] of rows) { let tr = 0; row.g.traverse((q) => { if (q.isMesh && q.visible) tr += trisOf(q.geometry); }); o.tris += tr; o.rows.push({ id, state: row.lod ? row.lod.state : 'hi', tris: Math.round(tr) }); } return o; };
   function make(s) { const v = fromModel(s) || standIn(s); v.g.name = 'syringe_' + s.id; v.g.userData.sid = s.id; return v; }
   /** The plunger where the record says it is: drawn volume minus what has been given. */
   const volOf = (s) => s.volMl || 10, mgPerMlOf = (s) => s.mgPerMl || s.totalMg / volOf(s);      // a drug with no stated concentration is drawn as 10 mL
@@ -201,10 +226,13 @@ export async function mountDrugs({ world, hands }) {
           if (bench) bench.rowAdded(row); if (show && !row.bench) show.drawn(row); }
         row.i = i; });
       if (pushing && dt > 0) { const row = pushing.row, s = row.s; if (row.left <= 1e-4 || s.given) stopPush(); else { const ml = Math.min(row.left, PUSH_ML_PER_S * dt); pushing.ml += ml; row.pending += ml * mgPerMlOf(s); plungerTo(row); flushT += dt; if (flushT >= FLUSH_S) { flushT = 0; flush(row); } } }      // a hand pushes in real time, whatever the case clock's speed
+      if (world.xrOn && !SIMP && !simpTried) loadSimplify();
+      { let built = false; for (const row of rows.values()) if (lodRow(row, built)) built = true; }
       for (const row of rows.values()) { plungerTo(row); placeReadout(row); }
       for (const s of C.syringes) if (s.byHand && s.pushes.length) { const g = C.given.find((q) => q.sid === s.id); if (g && g.unlabelled !== !!s.unlabelled) g.unlabelled = !!s.unlabelled; }      // the given record says whether the syringe was labelled
       if (bench) bench.update(dt); },
     /** For checks: the record of one syringe, and where the kit thinks it is. */
+    lod: lodState, lodEnable(v) { lodOn = !!v; },      // for checks (tools/xr_lod_check.py measures the triangles with and without)
     state() { return { onPort: onPort && onPort.s.id, pushing: !!pushing, valveLifted: !!(line && line.lifted), rows: [...rows.values()].map((r) => ({ id: r.s.id, drug: r.s.drug, left: +r.left.toFixed(3), givenMg: r.s.givenMg, pushes: r.s.pushes.length, connected: r.connected, standIn: r.v.standIn, sizeMl: r.v.capacity,
       blank: !!r.s.blank, byHand: !!r.s.byHand, unlabelled: unlabelledOf(r.s) && !r.s.blank, volMl: r.s.volMl, totalMg: r.s.totalMg, mgPerMl: r.s.mgPerMl || null, docked: r.docked ? r.docked.drug : null, readout: readoutLines(r) })), bench: bench ? bench.state() : null }; },
     /** For checks: one syringe as it SHOWS (read back from the model: the stopper's place against the model's scale, the label's words) beside what the record holds. */

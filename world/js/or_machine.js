@@ -98,9 +98,9 @@ export async function mountMachineKit({ world, hands, periop = null }) {
     // ---- the bag and the mask through the circuit
     maskOn() { if (!C) return null; const s = snap(); if (s.airwayDevice === 'intubated') return ctx.say('The tube is in: the circuit is on the tube, not a mask.', false); if (s.intubationInProgress) return ctx.say('The blade is in.', false);
       if (s.airwayDevice === 'extubated') { try { C.runner.setAirwayDevice('mask'); } catch (e) { /* the engine keeps its own guard */ } }
-      C.maskOn = true; rec().maskOnAt ??= T(); C.runner.logEvent('Airway', 'Face mask on, held with a seal, on the circuit', { room: 'machine' }); changed(); return ctx.say('Mask on the face, on the circuit, seal held. What it gives is what the flowmeters give.'); },
-    maskOff() { if (!C) return null; C.maskOn = false; rec().maskOffAt = T(); C.runner.logEvent('Airway', 'Face mask off', { room: 'machine' }); changed(); return ctx.say('Mask off the face.'); },
-    get masked() { return !!(C && (C.maskOn || (C.done.preox && snap().airwayDevice === 'mask'))); },
+      C.maskOn = true; C.maskLifted = false; rec().maskOnAt ??= T(); C.runner.logEvent('Airway', 'Face mask on, held with a seal, on the circuit', { room: 'machine' }); changed(); return ctx.say('Mask on the face, on the circuit, seal held. What it gives is what the flowmeters give.'); },
+    maskOff() { if (!C) return null; C.maskOn = false; C.maskLifted = true;      /* taken off by hand stays off, also when the case's step "Mask on, 100% oxygen" had put it on (done.preox): see masked */ rec().maskOffAt = T(); C.runner.logEvent('Airway', 'Face mask off', { room: 'machine' }); changed(); return ctx.say('Mask off the face.'); },
+    get masked() { return !!(C && (C.maskOn || (C.done.preox && !C.maskLifted && snap().airwayDevice === 'mask'))); },
     squeezeStart() { if (!C) return null; const s = snap(); if (s.ventMode !== 0) { squeezing = null; const r = ctx.say('The selector is on VENT: switch it to BAG to squeeze the bag.', false); changed(); return r; } squeezing = { w0: performance.now() }; return { ok: true }; },
     squeezeEnd() { if (!C || !squeezing) return null; const secs = (performance.now() - squeezing.w0) / 1000; squeezing = null; const ml = Math.min(1600, Math.max(0, secs * (BAG.squeezeMlPerSecond || 600)));
       const r = C.squeeze(ml); if (r.ok) { const k = rec(); k.squeezes++; k.delivered += r.delivered || 0; if (r.say) ctx.say(r.say, true); } else ctx.say(r.say, false); changed(); return { ...r, ml }; },

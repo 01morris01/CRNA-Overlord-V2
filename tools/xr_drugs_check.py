@@ -157,7 +157,12 @@ def xr(p):
     ok("xr: before the select the cart top is not laid out; a select on the machine's drug drawer lays it out in the room (17 vials, 8 empty syringes, a blank label) and opens no flat sheet and gives no flat-panel notice", not b0["open"] and b["open"] and len(b["vials"]) == 17 and sum(1 for r in rows(s).values() if r["blank"]) == 8 and b["labels"] == 1 and s.ev("document.getElementById('orKit').hidden") and "flat panel" not in fg["notice"] and s.ev("__ov.hands.last.id") == "cart:drugs", json.dumps({"cart": b["cart"], "notice": fg["notice"]}))
 
     # ---- the draw, by controller ray
-    select("syr:sb3"); s.wait(500); h1 = held(); grip = s.ev("(() => { const T = __ov.hands.held, h = __ov.hands.hand; return T && T.obj.parent === h && h.parent !== __ov.world.camera ? T.obj.getWorldPosition(h.position.clone()).distanceTo(h.getWorldPosition(h.position.clone())) : null; })()")      # carried by a controller (the hand group rides it, not the head), and where the syringe is, from it (m)
+    select("syr:sb3"); s.wait(300); h1 = held(); GRIPJS = "(() => { const T = __ov.hands.held, h = __ov.hands.hand; return T && T.obj.parent === h && h.parent !== __ov.world.camera ? T.obj.getWorldPosition(h.position.clone()).distanceTo(h.getWorldPosition(h.position.clone())) : null; })()"
+    grip = s.ev(GRIPJS)
+    for _ in range(24):      # the take settles the syringe into the hand over about 0.2 s of FRAME time: wait on the condition (near the grip), not on a fixed sleep (the 3080 read 0.94 m after a fixed 500 ms)
+        if grip is not None and grip < 0.4: break
+        s.wait(250); grip = s.ev(GRIPJS)
+    # carried by a controller (the hand group rides it, not the head), and where the syringe is, from it (m)
     aim("dock:Midazolam"); ring = [q["id"] for q in s.ev("__ov.hands.marks().map(q => ({ id: q.id }))")]; shot("syringe-in-hand-vial-ringed"); pull(settle=900); r1 = rows(s)["sb3"]
     ok("xr: the ray takes an empty 10 mL syringe (it rides the controller's grip); the vials are ringed while the hand is full, and a select on the midazolam vial docks it", h1 == "syr:sb3" and grip is not None and grip < 0.4 and "dock:Midazolam" in ring and r1["docked"] == "Midazolam" and held() is None, json.dumps({"held": h1, "grip_m": grip, "docked": r1["docked"], "rings": len(ring)}))
     def mid_shot(): shot("syringe-docked-part-drawn"); return rows(s)["sb3"]

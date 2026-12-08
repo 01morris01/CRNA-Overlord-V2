@@ -195,7 +195,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
       c.ray.addEventListener('squeezestart', () => { if (!c.src) return; c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
       root.add(c.ray, c.grip, c.hand); ctrls.push(c);
     }
-    xh = mountXRHands({ world, hands, root, ctrls, say, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, airway: () => (periop && periop.kits && periop.kits.find((q) => q.name === 'orTube')) || null, bench: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'drugs'); return k && k.bench ? k.bench : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i) });      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
+    xh = mountXRHands({ world, hands, root, ctrls, say, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, airway: () => (periop && periop.kits && periop.kits.find((q) => q.name === 'orTube')) || null, bench: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'drugs'); return k && k.bench ? k.bench : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i), rayOnButton })      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
   }
   function ring() { const m = new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 40), basic(0xffffff, 0.95, { side: THREE.DoubleSide })); m.renderOrder = 39; m.frustumCulled = false; root.add(m); return m; }
 
@@ -318,7 +318,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     const held = hands.held ? (typeof hands.held.label === 'function' ? hands.held.label(null) : hands.held.label) || hands.held.id : null;
     const PE = pageEl(); if (PE) { const T = PE.textContent; return { page: true, el: PE, key: places.isOpenKey && places.isOpenKey('debrief') ? 'debrief' : 'panel', sig: T.length + ':' + T.slice(0, 80) + ':' + T.slice(-80) + ':' + PE.querySelectorAll('button.on').length, held, notice }; }
     if (!C || !run || !H) return { none: true, held, notice };
-    const m = { title: txt(H.querySelector('h2')), clock: txt(H.querySelector('#cClock')), started: !!run.started, place: periop.place, said: C.lastSay || txt(H.querySelector('#cSaid')) || '', held, notice, phases: [], steps: [], log: [], mode: run.mode, sheet: !!run.sheet, end: H.querySelector('[data-end]'), endLabel: txt(H.querySelector('[data-end]')) };
+    const m = { speeds: [...H.querySelectorAll('[data-speed]')].map((b) => ({ n: +b.dataset.speed, on: b.classList.contains('on'), el: b })), pause: H.querySelector('[data-pause]') ? { text: txt(H.querySelector('[data-pause]')), on: H.querySelector('[data-pause]').classList.contains('on'), el: H.querySelector('[data-pause]') } : null, title: txt(H.querySelector('h2')), clock: txt(H.querySelector('#cClock')), started: !!run.started, place: periop.place, said: C.lastSay || txt(H.querySelector('#cSaid')) || '', held, notice, phases: [], steps: [], log: [], mode: run.mode, sheet: !!run.sheet, end: H.querySelector('[data-end]'), endLabel: txt(H.querySelector('[data-end]')) };
     if (run.sheet) return m;
     if (!run.started) { m.start = H.querySelector('[data-start="list"]'); m.brief = txt(H.querySelector('.body p')); return m; }
     const secs = [...H.querySelectorAll('.body section.ph')];
@@ -343,6 +343,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     y += 18; g.font = FONT(30); g.fillStyle = m.notice ? WARM : DIM; wrap(g, m.notice || (m.none ? '' : 'Point at a thing, a floor disc or a button here; trigger or pinch to select.'), LW, 3).forEach((l, i) => g.fillText(l, L, y + 30 + i * 38)); y += 3 * 38 + 14;
     if (!m.none && periop.views) { const n = periop.views.length, gap = 10, bw = (LW - gap * (n - 1)) / n; periop.views.forEach(([k, name], i) => button(L + i * (bw + gap), y, bw, 96, name.split(' ')[0], () => go(k), { on: m.place === k, px: 32, sub: name.split(' ').slice(1).join(' ') || null, id: 'place:' + k })); }
     y += 96 + 18;
+    // the case clock's speed (the page's own buttons: [data-speed] is C.setSpeed(n), 1x 2x 4x 8x) and its pause button, clicked through the page's own elements so that it is the same call as on the flat page
+    if (!m.none && m.started && !m.sheet && m.speeds && m.speeds.length) { const items = [...(m.pause ? [{ k: 'pause', label: m.pause.text || 'Pause', el: m.pause.el, on: m.pause.on }] : []), ...m.speeds.map((s) => ({ k: 'speed:' + s.n, label: s.n + '×', el: s.el, on: s.on }))], gap = 8, bw = (LW - gap * (items.length - 1)) / items.length;
+      items.forEach((it, i) => button(L + i * (bw + gap), y, bw, 56, it.label, () => it.el.click(), { on: it.on, px: 28, id: it.k })); y += 56 + 10; }
     if (m.held) { g.fillStyle = 'rgba(240,180,90,.14)'; rr(g, L, y, LW, 150, 18); g.fill(); g.fillStyle = WARM; g.font = FONT(26, 600); g.fillText('IN YOUR HAND', L + 20, y + 38); g.fillStyle = INK; g.font = FONT(36); g.fillText(wrap(g, m.held, LW - 40, 1)[0] || '', L + 20, y + 84); button(L + LW - 250, y + 96, 234, 46, 'Put it back', () => { hands.back(); }, { px: 28, id: 'back' }); }
     button(L, ph - 36 - 84, 250, 84, 'Leave XR', () => { leave(); }, { px: 36, id: 'leave' });
     if (m.end) button(L + 274, ph - 36 - 84, 286, 84, endArmed ? 'Press again: end' : m.endLabel || 'End the case', () => endCase(), { px: 32, on: !!endArmed, id: 'end' });
@@ -406,6 +409,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (best) hot = { type: 'marker', k: best.k, d: bd, at: best.at.clone() };
     return hot;
   }
+  /** The row of the case panel hand i's ray is on (its id), or null: a pinch from that hand presses it (js/xr_hands.js does not grab an instrument for it). */
+  function rayRow(i) { const c = ctrls[i]; if (!c || !c.src || !c.ray.visible || !casePanel || !casePanel.mesh.visible) return null; const r = rayOf(c); caster.ray.copy(r); caster.camera = camera; const ph = caster.intersectObject(casePanel.mesh, false)[0]; if (!ph || !ph.uv) return null; const px = ph.uv.x * casePanel.pw, py = (1 - ph.uv.y) * casePanel.ph, q = casePanel.rows.find((q0) => px >= q0.x && px <= q0.x + q0.w && py >= q0.y && py <= q0.y + q0.h); return q ? q.id : null; }
+  const rayOnButton = (i) => rayRow(i) != null;
   function startSelect(i) {
     const c = ctrls[i]; if (!c || !session) return; c.selecting = true; if (xh && xh.begin(i, 'select')) return; rayStart(i); }
   function rayStart(i) {
@@ -499,6 +505,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     /** For the emulated check only (IWER has no third source): put a made-up source in slot i (data = { handedness, profiles, targetRayMode, hand: null } or null to remove it) and fire one of its events. */
     testSource(i, data) { const c = ctrls[i]; if (!c) return false; c.ray.dispatchEvent(data ? { type: 'connected', data } : { type: 'disconnected' }); return true; },
     testEvent(i, type) { const c = ctrls[i]; if (!c) return false; c.ray.dispatchEvent({ type }); return true; },
+    rayRow(i) { return rayRow(i); },
     rowAt(id) { if (!root) return null; const r = casePanel.rows.find((q) => q.id === id); if (!r) return null; casePanel.mesh.updateWorldMatrix(true, false); return casePanel.mesh.localToWorld(V3(((r.x + r.w / 2) / PANEL.pw - 0.5) * PANEL.w, (0.5 - (r.y + r.h / 2) / PANEL.ph) * PANEL.h, 0)).toArray(); },
   };
   window.__ovxr = api;

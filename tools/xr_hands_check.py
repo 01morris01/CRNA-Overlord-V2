@@ -48,6 +48,11 @@ LOOKAT = """async ([P, dist, up]) => { const T = await import('three'), x = __ov
   d.position.set(pd[0] + d.position.x - hd[0], pd[1] + d.position.y - hd[1], pd[2] + d.position.z - hd[2]); d.quaternion.set(qd.x, qd.y, qd.z, qd.w); }"""      # the head only, put where a person would stand to look at a point and turned to it
 JOINTS = "(h) => { const o = {}; for (const n of " + J(["wrist", "thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"] + [f"{f}-{j}" for f in ("index-finger", "middle-finger", "ring-finger", "pinky-finger") for j in ("metacarpal", "phalanx-proximal", "phalanx-intermediate", "phalanx-distal", "tip")]) + ") { const j = __ovxr.hand(h).joint(n), i = __ovxr.xrHands.state().findIndex(q => q.hand === h); o[n] = j ? { dev: j.position.toArray(), r: j.radius, drawn: __ovxr.xrHands.drawnJoint(i, n), dr: __ovxr.xrHands.drawnJointRadius(i, n) } : null; } return o; }"
 
+# a hand turned so that its pointing ray lies on a point (the case panel's button), and how far its pinch point moves on closing in THAT orientation (the offset measured with the hand level, turned the same way)
+ORIENT = """async ([hand, to, off]) => { const T = await import('three'), x = __ovxr, d = __iwer, f = x.hand(hand).aim.position.clone(), t = new T.Vector3(...to);      // the ray starts at the hand's aim origin
+  const qw = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(f, t, new T.Vector3(0, 1, 0))), rig = new T.Quaternion(...x.rigQuaternion()), qd = rig.clone().invert().multiply(qw), c = d.hands[hand];
+  c.quaternion.set(qd.x, qd.y, qd.z, qd.w); return new T.Vector3(...off).applyQuaternion(qw).toArray(); }      // OFF was measured with the hand level in the ROOM (SETQ takes a room orientation)"""
+
 
 def ok(name, cond, detail=""):
     R.append({"name": name, "ok": bool(cond), "detail": detail}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail) if detail else ""), flush=True)
@@ -208,6 +213,26 @@ def run(p):
     # a closed hand 60 cm from the handle takes nothing
     close_on("left", add(grip, [0, 0.6, 0])); far = a.tk(); fm = hs("left")["mode"]; pinch("left", 0, 400)
     ok("hands: a left pinch 60 cm above the laryngoscope takes nothing", far["scope"]["where"] == "home" and held() is None and fm is None, J({"scope": far["scope"]["where"], "mode": fm}))
+    def aim_pinch(hand, P, rid):
+        """The hand OPEN with its pinch point (when closed) at P and its ray on the panel row `rid`: turned, moved, turned again from where it now is (the ray starts at the hand, so turning once and then moving changes where it lands)."""
+        to = s.ev("(i) => __ovxr.rowAt(i)", rid); row = None
+        for _ in range(8):
+            R_ = s.ev(ORIENT, [hand, to, OFF[hand]]); fw(4); s.wait(200); est = add(hs(hand)["point"], R_)      # turned toward the row from where the hand is; where the pinch would close in this turn
+            row = s.ev("(h) => __ovxr.rayRow(__ovxr.xrHands.state().findIndex(q => q.hand === h))", hand)
+            if dist(est, P) < 0.012 and row == rid: break
+            go_to(hand, sub(P, R_)); fw(3)
+        return row
+    # 7 Dec 2026, accidental grabs. A pinch within 15 cm of an instrument with nothing nearer used to grab it ("a ray pinch from a hand held near the tray took the tube"). Now a pinch grabs an instrument only close to it (6 cm; its grip 3.5 cm), and a pinch whose ray is on a button of the case panel presses the button
+    tb = s.ev("(() => { const o = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('grip'); return o.getWorldPosition(o.position.clone()).toArray(); })()"); close_on("left", add(tb, [0, 0.10, 0])); nm = a.tk(); fm2 = hs("left")["mode"]; d10 = dist(hs("left")["point"], tb); pinch("left", 0, 400)
+    ok("hands: a left pinch 10 cm from the tube's grip (nothing nearer; it used to grab at up to 15 cm) takes nothing: %.1f cm from the tube's grip, mode %s, tube %s, scope %s" % (d10 * 100, fm2, nm["tube"]["where"], nm["scope"]["where"]), fm2 is None and nm["tube"]["where"] == "home" and nm["scope"]["where"] == "home" and held() is None and d10 > 0.07, J({"mode": fm2, "tube": nm["tube"]["where"], "scope": nm["scope"]["where"], "dist_m": round(d10, 3)}))
+    sp4 = s.ev("(i) => __ovxr.rowAt(i)", "speed:4"); sp1 = s.ev("(i) => __ovxr.rowAt(i)", "speed:1")
+    ok("hands: the XR case panel offers the case clock's speed (1x, 2x, 4x, 8x) and pause beside the clock: rows speed:1 and speed:4 exist", sp4 is not None and sp1 is not None and s.ev("(i) => __ovxr.rowAt(i)", "speed:2") is not None and s.ev("(i) => __ovxr.rowAt(i)", "speed:8") is not None and s.ev("(i) => __ovxr.rowAt(i)", "pause") is not None, J({"speed4": sp4, "speed1": sp1}))
+    spd0 = s.ev("__ov.periop.case.speed"); Pn = add(tb, [0, 0.045, 0]); ron = aim_pinch("left", Pn, "speed:4"); s.ev(PINCH, ["left", 1.0]); s.wait(900)
+    ls = hs("left"); nm2 = a.tk(); dn = dist(ls["point"], tb)
+    s.ev(PINCH, ["left", 0]); s.wait(700); spd1 = s.ev("__ov.periop.case.speed")      # a ray select acts when the pinch opens
+    ok("hands: a pinch with the hand %.1f cm from the tube's grip (inside the 6 cm an instrument can be grabbed from; the old reach was 15) and its ray on the panel's 4x button presses the button (the case clock's speed %s -> %s) and does not take the tube (mode %s, tube %s)" % (dn * 100, spd0, spd1, ls["mode"], nm2["tube"]["where"]), spd1 == 4 and ls["mode"] is None and nm2["tube"]["where"] == "home" and 0.03 < dn < 0.07 and ron == "speed:4", J({"ray_on_row": ron, "speed": [spd0, spd1], "mode": ls["mode"], "tube": nm2["tube"]["where"], "dist_m": round(dn, 3), "held": held()}))
+    ron1 = aim_pinch("left", Pn, "speed:1"); s.ev(PINCH, ["left", 1.0]); s.wait(900); s.ev(PINCH, ["left", 0]); s.wait(700); spd2 = s.ev("__ov.periop.case.speed"); s.ev(SETQ, ["left", [0, 0, 0, 1]]); s.wait(300)
+    ok("hands: the same pinch on the panel's 1x button sets the case clock's speed back (%s)" % spd2, spd2 == 1, J({"speed": spd2}))
     close_on("left", grip); took = a.tk(); lm = hs("left")
     ok("hands: a left pinch on the laryngoscope's handle takes it: not a take of the game's own but the hand's pose fed to the airway (mode 'feed', in your hand, in the air)", took["scope"]["where"] == "air" and held() == "air:scope" and lm["mode"] == "feed" and any(d.get("mode") == "pose" for d in took["dragging"]), J({"where": took["scope"]["where"], "dragging": took["dragging"], "mode": lm["mode"]}))
     q0 = took; out = path("left", add(grip, sub(g["lips"], q0["scope"]["aim"]), 1.05), 24, until=lambda q: q["scope"]["inMouth"]); hand = hs("left")["point"]; s.wait(300); q1 = a.tk()

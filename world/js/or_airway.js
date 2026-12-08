@@ -65,6 +65,8 @@ export async function mountAirway({ world, hands, periop, machine }) {
   function setBag(fill, squeeze) { if (!bagMesh) return; const d = bagMesh.morphTargetDictionary, inf = bagMesh.morphTargetInfluences; inf[d.fill] = Math.max(0, Math.min(1, fill)); inf[d.squeeze] = Math.max(0, Math.min(1, squeeze)); bagState.fill = inf[d.fill]; bagState.squeeze = inf[d.squeeze]; }
 
   const kit = { name: 'orAirway', get onFace() { return onFace; },
+    /** XR only (js/or_tube.js): the mask comes off the face by itself when an instrument goes to the mouth, as if the other hand had lifted it: it is the same call as taking it off by hand (maskOff). True when it was on the face. */
+    lift() { if (!onFace) return false; if (M()) M().maskOff(); home(); return true; },
     /** The mask's 22 mm connector in the room: where the circuit's elbow sits, and the way it points. */
     portWorld(out) { mask.updateWorldMatrix(true, true); return (port || mask).getWorldPosition(out); }, portAxis(out) { return out.set(0, 0, 1).applyQuaternion(mask.getWorldQuaternion(new THREE.Quaternion())).normalize(); },
     begin(c) { ctx = c; C = c.C; ensure(); mach = c.machine; fitBag(mach); home(true); setBag(REST_FILL, 0); bagState.squeezing = null; bagState.releasedAt = null; c.own('mask');

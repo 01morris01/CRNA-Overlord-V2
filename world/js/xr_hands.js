@@ -24,7 +24,9 @@ import * as THREE from 'three';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const PINCH = { close: 0.025, open: 0.045 };      // meters between the two fingertips
-const REACH = { take: 0.07, other: 0.05, place: 0.10, instrument: 0.15, poke: 0.014, grace: 0.30 };
+const REACH = { take: 0.07, other: 0.05, place: 0.10, instrument: 0.06, poke: 0.014, grace: 0.30 };      // instrument: until 7 Dec 2026 a pinch within 15 cm of the laryngoscope or the tube with nothing nearer grabbed it (a ray pinch from a hand held near the tray took the tube). 6 cm is an ENGINEERING ASSUMPTION (a hand that means the instrument is within a hand's width of it; needs real hands to tune), not a clinical number
+const POKE_LOCK = 0.25;      // seconds after a poke before the same hand can poke again: one poke is one press (ENGINEERING ASSUMPTION)
+const DELIBERATE = 0.03;      // meters: a pinch this close to a thing's own middle or an instrument's grip is a grab even when the hand's ray is on a panel button (ENGINEERING ASSUMPTION)
 const SETTLE = { speed: 0.25, max: 0.5, touch: 0.012, steady: 0.004 };      // a pinch is acted on once the pinch point has stopped moving (m/s) AND the gap between the fingertips has stopped closing (4 mm a frame), or 0.5 s after it closed, or the fingertips touch (12 mm): not at the first frame under 25 mm, when the point is still on its way      // meters from the pinch point; seconds a lost hand keeps what it holds
 const ROLL_STEP = 20 * Math.PI / 180;      // radians of wrist roll for one step of a knob
 const INSTRUMENTS = ['air:scope', 'air:scope:miller', 'air:tube'];
@@ -36,10 +38,10 @@ for (const f of FINGERS) { const ch = f === 'pinky-finger' ? ['metacarpal', 'pha
 for (let k = 0; k + 1 < FINGERS.length; k++) { BONES.push([`${FINGERS[k]}-metacarpal`, `${FINGERS[k + 1]}-metacarpal`]); BONES.push([`${FINGERS[k]}-phalanx-proximal`, `${FINGERS[k + 1]}-phalanx-proximal`]); }
 export const JOINT_NAMES = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip', ...FINGERS.flatMap((f) => ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((j) => `${f}-${j}`))];
 
-export function mountXRHands({ world, hands, root, ctrls, say, input = () => null, airway = () => null, bench = () => null, rayBusy = () => false, onMiss = () => {} }) {
+export function mountXRHands({ world, hands, root, ctrls, say, input = () => null, airway = () => null, bench = () => null, rayBusy = () => false, onMiss = () => {}, rayOnButton = () => false }) {
   const GLOVE = new THREE.MeshStandardMaterial({ color: 0x8fb8cf, roughness: 0.55, metalness: 0, transparent: false });
   const Y = V3(0, 1, 0), a = V3(), b = V3(), c = V3(), d = V3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s3 = V3();
-  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, why: null, closedAt: V3(), thumb: V3(), grip: V3() }));
+  const H = ctrls.map((_, i) => ({ i, mode: null, id: null, closed: false, sawEnd: false, thing: null, point: V3(), quat: new THREE.Quaternion(), pinchD: null, lost: 0, tip: V3(), prevTip: V3(), poke: { armed: true, id: null, at: -9 }, roll: null, pend: null, sel: false, steps: 0, anchor: new THREE.Object3D(), drawn: false, feed: false, ok: false, hasJoints: false, last: null, shift: null, gap: 0, tool: null, pull: null, closedAt: V3(), thumb: V3(), grip: V3() }));
   for (const h of H) { h.anchor.name = 'xr-hand-anchor-' + h.i; root.add(h.anchor); }
   // The honest picture while an instrument is held by pose (6 Dec 2026, ENGINEERING ASSUMPTION, needs people with real hands to judge): the airway moves the laryngoscope and the tube by
   // the hand's DISPLACEMENT and then holds them to the blade's path (js/or_tube.js), so the instrument is not where the tracked hand is. The glove is drawn gripping the instrument
@@ -103,7 +105,10 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
   const closedNow = (h) => { const c0 = ctrls[h.i], isHand = !!(c0.src && c0.src.hand); if (isHand) return h.pinchD != null && (h.closed ? h.pinchD < PINCH.open : h.pinchD < PINCH.close); return !!c0.squeezing; };
 
   // ------------------------------------------------------------------ closing: what does this hand take hold of
-  const nearestInstrument = (p) => { let best = null; for (const id of INSTRUMENTS) { const w = hands.where(id); if (!w || !w.at) continue; const dd = d.fromArray(w.at).distanceTo(p); if (!best || dd < best.d) best = { id, d: dd }; } return best; };
+  /** How far a point is from an instrument's own grip (the handle, the tube's grip: js/or_tube.js gripOf), else from the instrument's middle. An instrument is grabbed only from close to its grip (REACH.instrument): the game's own reach test for a take is a long box around it. */
+  const toolOf = (id) => (id === 'air:tube' ? 'tube' : 'scope');
+  const instDist = (id, p) => { const k = airway(); const g = k && k.gripOf ? k.gripOf(toolOf(id), d) : null; if (g) return g.distanceTo(p); const w = hands.where(id); return w && w.at ? d.fromArray(w.at).distanceTo(p) : 9; };
+  const nearestInstrument = (p) => { let best = null; for (const id of INSTRUMENTS) { const dd = instDist(id, p); if (!best || dd < best.d) best = { id, d: dd }; } return best; };
   function feedPose(type, h) { const inp = input(); if (!inp) return false; const cam = world.camera.getWorldPosition(s3), dir = d.copy(h.point).sub(cam); if (dir.lengthSq() < 1e-8) dir.set(0, 0, -1); dir.normalize();
     return inp.feed(type, { id: 'xr-' + handName(h.i), hand: handName(h.i), ray: { origin: cam.toArray(), dir: dir.toArray() }, pose: { pos: h.point.toArray(), quat: h.quat.toArray() } }); }
   function begin(h, how) {
@@ -114,22 +119,24 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     if (how === 'select') { h.sel = true; if (!h.pend) pend(h, true); return true; }      // the runtime says pinch, before its joints say so: wait a few frames to see where the fingers are (frame); if they never close, it was the ray's
     return start(h, how);
   }
-  function pend(h, ev = false) { note(h, 'pend' + (ev ? ':ev' : '')); h.pend = { t: 0, last: h.point.clone(), ev }; }
-  const LOGN = []; const note = (h, what) => { LOGN.push([Math.round(performance.now()), h.i, what, h.pinchD == null ? null : Math.round(h.pinchD * 1000), h.point.toArray().map((v) => +v.toFixed(3))]); if (LOGN.length > 40) LOGN.shift(); };
-  function start(h, how) { note(h, 'start:' + how);
+  function pend(h, ev = false) { h.pend = { t: 0, last: h.point.clone(), ev }; }
+  function start(h, how) {
     const c0 = ctrls[h.i], isHand = !!(c0.src && c0.src.hand); void how; void isHand;
-    const P = h.point, near = hands.near(P, Math.max(REACH.take, REACH.other)), top = near[0];
+    const P = h.point, near = hands.near(P, Math.max(REACH.take, REACH.other)).filter((n) => !INSTRUMENTS.includes(n.id) || instDist(n.id, P) <= REACH.instrument), top = near[0];      // an instrument that is not within REACH.instrument of the pinch is not what it is on
     // a docked syringe (drawing up, js/drug_bench.js): WHERE the pinch is decides it. On the plunger's rod or thumb pad: the plunger is pulled by the hand, the volume following how far the
     // hand goes back along the syringe. On the barrel: the syringe is taken off the vial. Not the order in which a ray would meet things.
-    { const bk = bench(); h.dbgPts = bk && bk.partNear ? { P: bk.partNear(P, true), closedAt: bk.partNear(h.closedAt, true), tip: bk.partNear(h.tip, true), thumb: bk.partNear(h.thumb, true), at: P.toArray().map((v) => +v.toFixed(3)) } : null; const hit = bk && bk.partNear ? (bk.partNear(P) || (h.hasJoints && (bk.partNear(h.closedAt) || bk.partNear(h.tip) || bk.partNear(h.thumb)))) || null : null;      /* the pinch point, then where the fingers last met, then each fingertip: the point is still moving while the fingers close */ h.why = hit ? hit.part + (hit.docked ? ' docked ' : ' connected ') + hit.sid : 'no syringe part at the pinch';
+    { const bk = bench(); const hit = bk && bk.partNear ? (bk.partNear(P) || (h.hasJoints && (bk.partNear(h.closedAt) || bk.partNear(h.tip) || bk.partNear(h.thumb)))) || null : null;      /* the pinch point, then where the fingers last met, then each fingertip: the point is still moving while the fingers close */
       if (hit && hit.part === 'plunger' && !hit.docked) { const r = hands.direct.hold('push:' + hit.sid); if (r) { h.mode = 'hold'; h.id = 'push:' + hit.sid; h.closed = true; h.sawEnd = false; return true; } }      // at the IV port: the plunger is pushed for as long as it is held
       else if (hit && hit.part === 'plunger') { if (bk.pullStart(hit.sid, P) != null) { h.mode = 'pull'; h.pull = hit.sid; h.id = 'draw:' + hit.sid; h.closed = true; h.sawEnd = false; h.last = { type: 'pull', id: h.id }; return true; } }
       else if (hit && hit.part === 'barrel') { const id = 'syr:' + hit.sid; if (hands.direct.act(id) && hands.held && hands.held.id === id) { h.id = id; h.mode = 'held'; h.thing = hands.held; h.closed = true; h.sawEnd = false; hands.carryOn(h.anchor, [0, 0, 0]); anchorTo(h); return true; } } }
+    // a pinch whose ray is on a button of the case panel presses the button: it is not a grab of the laryngoscope or the tube, unless the fingers are on an instrument's own grip (within DELIBERATE) or on a thing's middle
+    let panelWins = false; if (isHand && how === 'select' && rayOnButton(h.i)) { const k0 = airway(); let dg = 9; if (k0 && k0.gripOf) for (const tool of ['tube', 'scope']) { const g0 = k0.gripOf(tool, d); if (g0) dg = Math.min(dg, g0.distanceTo(P)); } panelWins = !(top && top.dc < DELIBERATE) && dg >= DELIBERATE; }
     // the laryngoscope and the tube are moved through the airway's own hand input, by the hand's pose (js/or_tube.js, mode 'pose')
     // a pinch within 3.5 cm of an instrument's own grip point (the handle, the tube's grip: where js/or_tube.js says a hand holds it) is a grab of that instrument unless the thing the pinch is nearest is closer still (it wins over an ECG lead lying on the same tray whose middle is further from the pinch than the grip is)
-    { const k = airway(); if (k && k.gripOf) for (const tool of ['tube', 'scope']) { const g = k.gripOf(tool, d); const dg = g ? g.distanceTo(P) : 9; if (g && dg < 0.035 && (!top || (!INSTRUMENTS.includes(top.id) && dg < top.dc))) { if (feedPose('start', h)) { h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; return true; } } } }
+    { const k = airway(); if (k && k.gripOf) for (const tool of ['tube', 'scope']) { const g = k.gripOf(tool, d); const dg = g ? g.distanceTo(P) : 9; if (!panelWins && g && dg < 0.035 && (!top || (!INSTRUMENTS.includes(top.id) && dg < top.dc))) { if (feedPose('start', h)) { h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; return true; } } } }
     const ins = nearestInstrument(P), topIsIns = top && INSTRUMENTS.includes(top.id);
-    if (topIsIns || (!top && ins && ins.d < REACH.instrument)) { if (feedPose('start', h)) { h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; return true; } if (!topIsIns) return false; }
+    if (!panelWins && (topIsIns || (!top && ins && ins.d < REACH.instrument))) { if (feedPose('start', h)) { h.mode = 'feed'; h.closed = true; h.sawEnd = false; h.id = null; return true; } if (!topIsIns) return false; }
+    if (panelWins && topIsIns) return false;
     if (!top) return false;
     const th = top, kindReach = th.kind === 'take' ? REACH.take : REACH.other; if (th.eff > kindReach) return false;
     const held0 = hands.held; h.id = th.id;
@@ -145,7 +152,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
   function anchorTo(h) { h.anchor.position.copy(h.point); h.anchor.quaternion.copy(h.quat); h.anchor.updateMatrixWorld(true); }
 
   // ------------------------------------------------------------------ opening
-  function end(h, why = 'open') { note(h, 'end:' + h.mode + ':' + why);
+  function end(h, why = 'open') {
     const mode = h.mode; h.mode = null; h.closed = false; h.sawEnd = false;
     if (mode === 'feed') { feedPose('end', h); }
     else if (mode === 'held') { const th = h.thing; h.thing = null; if (hands.held && th && hands.held === th) { const pl = placeNear(th, h); if (pl.length && hands.direct.act(pl[0].id)) { /* put on the place it was opened over */ } else { hands.back(); say('Put back.'); } } }
@@ -159,14 +166,17 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
   const thingPoint = (th, h) => { if (th.obj) { th.obj.updateWorldMatrix(true, false); return th.obj.getWorldPosition(c.set(0, 0, 0)); } return h.point; };
 
   // ------------------------------------------------------------------ every frame
+  let clock = 0;      // seconds of frame time, for the poke lock-out
   function pokeCheck(h, c0) {
     if (!h.hasJoints || h.closed || h.mode) return; const wr = jointPos(c0, 'wrist', a), mid = jointPos(c0, 'middle-finger-tip', b), ix = h.tip; if (!wr || !mid) return;
     const pointing = wr.distanceTo(ix) - wr.distanceTo(mid) > 0.025 && h.pinchD > PINCH.open;      // the index finger out and the others in
-    const hit = pointing ? hands.near(ix, REACH.poke, ['press'])[0] : null;
-    if (hit && h.poke.armed) { h.poke.armed = false; h.poke.id = hit.id; hands.direct.act(hit.id); h.last = { type: 'poke', id: hit.id }; }
+    // the fingertip's first contact chooses: of the buttons it is on, the one whose centre is NEAREST the fingertip (neighbours stand 3 cm apart, and the one whose edge is met first is not always the one aimed at); then the hand is locked out for POKE_LOCK so one poke is one press
+    const cand = pointing ? hands.near(ix, REACH.poke, ['press']) : [], hit = cand.length ? cand.reduce((u, v) => (v.dc < u.dc ? v : u)) : null;
+    if (hit && h.poke.armed && clock - h.poke.at >= POKE_LOCK) { h.poke.armed = false; h.poke.at = clock; h.poke.id = hit.id; hands.direct.act(hit.id); h.last = { type: 'poke', id: hit.id }; }
     else if (!hit && !h.poke.armed) { if (!pointing || hands.near(ix, REACH.poke * 2.5, ['press']).length === 0) h.poke.armed = true; }
   }
   function frame(dt) {
+    clock += dt;
     for (const h of H) { const c0 = ctrls[h.i]; if (!c0.src && !gloves[h.i]) continue; ensure(h.i); read(h, dt); gripShift(h); const isHand = !!(c0.src && c0.src.hand), shown = c0.ray.visible && !!c0.src;
       if (!shown || !h.ok) { h.mark.visible = false; gloves[h.i].g.visible = false; standIns[h.i].g.visible = false; h.drawn = false;
         if (h.mode) { h.lost += dt; if (h.lost > REACH.grace || !c0.src) end(h, 'lost'); } continue; }
@@ -197,8 +207,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     active: (i) => !!H[i].mode,
     lost: (i) => { const h = H[i]; if (h.mode) end(h, 'lost'); h.closed = false; h.pend = null; h.sel = false; },
     reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; } for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
-    state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, why: h.why || null, dbgPts: h.dbgPts || null, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
-    log: () => LOGN.slice(),
+    state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
     meshes: () => gloves.map((g) => (g ? { visible: g.g.visible, joints: g.joints.count, bones: g.bones.count } : null)),
     /** A joint of a drawn glove, in the room, as the glove draws it (for the emulated check: the drawn joint against the joint the device reported). */
     drawnJoint(i, name) { const g = gloves[i], k = JOINT_NAMES.indexOf(name); if (!g || k < 0) return null; g.joints.getMatrixAt(k, m4); return V3().setFromMatrixPosition(m4).toArray(); },
