@@ -77,7 +77,7 @@ class Count:
 rows = []
 with sync_playwright() as p:
     for size, w, h in SIZES:
-        s = Session(p, PORT, ACC, "phone", w, h, dpr=3, mobile=True); s.open_case(); s.wait(600); s.errs.clear()      # test setup: the first sign-in of an account not yet registered answers 401 before it registers
+        s = Session(p, PORT, ACC, "phone", w, h, dpr=3, mobile=True); s.open_case(); s.wait(600)
         for task, drug, digits, unit, way, e_taps, e_screens, e_scrolls in TASKS:
             c = Count(s, size, task)
             if way == "tab": c.tap('#caseHud [data-tab="drugs"]', "drugs-tab")

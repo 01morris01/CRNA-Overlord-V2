@@ -661,8 +661,8 @@ with sync_playwright() as p:
     finally:
         try:
             if F is not None:
-                errs = [e for e in F.s.errs if "401" not in e]; gl = [w for w in F.s.warns if "GL_INVALID" in w]
-                ok("no page errors and no graphics errors in or out of the session (the one 401 line of a fresh data folder is not counted)", not errs and not gl, J((errs + gl)[:4]))
+                errs = [e for e in F.s.errs]; gl = [w for w in F.s.warns if "GL_INVALID" in w]
+                ok("no page errors and no graphics errors in or out of the session (any 401 or 403 counts)", not errs and not gl, J((errs + gl)[:4]))
                 sq = F.ev("window.__sq"); ok("device facts (owner's XREAL Aura, 7 Dec 2026): the whole case was done with tracked hands only (pinch, pull, open, wrist roll, fingertip, pointing hand) and the runtime fired %s squeeze events: nothing in the run needs a squeeze or a controller-only gesture" % sq, sq == 0, str(sq))
                 bs = [q for q in SPEEDS if q["by"] != "xr panel"]; ok("3: the case clock's speed was set from the XR case panel's own buttons (1x/2x/4x/8x, the same call as the flat page's) %d times in the run, each confirmed by C.speed, and none needed the flat page" % len(SPEEDS), len(SPEEDS) >= 6 and not bs, J({"presses": SPEEDS[:14], "fallbacks": bs}))
                 still = F.ev(X + ".presenting") if F.pg and not F.pg.is_closed() else None

@@ -79,7 +79,7 @@ def run(p, kind):
     ok(f"{T}: no grade, and no name of a grading system, was on the screen at any of the {len(sweep) + 16} poses", not shown, shown[:4])
     q = a.tk(); rv = q["record"]["view"]; d = s.ev("(() => { const d = __ov.periop.case.debrief(); return d.airway; })()")
     ok(f"{T}: the record keeps the view as rendered as an observation: \"{rv and rv['text']}\", with the changes of grade in order ({len(rv['changes']) if rv else 0} kept), and the debrief's data carries it", rv and rv["text"] == NOTE % rv["grade"] and {"4", "3", "2b", "2a", "1"} <= {c["grade"] for c in rv["changes"]} and "not scored" in rv["what"] and d and d["viewAsRendered"] and d["viewAsRendered"]["text"] == rv["text"], rv and rv["what"])
-    ok(f"{T}: no page error", not [e for e in s.errs if "401" not in e], s.errs[:3]); s.b.close()
+    ok(f"{T}: no page error", not s.errs, s.errs[:3]); s.b.close()
     return {"blade": kind, "firstLiftOfEachGrade": first, "sweep": [{k: r[k] for k in ("lift", "grade", "basis")} for r in sweep]}
 
 with sync_playwright() as p:
