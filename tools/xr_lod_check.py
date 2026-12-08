@@ -107,7 +107,13 @@ def run(p):
         s.ev(K + ".lodRepair(true)"); s.ev(K + ".lodEnable(true)"); s.wait(500)
     else: ok("xr: a simplified syringe's stopper was found", False, "no rubber_stopper mesh in any simplified syringe")
     # ---- the vials: farther than 0.75 m the glass and cap are simplified, within reach the full model (17 vials of 13,264 triangles on the cart top)
+    # the vials are simplified after the syringes (one new simplified geometry per tick, syringes first), so poll until every vial far from the eyes has settled; the assertion below is unchanged
+    for _ in range(60):
+        vl = s.ev(K + ".vialLod()")
+        if vl["n"] >= 10 and vl["lo"] == vl["n"]: break
+        s.wait(1000)
     vl = s.ev(K + ".vialLod()"); ok("xr: the vials on the cart top are drawn simplified when far (%d vials: %d simplified, %d full; %s triangles in all)" % (vl["n"], vl["lo"], vl["hi"], vl["tris"]), vl["n"] >= 10 and vl["lo"] >= 1 and vl["tris"] < 0.6 * vl["n"] * 13264, json.dumps(vl))
+    shot("cart-top-vials-far-simplified")
 
     # ---- the printed scale (8 Dec 2026): in a session the barrel's scale is a generated texture with whole-mL numbers 4.5 mm tall, correct volumes per size; the reading at the stopper is checked against the volume in the record
     st = s.ev(K + ".state()"); drawn = [r for r in st["rows"] if r["left"] > 0.05 and not r["standIn"]]; reads = []
@@ -128,6 +134,14 @@ def run(p):
             s.ev("document.body.classList.add('xrshot')"); s.wait(300); png = pg.screenshot(); s.ev("document.body.classList.remove('xrshot')")
             im = Image.open(io.BytesIO(png)).convert("RGB"); w, h = im.size; cx, cy = int(f[0] * w / 2), int(f[1] * h); cx = min(max(cx, 360), w // 2 - 360); cy = min(max(cy, 200), h - 200); im.crop((cx - 360, cy - 200, cx + 360, cy + 200)).save(os.path.join(OUT, "lod-syringe-0.40m-graduations.png"))
             ok("xr: a close-up at 0.40 m frames syringe %s (%s mL, %.1f mL drawn) and is saved as lod-syringe-0.40m-graduations.png" % (sid, r0["sizeMl"], r0["left"]), True, "look at the picture: numbers and the stopper")
+    # the same cart top with the head brought to 0.35 m: the vials within reach are the full model again (picture; the state is read, not asserted twice)
+    s.ev(HEADTO, [cart[0], cart[1] + 0.05, cart[2]])
+    s.ev("([p, d]) => { const T = __ov.world.camera.position.constructor, x = __ovxr, dv = __iwer; const e = new T(...x.state().eyes), want = new T(...p).add(new T(0, d * 0.7, d * 0.7)), a = x.toDevice(e.toArray()), b = x.toDevice(want.toArray()); dv.position.set(dv.position.x + b[0] - a[0], dv.position.y + b[1] - a[1], dv.position.z + b[2] - a[2]); }", [cart, 0.35])
+    s.ev(HEADTO, [cart[0], cart[1] + 0.05, cart[2]])
+    for _ in range(20):
+        s.wait(500); vn = s.ev(K + ".vialLod()")
+        if vn["hi"] >= 1: break
+    shot("cart-top-vials-near-full"); print("INFO vials with the head at 0.35 m: %s" % json.dumps(vn), flush=True)
     # where the triangles are, at this viewpoint (the machine and the rest: reported, not changed)
     top = s.ev("""(() => { const sc = __ov.world.scene, out = [], seen = new Set(); const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
       const vis = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; };
