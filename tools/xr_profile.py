@@ -23,6 +23,8 @@ A = [a for a in sys.argv[1:] if not a.startswith("--")]; FL = [a for a in sys.ar
 OUT = A[0]; ACC = json.load(open(A[1])); PORT = A[2] if len(A) > 2 else "8326"; os.makedirs(OUT, exist_ok=True)
 TAG = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else "run"
 XRPERF = sys.argv[sys.argv.index("--xrperf") + 1] if "--xrperf" in sys.argv else None      # --xrperf off|refl,cheap,merge,vial: which XR draw-cost changes (js/xr_perf.js, js/kit_drugs.js) are on; none given: the build's default
+NOTOG = "--no-toggles" in FL      # skip the group-by-group sweeps: the before/after runs of each change need only the viewpoint numbers
+RATES = [int(x) for x in sys.argv[sys.argv.index("--rates") + 1].split(",")] if "--rates" in sys.argv else [4, 6]
 QUICK = "--quick" in FL; NOVR = "--no-vr" in FL; NOTHR = "--no-throttle" in FL
 QUAL = sys.argv[sys.argv.index("--quality") + 1] if "--quality" in sys.argv else "high"      # the page picks "low" on a touch device ((hover: none) and (pointer: coarse)); the owner's device may or may not match it: run both
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js"); PAGEJS = open(os.path.join(HERE, "xr_profile_page.js")).read()
@@ -85,7 +87,7 @@ def run(p):
         R["viewpoints"][vp[0]] = {"baseline_1x": base, "info": inf, "groups": tab, "scene": tot}
         log(f"[{vp[0]}] 1x js {base['jsMs']} ms rend {base['rendMs']} tail {base['tailMs']} main-pass calls {base['calls']} tris {base['tris']}; all {base['renders']} passes calls {base['sumCalls']} tris {base['sumTris']}; programs {inf['programs']}")
     # ---- CPU split by group, at every viewpoint (1x)
-    for vp in VPS if not QUICK else VPS[:1]:
+    for vp in ([] if NOTOG else VPS if not QUICK else VPS[:1]):
         to_vp(vp); V = R["viewpoints"][vp[0]]; base = V["baseline_1x"]; V["toggle_1x"] = {}
         for g in s.ev("__prof.groupNames()"):
             s.ev("(g) => __prof.setGroups([g], false)", g); s.wait(150); m = measure(60); s.ev("__prof.restore()")
@@ -99,12 +101,12 @@ def run(p):
     C["baseline_1x"] = base
     # ---- throttled
     if not NOTHR:
-        for rate in (4, 6):
+        for rate in RATES:
             thr(rate); s.wait(1200); T = R["throttle"][f"{rate}x"] = {"viewpoints": {}}
             for vp in VPS:
                 to_vp(vp); T["viewpoints"][vp[0]] = measure(60 if QUICK else 90); log(f"[{vp[0]}] {rate}x js {T['viewpoints'][vp[0]]['jsMs']} ms frame {T['viewpoints'][vp[0]]['frameMs']} ms")
             to_vp(VPS[0]); T["toggle_head"] = {}; tb = T["viewpoints"][VPS[0][0]]
-            for g in s.ev("__prof.groupNames()"):
+            for g in ([] if NOTOG else s.ev("__prof.groupNames()")):
                 s.ev("(g) => __prof.setGroups([g], false)", g); s.wait(150); m = measure(40); s.ev("__prof.restore()"); T["toggle_head"][g] = {**m, "d_js": round(tb["jsMs"] - m["jsMs"], 2), "d_rend": round(tb["rendMs"] - m["rendMs"], 2)}
             s.ev("__prof.shadowAuto(false)"); s.wait(300); T["shadows_off"] = measure(40); s.ev("__prof.shadowAuto(true)")
             thr(1)
