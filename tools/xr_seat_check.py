@@ -194,12 +194,13 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
         for i in range(1, n + 1):
             Lt = lerp([L0], [-0.07], mj(i / n))[0]; t_ = tube_at(Lt, devR)
             if t_ is None: break
-            put("right", Wr_, t_[0], t_[1]); r_ = sample("right", "tube", "extubation: the hand back along the tube's axis", None); outs.append((tk()["tube"]["depthCm"], tk()["tube"]["where"]))
+            put("right", Wr_, t_[0], t_[1]); r_ = sample("right", "tube", "extubation: the hand back along the tube's axis", None); qq_ = tk()["tube"]; outs.append((qq_["depthCm"], qq_["where"], qq_["state"]))
             if i % 6 == 0: rec_frame()
             if i == 40 and PICTURES: shot("extubation-withdrawing", "operator"); shot("extubation-withdrawing", "side")
             if tk()["tube"]["where"] != "mouth": break
         s.wait(600); sn = s.ev("(() => { const C = __ov.periop.case, sn = C.runner.snapshot(); return { dev: sn.airwayDevice, done: !!C.done.extubate }; })()"); qe = tk()
-        dep = [o[0] for o in outs if o[1] == "mouth"]; rise = max([dep[j + 1] - dep[j] for j in range(len(dep) - 1)] + [0]); mono = rise <= 0.5      # the hand's jitter (2 mm) is up to 4 mm of depth
+        dep = [o[0] for o in outs if o[1] == "mouth"]; mo_ = [o for o in outs if o[1] == "mouth"]; rise = max([mo_[j + 1][0] - mo_[j][0] for j in range(len(mo_) - 1) if mo_[j + 1][2] == mo_[j][2]] + [0]);      # (a change of state is the airway model's own step: at the cuff and the folds the depth it reports is re-measured, up to 3 cm)
+        mono = rise <= 0.5      # the hand's jitter (2 mm) is up to 4 mm of depth
         ok(f"[{tag}] the tube follows the hand out: depth {dep[0] if dep else None} -> {dep[-1] if dep else None} cm, never rising by more than 0.5 cm (largest rise {rise:.2f} cm: {mono}); out past the lips ({qe['tube']['where']}); the case's own Extubate registered ({sn['done']}), the engine's airway device is {sn['dev']!r}", mono and qe["tube"]["where"] != "mouth" and sn["done"], J({"dep": dep[:3] + dep[-3:], "sn": sn}))
         for _ in range(12): fw(2); sample("right", "tube", "tube out, held in the air", None)
         pinch("right", 0, 300); put_back(); errs = [e for e in s.errs if "401" not in e]; (s.b.close() if own else None)
