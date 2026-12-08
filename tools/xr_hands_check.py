@@ -235,31 +235,32 @@ def run(p):
     ok("hands: the same pinch on the panel's 1x button sets the case clock's speed back (%s)" % spd2, spd2 == 1, J({"speed": spd2}))
     close_on("left", grip); took = a.tk(); lm = hs("left")
     ok("hands: a left pinch on the laryngoscope's handle takes it: not a take of the game's own but the hand's pose fed to the airway (mode 'feed', in your hand, in the air)", took["scope"]["where"] == "air" and held() == "air:scope" and lm["mode"] == "feed" and any(d.get("mode") == "pose" for d in took["dragging"]), J({"where": took["scope"]["where"], "dragging": took["dragging"], "mode": lm["mode"]}))
-    q0 = took; out = path("left", add(grip, sub(g["lips"], q0["scope"]["aim"]), 1.05), 24, until=lambda q: q["scope"]["inMouth"]); hand = hs("left")["point"]; s.wait(300); q1 = a.tk()
-    ok("hands: moving the left hand to the mouth takes the blade there: scope.where is 'mouth', and the instrument is moved by mode 'pose'", q1["scope"]["where"] == "mouth" and q1["scope"]["inMouth"], J({"where": q1["scope"]["where"], "steps": len(out), "gap_m": [round(dist(q["scope"]["aim"], g["lips"]), 3) for q in out][::3], "dragging": q1["dragging"]}))
-    for _ in range(40):
-        q = a.tk()
-        if q["blade"]["contact"] == "vallecula" and q["blade"]["seat"] > 0.995: break
-        to = sub(q["geometry"]["vallecula"], q["scope"]["aim"]); nn = math.hypot(*to); path("left", add(hand, to, min(1.0, min(0.02, max(0.0015, nn * 0.7)) / max(nn, 1e-6))), 5); hand = hs("left")["point"]
-    q3 = a.tk()
-    ax = s.ev("(() => { let o = null; __ov.world.scene.traverse(q => { if (q.name === 'laryngoscope' && q.userData.blade === 'mac' && !o) o = q; }); o.updateWorldMatrix(true, true); const a0 = o.localToWorld(o.position.clone().set(0, 0, 0)), b = o.localToWorld(o.position.clone().set(0, 1, 0)); return b.sub(a0).toArray(); })()")
-    lift0 = q3["scope"]["lift"]; out = path("left", add(hand, ax, 0.042), 21, sample=lambda: a.tk()["scope"]["lift"]); hand = hs("left")["point"]; q4 = a.tk()
-    ok("hands: lifting the left hand along the handle raises scope.lift (%.2f -> %.2f) and the epiglottis with it" % (lift0, q4["scope"]["lift"]), q3["blade"]["contact"] == "vallecula" and q4["scope"]["lift"] > lift0 + 0.6 and q4["scope"]["lift"] > 0.9 and q4["blade"]["epiglottis"] > 0.75, J({"lift": [lift0, q4["scope"]["lift"]], "epiglottis": q4["blade"]["epiglottis"], "contact": q3["blade"]["contact"]}))
-    # the right hand takes the tube while the left still holds the blade
-    tg = s.ev("(() => { const o = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('grip'); return o.getWorldPosition(o.position.clone()).toArray(); })()")
-    close_on("right", tg); q5 = a.tk(); rm = hs("right")
-    ok("hands: the right hand pinches the tube while the left still holds the blade: two hands closed at once, each on its own instrument", rm["mode"] == "feed" and hs("left")["mode"] == "feed" and q5["tube"]["where"] == "air" and {d["tool"] for d in q5["dragging"]} == {"scope", "tube"}, J(q5["dragging"]))
-    path("right", add(tg, sub(g["tubeLips"], q5["tube"]["aim"]), 1.05), 24, until=lambda q: q["tube"]["inMouth"]); rh = hs("right")["point"]; s.wait(300); q6 = a.tk()
-    toG = sub(q6["geometry"]["glottis"], q6["geometry"]["teethPoint"]); dG = unit(toG); out = path("right", add(rh, dG, math.hypot(*toG) * 0.9), 40); rh = hs("right")["point"]; q7 = a.tk()
-    out += path("right", add(rh, unit(sub(q7["geometry"]["carina"], q7["geometry"]["glottis"])), 0.12), 40, until=lambda q: q["tube"]["depthCm"] >= 21.5); sts = []; [sts.append(q["tube"]["state"]) for q in out if not sts or sts[-1] != q["tube"]["state"]]; q8 = a.tk()
-    ok("hands: the tube moved by the right hand goes in at the mouth and on down: %s; the left hand's blade has not moved (lift unchanged)" % " > ".join(sts), q6["tube"]["inMouth"] and sts[-1] == "tracheal" and "between_folds" in sts and abs(q8["scope"]["lift"] - q4["scope"]["lift"]) < 1e-9, J({"states": sts, "cm": q8["tube"]["depthCm"]}))
+    # 9 Dec 2026: from here the two instruments are held by hands that are where a person's hands are, put ABSOLUTELY through smooth trajectories with tracking-like jitter
+    # (tools/xr_seat_check.py run_scenario, mode 'hold': the blade to the right of the tongue, in, seated in the vallecula, lifted along the handle; the tube from the right corner of the mouth to the trachea).
+    # Until 8 Dec this section moved the pinch point by small RELATIVE steps from the tray, which the airway's absolute mapping of a hand at the mouth (js/or_tube.js seatScope, seatTube) does not take.
+    import xr_seat_check as SC
+    pinch("left", 0, 400); s.ev("(() => { const hd = __ov.hands; if (hd.held) hd.back(); })()"); s.wait(500)
+    stage = {}
+    def at_depth(env):
+        q = a.tk(); stage["q"] = q; stage["dragging"] = q["dragging"]
+    res_ = SC.run_scenario(p, "hold", "hands", s=s, a=a, at_depth=at_depth); R.extend(SC.R); smp_ = res_["samples"]; q8 = a.tk(); qd = stage["q"]
+    sl_ = [x for x in smp_ if x["tool"] == "scope" and x["where"] == "mouth"]; lift_hold = [x["lift"] for x in smp_ if x["tool"] == "scope" and x["stage"] == "blade seated and lifted (holding)"]
+    ok("hands: moving the left hand to the mouth takes the blade there: scope.where is 'mouth', and the instrument is moved by mode 'pose' (%d samples with the blade in the mouth)" % len(sl_), qd["scope"]["where"] == "mouth" and qd["scope"]["inMouth"] and any(d.get("mode") == "pose" and d.get("tool") == "scope" for d in qd["dragging"]), J({"where": qd["scope"]["where"], "dragging": qd["dragging"]}))
+    q4 = qd
+    ok("hands: lifting the left hand along the handle raises scope.lift (0.00 -> %.2f) and the epiglottis with it (%.2f), the tip in the vallecula" % (qd["scope"]["lift"], qd["blade"]["epiglottis"]), qd["blade"]["contact"] == "vallecula" and qd["scope"]["lift"] > 0.9 and qd["blade"]["epiglottis"] > 0.75, J({"lift": qd["scope"]["lift"], "epiglottis": qd["blade"]["epiglottis"], "contact": qd["blade"]["contact"]}))
+    sts = []; [sts.append(x["state"]) for x in smp_ if x["tool"] == "tube" and x["where"] == "mouth" and x["state"] and (not sts or sts[-1] != x["state"])]
+    ok("hands: the right hand pinches the tube while the left still holds the blade: two hands closed at once, each on its own instrument", {d["tool"] for d in qd["dragging"]} == {"scope", "tube"} and hs("right")["mode"] == "feed" and hs("left")["mode"] == "feed", J(qd["dragging"]))
+    ok("hands: the tube moved by the right hand goes in at the mouth and on down: %s; the left hand's blade has not moved (lift %.3f at the end of its hold, %.3f with the tube at depth)" % (" > ".join(sts), lift_hold[-1] if lift_hold else -1, q8["scope"]["lift"]), q8["tube"]["inMouth"] and sts[-1] == "tracheal" and "between_folds" in sts and bool(lift_hold) and abs(q8["scope"]["lift"] - lift_hold[-1]) < 0.02, J({"states": sts, "cm": q8["tube"]["depthCm"]}))
     mid_ = [sum(v) / 3 for v in zip(g["lips"], hs("left")["point"], hs("right")["point"])]; hv = s.ev(HEAD_GET); s.ev(LOOKAT, [mid_, 0.28, 0.36]); s.wait(500); shot("scope-in-the-left-hand-tube-in-the-right"); s.ev(HEAD_SET, hv); s.wait(300)
     pinch("right", 0, 500); pinch("left", 0, 500); q9 = a.tk()
     ok("hands: both hands open: the laryngoscope and the tube stay where they were left, held in place", not q9["dragging"] and q9["tube"]["depthCm"] == q8["tube"]["depthCm"] and q9["scope"]["heldState"] == "held-in-place" and q9["tube"]["heldState"] == "held-in-place", J({"cm": q9["tube"]["depthCm"]}))
     # ------------------------------------------------------------------ the owner's XREAL Aura, 7 Dec 2026 (device test page): hands only, NO squeeze events, and a stray non-hand source beside the hands
     sq = s.ev("window.__sqCount || 0")
     ok("device facts: no squeeze event is needed or seen: with tracked hands every take, press, hold, turn and instrument grab above was done by pinch (joint distance) and select; the runtime fired %d squeezestart events (the Aura fires none)" % sq, sq == 0, J({"squeezestart_events": sq}))
-    tg2 = s.ev("(() => { const o = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('grip'); return o.getWorldPosition(o.position.clone()).toArray(); })()")
+    for h_ in ("left", "right"): s.ev(SETQ, [h_, [0, 0, 0, 1]])      # the hands were turned about by the absolute driver (tools/xr_seat_check.py): close_on's pinch offset was calibrated with the hand level, so the hand is made level again before it is sent to a point
+    s.wait(400)
+    tg2 = s.ev("(() => { const k = __ov.periop.kits.find(q => q.name === 'orTube'); return k.gripOf('tube', new (__ov.world.camera.position.constructor)()).toArray(); })()")      # the tube's grip as the airway has it (seated: just outside the lips); the model's `grip` node is where the tube is held in the air, and the circuit's place and the pilot balloon are nearer to it once the tube is seated
+      # the head close to the mouth: the emulated hand can be put only so far from it, and the seated tube's grip is further from the head than the tube on its tray was
     close_on("right", tg2); rm0 = hs("right")["mode"]; held0 = held(); n_src0 = len(s.ev(X + ".state().sources"))
     s.ev(X + ".testSource(2, { handedness: 'left', profiles: ['generic-trigger-squeeze'], targetRayMode: 'tracked-pointer', hand: null })"); s.wait(400)
     for ev in ("selectstart", "squeezestart", "selectend", "squeezeend", "selectstart", "selectend"): s.ev(X + ".testEvent(2, '%s')" % ev); s.wait(150)

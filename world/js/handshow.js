@@ -311,6 +311,7 @@ export async function mountHandShow({ world, hands }) {
   /** Draw arm A on its requested thing if the syringe task leaves that arm free and the arm can really reach it. Returns true when it has placed the arm this frame (otherwise the caller eases the arm away). */
   function holdArm(A, free, calm, dt) { const h = HOLD[A.side]; if (!h) return false; const key = 'hold:' + h.spec.pose, no = (reason) => { h.reason = reason; h.fallback = false; h.ok = false; h.angles = null; h.badT = h.okT = 0; return false; };
     if (world.prefs.hands === false) return no('hands are switched off'); if (!world.firstPerson) return no('not first person'); if (!free) return no('the syringe task has this hand');
+    if (world.xrTrackedHands) return no('tracked hands are drawn (js/xr_hands.js)');      // XR with tracked hands: the person's own glove is the hand, not this stand-in arm (9 Dec 2026: it was drawn beside the glove while the tube was held in the mouth); the flat page and the controller-ray mode are unchanged
     const P = POSE[h.spec.pose] && POSE[h.spec.pose].side === A.side ? poseAt(h.spec.pose) : null; let tm = null; try { tm = h.spec.matrixWorld(); } catch { tm = null; }
     if (!P || !tm) { h.reason = 'no pose'; h.fallback = true; h.ok = false; h.angles = null; return false; }
     tm.decompose(hP, hQ, t1); hM.compose(hP, hQ, ONE).multiply(P.Ginv).decompose(hP, hQ, t1);      // the wrist bone's target: the thing's frame (its scale left out) times the inverse of the grip
