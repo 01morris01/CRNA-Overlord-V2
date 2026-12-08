@@ -46,6 +46,7 @@ import { pilotFlagsFor } from './ops.mjs';
 import { instanceInfo, staticDenied, createThrottle, clientAddress, registrationMode, openDeviceTests, LIMITS } from './ops.mjs';
 import { createFeatures, featuresFromEnv } from './features.mjs';
 import { reviewersFrom, reviewGet } from './review.mjs';
+import { openXrDiag } from './xrdiag.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = realpathSync(process.env.OVERLORD_ROOT || join(HERE, '..'));
@@ -138,7 +139,7 @@ export function tlsPlan({ cert, key, tailnetCert, tailnetKey }) {
   };
 }
 
-export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env, features = null } = {}) {
+export function createHandler(store, { root = ROOT, worldStore = null, deviceTests = null, pilot = null, exam = null, env = process.env, features = null, xrDiag = null } = {}) {
   const feature = createFeatures(features || {});
   const info = instanceInfo(root, env);
   // Per-address limits. The per-username lockout in store.mjs stops guessing one account; these stop one client
@@ -183,7 +184,7 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       if (await feature(req, res, path, { who: store.whoIs(bearer(req)), readBody, send })) return;
     }
     // Nothing else lives under /api/ on this server. (The files in the checkout's api/ folder are the hosted deployment's functions; they are not served.)
-    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam') && !path.startsWith('/api/review/') && !(path.startsWith('/api/assets/') && gatedOn(env))) { res.writeHead(404); return res.end('not found'); }
+    if (!path.startsWith('/api/sync') && !path.startsWith('/api/world') && !path.startsWith('/api/device-test') && !path.startsWith('/api/xr-diag') && !path.startsWith('/api/pilot') && !path.startsWith('/api/exam') && !path.startsWith('/api/review/') && !(path.startsWith('/api/assets/') && gatedOn(env))) { res.writeHead(404); return res.end('not found'); }
     // ---- open routes ----
     if (path === '/api/sync/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, sync: true, users: store.userCount,
@@ -325,6 +326,25 @@ export function createHandler(store, { root = ROOT, worldStore = null, deviceTes
       if (req.method === 'GET' && path === '/api/exam/review') return out(await exam.review(who, url.searchParams.get('sitting')));
       if (req.method === 'GET' && path === '/api/exam/practice') return out(await exam.practice(who));
       if (req.method === 'GET' && path === '/api/exam/attempts') return send(res, 200, exam.attempts(who));
+      return send(res, 404, { ok: false, error: 'No such endpoint.' });
+    }
+
+    // ---- /api/xr-diag/* — the XR diagnostics' session logs (server/xrdiag.mjs): signed in, each account reads only its own ----
+    if (path.startsWith('/api/xr-diag')) {
+      if (!xrDiag) return send(res, 404, { ok: false, error: 'No such endpoint.' });
+      if (path === '/api/xr-diag/log' && req.method === 'POST') {
+        let body;
+        try { body = await readBody(req); }
+        catch (e) { return send(res, e.code || 400, { ok: false, error: 'Could not read the request.' }); }
+        const r = xrDiag.save(who, body, { from: clientAddress(req, env), userAgent: String(req.headers['user-agent'] || '').slice(0, 400), commit: VERSION.commit, branch: VERSION.branch, instance: info.instance });
+        if (!r.ok) { if (r.retryAfter) res.setHeader('retry-after', String(r.retryAfter)); return send(res, r.code, { ok: false, error: r.error }); }
+        return send(res, 201, { ok: true, id: r.id, code: r.code, bytes: r.bytes });
+      }
+      if (path === '/api/xr-diag/log' && req.method === 'GET') {
+        const r = xrDiag.read(who, url.searchParams.get('code'));
+        return r ? send(res, 200, { ok: true, ...r }) : send(res, 404, { ok: false, error: 'No such log.' });
+      }
+      if (path === '/api/xr-diag/list' && req.method === 'GET') return send(res, 200, { ok: true, logs: xrDiag.list(who) });
       return send(res, 404, { ok: false, error: 'No such endpoint.' });
     }
 
@@ -509,9 +529,10 @@ export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root =
   const store = openStore(data);
   const worldStore = openWorldStore(data);
   const deviceTests = env.OVERLORD_DEVICE_TESTS === '1' ? openDeviceTests(data) : null;
+  const xrDiag = env.OVERLORD_XR_DIAG === '0' ? null : openXrDiag(data);
   const pilot = openPilot(data, { root, env });
   const exam = openExam(data, { root, env, readSave: (userId) => store.read(userId, 'world').data });      // eligibility is judged from the save the server holds
-  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env, features });
+  const handle = createHandler(store, { root, worldStore, deviceTests, pilot, exam, env, features, xrDiag });
   if (features && features.patientModel) console.log(`[overlord]   AI patient: local model ${features.patientModel.model} at ${features.patientModel.url}`);
   const servers = [];
 
