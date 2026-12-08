@@ -17,6 +17,7 @@ from hands_drive import Session
 
 A = [a for a in sys.argv[1:] if not a.startswith("--")]; OUT = A[0]; ACC = json.load(open(A[1])); PORT = A[2]; TAG = A[3]; os.makedirs(OUT, exist_ok=True)
 QUAL = sys.argv[sys.argv.index("--quality") + 1] if "--quality" in sys.argv else "high"
+XRPERF = sys.argv[sys.argv.index("--xrperf") + 1] if "--xrperf" in sys.argv else None      # off, or a list of refl,cheap,merge,vial: which XR draw-cost changes are on (none given: all)
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
 FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
 X = "__ovxr"
@@ -28,14 +29,14 @@ STAND = """([p, dist, up]) => { const T = __ov.world.camera.position.constructor
   const a = x.toDevice(e.toArray()), b = x.toDevice(want.toArray()); d.position.set(d.position.x + b[0] - a[0], d.position.y + b[1] - a[1], d.position.z + b[2] - a[2]); }"""
 FIND = {      # what to aim at: a function body returning a world point (or null)
     "drug-label-vial": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && /^vial_/.test(q.name) && q.visible) o = q; }); const l = o && o.getObjectByName('label'); return l ? l.getWorldPosition(l.position.clone()).toArray() : null; })()",
-    "syringe-graduations": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (o || !q.isMesh || q.name !== 'barrel') return; for (let a = q; a; a = a.parent) { if (a.visible === false) return; if (/^syringe_/.test(a.name)) { o = q; return; } } }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
+    "syringe-graduations": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (o || !q.isMesh || !q.material || !/^ink_scale/.test(q.material.name)) return; for (let a = q; a; a = a.parent) { if (a.visible === false) return; if (/^syringe_/.test(a.name)) { o = q; return; } } }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "laryngoscope-blade": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.name === 'laryngoscope' && q.visible) o = q; }); const b = o && (o.getObjectByName('blade_1') || o); return b ? b.getWorldPosition(b.position.clone()).toArray() : null; })()",
     "tube-cuff": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.isMesh && q.material && q.material.name === 'ett_cuff') o = q; }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "vaporizer-dial": "(() => { const w = __ov.hands.where('mach:sevo'); return w && w.at ? w.at : null; })()",
     "ventilator-panel": "(() => { const o = __ov.world.scene.getObjectByName('xr_vent_panel'); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "monitor-numbers": "(() => { const m = __ov.exhibits.clinical.screenIn('monitor', 'or'); if (!m) return null; m.updateWorldMatrix(true, false); const v = m.getWorldPosition(m.position.clone()); return v.toArray(); })()",
 }
-R = {"tag": TAG, "quality": QUAL, "emulated": True, "closeups": {}, "lighting": {}}
+R = {"tag": TAG, "quality": QUAL, "xrperf": XRPERF, "emulated": True, "closeups": {}, "lighting": {}}
 
 
 def log(*a): print(*a, flush=True)
@@ -43,18 +44,23 @@ def log(*a): print(*a, flush=True)
 
 def stats(img):
     a = np.asarray(img.convert("L"), dtype=np.float32) / 255.0
-    return {"meanLuma": round(float(a.mean()), 4), "nearBlack": round(float((a < 0.05).mean()), 4), "bright": round(float((a > 0.6).mean()), 4)}
+    d = a[a > 0.07]      # drawn pixels: the emulator background (nothing drawn: near black here, see-through on a device) is about 0.047
+    return {"meanLuma": round(float(a.mean()), 4), "nearBlack": round(float((a < 0.05).mean()), 4), "bright": round(float((a > 0.6).mean()), 4), "drawnShare": round(float(d.size / a.size), 4), "drawnMeanLuma": round(float(d.mean()) if d.size else 0, 4), "drawnDimShare": round(float((d < 0.15).mean()) if d.size else 0, 4)}
 
 
 def run(p):
-    s = Session(p, PORT, ACC, "close", 3840, 1200, query="&q=" + QUAL);      # two eyes side by side, 1920 x 1200 each: the owner's measured per-eye size s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+    s = Session(p, PORT, ACC, "close", 3840, 1200, query="&q=" + QUAL + ("&xrperf=" + XRPERF if XRPERF else ""));      # two eyes side by side, 1920 x 1200 each: the owner's measured per-eye size
+    s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
     s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip { visibility: hidden !important; }'; document.head.appendChild(st); });")
     pg = s.pg; s.open_case(); s.wait(2500)
 
     def enter(mode):
-        s.ev(f"{X}.enter('{mode}')"); pg.wait_for_function(f"{X}.presenting && {X}.state().placed && {X}.state().frames > 5", timeout=60000); s.wait(2500)
+        s.ev(f"{X}.enter('{mode}')")
+        try: pg.wait_for_function(f"{X}.presenting && {X}.state().placed && {X}.state().frames > 5", timeout=60000)
+        except Exception: log("enter failed:", json.dumps({k: v for k, v in s.ev(f"{X}.state()").items() if k in ("presenting", "mode", "placed", "frames", "error", "support", "granted")}), s.errs[:3]); raise
+        s.wait(2500)
     def to(place, look=None, pitch=None):
-        s.ev("__iwer.quaternion.set(0, 0, 0, 1)"); s.wait(400); s.ev(f"{X}.go('{place}')"); s.wait(900); pg.wait_for_function(f"{X}.state().placed && {X}.state().place === '{place}'", timeout=20000); s.wait(400)
+        s.ev("__iwer.quaternion.set(0, 0, 0, 1); __iwer.position.set(0, 1.6, 0)"); s.wait(400); s.ev(f"{X}.go('{place}')"); s.wait(900); pg.wait_for_function(f"{X}.state().placed && {X}.state().place === '{place}'", timeout=20000); s.wait(400)
         if pitch is not None: s.ev("(a) => __iwer.quaternion.set(Math.sin(a / 2), 0, 0, Math.cos(a / 2))", pitch)
         if look: s.ev(HEADTO, look)
         s.wait(1400)

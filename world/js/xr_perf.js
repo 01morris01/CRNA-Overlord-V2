@@ -15,10 +15,14 @@
  *     small meshes, each its own material copy and its own draw call, drawn twice. Meshes of one piece that have the same material (same colour,
  *     textures, numbers) are copied into one mesh for the session, in the piece's own space, and the originals are not drawn. Nothing moves, nothing
  *     is removed: the copy has the same triangles.
+ *  4. Light for things that move, in AR. A see-through or additive display cannot draw black: a dim surface (dark scrubs in the room's low exposure, the shaded side of a figure) is drawn
+ *     as almost nothing and the real room shows through it. In AR only, the probes' ambient light on things that move is multiplied by AMB_AR and the exposure by EXP_AR
+ *     (js/institute.js xrLift: one uniform and the exposure number, no light added, no extra pass). VR and the flat page are not changed: the building's own light is drawn there.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const AMB_AR = 2.0, EXP_AR = 1.15;      // engineering assumptions, chosen from the before and after pictures (docs/pilot/XR-PERFORMANCE.md); needs the owner's eyes on the device
 const FORECOURT_SEES = new Set(['forecourt', 'arrival', 'court', 'gallery']);      // the rooms from which the pool can be in view (institute.js SEES: where 'forecourt' is listed)
 const MERGE_PIECES = /^eq_(back_table|mayo_stand|cabinet|control_panel|stool|kick_bucket|surgical_lights|pendant|emergency_cart|supply_cart|suction|iv_pole|op_table|sharps)/;      // fixed furniture: nothing on these is animated or looked up by part (checked 8 Dec 2026: no js/*.js reads their children)
 const TEXKEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'lightMap', 'bumpMap', 'envMap'];
@@ -32,10 +36,10 @@ function signature(mt) {
 }
 
 /** ?xrperf=off or a list (refl,cheap,merge) picks which of the three are used, for before and after runs of tools/xr_profile.py in one build; no parameter: all. */
-const WHICH = (() => { try { const v = new URLSearchParams(location.search).get('xrperf'); if (v == null) return { refl: true, cheap: true, merge: true }; const l = v.split(','); return { refl: l.includes('refl'), cheap: l.includes('cheap'), merge: l.includes('merge') }; } catch { return { refl: true, cheap: true, merge: true }; } })();
+const WHICH = (() => { try { const v = new URLSearchParams(location.search).get('xrperf'); if (v == null) return { refl: true, cheap: true, merge: true, light: true }; const l = v.split(','); return { refl: l.includes('refl'), cheap: l.includes('cheap'), merge: l.includes('merge'), light: l.includes('light') }; } catch { return { refl: true, cheap: true, merge: true, light: true }; } })();
 
 export function createXRPerf({ world, getRoom = () => (world.P && world.P.room) || null }) {
-  let on = false; const hiddenRefl = [], stats = { reflectorsHidden: 0, hiddenReason: null, cheapMaterials: 0, merged: null };
+  let on = false; const hiddenRefl = [], stats = { reflectorsHidden: 0, hiddenReason: null, cheapMaterials: 0, merged: null, lift: null };
   
   function reflectors() { const out = []; world.scene.traverse((o) => { if (o.isReflector) out.push(o); }); return out; }
   function hideReflectors() {
@@ -79,8 +83,8 @@ export function createXRPerf({ world, getRoom = () => (world.P && world.P.room) 
   function unmerge() { for (const e of merges.values()) { for (const o of e.originals) o.visible = true; for (const c of e.copies) c.visible = false; } stats.merged = null; }
 
   return {
-    sessionStart() { on = true; if (WHICH.refl) hideReflectors(); if (WHICH.merge) { try { mergeStatic(); } catch (err) { console.warn('xr perf: merge failed', err); } } if (WHICH.cheap && world.setXRCheap) stats.cheapMaterials = world.setXRCheap(true); },
-    sessionEnd() { on = false; restoreReflectors(); unmerge(); if (world.setXRCheap) world.setXRCheap(false); stats.cheapMaterials = 0; },
+    sessionStart({ seeThrough = false } = {}) { on = true; if (seeThrough && WHICH.light && world.xrLift) { world.xrLift(AMB_AR, EXP_AR); stats.lift = [AMB_AR, EXP_AR]; } if (WHICH.refl) hideReflectors(); if (WHICH.merge) { try { mergeStatic(); } catch (err) { console.warn('xr perf: merge failed', err); } } if (WHICH.cheap && world.setXRCheap) stats.cheapMaterials = world.setXRCheap(true); },
+    sessionEnd() { on = false; if (world.xrLift) world.xrLift(1, 1); stats.lift = null; restoreReflectors(); unmerge(); if (world.setXRCheap) world.setXRCheap(false); stats.cheapMaterials = 0; },
     state() { return { on, which: WHICH, ...stats }; },
   };
 }

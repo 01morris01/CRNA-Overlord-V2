@@ -47,15 +47,16 @@ function patchStatic(m, box) {
 const D_BEGIN = SUN_MASK + need(need(C.lights_fragment_begin, 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = ovProbe( geometryNormal );'), SUN_USE[0], SUN_USE[1]);
 const D_MAPS = need(C.lights_fragment_maps, 'iblIrradiance += getIBLIrradiance( geometryNormal );', '');
 const D_PARS = `
-varying vec3 vOvPos; uniform vec3 ovSH[ 9 ];
+varying vec3 vOvPos; uniform vec3 ovSH[ 9 ]; uniform float ovAmb;
 vec3 ovProbe( vec3 nv ) { vec3 n = inverseTransformDirection( nv, viewMatrix ); float x = n.x, y = n.y, z = n.z;
   vec3 c = ovSH[ 0 ] + ovSH[ 1 ] * x + ovSH[ 2 ] * y + ovSH[ 3 ] * z + ovSH[ 4 ] * x * y + ovSH[ 5 ] * y * z + ovSH[ 6 ] * ( 3.0 * z * z - 1.0 ) + ovSH[ 7 ] * x * z + ovSH[ 8 ] * ( x * x - y * y );
-  return max( c, vec3( 0.0 ) ) * PI; }`;
+  return max( c, vec3( 0.0 ) ) * PI * ovAmb; }`;
+const AMB = { value: 1 };      // the probes' ambient light for things that move, times this: 1 on the flat page; js/xr_perf.js raises it in AR (xrLift)
 export function newLight() { return { sh: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) } }; }
 export function patchDynamic(mats, light) {
   for (const m of mats) {
     if (!m.isMeshStandardMaterial || m.userData.ovDyn) continue; m.userData.ovDyn = true; const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-    m.onBeforeCompile = (s, r) => { prev && prev(s, r); s.uniforms.ovSH = light.sh; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOvPos;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvOvPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + D_PARS).replace('#include <lights_fragment_begin>', D_BEGIN).replace('#include <lights_fragment_maps>', D_MAPS); };
+    m.onBeforeCompile = (s, r) => { prev && prev(s, r); s.uniforms.ovSH = light.sh; s.uniforms.ovAmb = AMB; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOvPos;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvOvPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + D_PARS).replace('#include <lights_fragment_begin>', D_BEGIN).replace('#include <lights_fragment_maps>', D_MAPS); };
     m.customProgramCacheKey = () => 'ovDyn' + key;
   }
 }
@@ -63,7 +64,7 @@ export function patchDynamic(mats, light) {
 export async function createWorld({ host, state, touch = false, els, onStation, onProgress = () => {} }) {
   const t0 = performance.now(), bytes = { n: 0 };
   const prefs = Object.assign({ quality: touch ? 'low' : 'high', fov: 62, sens: 1, mouseLook: !touch, view: 'third', captions: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, diag: false }, state.game.prefs || {}); state.game.prefs = prefs;
-  let xrCheap = false;      /* set by js/xr_perf.js for the length of an XR session: glass is drawn as plain see-through plastic, as on 'low' */
+  let xrCheap = false, xrExposure = 1;      /* set by js/xr_perf.js for the length of an XR session: glass is drawn as plain see-through plastic, as on 'low' */
   const NOCLEAR = new URLSearchParams(location.search).has('noclear'), NOINCR = new URLSearchParams(location.search).has('nowarmincr'), fresh = new Set();      // ?noclear and ?nowarmincr: the old paths, for A/B runs (see clearCost and warm); fresh: placed since the last warm-up
   const Q = () => ({ high: { dpr: 2, shadow: 4096, lm: 'lightmap.jpg', mirror: 1024, aniso: 8 }, medium: { dpr: 1.5, shadow: 2048, lm: 'lightmap.jpg', mirror: 512, aniso: 4 }, low: { dpr: 1, shadow: 1024, lm: 'lightmap-2k.jpg', mirror: 0, aniso: 2 } })[prefs.quality];
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: true });      /* stencil: the mouth is a portal onto the airway model (js/or_view.js); three.js makes no stencil buffer unless asked */ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr));
@@ -414,7 +415,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
     if (els.prompt) { els.prompt.classList.toggle('on', !!near); if (near && els.prompt.dataset.key !== near.key) { els.prompt.dataset.key = near.key; els.prompt.innerHTML = `<kbd>${touch ? 'Tap' : 'E'}</kbd><span>${near.label}</span>`; } }
     pulseT += dt; for (const s of stations) { const on = invited === s.key; s.pulse.material.opacity += ((on ? (prefs.motion ? 0.55 + 0.35 * Math.sin(pulseT * 2.2) : 0.8) : 0) - s.pulse.material.opacity) * Math.min(1, dt * 4); s.pulse.visible = s.pulse.material.opacity > 0.01; if (on && prefs.motion) s.pulse.scale.setScalar(1 + 0.05 * Math.sin(pulseT * 2.2)); }
     // --- exposure follows the room, slowly, the way eyes do
-    const er = rooms.find((r) => r.name === (cam.glide ? roomAt(camera.position.x, camera.position.y, camera.position.z, 0.3) : P.room)); exposure += (EXPOSURE * (er ? er.exposure : 1) - exposure) * Math.min(1, dt * 1.6); renderer.toneMappingExposure = exposure;
+    const er = rooms.find((r) => r.name === (cam.glide ? roomAt(camera.position.x, camera.position.y, camera.position.z, 0.3) : P.room)); exposure += (EXPOSURE * (er ? er.exposure : 1) - exposure) * Math.min(1, dt * 1.6); renderer.toneMappingExposure = exposure * xrExposure;
     { const vr = roomAt(camera.position.x, camera.position.y, camera.position.z, 0.3); if (vr !== viewRoom) showFor(vr); cullCourt(); }
     clearT += dt; if (clearT > 1.5) { clearT = 0; if (clearCost()) warmSoon(); }      /* a part made after loading (a syringe drawn up) is found within a second and a half */
     water.time.value += dt; sound.listen({ x: P.x, z: P.z, room: P.room, pool: L.pool, dt }); api.onFrame && api.onFrame(dt);
@@ -486,6 +487,8 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
       camera.position.set(...v[0]); camera.lookAt(new THREE.Vector3(...v[1])); camera.fov = v[2]; camera.updateProjectionMatrix(); cam.glide = { hold: true }; const r = rooms.find((q) => q.name === roomAt(v[0][0], v[0][1], v[0][2], 0.3)); exposure = EXPOSURE * (r ? r.exposure : 1); return true; },
     views: Object.keys(VIEWS),
     /** js/xr_perf.js: for the length of an XR session, transmissive glass is drawn blended (clearCost); put back when it ends. Returns how many materials changed. */
+    /** js/xr_perf.js: in AR, where an additive or see-through display cannot draw black, things that move get more ambient light (amb times the probes') and the picture a little more exposure; 1, 1 puts it back. */
+    xrLift(amb = 1, exposure = 1) { AMB.value = amb; xrExposure = exposure; },
     setXRCheap(v) { v = !!v; if (v === xrCheap) return 0; xrCheap = v; const n = clearCost(); if (n) warmSoon(); return n; },
     setPref(k, v) { prefs[k] = v; if (k === 'view') cam.dist = v === 'first' ? 0 : 3.3; if (k === 'quality') { clearCost(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q().dpr)); sun.shadow.mapSize.set(Q().shadow, Q().shadow); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; size(); } if (k === 'diag' && els.diag) els.diag.hidden = !v; },
     stats() { const s = [...times].sort((a, b) => a - b), q = (p) => s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2) : 0; return { fps, cpuMs: q(0.5), cpuP95: q(0.95), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, loadMs: Math.round(api.loadMs), bytes: bytes.n, pixels: [renderer.domElement.width, renderer.domElement.height], quality: prefs.quality }; },

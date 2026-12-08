@@ -247,7 +247,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     overlay = s.domOverlayState ? s.domOverlayState.type : null;
     const blend = s.environmentBlendMode || renderer.xr.getEnvironmentBlendMode && renderer.xr.getEnvironmentBlendMode(); seeThrough = blend ? blend !== 'opaque' : m === 'immersive-ar';
     if (seeThrough) { scene.background = null; scene.fog = null; }      // the real room is the background
-    setRoom(roomShownFor(seeThrough)); if (perfX) perfX.sessionStart();
+    setRoom(roomShownFor(seeThrough)); if (perfX) perfX.sessionStart({ seeThrough });
     document.getElementById('xrCard')?.remove(); document.getElementById('menu')?.remove(); if (document.pointerLockElement) document.exitPointerLock();
     document.body.dataset.xr = seeThrough ? 'ar' : 'vr'; root.visible = true; caseSig = vitSig = tipSig = ''; scroll = null; anchorOutside = false; emit('start');
     if (diagX) diagX.sessionStart({ session: s, mode: m, blend, refType: type, granted, overlay, seeThrough, scaleAsked: pre && pre.preset ? pre.scale : null });
