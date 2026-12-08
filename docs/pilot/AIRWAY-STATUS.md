@@ -70,6 +70,14 @@ Verified by `tools/mouth_tape_capture.py` (pictures and 19 checks) and one added
 (`tools/airway_drive.py` `TUBE_THROUGH`). The bay-1 figure was driven on both phone shapes; the figures of bays 2 and 3 once each on the phone on its side
 (8 of 8 each); bay 4 for the tape on a handed-over case. The seat's numbers are constants, not measured per figure.
 
+## 8 Dec 2026: the tube's drawing and the model are one thing again (branch `pilot/x2-tube`)
+
+The 4 Dec section above is SUPERSEDED where it says "the drawn tube has that length between teeth point and tip. The drawn tip stops about 28 mm short of the model's tip" and
+"the tube is drawn through a point between the teeth ... bent tighter than the model's arc (130 mm radius)": that drawing was the cause of the 28 mm. Now the tube crosses the
+incisors' plane at ONE point (`entryNow` in `world/js/or_tube.js`: the model's teeth point with a blade in; against the upper incisors, blended with the jaw, once it is out),
+the model is stepped from that point and the tube is drawn from it on the model's own bend, through the gate (the cords) once it is in a lumen. The cause, the numbers, the
+tongue, the jaw, what decides placement, the blade contacts and what is still wrong are in `docs/pilot/TUBE-ALIGNMENT.md`. Emulated only; nothing reviewed by faculty.
+
 ## What is not done
 
 - No hand is drawn on either instrument (see the row above). A body model that leans over the patient, or poses solved

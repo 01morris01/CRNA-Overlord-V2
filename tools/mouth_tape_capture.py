@@ -32,7 +32,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session, WORLD, H
-from airway_drive import Airway, tube_through
+from airway_drive import Airway, tube_through, probe_frame, agreement
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8293"; ONLY = sys.argv[4] if len(sys.argv) > 4 else ""; os.makedirs(OUT, exist_ok=True)
 DEVICES = {"portrait-390x844-miller": (390, 844, 3, "air:scope:miller"), "landscape-871x553-mac": (871, 553, 3, "air:scope")}
@@ -95,7 +95,7 @@ def capture(p, tag, w, h, dpr, which):
     s = Session(p, PORT, ACC, tag, w, h, dpr=dpr, mobile=True); (s.open_case() if BAY == 1 else open_bay(s, BAY)); s.wait(2000); a = Airway(s); n = [0]; wide = w > h
     def shot(name, settle=900):
         s.wait(settle); n[0] += 1; f = f"{tag}-{n[0]:02d}-{name}.png"; s.pg.screenshot(path=os.path.join(OUT, f)); q = a.tk()
-        REC[f] = {"tape": tape(s), "tapeOnGlass": s.ev(TAPE_PX), "jaw": q.get("jaw"), "scope": q["scope"]["where"], "tube": {k: q["tube"].get(k) for k in ("where", "state", "depthCm", "marksAtTeethCm", "seat")}, "done": a.sn()["done"]}
+        REC[f] = {"tape": tape(s), "tapeOnGlass": s.ev(TAPE_PX), "jaw": q.get("jaw"), "scope": q["scope"]["where"], "tube": {k: q["tube"].get(k) for k in ("where", "state", "depthCm", "marksAtTeethCm", "drawn")}, "done": a.sn()["done"]}
         print(f, J({k: REC[f][k] for k in ("jaw", "tube")}), flush=True); return REC[f]
     t0 = tape(s); a.induce(); have = listed(s, "induce"); pressed = []; REC[tag + " induce steps listed"] = have; print("induce steps in this case's list:", have, flush=True)
     for i in ("lash", "apnea", "reassess1"):
@@ -106,10 +106,10 @@ def capture(p, tag, w, h, dpr, which):
     r1 = shot("eyes-taped")
     ok(f"{tag}: no tape before the `eyes` step (induction drugs given; pressed in the list: {', '.join(pressed)}), and both strips shown as soon as `eyes` is pressed in the step list; the lids are closed under them", hidden(t0) and hidden(t1) and shown(t2) and t2["on"] and t2["eyesClosed"] == 1, J({"before": t1["shown"], "after": t2["shown"], "eyesClosed": t2["eyesClosed"], "steps": r1["done"]}))
     ok(f"{tag}: each strip lies on the figure's skin at every point of its grid, placed from the figure's own eye landmarks, and both are on the glass from the head of the bed", on_skin(t2) and all(q and q[2] and 0 < q[0] < w and 0 < q[1] < h for q in r1["tapeOnGlass"]), J({"fit": t2["fit"], "px": r1["tapeOnGlass"]}))
-    a.blade_in(which=which); t3 = tape(s); a.tube_in(); q9 = a.tk(); a.blade_out(); a.put_back(); r2 = shot("tube-held", 1500); th = tube_through(s) or {}; seat = r2["tube"]["seat"] or {}; bad = [x for x in th.get("hits", []) if x["mm"] <= 6]
+    a.blade_in(which=which); t3 = tape(s); a.tube_in(); q9 = a.tk(); a.blade_out(); a.put_back(); r2 = shot("tube-held", 1500); th = tube_through(s) or {}; fq = probe_frame(s); ag = agreement(fq); seat = {"k": 1 if (fq["jaw"] >= 1.15) else 0}; bad = [x for x in th.get("hits", []) if x["mm"] <= 6]
     ok(f"{tag}: laryngoscopy is not refused and nothing is scored for the tape; it stays on through laryngoscopy and intubation", shown(t3) and shown(r2["tape"]) and q9["tube"]["inMouth"], J({"tube": q9["tube"]["state"], "cm": q9["tube"]["depthCm"]}))
-    ok(f"{tag}: with the blade out the tube is drawn between the teeth: from 7 cm outside its teeth point to 6 mm inside, its shaft (centre line and eight lines round it at 0.9 of its radius) passes through none of the figure's skin or teeth; jaw held at {th.get('jaw')}", bool(th) and not bad and seat.get("k", 0) > 0.98, J({"hits": th.get("hits", [])[:8], "tongue_first_mm": th.get("firstTongue_mm"), "meshes": th.get("figureMeshes")}))
-    ok(f"{tag}: the mark at the teeth is still the model's depth ({r2['tube']['depthCm']} cm, {r2['tube']['state']}, unchanged by the blade coming out); the drawn tip's distance from the model's tip is reported ({seat.get('drawnTipFromModelMm')} mm, inside the neck)", abs(r2["tube"]["marksAtTeethCm"] - r2["tube"]["depthCm"]) < 0.06 and r2["tube"]["depthCm"] == q9["tube"]["depthCm"] and r2["tube"]["state"] == q9["tube"]["state"] and seat.get("drawnTipFromModelMm") is not None, J(seat))
+    ok(f"{tag}: with the blade out the tube is drawn between the teeth: from 7 cm outside its teeth point to 6 mm inside, its shaft (centre line and eight lines round it at 0.9 of its radius) passes through none of the figure's skin or teeth; jaw held at {th.get('jaw')} (8 Dec 2026: the tube is drawn on the airway model's own line, no longer displaced)", bool(th) and not bad and seat.get("k", 0) > 0.98, J({"hits": th.get("hits", [])[:8], "tongue_first_mm": th.get("firstTongue_mm"), "meshes": th.get("figureMeshes")}))
+    ok(f"{tag}: the mark at the teeth is still the model's depth ({r2['tube']['depthCm']} cm, {r2['tube']['state']}, unchanged by the blade coming out); the drawn tip, the visible end of the mesh, the cuff and the mark at the incisors agree with the model within 2 mm (8 Dec 2026: this assertion used to ask only that the 28 mm the drawn tip stopped short be reported)", abs(r2["tube"]["marksAtTeethCm"] - r2["tube"]["depthCm"]) < 0.06 and r2["tube"]["depthCm"] == q9["tube"]["depthCm"] and r2["tube"]["state"] == q9["tube"]["state"] and not ag, J({"disagreements": ag, "tip_mm": fq["drawn"]["tipToModelTip_mm"]}))
     REC[tag + " through"] = th
     if wide:
         for name, v in VIEWS.items(): s.ev(CAM, list(v)); shot(name, 700)

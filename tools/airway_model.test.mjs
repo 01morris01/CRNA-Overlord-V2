@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { bendRadius, anatomyFromGltf, anatomy, bladeStep, tubeFrom, tubeNew, tubeStep, aimPoint, zoneAt, leafHit, chordOf, arcOf, arcThrough, sweepOf, viewReport, ASSUME, assumptions, vec } from '../world/js/airway_model.js';
+import { lumenLen, bendRadius, anatomyFromGltf, anatomy, bladeStep, tubeFrom, tubeNew, tubeStep, aimPoint, zoneAt, leafHit, chordOf, arcOf, arcThrough, sweepOf, viewReport, ASSUME, assumptions, vec } from '../world/js/airway_model.js';
 
 const glbJson = (f) => { const b = fs.readFileSync(new URL('../assets/models/airway/' + f, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); };
 const LJ = glbJson('larynx_view.glb'), A = anatomyFromGltf(LJ), EJ = glbJson('ett_75.glb'), T = tubeFrom(JSON.parse(EJ.nodes.find((n) => n.name === 'ett').extras.ett));
@@ -139,6 +139,30 @@ test('the tube as drawn: one circle of its own radius through the teeth point an
   assert.ok(Math.abs(vec.dist(c.centre, s.tip) - s.bendR) < 1e-9 && Math.abs(vec.dist(c.centre, A.tubeEntry) - s.bendR) < 1e-9); assert.ok(Math.abs(arcOf(c.chord, s.bendR) - s.L) < 1e-5, 'in a lumen the drawn circle holds exactly the length that is through the teeth');
   const f = pass(GL, 0.1), cf = arcThrough(A, A.tubeEntry, f.tip, f.bendR); assert.equal(f.bendR, T.R, 'free in the mouth it is the tube\'s own radius'); assert.ok(Math.abs(arcOf(cf.chord, T.R) - f.L) < 1e-9);
   assert.ok(vec.dot(vec.sub(c.centre, vec.lerp(A.tubeEntry, s.tip, 0.5)), A.w) > 0, 'its centre is toward the patient\'s front');
+});
+
+test('8 Dec 2026: in a lumen the drawn circle passes through the gate (the cords), its arc is the depth at the teeth, and the length is continuous and increasing as the tip crosses the folds', () => {
+  // the tube conforms to the route: the circle through the teeth point, the gate and the tip. Before this the circle was through the teeth point and the tip only and went several millimetres off the gate.
+  for (const q of [0.01, 0.03, 0.06, 0.09, 0.103]) { const s = pass(GL, Lg + q + 0.004); const c = arcThrough(A, A.tubeEntry, s.tip, s.bendR, s.gate.p);
+    assert.ok(Math.abs(vec.dist(c.centre, s.gate.p) - s.bendR) < 5e-4, `the gate is on the circle at q = ${q}: ${vec.dist(c.centre, s.gate.p) - s.bendR}`); assert.ok(Math.abs(vec.dist(c.centre, s.tip) - s.bendR) < 1e-6 && Math.abs(vec.dist(c.centre, A.tubeEntry) - s.bendR) < 1e-6); assert.ok(Math.abs(arcOf(c.chord, s.bendR) - s.L) < 1e-5); }
+  const s = pass(GL, Lg + 0.001); let prev = -1; for (let q = 0; q <= 0.1; q += 0.002) { const l = lumenLen(A, s, A.tubeEntry, s.L - s.q, q); assert.ok(l > prev - 1e-9, 'increasing'); if (prev >= 0) assert.ok(l - prev < 0.0025, 'no jump of more than the step: ' + (l - prev)); prev = l; }
+  const g = pass(GL, 0.5 * Lg), f = pass(GL, Lg + 0.003, { from: g }); assert.ok(Math.abs(f.L - (arcOf(vec.dist(A.tubeEntry, f.gate.p), T.R) + 0.003)) < 0.003, 'the depth at the cords is the free arc to the gate, as before, to a few millimetres');
+});
+
+test('8 Dec 2026: the depth at the teeth is measured to wherever the tube crosses the incisors NOW (inp.entry); the same depth from a higher entry puts the tip shallower, and the route is decided from that entry', () => {
+  const up = vec.add(A.incU, vec.mul(vec.unit(vec.sub(A.incL, A.incU)), 0.006)); up[0] = -0.008;
+  const a = pass(GL, 0.22), b = tubeNew(); for (let i = 0; i < 110; i++) tubeStep(A, T, b, { dL: 0.002, entry: up, aim: GL, stylet: true, epiglottis: 1, glottisOpen: 1 });
+  assert.equal(a.state, 'tracheal'); assert.ok(b.q < a.q, `from the higher entry the same ${b.L} m puts the tip ${((a.q - b.q) * 1000).toFixed(1)} mm shallower`); assert.ok(a.q - b.q > 0.004 && a.q - b.q < 0.012);
+  const c = tubeNew(); for (let i = 0; i < 110; i++) tubeStep(A, T, c, { dL: 0.002, aim: GL, stylet: true, epiglottis: 1, glottisOpen: 1 }); tubeStep(A, T, c, { dL: 0, entry: up, aim: GL, stylet: true, epiglottis: 1, glottisOpen: 1 }); assert.ok(Math.abs(c.L - 0.22) < 1e-9, 'moving the entry does not change the depth at the teeth'); assert.ok(Math.abs(c.q - b.q) < 1e-6, 'and the tip is where that entry puts it');
+  const c0 = arcThrough(A, up, c.tip, c.bendR, c.gate.p); assert.ok(Math.abs(vec.dist(c0.centre, up) - c.bendR) < 1e-6 && Math.abs(arcOf(c0.chord, c.bendR) - c.L) < 1e-5);
+});
+
+test('8 Dec 2026: a tube drawn back above the folds with the epiglottis down retraces its way: it is not stopped by the leaf it already passed, and it is stopped by it again when advanced', () => {
+  const s = pass(GL, Lg + 0.08, { e: 1 }); assert.equal(s.state, 'tracheal');
+  const Ls = []; for (let L = s.L; L > 0.05; L -= 0.004) { tubeStep(A, T, s, { dL: -0.004, aim: GL, stylet: true, epiglottis: 0, glottisOpen: 1 }); Ls.push(s.L); assert.ok(!s.blocked, 'not blocked on the way out at ' + s.L); }
+  for (let i = 1; i < Ls.length; i++) assert.ok(Ls[i] < Ls[i - 1] + 1e-9 && Ls[i - 1] - Ls[i] < 0.0041, 'the depth falls by the step: no jump back to the leaf: ' + [Ls[i - 1], Ls[i]]);
+  assert.equal(s.route, 'pharynx'); let blocked = null; for (let i = 0; i < 80 && !blocked; i++) { tubeStep(A, T, s, { dL: 0.004, aim: GL, stylet: true, epiglottis: 0, glottisOpen: 1 }); blocked = s.blocked; }
+  assert.equal(blocked, 'epiglottis', 'advanced again with the epiglottis down it is stopped by it');
 });
 
 test('the view report counts and does not grade', () => {

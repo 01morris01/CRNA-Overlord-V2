@@ -165,12 +165,13 @@ export async function mountLarynxView({ world }) {
 
   const xs = { scr: null, cam: new THREE.PerspectiveCamera(15, 1, 0.02, 3), ghost: new THREE.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.13, depthWrite: false }), sig: '', at: 0, passes: 0, shown: 0, ms: 0, msSum: 0, err: null };
   const api = { name: 'larynxView', A, A0, holder, tools: [], mucosa, counts,
-    register, get registration() { return reg; },
+    register, get registration() { return reg; }, 
+    /** The figure's own tongue meshes (for the tube's clearance probe, js/or_tube.js kit.probe). */ get figureTongue() { return figTongue; },
     /** Asset frame <-> the room. */
     toAsset(vWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(vWorld).applyMatrix4(tmpM.copy(holder.matrixWorld).invert()); }, toWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).applyMatrix4(holder.matrixWorld); },
     dirToAsset(dWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(dWorld).transformDirection(tmpM.copy(holder.matrixWorld).invert()); }, dirToWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).transformDirection(holder.matrixWorld); },
     get matrixWorld() { holder.updateWorldMatrix(true, false); return holder.matrixWorld; },
-    /** Show the airway (a blade or a tube is in the mouth), and hide the figure's own tongue while a blade holds it. */
+    /** Show the airway (a blade or a tube is in the mouth), and hide the figure's own tongue while a blade holds it or a tube is seated (`bladePast` is true for either): the tongue drawn is then the asset's. */
     show(on, bladePast = false) { holder.visible = !!on && !!reg; if (!on && xs.scr && xs.scr.group.visible) { xs.scr.group.visible = false; xs.sig = ''; } for (const t of figTongue) t.visible = !(on && bladePast); },
     ORDER,
     morphs(m) { for (const k of Object.keys(mucosa.morphTargetDictionary)) if (m[k] != null) setM(k, m[k]); },
