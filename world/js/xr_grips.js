@@ -56,6 +56,8 @@ function qSlerp(a, b, t) { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3
  *  Hand-local numbers: axis = [a, v, f] direction of the instrument's long axis in the hand's frame; palm (power grips) = how far along the palm (fraction of wrist-to-knuckle
  *  length) the axis passes; touch = which digits' tips rest on the surface; curl = [MCP degrees, PIP degrees] a digit prefers when nothing stops it (null = keep the tracked shape).
  *  along = where on the instrument the palm or pinch sits, as metres from its hinge-side/machine-side end ('hinge') or fraction of its gripped length. */
+const T2 = { thumb: ['tip'], 'index-finger': ['tip'] }, T3 = { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'] }, T5 = { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'], 'ring-finger': ['tip'], 'pinky-finger': ['tip'] };
+const CURL_PINCH = { thumb: null, 'index-finger': null, 'middle-finger': [60, 75], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, CURL_PEN = { thumb: null, 'index-finger': null, 'middle-finger': [50, 60], 'ring-finger': [62, 82], 'pinky-finger': [66, 86] }, CURL_POW = { thumb: [35, 35], 'index-finger': [60, 80], 'middle-finger': [62, 82], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] };
 export const GRIPS = {
   scope: { id: 'scope', label: 'Laryngoscope handle', hand: 'left', type: 'power', release: 'either', wired: true, basis: 'engineering assumption / needs faculty review',
     note: 'Left-hand power (hammer) grip on the handle just below the blade hinge: the handle lies across the palm under the knuckles, slanted 22 degrees toward the index finger, four fingers wrap it, the thumb rests on the side of the handle toward the blade. Which face the palm is on is the tracked wrist\'s own twist.',
@@ -64,17 +66,86 @@ export const GRIPS = {
   tube: { id: 'tube', label: 'Tracheal tube', hand: 'right', type: 'pencil', release: 'either', wired: true, basis: 'engineering assumption / needs faculty review',
     note: 'Right-hand pencil-like hold about a third of the way along from the machine end: the tube lies between the pad of the thumb and the pad of the index finger, the middle finger supports it from below, the ring and little fingers are tucked. The tube end points the way the fingers point.',
     axis: [0.35, 0, 0.94], touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [50, 60], 'ring-finger': [62, 82], 'pinky-finger': [66, 86] }, signFixed: true },
-  syringe_barrel: { id: 'syringe_barrel', label: 'Syringe barrel', hand: 'either', type: 'pencil', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'Held by the barrel between thumb and two fingers (the flange against the first finger), as in docs/pilot/HANDS.md.', axis: [0.25, 0, 0.97], touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [50, 60], 'ring-finger': [62, 82], 'pinky-finger': [66, 86] }, signFixed: true },
-  syringe_plunger: { id: 'syringe_plunger', label: 'Syringe plunger (pull or push)', hand: 'either', type: 'pinch', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'Thumb pad on the thumb press (push) or thumb and a finger on the rod (pull): a pinch, released by the pinch alone.', axis: [0, 0, 1], touch: { thumb: ['tip'], 'index-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [60, 75], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFixed: true },
-  face_mask: { id: 'face_mask', label: 'Face mask (C and E hold)', hand: 'left', type: 'cee', release: 'either', wired: false, basis: 'needs faculty review', note: 'Thumb and index finger make a C round the mask collar, the other three fingers lie along the jaw (the E). Defined as data; no mask object feeds it yet.', axis: [1, 0, 0], touch: { thumb: ['tip'], 'index-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [30, 25], 'ring-finger': [30, 25], 'pinky-finger': [30, 25] }, signFree: true },
-  cuff_syringe: { id: 'cuff_syringe', label: 'Cuff syringe', hand: 'either', type: 'pencil', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'As the syringe barrel; the plunger is pushed with the thumb.', axis: [0.25, 0, 0.97], touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [50, 60], 'ring-finger': [62, 82], 'pinky-finger': [66, 86] }, signFixed: true },
-  stylet_pull: { id: 'stylet_pull', label: 'Stylet (pull out)', hand: 'either', type: 'pinch', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'Pinch on the stylet\'s ring and draw it straight back along the tube.', axis: [0, 0, 1], touch: { thumb: ['tip'], 'index-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [60, 75], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFixed: true },
-  circuit_connector: { id: 'circuit_connector', label: 'Circuit connector (15 mm)', hand: 'either', type: 'power', release: 'either', wired: false, basis: 'engineering assumption', note: 'Held in the whole hand like a small handle.', axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'], 'ring-finger': ['tip'], 'pinky-finger': ['tip'] }, curl: { thumb: [35, 35], 'index-finger': [60, 80], 'middle-finger': [62, 82], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFree: true },
-  vial: { id: 'vial', label: 'Drug vial', hand: 'either', type: 'power', release: 'either', wired: false, basis: 'engineering assumption', note: 'Held in the palm with the fingers round the body, neck toward the thumb.', axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'], 'ring-finger': ['tip'], 'pinky-finger': ['tip'] }, curl: { thumb: [35, 35], 'index-finger': [60, 80], 'middle-finger': [62, 82], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFree: true },
-  dial: { id: 'dial', label: 'Dial or knob (turn)', hand: 'either', type: 'rim', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'Thumb and index fingertips on the rim; the wrist\'s roll turns it (js/xr_hands.js).', axis: [0, 0, 1], touch: { thumb: ['tip'], 'index-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [60, 75], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFixed: true },
-  ecg_clip: { id: 'ecg_clip', label: 'ECG lead clip', hand: 'either', type: 'pinch', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'Pinched at the clip\'s jaws.', axis: [0, 0, 1], touch: { thumb: ['tip'], 'index-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [60, 75], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFixed: true },
-  probe: { id: 'probe', label: 'Oximeter probe', hand: 'either', type: 'pencil', release: 'pinch', wired: false, basis: 'engineering assumption', note: 'Held by its body between thumb and fingers.', axis: [0.25, 0, 0.97], touch: { thumb: ['tip'], 'index-finger': ['tip'], 'middle-finger': ['tip'] }, curl: { thumb: null, 'index-finger': null, 'middle-finger': [50, 60], 'ring-finger': [62, 82], 'pinky-finger': [66, 86] }, signFixed: true },
+  // ---- held THINGS (pilot/x3-grips2, 9 Dec 2026): every grip below names the SUB-MESH that is the grip body (never the whole bounding box: a probe's box includes its cable), the grip type, the hand(s), and where the grip sits on the body.
+  // `things` says which entries of the hands registry (js/hands.js) this grip draws, by the hand's mode: held (taken, rides the hand), pull / hold (a plunger, a button, a bag), turn (a knob), done (a press).
+  // `mode`: 'free' = the thing is carried RIGID with the tracked wrist through the grip frame (the thing follows the hand; the drawn wrist IS the tracked wrist); 'fixed' = the thing stays where it is and the hand is drawn ON it only while the tracked wrist is within
+  // `fixedReach` of the wrist the grip needs (so the glove does not leave the real hand by more than that); otherwise the tracked hand is drawn as it is and the existing ray and pinch logic act.
+  // `body`: meshes (names or patterns, under the thing's own node or under the node named by `node`), shape 'cyl' (radius = the `rq` quantile of the body vertices' distance from its axis inside `band`) or 'box' (the oriented box of the body's vertices: flat faces are exact),
+  // axis ('long' | 'thin' | a vector in the node's own frame), `band` = the share of the body's length along the axis where a hand may hold it, `at` = 'nearest' (the point of the band nearest the pinch).
+  // Every number is an ENGINEERING ASSUMPTION (a posture chosen so that the picture is plausible); clinical techniques are marked review: true (needs faculty review).
+  syringe_barrel: { id: 'syringe_barrel', label: 'Syringe barrel (3, 5, 10, 20 mL; the cuff syringe)', hand: 'either', type: 'tripod', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: [/^syr:/, 'air:syringe'] },
+    note: 'Held by the barrel between the thumb and two fingers (tripod), the tip pointing the way the fingers point; the ring and little fingers are tucked.',
+    body: { meshes: ['barrel_1'], shape: 'cyl', axis: [0, 0, 1], band: [0.3, 0.8], rq: 0.5, at: 'nearest' }, axis: [0.25, 0, 0.97], touch: T3, curl: CURL_PEN, signFixed: true },
+  syringe_plunger: { id: 'syringe_plunger', axisFromHand: true, label: 'Syringe plunger, pull (draw up)', hand: 'either', type: 'pinch', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { pull: [/^draw:/] },
+    note: 'Thumb and index finger pinch the plunger rod just in front of its thumb pad and draw it back; the hand moves with the rod. The other hand may steady the barrel.',
+    body: { node: 'plunger', meshes: ['plunger_2'], shape: 'cloud', axis: [0, 0, 1], band: [0.0, 0.12], at: 'nearest' }, axis: [0.1, 0, 0.99], touch: T2, curl: CURL_PINCH, signFixed: true },
+  syringe_push: { id: 'syringe_push', axisFromHand: true, label: 'Syringe plunger, push (at the IV port; the cuff syringe)', hand: 'either', type: 'thumbpush', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { hold: [/^push:/, 'air:cuff'] },
+    note: 'Thumb tip on the plunger\'s thumb pad, the four fingers curled beside the barrel (kept out of it and of the rod, not required to touch: a small hand cannot reach the barrel from the pad): the thumb stays on the pad as it goes in (re-solved every frame), the rest of the hand stays where it is.',
+    body: { root: 'syringe', parts: [{ id: 'barrel', node: null, meshes: ['barrel_1'], shape: 'cyl', band: [0.0, 0.5], rq: 0.4 }, { id: 'pad', node: 'plunger', meshes: ['plunger_2'], cap: 'rear', cloud: 0.014, live: true }, { id: 'rod', node: 'plunger', meshes: ['plunger_2'], shape: 'cyl', band: [0.1, 0.9], rq: 0.5, live: true }], axis: [0, 0, 1], at: 'axis' },
+    axis: [0.1, 0, 0.99], touch: { thumb: ['tip'] }, touchPart: { thumb: 'pad' }, live: ['thumb'], curl: { thumb: null, 'index-finger': [55, 70], 'middle-finger': [58, 75], 'ring-finger': [62, 82], 'pinky-finger': [66, 86] }, signFixed: true },
+  label: { id: 'label', label: 'Drug label (blank sticker)', hand: 'either', type: 'pinch', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: [/^lbl:/] },
+    note: 'Pinched by its short end between the pad of the thumb and the pad of the index finger, as a sticker is held.',
+    body: { meshes: ['label_blank'], shape: 'box', axis: 'long', band: [0.1, 0.45], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  face_mask: { id: 'face_mask', label: 'Face mask', hand: 'left', type: 'tripod', release: 'either', wired: true, basis: 'needs faculty review', mode: 'free', things: { held: ['air:mask'] }, review: true,
+    note: 'Free-held mask: thumb, index and middle finger on the 22 mm connector collar (the C-and-E hold on a face is NOT drawn: it needs a face to hold against).',
+    body: { meshes: ['connector'], shape: 'cloud', axis: 'long', band: [0.1, 0.9], at: 'nearest' }, axis: [0.25, 0, 0.97], touch: T3, curl: CURL_PEN, signFree: true },
+  circuit_connector: { id: 'circuit_connector', label: 'Breathing circuit Y-piece and elbow', hand: 'either', type: 'tripod', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: ['air:circuit'] },
+    note: 'Held by the Y-piece between the thumb and two fingers (the fork of the Y is not a cylinder: the body is the Y-piece\'s own sampled surface), the ring and little fingers tucked.',
+    body: { meshes: ['y_piece'], shape: 'cloud', axis: [1, 0, 0], band: [0.2, 0.8], at: 'nearest' }, axis: [0.25, 0, 0.97], touch: T3, curl: CURL_PEN, signFree: true },
+  ecg_clip: { id: 'ecg_clip', label: 'ECG lead clip (RA, LA, RL, LL, V)', hand: 'either', type: 'pinch', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: [/^ecg:/] },
+    note: 'Pinched at the clip body between the pad of the thumb and the pad of the index finger.',
+    body: { meshes: [/^lead_[A-Z]+_3$/], shape: 'cloud', unsigned: true, axis: 'long', band: [0.2, 0.8], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  probe: { id: 'probe', label: 'Oximeter probe', hand: 'either', type: 'tripod', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: ['spo2probe'] },
+    note: 'Held by the clip body (spo2_body_white: NOT the cable, NOT the whole bounding box) between the thumb and two fingers.',
+    body: { meshes: ['spo2_body_white'], shape: 'cloud', axis: 'long', band: [0.2, 0.8], at: 'nearest' }, axis: [0.25, 0, 0.97], touch: T3, curl: CURL_PEN, signFree: true },
+  bp_cuff: { id: 'bp_cuff', label: 'Blood pressure cuff', hand: 'either', type: 'pinch', release: 'pinch', wired: false, basis: 'engineering assumption', mode: 'none', things: { held: ['nibpcuff'] }, reason: 'the cuff is an open fabric shell 14 cm across: a pinch on a sheet that size put the thumb or index fingertip 6 to 28 mm off its surface, or a finger up to 8 mm inside it, in some of the three hand sizes (xr_grips2_check, 9 Dec); the sampled-surface grip below is kept as data and is NOT drawn: the plain tracked hand carries the cuff',
+    note: 'Held by pinching the cuff\'s rim between thumb and fingers (a bundle too wide to wrap).',
+    body: { meshes: ['nibp_cuff_fabric'], shape: 'cloud', axis: 'long', at: 'surface' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  tape_strip: { id: 'tape_strip', label: 'Eye-tape strip (from the roll, and the strip on a lid)', hand: 'either', type: 'pinch', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: ['tape:strip', /^tape:peel:/] },
+    note: 'Pinched by one end between thumb and index finger.',
+    body: { meshes: ['tape_strip', /^tape_peel_/], shape: 'box', axis: 'long', band: [0.05, 0.4], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  yankauer: { id: 'yankauer', label: 'Yankauer suction handle', hand: 'either', type: 'power', release: 'either', wired: true, basis: 'engineering assumption', mode: 'free', things: { held: ['suction:yankauer'] },
+    note: 'The rigid handle in the whole hand, four fingers round it, the thumb along it (the thumb vent is not modelled).',
+    body: { meshes: ['yank_handle'], shape: 'cyl', axis: [0, 0, 1], band: [0.25, 0.75], rq: 0.5, at: 'nearest' }, axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, touch: T5, curl: CURL_POW, signFree: true },
+  knob: { id: 'knob', axisFromHand: true, twistFree: true, label: 'Flow knob (O2, air, N2O)', hand: 'either', type: 'rim', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { turn: ['mach:o2', 'mach:air', 'mach:n2o'] },
+    note: 'Thumb and index fingertips on opposite sides of the knob\'s rim; the wrist\'s roll about its axis turns it (js/xr_hands.js), and a cylinder is the same under any roll.',
+    body: { meshes: [/^knob_o2$|^knob_air$|^anesthesia_machine_8$/], shape: 'cloud', axis: 'long', band: [0.0, 1.0], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  vaporizer_dial: { id: 'vaporizer_dial', axisFromHand: true, twistFree: true, label: 'Vaporizer dial (sevoflurane, isoflurane)', hand: 'either', type: 'rim', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { turn: ['mach:sevo', 'mach:iso'] },
+    note: 'Thumb and index fingertips on opposite sides of the dial\'s rim.',
+    body: { meshes: [/^sevo_dial_1$|^anesthesia_machine_6$/], shape: 'cloud', axis: 'thin', band: [0.0, 1.0], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  apl: { id: 'apl', axisFromHand: true, twistFree: true, label: 'APL (pop-off) valve knob', hand: 'either', type: 'rim', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { turn: ['mach:apl'] },
+    note: 'Thumb and index fingertips on opposite sides of the knob\'s rim.',
+    body: { meshes: ['apl_knob_1'], shape: 'cloud', axis: 'thin', band: [0.0, 1.0], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  selector: { id: 'selector', axisFromHand: true, label: 'Bag / vent selector (lever)', hand: 'either', type: 'pinch', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { done: ['mach:bagvent'] },
+    note: 'Pinched at the lever, thumb and index finger; the lever switches when the pinch closes.',
+    body: { meshes: ['bag_vent_switch'], shape: 'cloud', axis: 'long', band: [0.4, 1.0], at: 'nearest' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  flush: { id: 'flush', axisFromHand: true, twistFree: true, label: 'O2 flush button', hand: 'either', type: 'thumbpush', release: 'pinch', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { hold: ['mach:flush'] },
+    note: 'Thumb tip on the button, held down for as long as the pinch holds; the fingers curl.',
+    body: { meshes: ['o2_flush_1'], shape: 'cloud', axis: 'thin', band: [0.0, 1.0], at: 'nearest' }, axis: [0, 0, 1], touch: { thumb: ['tip'] }, curl: { thumb: null, 'index-finger': [60, 80], 'middle-finger': [62, 82], 'ring-finger': [64, 84], 'pinky-finger': [66, 86] }, signFree: true },
+  bag: { id: 'bag', axisFromHand: true, label: 'Reservoir bag (squeeze)', hand: 'either', type: 'pinch', release: 'either', wired: true, basis: 'engineering assumption', mode: 'fixed', fixedReach: 0.03, things: { hold: ['air:bag'] },
+    note: 'Squeezed by a pinch on the bag\'s surface (thumb and index finger across its thickness): the game squeezes the bag for as long as the pinch is held.',
+    body: { meshes: ['bag'], shape: 'cloud', axis: 'long', at: 'surface' }, axis: [0, 0, 1], touch: T2, curl: CURL_PINCH, signFree: true },
+  stylet_pull: { id: 'stylet_pull', label: 'Stylet ring (pull out)', hand: 'either', type: 'pinch', release: 'pinch', wired: false, basis: 'engineering assumption', mode: 'none', things: { done: ['air:stylet'] }, reason: 'a press that plays an animation: the ring leaves the tube at once, so there is no steady body to hold; the plain tracked hand is drawn',
+    axis: [0, 0, 1], touch: { thumb: ['tip'], 'index-finger': ['tip'] }, curl: CURL_PINCH, signFixed: true },
+  vial: { id: 'vial', label: 'Drug vial', hand: 'either', type: 'power', release: 'either', wired: false, basis: 'engineering assumption', mode: 'none', things: {}, reason: 'a vial is not a thing a hand takes in this game (the syringe docks on a fixed place on the cart): nothing to hold; the plain tracked hand is drawn',
+    axis: [Math.cos(rad(22)), 0, Math.sin(rad(22))], palmAt: 0.80, touch: T5, curl: CURL_POW, signFree: true },
+  vent_selector: { id: 'vent_selector', label: 'Ventilator mode selector (XR panel)', hand: 'either', type: 'poke', release: 'pinch', wired: false, basis: 'engineering assumption', mode: 'none', things: {}, reason: 'a flat panel in the room pressed with a pointing fingertip or the ray: there is no body to hold; the plain tracked hand is drawn',
+    axis: [0, 0, 1], touch: {}, curl: {}, signFree: true },
 };
+
+
+// ---------------------------------------------------------------- which grip draws which thing, and the shape of a body (pure: no three.js)
+/** The grip-table entry for a thing of the hands registry (js/hands.js id) held in a hand mode ('held' | 'pull' | 'hold' | 'turn' | 'done'), or null. */
+export function gripForThing(id, mode) { for (const g of Object.values(GRIPS)) { const list = g.things && g.things[mode]; if (list && list.some((q) => (q instanceof RegExp ? q.test(id) : q === id))) return g; } return null; }
+/** Principal axes of a set of points [x, y, z] (Jacobi on the covariance): [{ val, vec }] largest variance first. */
+export function pca3(pts) { const n = pts.length, c = [0, 0, 0]; for (const p of pts) { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; } c[0] /= n; c[1] /= n; c[2] /= n;
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (const p of pts) { const d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) A[i][j] += d[i] * d[j] / n; }
+  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let it = 0; it < 40; it++) { let p = 0, q = 1, mx = Math.abs(A[0][1]); if (Math.abs(A[0][2]) > mx) { p = 0; q = 2; mx = Math.abs(A[0][2]); } if (Math.abs(A[1][2]) > mx) { p = 1; q = 2; mx = Math.abs(A[1][2]); } if (mx < 1e-20) break;
+    const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), co = Math.cos(th), si = Math.sin(th);
+    for (let k = 0; k < 3; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = co * a - si * b; A[k][q] = si * a + co * b; } for (let k = 0; k < 3; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = co * a - si * b; A[q][k] = si * a + co * b; }
+    for (let k = 0; k < 3; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = co * a - si * b; V[k][q] = si * a + co * b; } }
+  return [0, 1, 2].map((i) => ({ val: A[i][i], vec: [V[0][i], V[1][i], V[2][i]] })).sort((x, y) => y.val - x.val); }
 
 // ---------------------------------------------------------------- the glove's proportions
 /** Typical adult hand ratios, used to size the drawn glove from the tracked hand's own length (wrist to middle fingertip). ENGINEERING ASSUMPTION, recalled from the
@@ -120,16 +191,37 @@ function chainPos(root, e1, e2, lens, a1, f2, kappa) { const dir = (a) => add(mu
 export function cylDist(cyl, q) { const t = clamp(dot(sub(q, cyl.p0), cyl.d), cyl.lo, cyl.hi); return dist(q, add(cyl.p0, mul(cyl.d, t))); }
 /** Samples of a posed chain that must stay outside the instrument: [point, radius, isTip, index]. */
 function samples(p, radii) { const mid = (i) => mul(add(p[i], p[i + 1]), 0.5), rm = (i) => (radii[i] + radii[i + 1]) / 2; return [[mid(0), rm(0), false], [p[1], radii[1], false], [mid(1), rm(1), false], [p[2], radii[2], false], [mid(2), rm(2), false], [p[3], radii[3], true]]; }
-/** Cost of one pose of a digit (mm squared): penetration is heavy, a touching digit's tip is pulled to the surface, the rest pulls toward a preferred curl. */
-function cost(cyl, p, radii, touchTip, prior, a1, f2, ranges) {
-  let c = 0, tipGap = 0; for (const [q, rr, isTip] of samples(p, radii)) { const gap = (cylDist(cyl, q) - cyl.r - rr) * 1000; if (gap < -0.2) c += 25 * (gap + 0.2) * (gap + 0.2); if (isTip) tipGap = gap; }
+
+// ---- a surface sampled as points with outward normals (a closed solid that is neither a cylinder nor a box: the probe's body): signed gap = distance to the nearest sample, negative when the point is on the inner side of that sample's normal
+const CELL = 0.006;
+function cloudPart(q, anchorL, axisL, nL, wL) { const n = q.pts.length / 3, pts = new Float64Array(n * 3), nrm = new Float64Array(n * 3), grid = new Map(), key = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791);
+  for (let i = 0; i < n; i++) { const pa = q.pts[3 * i], pn = q.pts[3 * i + 1], pw = q.pts[3 * i + 2], na = q.nrm[3 * i], nn = q.nrm[3 * i + 1], nw = q.nrm[3 * i + 2];
+    for (let k = 0; k < 3; k++) { pts[3 * i + k] = anchorL[k] + axisL[k] * (pa + (q.shiftA || 0)) + nL[k] * pn + wL[k] * pw; nrm[3 * i + k] = axisL[k] * na + nL[k] * nn + wL[k] * nw; }
+    const kk = key(Math.floor(pts[3 * i] / CELL), Math.floor(pts[3 * i + 1] / CELL), Math.floor(pts[3 * i + 2] / CELL)); let b = grid.get(kk); if (!b) grid.set(kk, b = []); b.push(i); }
+  let cx = 0, cy = 0, cz = 0; for (let i = 0; i < n; i++) { cx += pts[3 * i]; cy += pts[3 * i + 1]; cz += pts[3 * i + 2]; } const c = [cx / n, cy / n, cz / n]; let rr = 0; for (let i = 0; i < n; i++) rr = Math.max(rr, Math.hypot(pts[3 * i] - c[0], pts[3 * i + 1] - c[1], pts[3 * i + 2] - c[2]));
+  return { id: q.id, t: 'cloud', pts, nrm, grid, key, c, rad: rr, unsigned: !!q.unsigned, lo: q.along[0], hi: q.along[1], r: 0.01 }; }
+function cloudGap(P, q) { const ci = Math.floor(q[0] / CELL), cj = Math.floor(q[1] / CELL), ck = Math.floor(q[2] / CELL); let best = 1e9, bi = -1;
+  for (let r = 0; r <= 4; r++) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - r; k <= ck + r; k++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj), Math.abs(k - ck)) !== r) continue; const b = P.grid.get(P.key(i, j, k)); if (!b) continue;
+      for (const m of b) { const d = Math.hypot(q[0] - P.pts[3 * m], q[1] - P.pts[3 * m + 1], q[2] - P.pts[3 * m + 2]); if (d < best) { best = d; bi = m; } } } if (bi >= 0 && best <= r * CELL) break; }
+  if (bi < 0) return Math.max(0.02, Math.hypot(q[0] - P.c[0], q[1] - P.c[1], q[2] - P.c[2]) - P.rad);      // far from every sample: a guess that still falls toward the body
+  const sg = (q[0] - P.pts[3 * bi]) * P.nrm[3 * bi] + (q[1] - P.pts[3 * bi + 1]) * P.nrm[3 * bi + 1] + (q[2] - P.pts[3 * bi + 2]) * P.nrm[3 * bi + 2]; return P.unsigned ? best + 0.0012 : (sg < 0 && best < 0.02 ? -best : best); }      // a thin or open surface has no inside: the fingertips are kept 1.2 mm off it
+/** Signed gap from a point to one PART of a held thing (hand-local arrays): positive outside. A cylinder part { t: 'cyl', p0, d, lo, hi, r } (a capsule round the axis segment) or a box part { t: 'box', c, u: [u0, u1, u2], h: [h0, h1, h2] }
+ *  (an oriented box: the flat faces of a thin thing are exact, which a cylinder cannot give). 8 Dec 2026, pilot/x3-grips2. */
+export function partGap(P, q) {
+  if (P.t === 'cloud') return cloudGap(P, q);
+  if (P.t === 'box') { const d = sub(q, P.c), l = [Math.abs(dot(d, P.u[0])) - P.h[0], Math.abs(dot(d, P.u[1])) - P.h[1], Math.abs(dot(d, P.u[2])) - P.h[2]]; const out = Math.hypot(Math.max(l[0], 0), Math.max(l[1], 0), Math.max(l[2], 0)); return out + Math.min(Math.max(l[0], l[1], l[2]), 0); }
+  return cylDist(P, q) - P.r; }
+const gapAll = (parts, q) => { let g = 1e9; for (const P of parts) { const v = partGap(P, q); if (v < g) g = v; } return g; };
+/** Cost of one pose of a digit (mm squared): penetration of any part is heavy, a touching digit's tip is pulled to the surface of the part it touches, the rest pulls toward a preferred curl. */
+function cost(parts, own, p, radii, touchTip, prior, a1, f2) {
+  let c = 0, tipGap = 0; for (const [q, rr, isTip] of samples(p, radii)) { const gap = (gapAll(parts, q) - rr) * 1000; if (gap < -0.2) c += 25 * (gap + 0.2) * (gap + 0.2); if (isTip) tipGap = (partGap(own, q) - rr) * 1000; }
   if (touchTip) c += 4 * tipGap * tipGap; if (prior) c += 0.0035 * (sqr(deg(a1) - prior[0]) + sqr(deg(f2) - prior[1])); return { c, tipGap }; }
 const sqr = (x) => x * x;
 /** Solve one digit: grid search over the first bend and the second bend, then refine. Returns { a1, f2, joints, tipGapMm, cost }. */
-function solveDigit({ root, e1, e2, lens, radii, kappa, ranges, cyl, touchTip, prior }) {
-  let best = null; const tryAt = (a1d, f2d) => { const a1 = rad(a1d), f2 = rad(f2d), p = chainPos(root, e1, e2, lens, a1, f2, kappa), r = cost(cyl, p, radii, touchTip, prior, a1, f2, ranges); if (!best || r.c < best.c) best = { c: r.c, a1: a1d, f2: f2d, tipGap: r.tipGap }; };
-  for (let a = ranges.a1[0]; a <= ranges.a1[1]; a += 3) for (let f = ranges.f2[0]; f <= ranges.f2[1]; f += 3) tryAt(a, f);
-  const c0 = best; for (let s = 1.5; s >= 0.2; s /= 2) { const b0 = best; for (let da = -3; da <= 3; da += s) for (let df = -3; df <= 3; df += s) tryAt(clamp(b0.a1 + da, ranges.a1[0], ranges.a1[1]), clamp(b0.f2 + df, ranges.f2[0], ranges.f2[1])); } void c0;
+function solveDigit({ root, e1, e2, lens, radii, kappa, ranges, parts, own, touchTip, prior, coarse = false }) {
+  let best = null; const tryAt = (a1d, f2d) => { const a1 = rad(a1d), f2 = rad(f2d), p = chainPos(root, e1, e2, lens, a1, f2, kappa), r = cost(parts, own, p, radii, touchTip, prior, a1, f2); if (!best || r.c < best.c) best = { c: r.c, a1: a1d, f2: f2d, tipGap: r.tipGap }; };
+  const st = coarse ? 7 : 3; for (let a = ranges.a1[0]; a <= ranges.a1[1]; a += st) for (let f = ranges.f2[0]; f <= ranges.f2[1]; f += st) tryAt(a, f);
+  if (!coarse) for (let s = 1.5; s >= 0.2; s /= 2) { const b0 = best; for (let da = -3; da <= 3; da += s) for (let df = -3; df <= 3; df += s) tryAt(clamp(b0.a1 + da, ranges.a1[0], ranges.a1[1]), clamp(b0.f2 + df, ranges.f2[0], ranges.f2[1])); }
   const joints = chainPos(root, e1, e2, lens, rad(best.a1), rad(best.f2), kappa); return { a1: best.a1, f2: best.f2, joints, tipGapMm: best.tipGap, cost: best.c }; }
 
 /** Angles (degrees) of a TRACKED digit in the plane (e1, e2): used as the prior for a digit that keeps its shape. */
@@ -152,37 +244,70 @@ export function solveGrip(J, R, side, def, inst) {
   const T = handFrame(J, side); if (!T) return null; const S = handSize(J), Lp = S.Lp, rr = (n) => drawRadius(n, R && R[n], S.handLen), P = PROPORTIONS;
   const loc = {}; for (const n of JOINTS) if (J[n]) loc[n] = toLocal(T, J[n]);
   // the grip axis in the hand's frame, and where it passes
-  let axisL = unit(def.axis), anchorL;
+  let axisL = unit(def.axis), anchorL, eL = null;
+  { const th = loc['thumb-tip'], ix = loc['index-finger-tip']; if (th && ix) { const e0 = sub(th, ix), sep = len(e0); eL = sep < 0.008 ? unit([0.8, 0.45, -0.1]) : unit(e0); } }      // thumb tip to index tip, in the hand's frame: the line of a pinch
   if (def.axisExact) { axisL = unit(def.axis); anchorL = def.anchorL.slice(); }      // a held thing whose real axis and place were measured (js/xr_hands.js beginHeldGrip)
   else if (def.type === 'power') anchorL = [0, 0, def.palmAt * Lp];
-  else { const th = loc['thumb-tip'], ix = loc['index-finger-tip']; let e = sub(th, ix); const sep = len(e); e = sep < 0.008 ? unit([0.8, 0.45, -0.1]) : unit(e); axisL = unit(sub(axisL, mul(e, dot(axisL, e)))); anchorL = mul(add(sep > 0.03 ? add(ix, mul(e, 0.03)) : th, ix), 0.5); }      // between thumb and index fingertip (a grab is made with them together; an open hand is treated as if they were 3 cm apart)
+  else { const th = loc['thumb-tip'], ix = loc['index-finger-tip']; const e = eL, sep = len(sub(th, ix)); axisL = unit(sub(axisL, mul(e, dot(axisL, e)))); anchorL = mul(add(sep > 0.03 ? add(ix, mul(e, 0.03)) : th, ix), 0.5); }      // between thumb and index fingertip (a grab is made with them together; an open hand is treated as if they were 3 cm apart)
   let sign = inst.sign || 1; if (!inst.sign && inst.axisWorld) { const dw = dirWorld(T, axisL); sign = dot(dw, inst.axisWorld) >= 0 ? 1 : -1; } axisL = mul(axisL, sign);
+  const dirLocal = (w) => [dot(w, T.X), dot(w, T.Y), dot(w, T.F)];
+  if (def.axisFromHand && inst.axisWorld) { axisL = unit(dirLocal(inst.axisWorld)); sign = 1; }      // a FIXED thing cannot be turned toward the hand: the grip takes the hand as it arrives (the thing's axis seen from the hand), so the hand is not swung to meet it
+  // the thin direction of a flat thing (its faces face the thumb and the index finger): the pinch line made square to the axis, or the table's own direction
+  let nL = def.axisFromHand && inst.nWorld ? unit(dirLocal(inst.nWorld)) : def.thinL ? unit(def.thinL) : eL ? eL : [0, 1, 0]; nL = unit(sub(nL, mul(axisL, dot(nL, axisL)))); if (len(nL) < 0.5) nL = [0, 1, 0];
   const slab = slabLocal(loc, rr, S); if (def.type === 'power') anchorL[1] = palmClearance(loc, rr, anchorL, axisL, inst, slab);      // the axis lies where the palm's own spheres just touch it
-  const cyl = { p0: anchorL, d: axisL, lo: inst.along[0], hi: inst.along[1], r: inst.r };
-  const out = { loc: {}, axisL, anchorL, sign, tipGapsMm: {}, size: S, cyl, T0: T, digits: {} };
-  for (const n of ['wrist', 'thumb-metacarpal', ...FINGERS.map((f) => `${f}-metacarpal`), ...FINGERS.map((f) => `${f}-phalanx-proximal`)]) out.loc[n] = loc[n];      // the palm is rigid; knuckles are the roots of the fingers
-  const nL = [0, 1, 0];
-  for (const d of DIGITS) {
-    const names = chainNames(d); if (names.some((n) => !loc[n])) continue; const lp = names.map((n) => loc[n]), lens = [dist(lp[0], lp[1]), dist(lp[1], lp[2]), dist(lp[2], lp[3])], radii = names.map(rr), root = lp[0];
+  let wL = cross(axisL, nL);
+  // the parts of the held thing: coaxial cylinders and boxes along the one axis through the anchor (a syringe: barrel and thumb pad; a flat strip: one box)
+  const buildPartsAt = (defs, aL, xL, nLc, wLc) => defs.map((q) => { const lo = q.along[0], hi = q.along[1]; if (q.shape === 'cloud') return cloudPart(q, aL, xL, nLc, wLc); if (q.shape === 'box') return { id: q.id, t: 'box', c: add(aL, mul(xL, (lo + hi) / 2)), u: [xL, nLc, wLc], h: [(hi - lo) / 2, q.half[0], q.half[1]], lo, hi, r: q.half[0] };
+    return { id: q.id, t: 'cyl', p0: aL, d: xL, lo, hi, r: q.r }; });
+  const defs0 = inst.parts && inst.parts.length ? inst.parts : [{ id: 'body', shape: 'cyl', r: inst.r, along: inst.along }];
+  const nP = [0, 1, 0];
+  /** One digit solved against `parts` (hand-local), aiming at the axis through aL: { result of solveDigit, names } or null. */
+  const evalDigit = (d, parts, aL, xL, coarse = false) => {
+    const byId = Object.fromEntries(parts.map((q) => [q.id, q])), names = chainNames(d); if (names.some((n) => !loc[n])) return null; const lp = names.map((n) => loc[n]), lens = [dist(lp[0], lp[1]), dist(lp[1], lp[2]), dist(lp[2], lp[3])], radii = names.map(rr), root = lp[0];
     const restDir0 = sub(lp[1], lp[0]); let e1 = unit([restDir0[0], 0, restDir0[2]]);      // the digit's own direction in the palm plane
-    const touch = def.touch[d] ? true : false, lim = d === 'thumb' ? 70 : 22;
-    if (touch) { const reach = add(root, mul(e1, lens[0] + lens[1] * 0.6)), tq = dot(sub(reach, anchorL), axisL), q = add(anchorL, mul(axisL, clamp(tq, cyl.lo, cyl.hi))), dd = sub(q, root), dp = [dd[0], 0, dd[2]];
-      if (len(dp) > 1e-4) { const ang = Math.atan2(dot(cross(e1, unit(dp)), nL), dot(e1, unit(dp))); e1 = unit(rot(e1, nL, clamp(ang, -rad(lim), rad(lim)))); } }
-    const e2 = nL; const prior0 = def.curl[d]; const prior = prior0 === undefined ? null : prior0 === null ? anglesOf(lp, e1, e2) : prior0;
+    const touch = def.touch[d] ? true : false, lim = d === 'thumb' ? 70 : 22, own = (def.touchPart && byId[def.touchPart[d]]) || parts[0];
+    if (touch) { const reach = add(root, mul(e1, lens[0] + lens[1] * 0.6)), at = def.touchAt && def.touchAt[d] != null ? def.touchAt[d] : null, tq = at != null ? own.lo + at * (own.hi - own.lo) : dot(sub(reach, aL), xL), q = add(aL, mul(xL, clamp(tq, own.lo, own.hi))), dd = sub(q, root), dp = [dd[0], 0, dd[2]];
+      if (len(dp) > 1e-4) { const ang = Math.atan2(dot(cross(e1, unit(dp)), nP), dot(e1, unit(dp))); e1 = unit(rot(e1, nP, clamp(ang, -rad(lim), rad(lim)))); } }
+    const e2 = nP; const prior0 = def.curl[d]; const prior = prior0 === undefined ? null : prior0 === null ? anglesOf(lp, e1, e2) : prior0;
     const ranges = d === 'thumb' ? { a1: [-90, 100], f2: [-20, 80] } : { a1: [-20, 100], f2: [0, 115] }, kappa = d === 'thumb' ? 0.9 : 0.7;
-    const s = solveDigit({ root, e1, e2, lens, radii, kappa, ranges, cyl, touchTip: touch, prior });
-    names.forEach((n, k) => { out.loc[n] = s.joints[k]; }); out.digits[d] = { a1: s.a1, f2: s.f2, tipGapMm: s.tipGapMm, touch }; if (touch) out.tipGapsMm[d] = +s.tipGapMm.toFixed(2); }
+    return { names, touch, s: solveDigit({ root, e1, e2, lens, radii, kappa, ranges, parts, own, touchTip: touch, prior, coarse }) }; };
+  // A thing with flat sides (a box or a sampled surface) cares which way its faces face and where along itself it is held: try 8 twists about the axis, 3 slides along it and 4 lifts off the palm on a box of the body's size, keep the one whose touching digits cost least
+  // (a tripod round a probe cannot be had with the faces turned the wrong way: the index and middle fingers lie side by side across the knuckles), the thing kept off the palm's filling. Then the real part is solved at that twist and slide.
+  const flatDefs = defs0.some((q) => q.shape === 'box' || q.shape === 'cloud');
+  if (flatDefs && def.search !== false && def.type !== 'power' && !def.axisFromHand) {
+    const proxy = defs0.map((q) => (q.shape === 'cloud' ? { id: q.id, shape: 'box', half: q.half, along: q.along } : q)), cands = [];
+    for (let ti = 0; ti < 8; ti++) for (const sh of [-0.012, 0, 0.012]) for (const vs of [-0.015, 0, 0.015, 0.03]) { const nLc = unit(rot(nL, axisL, rad(ti * 45))), wLc = cross(axisL, nLc), aLc = add(add(anchorL, mul(axisL, sh)), [0, vs, 0]), pr = buildPartsAt(proxy, aLc, axisL, nLc, wLc); let c = 0;
+      for (const d of DIGITS) { if (!def.touch[d]) continue; const r = evalDigit(d, pr, aLc, axisL, true); if (r) c += r.s.cost; }
+      if (slab) { let inside = 0; const bx = pr[0]; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const pt = add(add(add(bx.c || aLc, mul(bx.u ? bx.u[0] : axisL, i * (bx.h ? bx.h[0] : 0.01))), mul(nLc, j * (bx.h ? bx.h[1] : 0.01))), mul(wLc, k * (bx.h ? bx.h[2] : 0.01))), e = sqr((pt[0] - slab.c[0]) / slab.h[0]) + sqr((pt[1] - slab.c[1]) / slab.h[1]) + sqr((pt[2] - slab.c[2]) / slab.h[2]); if (e < 1) inside++; } c += inside * 60; }
+      cands.push({ c, nLc, wLc, aLc }); }
+    cands.sort((x, y) => x.c - y.c); let best = cands[0];
+    if (defs0.some((q) => q.shape === 'cloud')) { let bc = 1e18; for (const cd of cands.slice(0, 5)) { const pr = buildPartsAt(defs0, cd.aLc, axisL, cd.nLc, cd.wLc); let c = 0; for (const d of DIGITS) { const r = evalDigit(d, pr, cd.aLc, axisL, true); if (r) c += r.s.cost; } if (c < bc) { bc = c; best = cd; } } }      // the best few on the box are tried on the real surface
+    nL = best.nLc; wL = best.wLc; anchorL = best.aLc; }
+  let parts = buildPartsAt(defs0, anchorL, axisL, nL, wL); const cyl = parts[0];
+  const out = { loc: {}, axisL, anchorL, nL, flat: parts.some((q) => q.t === 'box' || q.t === 'cloud'), exactN: parts.some((q) => q.t === 'cloud'), sign, tipGapsMm: {}, size: S, cyl, parts, T0: T, digits: {} };
+  for (const n of ['wrist', 'thumb-metacarpal', ...FINGERS.map((f) => `${f}-metacarpal`), ...FINGERS.map((f) => `${f}-phalanx-proximal`)]) out.loc[n] = loc[n];      // the palm is rigid; knuckles are the roots of the fingers
+  const solveOne = (d) => { const r = evalDigit(d, parts, out.anchorL, axisL); if (!r) return; const { names, s: sd, touch } = r;
+    names.forEach((n, k) => { out.loc[n] = sd.joints[k]; }); out.digits[d] = { a1: sd.a1, f2: sd.f2, tipGapMm: sd.tipGapMm, touch }; if (touch) out.tipGapsMm[d] = +sd.tipGapMm.toFixed(2); };
+  for (const d of DIGITS) solveOne(d);
+  /** Solve some digits again against parts that have moved (a plunger pushed in under a thumb that stays on its pad): the parts' ranges are along the same axis from the same anchor. */
+  out.redo = (digits, newDefs) => { parts = buildPartsAt(newDefs, out.anchorL, axisL, nL, wL); out.parts = parts; out.cyl = parts[0]; for (const d of digits) solveOne(d); };
   out.palm = { center: slab.c, half: slab.h };
   return out; }
 
 // ---------------------------------------------------------------- putting the solved hand on the instrument
 /** The hand's frame with the grip laid on the instrument: turned the least that puts the grip axis along the instrument's axis (u), anchored so the axis passes
  *  through the instrument's anchor point (g). Everything not forced keeps the tracked frame's rotation, so the wrist's twist about the axis and its swing are the person's. */
-export function fitFrame(T, sol, u, g) {
-  const dT = dirWorld(T, sol.axisL), ax = cross(dT, u), s = len(ax), c = clamp(dot(dT, u), -1, 1); let X = T.X, Y = T.Y, Z = T.Z;
-  if (s > 1e-9) { const k = unit(ax), ang = Math.atan2(s, c); X = rot(X, k, ang); Y = rot(Y, k, ang); Z = rot(Z, k, ang); } else if (c < 0) { X = mul(X, -1); Z = mul(Z, -1); }      // an exactly opposite axis cannot happen with the sign chosen by the tracked hand
+export function fitFrame(T, sol, u, g, n = null) {
+  const dT = dirWorld(T, sol.axisL); let X = T.X, Y = T.Y, Z = T.Z, swingDeg = 0;
+  if (n && sol.nL && sol.flat) {      // a flat thing: the axis AND its thin direction are laid along the held thing's own (the twist is the grip's, not the wrist's: the thing is carried rigid with the wrist afterwards, so nothing the person does is turned)
+    const nW0 = dirWorld(T, sol.nL), nW = unit(sub(nW0, mul(dT, dot(nW0, dT)))), A = [dT, nW, cross(dT, nW)], nt0 = unit(sub(n, mul(u, dot(n, u))));
+    let best = null; for (const sg of (sol.exactN ? [1] : [1, -1])) { const nt = mul(nt0, sg), B = [u, nt, cross(u, nt)], Rv = (v) => add(add(mul(B[0], dot(A[0], v)), mul(B[1], dot(A[1], v))), mul(B[2], dot(A[2], v))), tr = dot(B[0], A[0]) + dot(B[1], A[1]) + dot(B[2], A[2]), ang = Math.acos(clamp((tr - 1) / 2, -1, 1)); if (!best || ang < best.ang) best = { ang, Rv }; }
+    X = best.Rv(T.X); Y = best.Rv(T.Y); Z = best.Rv(T.Z); swingDeg = deg(best.ang); }
+  else { const ax = cross(dT, u), s = len(ax), c = clamp(dot(dT, u), -1, 1);
+    if (s > 1e-9) { const k = unit(ax), ang = Math.atan2(s, c); X = rot(X, k, ang); Y = rot(Y, k, ang); Z = rot(Z, k, ang); } else if (c < 0) { X = mul(X, -1); Z = mul(Z, -1); }      // an exactly opposite axis cannot happen with the sign chosen by the tracked hand
+    swingDeg = deg(Math.atan2(s, c)); }
   const F = mul(Z, T.sg), fr = { o: [0, 0, 0], X, Y, Z, F, sg: T.sg, side: T.side, q: qFromCols(X, Y, Z) }; fr.o = sub(g, dirWorld(fr, sol.anchorL));
-  return { frame: fr, swingDeg: deg(Math.atan2(s, c)) }; }
+  return { frame: fr, swingDeg }; }
 /** A frame from an origin and the three columns of its rotation. */
 export function frameFrom(o, X, Y, Z, sg, side) { return { o, X, Y, Z, F: mul(Z, sg), sg, side, q: qFromCols(X, Y, Z) }; }
 /** A blend of two frames (rotation by slerp). */
@@ -190,18 +315,21 @@ export function blendFrame(A, B, t) { const q = qSlerp(A.q, B.q, t), [X, Y, Z] =
 
 /** The per-hand state while an instrument is held: solve once, then every frame say where each joint is drawn. */
 export class HandGrip {
-  constructor(def, side) { this.def = def; this.side = side; this.sol = null; this.t = 0; this.holding = true; this.w = 0; this.last = null; this.swingDeg = 0; this.wristDevM = 0; }
+  constructor(def, side) { this.def = def; this.side = side; this.sol = null; this.t = 0; this.holding = true; this.final = false; this.w = 0; this.last = null; this.swingDeg = 0; this.wristDevM = 0; }
   /** J, R: tracked joints and radii now. rig: { now() -> { g, u } , inst } (the instrument's grip frame in the room). shift: the old "carry the glove by this much" vector or null. */
   update(dt, J, R, rig, shift = null, frameW = null, Tover = null) {
     const T = Tover || handFrame(J, this.side); if (!T) return null; const now = rig.now(); if (!now) return null;
-    if (!this.sol) { this.sol = solveGrip(J, R, this.side, this.def, { ...rig.inst, axisWorld: now.u, sign: this.def.signFixed ? 1 : 0 }); if (!this.sol) return null; }
+    if (!this.sol) { const t0 = typeof performance !== 'undefined' ? performance.now() : 0; this.sol = solveGrip(J, R, this.side, this.def, { ...rig.inst, axisWorld: now.u, nWorld: now.n, sign: this.def.signFixed && !this.def.axisFromHand ? 1 : 0 }); this.solveMs = typeof performance !== 'undefined' ? performance.now() - t0 : 0; if (!this.sol) return null; }
+    if (this.def.live && rig.live && this.sol.redo) { const nd = rig.live(); if (nd) this.sol.redo(this.def.live, nd); }      // a digit that stays on a part that moves (the thumb on the plunger's pad)
     this.t += dt; this.w = this.holding ? smooth(this.t / CFG.blend) : Math.max(0, this.w - dt / CFG.blend);
-    const fit = fitFrame(T, this.sol, now.u, now.g); this.swingDeg = fit.swingDeg; const T2 = shift ? { ...T, o: add(T.o, shift) } : T, D = blendFrame(T2, fit.frame, frameW == null ? this.w : frameW);      // frameW: 0 while the instrument is posed from the hand (the displayed wrist IS the tracked wrist), up to 1 when the game holds the instrument elsewhere
+    const fit = fitFrame(T, this.sol, now.u, now.g, this.def.twistFree ? null : now.n); this.swingDeg = fit.swingDeg; const T2 = shift ? { ...T, o: add(T.o, shift) } : T, D = blendFrame(T2, fit.frame, frameW == null ? this.w : frameW);      // frameW: 0 while the instrument is posed from the hand (the displayed wrist IS the tracked wrist), up to 1 when the game holds the instrument elsewhere
     this.wristDevM = dist(fit.frame.o, T.o); const pos = {};
     for (const n of JOINTS) { const lt = J[n] ? toLocal(T, J[n]) : null, lg = this.sol.loc[n] || lt; if (!lt && !lg) continue; pos[n] = toWorld(D, lerp(lt || lg, lg, this.w)); }
     const palmLocal = this.sol.palm; this.last = { pos, frame: D, palm: { c: toWorld(D, palmLocal.center), half: palmLocal.half, frame: D }, w: this.w, fitFrame: fit.frame }; return this.last; }
-  release() { this.holding = false; }
-  done() { return !this.holding && this.w <= 0; }
+  release() { this.holding = false; this.final = true; }
+  /** For a hand that is drawn on a FIXED thing only while it is within reach (a knob, a plunger at the port): on = the displayed hand goes to the grip, off = it goes back to the tracked hand; both over CFG.blend and from wherever it is now. */
+  setHolding(on) { if (on === this.holding || this.final) return; this.holding = on; if (on) { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (smooth(m) < this.w) lo = m; else hi = m; } this.t = (lo + hi) / 2 * CFG.blend; } }
+  done() { return !!this.final && this.w <= 0; }
 }
 
 // ---------------------------------------------------------------- the instruments in the room (reads the scene; does not change it)
