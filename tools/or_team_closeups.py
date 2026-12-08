@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
 
-OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3]; PH = [a for a in sys.argv[4:] if not a.startswith("-")] or ["dissection"]; os.makedirs(OUT, exist_ok=True); R = []
+OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3]; ARGS = [a for a in sys.argv[4:] if not a.startswith("-")] or ["dissection"]; PH = [a.replace("view:", "") for a in ARGS]; VIEW_ONLY = {a[5:] for a in ARGS if a.startswith("view:")}; os.makedirs(OUT, exist_ok=True); R = []
 CSS = "#caseHud, .mark, #orKitBar, #orKit, #vitalsStrip, #reachBar, .tip, #xrCard, #world > :not(#worldStage) { visibility: hidden !important; }"
 PIN = """async ([id, u]) => { const d = await import('/world/js/or_team_data.js'), S = __ov.periop.case.surgery; if (!S.on) S.start(0); if (!S._step) S._step = S.step; S.step = () => {}; S.eff = d.SURGERY.find((q) => q.id === id).at + u; S.mode = 'run'; S.phase = id; S.paused = false; }"""
 CAM = """([role, side, ang, dist, fov]) => { const W = __ov.world, S = window.__cc || (window.__cc = {}); S.role = role; S.side = side; S.ang = ang; S.dist = dist; S.fov = fov;
@@ -40,7 +40,7 @@ def frame(pg):
 with sync_playwright() as p:
     s = Session(p, PORT, ACC, "closeups", 1280, 720); s.open_case(start=True); pg = s.pg; s.wait(2000); pg.wait_for_function("__ov.periop.team.state().on", timeout=30000)
     data = s.ev("(async () => { const d = await import('/world/js/or_team_data.js'); return { script: d.SCRIPT, surgery: d.SURGERY.map(({ id, at }) => ({ id, at })) }; })()")
-    U = {"dissection": 60, "exposure": 70, "quiet": 40, "resume": 80, "closing": 20, "incision": 8}
+    U = {"dissection": 60, "exposure": 70, "quiet": 40, "resume": 80, "closing": 70, "incision": 8}
     for ph in PH:
         s.ev(PIN, [ph, U.get(ph, 60)])
         for _ in range(80):
@@ -49,14 +49,18 @@ with sync_playwright() as p:
         s.wait(900)
         s.ev("(css) => { let e = document.getElementById('teamHide'); if (!e) { e = document.createElement('style'); e.id = 'teamHide'; document.head.appendChild(e); } e.textContent = css; }", CSS)
         gap = s.ev("__ov.periop.team.fingerGap()")
-        for tag, role, side in (("surgeon-R", "surgeon", "R"), ("surgeon-L", "surgeon", "L"), ("scrub-L-scope", "scrub", "L")):
+        for tag, role, side in () if ph in VIEW_ONLY else (("surgeon-R", "surgeon", "R"), ("surgeon-L", "surgeon", "L"), ("scrub-L-scope", "scrub", "L")):
             gp = gap[role][side]
             for ang in ("side", "front"):
                 s.ev(CAM, [role, side, ang, 0.30, 38]); frame(pg); frame(pg); d = s.ev("window.__cc.d"); fn = os.path.join(OUT, f"closeup-{ph}-{tag}-{ang}.png"); pg.screenshot(path=fn)
                 digits = ""
                 if gp: ax_ = [gp["b"][i] - gp["a"][i] for i in range(3)]; nl_ = math.sqrt(sum(v * v for v in ax_)) or 1e-9; ax_ = [v / nl_ for v in ax_]; g_ = [(seg_dist(tp, [gp["a"][i] + ax_[i] * gp["hz"][0] for i in range(3)], [gp["a"][i] + ax_[i] * gp["hz"][1] for i in range(3)]) - gp["hr"]) * 1000 for tp in gp["tips"]]; digits = " gap mm (thumb, index, middle, ring, little) " + ", ".join(f"{v:.1f}" for v in g_)
                 ok(f"{ph} {tag} from the {ang}: camera 25 to 35 cm from the hand's grip point, picture {os.path.basename(fn)} taken", 0.25 <= d <= 0.35, f"{d * 100:.1f} cm; carries {gp['tool'] if gp else 'nothing (an empty hand)'};{digits}")
-        s.ev("window.__cc.role = null"); frame(pg)
+        s.ev("window.__cc && (window.__cc.role = null)"); frame(pg)
+        st = s.ev("__ov.periop.team.state()"); tb = st["table"]; fld = st["field"]      # the two room views of tools/or_team_check.py, at 1280 x 720: the anaesthetist's place (head of the bed) and the foot of the table
+        for nm, view in (("anaesthetist-place", (tb[0], tb[2] - 1.26, [fld[0], 1.2, fld[2]])), ("foot-of-table", (tb[0] + 0.3, tb[2] + 2.0, [tb[0], 1.2, tb[2] + 0.45]))):
+            s.ev("([x, z, l]) => __ov.world.standLook(x, z, l)", list(view)); s.wait(1200); frame(pg); fn = os.path.join(OUT, f"view-{ph}-{nm}.png"); pg.screenshot(path=fn)
+            ok(f"{ph}: the {nm} view taken, 1280 x 720 ({os.path.basename(fn)})", os.path.getsize(fn) > 20000 and pg.viewport_size == {"width": 1280, "height": 720}, f"{os.path.getsize(fn)} bytes")
     errs = [e for e in s.errs if "401" not in e]; ok("no page errors during the close-up run", not errs, errs[:3]); s.b.close()
 bad = [r for r in R if not r["ok"]]; json.dump(R, open(os.path.join(OUT, "or_team_closeups.json"), "w"), indent=1)
 print(f"\nor_team_closeups: {len(R) - len(bad)} of {len(R)} pass"); sys.exit(1 if bad else 0)
