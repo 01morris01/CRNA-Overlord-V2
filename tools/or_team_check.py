@@ -362,6 +362,8 @@ def doc_check():
 # ---------------------------------------------------------------------------------------------------------------------------------
 # MOTION: per phase, per figure, per hand: where the table says
 PIN = """async ([id, u]) => { const d = await import('/world/js/or_team_data.js'), S = __ov.periop.case.surgery; if (!S.on) S.start(0); if (!S._step) S._step = S.step; S.step = () => {}; S.eff = d.SURGERY.find((q) => q.id === id).at + u; S.mode = 'run'; S.phase = id; S.paused = false; }"""
+CLOSED = """() => { const g = __ov.periop.team.fingerGap(); let w = 0; for (const role of ['surgeon', 'scrub']) for (const sd of ['L', 'R']) { const q = g[role][sd]; if (!q || ['mesh', 'prepstick', 'dressing'].includes(q.tool)) continue; const a = q.a, b = q.b, L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L];
+  for (const p of q.tips) { const d = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], k = Math.max(q.hz[0], Math.min(q.hz[1], d[0] * u[0] + d[1] * u[1] + d[2] * u[2])); w = Math.max(w, Math.hypot(d[0] - u[0] * k, d[1] - u[1] * k, d[2] - u[2] * k) - q.hr); } } return w; }"""
 INSERTED = {"trocar", "scope", "grasper", "grasper2", "driver"}; SURFACE = {"scalpel", "prepstick", "suction", "dressing"}
 AMP = {"circle": 0.075, "cut": 0.02, "push": 0.03, "work": 0.02, "steady": 0.01, "stitch": 0.03, "smooth": 0.12, "write": 0.03, "open": 0.06, None: 0.0}
 PIC_U = {"handover": 4, "timeout": 20, "prep": 40, "drape": 40, "incision": 8, "exposure": 70, "dissection": 60, "quiet": 40, "resume": 80, "closing": 70, "dressing": 30, "done": 40}
@@ -447,7 +449,7 @@ def motion_check(p):
     st0 = s.ev("__ov.periop.team.state()"); tb = st0["table"]
     V_HEAD = (tb[0], tb[2] - 1.26, [tb[0], 1.2, tb[2] + 0.45]); V_FOOT = (tb[0] + 0.3, tb[2] + 2.0, [tb[0], 1.2, tb[2] + 0.45])
     ids = [q["id"] for q in data["surgery"]]; ats = {q["id"]: q["at"] for q in data["surgery"]}; ends = {ids[i]: (ats[ids[i + 1]] if i + 1 < len(ids) else data["end"]) for i in range(len(ids))}
-    results = {}; settle_times = []; slow = []; arm_miss = []; fing_miss = []; drape_miss = []; n_arm = n_fing = n_drape = 0; OPER = {"incision", "exposure", "dissection", "quiet", "resume", "closing"}
+    results = {}; settle_times = []; slow = []; arm_miss = []; fing_miss = []; drape_miss = []; n_arm = n_fing = n_drape = n_close = n_free = 0; free_miss = []; free_el = []; close_miss = []; close_stats = []; OPER = {"incision", "exposure", "dissection", "quiet", "resume", "closing"}
     for ph in ids:
         if os.environ.get("TEAM_PHASES") and ph not in os.environ["TEAM_PHASES"].split(","): continue
         L = ends[ph] - ats[ph]; cuts = {0.0, float(L)}
@@ -461,6 +463,9 @@ def motion_check(p):
                 q = s.ev("(() => { const t = __ov.periop.team.state(); return t.figs.every((f) => f.how.L === 'go' && f.how.R === 'go' && f.mode === 'work' && !f.walking && t.speaker === null) && t.figs.every((f) => ['L', 'R'].every((k) => Math.hypot(f.grips[k][0] - f.goals[k][0], f.grips[k][1] - f.goals[k][1], f.grips[k][2] - f.goals[k][2]) < 0.06)); })()")
                 if q: break
                 s.wait(400)
+            for _ in range(40):      # the fingers close over a number of frames after a tool is taken: wait (up to 16 s) until every tool hand's digits are within 5 mm of its handle, then measure whatever it is
+                if s.ev(CLOSED) <= 0.005: break
+                s.wait(400)
             s.ev("__ov.periop.team.resetFootErr()"); s.wait(900); settle_times.append(round(time.time() - t0, 1)); st = s.ev("__ov.periop.team.state()")
             if settle_times[-1] > 20: slow.append(f"{ph}@{u:.0f}s: " + ", ".join(f"{f['role']}.{k} {f['how'][k]} {math.dist(f['grips'][k], f['goals'][k]):.3f}" for f in st["figs"] for k in ("L", "R") if f["how"][k] != "go" or math.dist(f["grips"][k], f["goals"][k]) >= 0.06))
             if st["phase"] != ph: miss_all.append(f"u={u:.1f}: team phase is {st['phase']}")
@@ -471,9 +476,23 @@ def motion_check(p):
                     if ph in OPER and fig["role"] != "circ" and car:
                         n_arm += 1
                         if not (70 <= am["elbow"] <= 130) or am["vert"] > 45: arm_miss.append(f"{ph}@{u:.0f} {fig['role']}.{side} elbow {am['elbow']:.0f}, upper arm {am['vert']:.0f} from vertical")
+                    if not car:      # a free hand (nothing in it): resting on the drape, at the chest, or at the pendant: a relaxed bend, not a straight arm
+                        n_free += 1; free_el.append(am["elbow"])
+                        if not (40 <= am["elbow"] <= 135): free_miss.append(f"{ph}@{u:.0f} {fig['role']}.{side} elbow {am['elbow']:.0f}")
                     gp = gap[fig["role"]][side]
                     if gp:
                         n_fing += 1
+                        if fig["role"] != "circ" and car not in ("mesh", "prepstick", "dressing"):      # the whole-hand close on the handle (SURGICAL-TEAM.md section 7): measured from the page's fingertips, distances worked out HERE
+                            n_close += 1; ax_ = [gp["b"][i] - gp["a"][i] for i in range(3)]; nl_ = math.sqrt(sum(v * v for v in ax_)) or 1e-9; ax_ = [v / nl_ for v in ax_]; a_ = [gp["a"][i] + ax_[i] * gp["hz"][0] for i in range(3)]; b_ = [gp["a"][i] + ax_[i] * gp["hz"][1] for i in range(3)]; hr = gp["hr"]; g_ = [seg_dist(tp, a_, b_) - hr for tp in gp["tips"]]; why = []      # the handle: the axis from hz[0] to hz[1] behind and ahead of the grip
+                            for i_, nm_ in enumerate(("thumb", "index", "middle", "ring", "little")):
+                                if g_[i_] > 0.005: why.append(f"{nm_} {g_[i_] * 1000:.0f} mm off")
+                                elif g_[i_] < -0.002: why.append(f"{nm_} {-g_[i_] * 1000:.0f} mm inside")
+                            ab_ = [b_[i] - a_[i] for i in range(3)]; L2_ = sum(v * v for v in ab_) or 1e-9
+                            def perp(pt): t_ = max(0, min(1, sum((pt[i] - a_[i]) * ab_[i] for i in range(3)) / L2_)); v_ = [pt[i] - a_[i] - ab_[i] * t_ for i in range(3)]; n_ = math.sqrt(sum(x * x for x in v_)) or 1e-9; return [x / n_ for x in v_]
+                            th_ = perp(gp["tips"][0]); fm_ = [sum(perp(gp["tips"][i])[k] for i in (1, 2, 3, 4)) / 4 for k in range(3)]; fn_ = math.sqrt(sum(x * x for x in fm_)) or 1e-9; opp = sum(th_[k] * fm_[k] / fn_ for k in range(3))
+                            if opp > 0: why.append(f"thumb not opposing the fingers (cos {opp:+.2f})")
+                            close_stats.append((g_, opp))
+                            if why: close_miss.append(f"{ph}@{u:.0f} {fig['role']}.{side} {car}: " + ", ".join(why))
                         if min(gp["fingers"]) - 0.01 > 0.01: fing_miss.append(f"{ph}@{u:.0f} {fig['role']}.{side} {car}: nearest finger {min(gp['fingers']) * 100:.1f} cm from the handle axis")
                     act0 = [x for x in data["script"][ph][fig["role"]] if u < x[0]]; w0, tl0 = ((act0 or [data["script"][ph][fig["role"]][-1]])[0][1][side])
                     if fig["role"] != "circ" and not tl0 and w0 in ("edgeL", "edgeR", "umb", "umbSide", "portL", "portR", "umbHigh"):
@@ -502,14 +521,17 @@ def motion_check(p):
         ok(f"phase `{ph}`: each figure's hands, tool (in the right hand, its tip at the port or the field, within 5 cm of the hand), gaze and planted feet are where docs/pilot/SURGICAL-TEAM.md says, at {len(segs)} moment(s) of the phase", not miss_all, "; ".join(miss_all[:5]))
     stl = s.ev("__ov.periop.team.state().settle")
     stl = s.ev("__ov.periop.team.state().settle")
-    ok("every hand-over and pick-up settled by itself: no phase needed more than 30 s of real time to bring the hands and tools to the table's state, none was forced, and (measured in the page over the whole run) after every new pose, a goal that moved more than 6 cm between two frames, the grip was within 3 cm of it in under 2 s", max(settle_times) < 30 and s.ev("__ov.periop.team.state().forced") == 0 and stl["n"] > 30 and stl["max"] < 2.0, json.dumps({"max_settle_s": max(settle_times), "forced": s.ev("__ov.periop.team.state().forced"), "slow": slow, "poses_measured": stl["n"], "mean_pose_s": round(stl["sum"] / max(1, stl["n"]), 2), "max_pose_s": round(stl["max"], 2)}))
+    ok("every hand-over and pick-up settled by itself: no phase needed more than 30 s of real time to bring the hands and tools to the table's state, none was forced, and (measured in the page over the whole run) after every new pose, a goal that moved more than 6 cm between two frames, the grip was within 3 cm of it in under 2 s", max(settle_times) < 30 and s.ev("__ov.periop.team.state().forced") == 0 and stl["n"] > 30 and stl["max"] < 2.0, json.dumps({"max_settle_s": max(settle_times), "forced": s.ev("__ov.periop.team.state().forced"), "slow": slow, "poses_measured": stl["n"], "mean_pose_s": round(stl["sum"] / max(1, stl["n"]), 2), "max_pose_s": round(stl["max"], 2), "slowest_pose": stl.get("who")}))
     # ports and drape contact: the ports show when the table says
     ok(f"operating posture, {n_arm} tool-holding hands in the operating phases: elbow angle 70 to 130 degrees and upper arm within 45 degrees of vertical (measured from the shoulder, elbow and wrist joints)", not arm_miss, f"{len(arm_miss)} outside: " + "; ".join(arm_miss[:6]))
     ok(f"hands closed on handles, {n_fing} tool-holding hands: the nearest finger's FINGERTIP is within 1 cm of the handle's surface (axis distance minus a 1 cm handle radius). The rig has no tip bone: the fingertip is synthesised from the rig (the distal bone's point one segment beyond it, on the pad side), so this is stricter than the distal joint the assertion used before", not fing_miss, f"{len(fing_miss)} not: " + "; ".join(fing_miss[:6]))
+    mx_ = [max(c[0][i] for c in close_stats) * 1000 for i in range(5)] if close_stats else []; mn_ = [min(c[0][i] for c in close_stats) * 1000 for i in range(5)] if close_stats else []
+    ok(f"hands closed on the whole handle, {n_close} tool-holding hands (surgeon and scrub nurse, every phase sampled): the thumb is opposing the fingers, and the thumb and all four fingertips are within 5 mm of the handle's surface and none more than 2 mm inside it (axis distance minus the handle's radius)", n_close > 20 and not close_miss, f"{len(close_miss)} of {n_close} not: " + "; ".join(close_miss[:6]) + f" | gap range mm per digit (thumb..little) min {[round(v) for v in mn_]} max {[round(v) for v in mx_]}")
+    ok(f"resting free hands, {n_free} hands with nothing in them (on the drape, at the chest, at the pendant, on the count sheet's side): an elbow bend of 40 to 135 degrees (hands held up at the chest are bent by design), none hanging nearly straight (measured from the shoulder, elbow and wrist joints)", n_free > 20 and not free_miss, f"{len(free_miss)} outside: " + "; ".join(free_miss[:6]) + (f" | elbow range {min(free_el):.0f}..{max(free_el):.0f}" if free_el else ""))
     ok(f"no operator hand floats above the drape: {n_drape} hands the script puts on the drape (edge, or beside the field) are within 2 cm of the drape surface", not drape_miss, f"{len(drape_miss)} above: " + "; ".join(drape_miss[:6]))
     # the circulating nurse works at two places and walks between them with stepped feet
     cres = []
-    for ph, u, spot in (("exposure", 70, (1.55, 0.2)), ("dressing", 30, (1.75, 0.85))):
+    for ph, u, spot in (("exposure", 70, (1.45, 1.14)), ("dressing", 30, (2.05, 1.14))):
         s.ev(PIN, [ph, u]); tgt = None
         for _ in range(120):
             sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ"); um = sc["anchors"]["umb"]; tgt = (sc["table"][0] + spot[0], um[2] + spot[1])
@@ -517,6 +539,46 @@ def motion_check(p):
             s.wait(500)
         s.wait(800); sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ"); cres.append((ph, round(math.hypot(c["at"][0] - tgt[0], c["at"][2] - tgt[1]), 3), [o["role"] for o in sc["figs"] if o["role"] != "circ" and overlap(c["box"], o["box"])]))
     ok("the circulating nurse stands at the equipment (the pendant's side) from prep to closing and at the count sheet otherwise, reaching each spot within 5 cm by stepping (planted feet: the foot-slide test above runs on her too), and never inside another figure's box", all(r[1] < 0.05 and not r[2] for r in cres), json.dumps(cres))
+    # the circulating nurse's head against the ceiling pendant's bounding box at every place she stands (A, B, C), and her feet while she walks between places
+    PEND = """async () => { const T = await import('three'), b = new T.Box3(); let n = 0; __ov.world.scene.traverse((o) => { if (/^eq_pendant/.test(o.name) && o.visible) { b.expandByObject(o); n++; } }); return n ? { min: b.min.toArray(), max: b.max.toArray(), n } : null; }"""
+    pend = s.ev(PEND)
+    def head_gap(c):
+        hx, hy, hz = c["head"]; lo = (hx - 0.1, hy - 0.05, hz - 0.1); hi = (hx + 0.1, hy + 0.25, hz + 0.1)      # the head: a 20 cm box round the head bone, 5 cm below it and 25 cm above
+        return math.sqrt(sum(max(pend["min"][i] - hi[i], 0, lo[i] - pend["max"][i]) ** 2 for i in range(3)))
+    def at_spot(ph, u, spot):
+        s.ev(PIN, [ph, u]); c = None
+        for _ in range(160):
+            sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ"); um = sc["anchors"]["umb"]; tgt = (sc["table"][0] + spot[0], um[2] + spot[1])
+            if math.hypot(c["at"][0] - tgt[0], c["at"][2] - tgt[1]) < 0.03 and not c["walking"]: break
+            s.wait(400)
+        s.wait(700); sc = s.ev("__ov.periop.team.state()"); return next(f for f in sc["figs"] if f["role"] == "circ")
+    pgap = {}
+    if pend:
+        for nm, (ph, u, spot) in {"A (count sheet)": ("drape", 40, (2.05, 1.14)), "B (pendant)": ("dissection", 60, (1.45, 1.14)), "C (back table)": ("prep", 40, (1.75, 1.29))}.items():
+            c = at_spot(ph, u, spot); pgap[nm] = round(head_gap(c) * 100, 1)
+    ok("the circulating nurse's head keeps at least 15 cm clear of the ceiling pendant's bounding box (found in the scene by name `eq_pendant*`; her head a 20 cm box round the head bone, 5 cm below and 25 cm above it) at each place she stands: A, B and C", pend is not None and len(pgap) == 3 and all(v >= 15 for v in pgap.values()), json.dumps({"pendant_box": pend, "clearance_cm": pgap}))
+    WALK = """async () => { const f = __ov.periop.team.figs.find((q) => q.role === 'circ'), T = await import('three'), v = new T.Vector3(), L = window.__walk = { on: true, log: [] }; const tick = () => { if (!L.on) return; const o = [performance.now()]; for (const k of ['L', 'R']) { f.legs[k].ha.getWorldPosition(v); o.push(v.x, v.y, v.z); } f.bones.Head.getWorldPosition(v); o.push(v.x, v.y, v.z, f.step ? f.step.s : '', f.root.position.x, f.root.position.z); L.log.push(o); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
+    at_spot("drape", 40, (2.05, 1.14)); s.ev(WALK); s.ev(PIN, ["dissection", 60])
+    for _ in range(200):
+        sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ")
+        if not c["walking"] and not c["stepping"]: break
+        s.wait(250)
+    s.wait(600); lg = s.ev("(() => { window.__walk.on = false; return window.__walk.log; })()")
+    slide = 0.0
+    for k in ("L", "R"):
+        i0 = 1 if k == "L" else 4; seg = None
+        for row in lg:
+            if row[10] != k:
+                if seg is None: seg = [row[i0], row[i0 + 2]]
+                slide = max(slide, math.hypot(row[i0] - seg[0], row[i0 + 2] - seg[1]))
+            else: seg = None
+    steps = []; prev = ""
+    for row in lg:
+        if row[10] and not prev: steps.append(row[10])
+        prev = row[10]
+    walked = math.hypot(lg[-1][11] - lg[0][11], lg[-1][12] - lg[0][12]) if lg else 0
+    hmin = min((head_gap({"head": row[7:10]}) for row in lg), default=0) if pend else 1
+    ok("the circulating nurse walks between places (A to B) with alternating foot steps: at least 3 steps, no foot steps twice in a row, and a planted foot (the ankle, as drawn) does not slide more than 2 cm while it is planted; her head stays 15 cm or more clear of the pendant's box on the way", len(lg) > 20 and walked > 0.5 and len(steps) >= 3 and all(steps[i] != steps[i + 1] for i in range(len(steps) - 1)) and slide <= 0.02 and hmin >= 0.15, json.dumps({"min_head_clearance_cm_on_the_way": round(hmin * 100, 1), "frames": len(lg), "walked_m": round(walked, 2), "steps": "".join(steps), "max_planted_slide_cm": round(slide * 100, 1)}))
     fade = []
     for u in (5, 25, 60):
         s.ev(PIN, ["drape", u]); s.wait(1200); q = s.ev("(() => { const t = __ov.periop.team.state(); return [t.drapeOpacity, t.drape.drape]; })()"); fade.append((u, round(q[0], 2), q[1]))
@@ -530,7 +592,9 @@ def motion_check(p):
 
 
 with sync_playwright() as p:
-    ONLY = [a for a in sys.argv[4:] if not a.startswith("-")]
+    ONLY = [a for a in sys.argv[4:] if not a.startswith("-") and "=" not in a]
+    for a in sys.argv[4:]:
+        if a.startswith("phases="): os.environ["TEAM_PHASES"] = a[7:]      # e.g. phases=incision,exposure: only those phases of the `motion` part (for iterating)
     for name, fn in (("run", run), ("hook", hook_check), ("state", state_check), ("staged", staged_check), ("motion", motion_check), ("xr", xr_check)):
         if not ONLY or name in ONLY: fn(p)
     if not ONLY or "doc" in ONLY:

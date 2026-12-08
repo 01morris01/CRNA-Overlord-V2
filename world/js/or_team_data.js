@@ -47,7 +47,7 @@ export const UMB_BELOW_NOTCH = 0.42;
 export const PLACES = {
   surgeon: { at: [0.63, 0, 0], dz: 0.2, aim: [0, 0.2], face: 'field', file: 'surgeon' },      // the patient's LEFT, at the table's edge (the IV is in the patient's right arm; see the document, section 1b)
   scrub: { at: [-0.64, 0, 0], dz: 0.32, aim: [0, 0.32], face: 'field', file: 'scrub' },      // the patient's RIGHT, below the IV arm, holding the scope across the umbilicus
-  circ: { at: [1.75, 0, 0], dz: 0.85, file: 'circulator', aim: [0.95, 0.15], spots: { A: [1.75, 0.85], B: [1.55, 0.2], C: [1.75, 1.22] }, back: [1.75, 1.66] },      // C: at the back table (centre `back`), where the supply pack is opened
+  circ: { at: [2.05, 0, 0], dz: 1.14, file: 'circulator', aim: [0.95, 0.15], spots: { A: [2.05, 1.14], B: [1.45, 1.14], C: [1.75, 1.29] }, back: [1.75, 1.66] },      // C: at the back table (centre `back`), where the supply pack is opened
 };
 export const DRAPE = { margin: 0.06, window: [0.10, 0.08] };      // the drape's head-end edge is this far (m) past the lowest ECG lead site toward the feet (an ether-screen edge at the upper chest is conventional: engineering assumption, needs faculty review); the fenestration's half sizes (across, along) centred on the umbilicus
 
@@ -79,7 +79,7 @@ export const ANCHORS = {
   portR: [-0.04, 0, -0.04],
   tray: [0.0, 1.22, 0.38],           // FIELD-RELATIVE: the instrument tray over the patient's thighs, its post beyond the foot end of the table, x,y,z (y metres above the floor): a prop made in code (js/or_team.js), a simple stand-in
   monitor: [-1.05, 1.6, 0.95],       // the laparoscopy monitor: a screen on a stand at the patient's right and foot-ward (made in code), across the table from the surgeon, who stands on the patient's left
-  tower: [1.72, 1.30, 0.30],         // the pendant's controls / insufflator the circulating nurse works at (from spot B beside it); the room's pendant is at about (1.83, 0.37)
+  tower: [1.72, 1.30, 0.75],         // the pendant's controls / insufflator the circulating nurse works at (from spot B beside it, 0.25 m clear of its bounding box); the room's pendant's box spans x 1.31 to 2.35 and z 0.16 to 0.87 from the umbilicus
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
