@@ -298,7 +298,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
         if (hj.point.distanceTo(L.point) < S.misc.lossNear && (hj === h || !hj.mode)) { dg('hold-lost-outcome', { hand: L.hand, outcome: 'reattached', seconds: +L.t.toFixed(2), movedMm: +(hj.point.distanceTo(L.point) * 1000).toFixed(1) }); const fed = h.fedPos.clone(); if (hj !== h) moveHold(h, hj); hj.feedOff.copy(hj.point).sub(fed); hj.limbo = null; h.limbo = null; hj.closed = true; hj.lost = 0; hj.gClosed = true; hideGhost(L.hand); return; } } }
     if (L.t > S.misc.lossHold) giveUp(h); }
   function frame(dt) {
-    clock += dt; CFG.blend = S.misc.blend;
+    clock += dt; CFG.blend = S.misc.blend; world.xrTrackedHands = H.some((q) => q.drawn && ctrls[q.i].src && ctrls[q.i].src.hand);
     for (const h of H) if (h.limbo) limboStep(h);
     for (const h of H) { const c0 = ctrls[h.i]; if (h.limbo) continue; if (!c0.src && !gloves[h.i]) continue; ensure(h.i); read(h, dt); gripShift(h); const isHand = !!(c0.src && c0.src.hand), shown = c0.ray.visible && !!c0.src;
       if (!shown || !h.ok) { h.mark.visible = false; gloves[h.i].g.visible = false; standIns[h.i].g.visible = false; h.drawn = false;
@@ -334,7 +334,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     endSqueeze: (i) => { const h = H[i]; if (!h.mode) return false; end(h); return true; },
     active: (i) => !!H[i].mode,
     lost: (i) => { const h = H[i]; if (h.mode === 'feed' && h.gp) { enterLimbo(h); h.pend = null; h.sel = false; return; } if (h.mode) end(h, 'lost'); h.closed = false; h.pend = null; h.sel = false; },      // a source that disappears while it holds an instrument is a tracking loss (limbo), not a release
-    reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; h.limbo = null; h.gp = null; h.rig = null; h.fr = null; } for (const g of Object.values(ghosts)) g.g.visible = false; for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
+    reset: () => { for (const h of H) { if (h.mode) { try { end(h, 'reset'); } catch (e) { console.warn('xr hands', e); } } h.mode = null; h.closed = false; h.pend = null; h.sel = false; h.limbo = null; h.gp = null; h.rig = null; h.fr = null; } world.xrTrackedHands = false; for (const g of Object.values(ghosts)) g.g.visible = false; for (const h of H) h.mark.visible = false; for (const g of gloves) if (g) g.g.visible = false; for (const s of standIns) if (s) s.g.visible = false; },
     state: () => H.map((h) => ({ hand: ctrls[h.i].src ? handName(h.i) : null, mode: h.mode, thing: h.id, held: h.thing ? h.thing.id : null, closed: h.closed, pend: !!h.pend, sel: h.sel, pinchMm: h.pinchD == null ? null : +(h.pinchD * 1000).toFixed(1), point: h.point.toArray().map((v) => +v.toFixed(4)), joints: h.hasJoints, glove: !!(gloves[h.i] && gloves[h.i].g.visible), standIn: !!(standIns[h.i] && standIns[h.i].g.visible), steps: h.steps, pull: h.pull, tool: h.tool, gripGapM: +h.gap.toFixed(4), gripMark: !!h.mark.visible, gripAt: h.shift ? h.grip.toArray().map((v) => +v.toFixed(4)) : null, last: h.last })),
     /** Test hooks (tools/xr_grip_check.py): a synthetic hand size for a hand slot, and what the grip is doing. */
     testHand: (i, o) => { TEST[i] = { ...TEST[i], ...o }; },
