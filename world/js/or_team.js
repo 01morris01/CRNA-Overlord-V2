@@ -81,13 +81,16 @@ export function createTeam({ world }) {
     for (const f of figs) { const [dx, , dz] = PLACES[f.role].at; f.root.position.set(table.x + dx, table.y - 0.9, table.z + dz); f.home = f.root.position.clone();
       f.root.rotation.y = Math.atan2(table.x - f.root.position.x, (table.z + FIELD[2] * (f.role === 'circ' ? 0.3 : 1)) - f.root.position.z);
       f.tgt.L.set(0, 0, 0); f.tgt.R.set(0, 0, 0); f.started = false; f.back = 0; f.lean = 0; f.speakUntil = 0;
-      f.lit = world.place(f.root, { at: f.root.position.clone().add(V(0, 0.9, 0)), room, envI: 0.45, shadow: false }); f.placed = true; f.root.updateMatrixWorld(true); }
+      f.lit = world.place(f.root, { at: f.root.position.clone().add(V(0, 0.9, 0)), room, envI: 0.45, shadow: false }); f.placed = true; f.root.updateMatrixWorld(true);
+      f.blocks = [{ x: 0, z: 0, r: 0.22 }, { x: 0, z: 0, r: 0.2 }]; for (const b of f.blocks) world.actors.push(b); syncBlocks(f); }      /* a person is a pair of circles in the floor map (js/institute.js actors): trunk, and the chest leaning toward the field; engineering assumption, sized to the figure's visible footprint, checked by tools/movement_check.py */
     T.figs = figs; T.fieldW.set(table.x + FIELD[0], table.y - 0.9 + FIELD[1], table.z + FIELD[2]);
     if (P) { const d = buildDrape(P, table); T.drape = d; world.scene.add(d.grp); const mats = [d.drape.material, d.prep.material]; world.patchDynamic(mats, T.drapeLight ||= world.newLight()); world.lightAt(T.drapeLight, table.clone().add(V(0, 0.3, 0.4)), room); for (const m of mats) { m.userData.room = room; m.userData.envI = 0.4; world.dynMats.push(m); } T.mats = mats; }
     T.on = true; T.ready = true; T.lines = C && C.surgery ? C.surgery.lines.length : 0; T.speaker = null; T.phase = 'waiting'; return true;
   };
+  /** Put a figure's two floor circles where its body is now: one at the root, one 0.2 m ahead of it (the direction it faces). */
+  function syncBlocks(f) { if (!f.blocks) return; const r = f.root, sx = Math.sin(r.rotation.y), cz = Math.cos(r.rotation.y); f.blocks[0].x = r.position.x; f.blocks[0].z = r.position.z; f.blocks[1].x = r.position.x + sx * 0.2; f.blocks[1].z = r.position.z + cz * 0.2; }
   T.end = function end() {
-    for (const f of T.figs) { try { world.unplace(f.root); } catch (e) { /* gone already */ } }
+    for (const f of T.figs) { if (f.blocks) { for (const b of f.blocks) { const i = world.actors.indexOf(b); if (i >= 0) world.actors.splice(i, 1); } f.blocks = null; } try { world.unplace(f.root); } catch (e) { /* gone already */ } }
     if (T.drape) { world.scene.remove(T.drape.grp); for (const m of T.mats) { const i = world.dynMats.indexOf(m); if (i >= 0) world.dynMats.splice(i, 1); } T.drape.drape.geometry.dispose(); T.drape.prep.geometry.dispose(); T.drape = null; }
     T.figs = []; T.on = false; T.ready = false; T.C = null; T.P = null;
   };
@@ -150,7 +153,7 @@ export function createTeam({ world }) {
     if (T.speaker && t > T.speakEnd) T.speaker = null;
     const showPrep = SURGERY.findIndex((p) => p.id === ph.id) >= SURGERY.findIndex((p) => p.id === 'prep') || (C && C.kind === 'emergence'), showDrape = SURGERY.findIndex((p) => p.id === ph.id) >= SURGERY.findIndex((p) => p.id === 'drape') && !(ph.id === 'done' && sT > 940) || (C && C.kind === 'emergence');
     if (T.drape) { T.drape.prep.visible = !!showPrep; T.drape.drape.visible = !!showDrape; }
-    for (const f of T.figs) poseFig(f, dt, t, ph, T.speaker === f.role);
+    for (const f of T.figs) { poseFig(f, dt, t, ph, T.speaker === f.role); syncBlocks(f); }
   };
   T.state = function state() {
     const box = (o) => { const b = new THREE.Box3().setFromObject(o, true); return { min: b.min.toArray(), max: b.max.toArray() }; };

@@ -27,9 +27,12 @@ function step(C, op) { const [k, ...r] = op.split(':');
 const SKIP = new Set(['t', 'running', 'lifecycle', 'speed', 'cricoidPressureActive', 'tofCheckCount', 'undoableDoses']);
 const print = (C) => { const s = C.runner.snapshot(); return JSON.stringify(Object.entries(s).filter(([k, v]) => !SKIP.has(k) && (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string'))); };
 const upTo = async (i) => { const C = await createCase(entry, { sequence: 'standard', fetchImpl: nodeFetch }); for (const op of PLAN.slice(0, i)) step(C, op); return C; };
+// "ready" starts the surgical team's timeline (js/cases.js C.surgery): the time-out, prep and draping come first at stimulus 0, so its effect on the engine
+// arrives only when the table's first non-zero stimulus has begun to ramp. Wait until then (+30 s), so the label is tested where it is true, not at 20 s.
+const { SURGERY } = await import(new URL('world/js/or_team_data.js', ROOT)), firstStim = SURGERY.find((p) => p.stim > 0), READY_WAIT = firstStim.at + firstStim.ramp + 30;
 const seen = new Set(), wrong = [], rows = [];
 for (let i = 0; i < PLAN.length; i++) { const op = PLAN[i]; if (!op.startsWith('a:')) continue; const id = op.slice(2); if (seen.has(id)) continue; seen.add(id);
-  const A = await upTo(i), B = await upTo(i), same0 = print(A) === print(B), r = B.act(id); wait(A, 20); wait(B, 20);
+  const A = await upTo(i), B = await upTo(i), same0 = print(A) === print(B), r = B.act(id), after = id === 'ready' ? READY_WAIT : 20; wait(A, after); wait(B, after);
   const changed = print(A) !== print(B), says = ACTION_EFFECT[id] === 'simulated'; rows.push({ id, ok: r.ok, changed, table: ACTION_EFFECT[id] });
   if (!same0 || changed !== says || (says && !r.ok)) wrong.push(`${id}: table ${ACTION_EFFECT[id]}, engine ${changed ? 'changed' : 'unchanged'}${r.ok ? '' : ' (refused: ' + r.say + ')'}${same0 ? '' : ' (runs not reproducible)'}`); }
 ok('the walk reached every action the room offers', Object.keys(ACTIONS).every((id) => seen.has(id)), Object.keys(ACTIONS).filter((id) => !seen.has(id)).join(' '));
