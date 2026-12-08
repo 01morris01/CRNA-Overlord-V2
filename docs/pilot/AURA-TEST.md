@@ -1,0 +1,53 @@
+# First run on the XREAL Aura: what to do and what it records
+
+8 December 2026. Everything described here was built and checked in an EMULATOR (IWER, `tools/xr_diag_check.py`). Nothing has been seen on a device. Four things stay separate: **emulated result** (the check), **physical-device result** (none yet), **your visual acceptance** (none), **faculty review** (none). The numbers the diagnostics show on the glasses are the first physical-device results.
+
+## Before you put the glasses on
+
+1. Open the game on the staging address in the Aura's browser and sign in (the log is sent under your account; signed out, it stays on the glasses only).
+2. Optional, for the settings and the resolution and foveation presets: open the page with `?xrdev=1` at the end of the address. Without it the adjusters are hidden and the defaults apply.
+3. Start a case from a pre-op bay as usual ("With the step list"), then **Enter XR** and choose See-through (AR). VR works too; the log says which one you ran.
+
+## The sequence (about 20 minutes)
+
+The diagnostics are opened from the case panel: **Diagnostics** (bottom row, beside Leave XR). The panel stands about 1 m in front of you; **Bring panel to me** moves it. Pages: Numbers, Events, Settings, Calibrate, Display. Every run has a code such as `KVN-482` in the top right: say it when you report.
+
+| # | Do this | What it records |
+|---|---|---|
+| 1 | **Numbers.** Read the page once with your hands still. | The commit the server is running, session mode, blend mode, features granted, framebuffer and per-eye size, field of view and pixels per degree, frame rate, 1% low, worst frame, stalls, CPU time, draw calls, triangles, heap, hands tracked. Anything the browser does not give reads "unavailable: <reason>". |
+| 2 | **Calibrate** (about 2 minutes, hands only, no squeeze). Touch five glowing balls with your index fingertip; pinch a small ball and carry it to a pad; pinch it and open your fingers as slowly as you can; turn a dial to three marks. After each part press how the DRAWN fingertip sat against your REAL one: On it, Short, Long, Left, Right, Above, Below, Can't tell. Point at an answer and pinch. | For each touch: the 3D distance from the drawn fingertip to the ball's middle and its split into right, up and forward. For each pinch: the gap between your fingertips at the grab and at the release, and the distance of the drop from the pad. For the slow open: the gap at which the release fired and the gap trace. For the dial: the angle error at each mark. Your four answers. All with the active settings. |
+| 3 | **Display.** Read the legibility card at about 1 m and press the number of the smallest row you can read clearly. Repeat after each preset change (developer mode: scale presets need you to leave XR and enter again; foveation acts at once). | Which row, its size in pixels, millimetres and arcminutes at the measured distance, and the scale, foveation and framebuffer in force. After a foveation change it also logs the frame statistics ten seconds later. |
+| 4 | **Pick up.** Close the panel. Pinch the oximeter probe and put it on the patient's finger by opening your hand over it. | A `pinch` event: which hand, the gap, how far from the thing; a `release` event with the gap and where it went. |
+| 5 | **Syringe handling.** Drugs are drawn up in XR at the cart: pinch a vial to dock it, pinch an empty syringe, pinch the plunger rod and pull back to draw, then label it. In the room: take the syringe by its barrel, pull the plunger by pinching its rod, push the plunger at the IV port. | Each attempt with the distance from your pinch to the part it took, or, when it took nothing, the nearest things and how far; a refusal carries the game's own reason. |
+| 6 | **Mask.** Pick up the mask and place it. | As 4. |
+| 7 | **Blade and tube.** Pinch the laryngoscope by its handle and the tube by its grip. | As 4, plus the "hand lost while holding" event if tracking drops mid-hold. |
+| 8 | **Circuit.** Pick up the breathing circuit and connect it. | As 4. |
+| 9 | **Machine adjustments.** Poke the bag/vent selector; pinch and hold the flush; pinch an oxygen knob and roll your wrist; press a button on the ventilator panel. | Pokes (distance from fingertip to the button's middle), pokes that came near and missed, wrist-turn steps. |
+| 10 | **Case completion.** Work through the step list and end the case. | Each step as it is ticked, stalls (long frames, with the files that were loading), tracking losses with their duration. |
+
+You can reopen **Calibrate** or **Display** at any point; nothing else in the game changes while the calibration runs.
+
+## Getting the log out (no download needed)
+
+- **Send log** on the panel posts it to the game's own server, signed in (`<data>/xr-diag/`, newest 60 per account, 2 MB limit). The panel shows the code and "Sent".
+- Leaving XR sends it by itself, and a copy stays on the glasses.
+- After leaving XR, on the flat page: **Enter XR** card, then **XR diagnostics (last run)**: it shows the code and summary, can fetch the last log from the server, resend it, or show the JSON.
+- The log holds the build, device, settings, events and one sample a second. It holds no password, token, user name or display name; the server refuses a log with such a field.
+
+## What the log needs from the device, and what it cannot have
+
+Needed from the device (these are the measurements the first run is for): immersive mode and blend mode; features granted; framebuffer size, per-eye viewport, field of view (from the projection matrix) and native scale; whether `fixedFoveation` reads back; `session.frameRate` and `supportedFrameRates`; frame times from the XR frame timestamps; draw calls, triangles, geometries and textures from the renderer; JS heap; whether the hand joints are present for each hand; tracking losses and their length; pinch gaps; drawn-fingertip errors; the stalls and what was loading; your answers.
+
+Unavailable, said as such in the panel and the log when the browser does not give them:
+
+- **GPU frame time**: only through `EXT_disjoint_timer_query_webgl2`; the log says whether the extension was found and how many queries answered.
+- **CPU time per frame** is an approximation: the time from the frame's start to the end of the draw submit (JS only).
+- **Compositor, display and motion-to-photon latency, pose prediction error**: WebXR gives no timing beyond frame timestamps.
+- **Per-joint tracking confidence**: WebXR gives joint poses and radii only.
+- **JS heap**: only if `performance.memory` exists (Chrome has it; the log says if not).
+- **Temperature and battery**: not exposed.
+- **Whether the drawn fingertip is on your real one**: not measurable by the browser; it is your answers.
+
+## Settings you can change in developer mode
+
+Grab reach (7 cm), reach for buttons and places (5 cm), reach for a place to put things (10 cm), laryngoscope and tube reach (6 cm), poke reach (14 mm), how long a lost hand keeps what it holds (0.3 s), pinch closes under (25 mm), pinch opens over (45 mm), poke lock-out (0.25 s), grab-not-button distance (30 mm), wrist roll per step of a knob (20 degrees), pinch distance that takes an instrument grip (35 mm). All are engineering assumptions, not clinical numbers. Each row has Reset; **Reset ALL** also clears the presets. The active values and which differ from the defaults are in every log.
