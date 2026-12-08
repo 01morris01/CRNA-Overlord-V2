@@ -20,7 +20,7 @@ export function makeProbe(env) {
   /** Draw exactly where the state says, with no easing (a measurement must not depend on frame time). */
   function settle() {
     const ctx = env.ctx(), st = env.st(); if (!ctx || !ctx.P || !st) return false; const P = ctx.P, sc = st.scope, tb = st.tube;
-    st.jaw = env.jawWant(); if (st.tube.where === 'mouth') env.refresh(); if (P.morph) P.morph('jawOpen', st.jaw); P.root.updateWorldMatrix(true, true);
+    st.jaw = env.jawWant(); if (st.tube.where === 'mouth') { env.refresh(); env.dentNow(); } if (P.morph) P.morph('jawOpen', st.jaw); P.root.updateWorldMatrix(true, true);
     if (sc.where === 'mouth') { env.scopePose(env.cp, env.cq); env.scope().position.copy(env.cp); env.scope().quaternion.copy(env.cq); }
     if (tb.where === 'mouth') { env.tubePose(env.cp, env.cq); tube.position.copy(env.cp); tube.quaternion.copy(env.cq); tube.scale.setScalar(1); }
     view.morphs(env.last().morphs); P.root.updateWorldMatrix(true, true); tube.updateMatrixWorld(true); return true;
@@ -117,7 +117,7 @@ export function makeProbe(env) {
   function tongueClear() {
     settle(); const st = env.st(), m = st.tube.m, t = tongues(), s1 = ETT.LEN, tc = teethCross(), s0 = Math.max(0, tc ? tc.s - 0.004 : ETT.LEN - m.L - 0.004);
     // the figure's own tongue is a closed solid hidden by the game while a blade or a tube is in the mouth; it is reported (figureVisible says whether it is drawn) but the tongue seen through the mouth is the asset's
-    return { asset: clearance(t.asset, s0, s1), figure: clearance(t.figure, s0, s1), assetTris: t.asset.length, figureTris: t.figure.length, figureVisible: view.figureTongue.some((o) => o.visible) };
+    const asset = clearance(t.asset, s0, s1); return { asset, penetrates: !!asset && asset.min_mm != null && asset.min_mm < 0.5, figure: clearance(t.figure, s0, s1), assetTris: t.asset.length, figureTris: t.figure.length, figureVisible: view.figureTongue.some((o) => o.visible), dented: view.tongueDented, refined: view.refined };
   }
 
   // ---- the diagnostic section: every drawn surface cut by the plane x = x0 (asset frame), as segments [y1, z1, y2, z2] in mm

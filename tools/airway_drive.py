@@ -101,6 +101,11 @@ class Airway:
             if not (b.count() and b.is_visible()): return (None, self.tk())
             b.scroll_into_view_if_needed(); bb = b.bounding_box(); x, y = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2; how = "in-reach row"
         self.down(x, y); self.s.wait(ms); mid = self.tk(); self.up(); self.s.wait(450); return (how, mid)
+    def _reach_row(self, thing):
+        b = self.pg.locator(f'#reachBar button[data-id="{thing}"]')
+        if b.count() and b.is_visible():
+            b.scroll_into_view_if_needed(); b.tap() if self.s.mobile else b.click(); self.s.wait(550); return "in-reach row"
+        return None
     def put_back(self): self.s.ev("(() => { const b = document.querySelector('.hheld [data-back]'); if (b) b.click(); })()"); self.s.wait(500)
 
     # ---- the laryngoscope to the lips: dragged on the picture
@@ -171,6 +176,7 @@ class Airway:
     def finish(self, cuff_ms=700):
         """Syringe on the pilot balloon and held (cuff up), then the stylet out, then the circuit onto the tube (the order the owner directed, 2 Dec 2026). Returns how each was reached."""
         how = {"syringe": self.take("air:syringe")}; how["pilot"] = self.use("air:syringe@pilot"); how["cuff"] = self.hold("air:cuff", cuff_ms)[0]; self.s.wait(500); how["stylet"] = self.use("air:stylet")
+        if self.tk()["styletIn"]: how["stylet"] = self._reach_row("air:stylet") or how["stylet"]      # the ring may stand where a press on the picture lands on something else (the tube now lies 1 cm farther out with the blade out): the same step from the "In reach" row
         how["circuit"] = self.take("air:circuit"); how["onto"] = self.use("air:circuit@tube"); self.s.wait(700); return how
     def wait_engine(self, seconds=20):
         for _ in range(seconds * 4):

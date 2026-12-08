@@ -157,6 +157,12 @@ test('8 Dec 2026: the depth at the teeth is measured to wherever the tube crosse
   const c0 = arcThrough(A, up, c.tip, c.bendR, c.gate.p); assert.ok(Math.abs(vec.dist(c0.centre, up) - c.bendR) < 1e-6 && Math.abs(arcOf(c0.chord, c.bendR) - c.L) < 1e-5);
 });
 
+test('9 Dec 2026: with keepTip a changed entry (the blade out) leaves the tip and the state where they were; only the depth at the teeth follows', () => {
+  const up = vec.add(A.incU, vec.mul(vec.unit(vec.sub(A.incL, A.incU)), 0.006)); up[0] = -0.015;
+  for (const cm of [0.19, 0.21, 0.22, 0.24]) { const s = pass(GL, cm), tip0 = s.tip.slice(), st0 = s.state; tubeStep(A, T, s, { dL: 0, keepTip: true, entry: up, aim: GL, stylet: true, epiglottis: 0, glottisOpen: 1 });
+    assert.ok(vec.dist(s.tip, tip0) < 1e-4, `tip moved ${vec.dist(s.tip, tip0) * 1000} mm at ${cm}`); assert.equal(s.state, st0); assert.ok(Math.abs(s.L - cm) < 0.02 && s.L !== cm, 'the depth at the teeth follows the new entry'); }
+});
+
 test('8 Dec 2026: a tube drawn back above the folds with the epiglottis down retraces its way: it is not stopped by the leaf it already passed, and it is stopped by it again when advanced', () => {
   const s = pass(GL, Lg + 0.08, { e: 1 }); assert.equal(s.state, 'tracheal');
   const Ls = []; for (let L = s.L; L > 0.05; L -= 0.004) { tubeStep(A, T, s, { dL: -0.004, aim: GL, stylet: true, epiglottis: 0, glottisOpen: 1 }); Ls.push(s.L); assert.ok(!s.blocked, 'not blocked on the way out at ' + s.L); }

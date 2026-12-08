@@ -256,12 +256,13 @@ export function lumenLen(A, s, E, Lg, q) {
 /** The q at which lumenLen = L (monotone: bisection). */
 function solveQ(A, s, E, Lg, L, max) { if (L <= Lg) return 0; if (lumenLen(A, s, E, Lg, max) <= L) return max; let lo = 0, hi = max; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lumenLen(A, s, E, Lg, m) < L) lo = m; else hi = m; } return (lo + hi) / 2; }
 /** One step of the tube. s: the state (tubeNew()); it is changed and returned.
- *  inp: { dL (metres advanced through the teeth; negative withdraws), entry ([x, y, z] asset frame: where the tube crosses the plane of the incisors' edges NOW; default A.tubeEntry, the middle of the opening with a blade holding the jaw wide; js/or_tube.js passes the place the tube lies against the upper incisors once the blade is out), aim: [left, forward] each -1..1, stylet (bool), epiglottis (0..1, from bladeStep), glottisOpen (0..1) }
+ *  inp: { dL (metres advanced through the teeth; negative withdraws), keepTip (bool: hold the tip's place in a lumen and let the depth at the teeth follow a changed entry), entry ([x, y, z] asset frame: where the tube crosses the plane of the incisors' edges NOW; default A.tubeEntry, the middle of the opening with a blade holding the jaw wide; js/or_tube.js passes the place the tube lies against the upper incisors once the blade is out), aim: [left, forward] each -1..1, stylet (bool), epiglottis (0..1, from bladeStep), glottisOpen (0..1) }
  *  T: tubeFrom(). After the step: s.L (arc length from the tip to the teeth), s.tip, s.route, s.q, s.state, s.blocked, s.out (true when drawn back out past the teeth). */
 export function tubeStep(A, T, s, inp) {
   const E = inp.entry || A.tubeEntry, R = T.R, open = inp.glottisOpen == null ? K('GLOTTIS_OPEN_RELAXED') : inp.glottisOpen, e = inp.epiglottis || 0, auth = inp.stylet ? 1 : K('NO_STYLET_AUTHORITY');
   s.aim = [clamp(inp.aim ? inp.aim[0] : 0, -1, 1), clamp(inp.aim ? inp.aim[1] : 0, -1, 1)]; s.out = false; s.stop = null;
   let L = s.L + (inp.dL || 0); if (L < 0) { s.out = true; L = 0; } L = Math.min(L, T.len - 0.02);
+  if (inp.keepTip && s.route !== 'pharynx' && s.gate) L = lumenLen(A, s, E, arcOf(dist(s.gate.p, E), R), s.q);      /* the entry moved (the blade came out) but the tube did not move in the airway: the tip and the cuff stay where they are, and the length at the teeth is whatever it now truly is from the new entry */
   for (let pass = 0; pass < 3; pass++) {
     if (s.route !== 'pharynx') {      // in a lumen: along it, or back out through the gate. Here the tube conforms to the lumen: each metre through the teeth is a metre along it
       const max = s.route === 'esophagus' ? K('ESO_MAX_M') : A.tracheaLen + K('BRONCHUS_MAX_M'), Lg = arcOf(dist(s.gate.p, E), R);

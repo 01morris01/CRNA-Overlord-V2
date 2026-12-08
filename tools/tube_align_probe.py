@@ -14,7 +14,7 @@ depth the probe reads, in the airway asset's frame and in millimetres:
   tongue   the clearance of the drawn tube from the asset's tongue and from the figure's, and whether its centre line is on the tissue side of either
 in three states: 'blade in' (jaw held wide by the blade), 'blade out' (jaw at the tube's hold), and 'withdrawn' (the tube drawn back with the blade out).
 Prints one table per state and writes <tag>-<blade>.json. Clinical content: none; every distance is the game's own or an engineering assumption (airway_model.js ASSUME)."""
-import json, os, sys
+import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
@@ -89,11 +89,14 @@ def run(p):
                 s.ev(f"{KP}.setAim({aim[0]}, {aim[1]})"); go_to(s, cm); s.wait(400); q = fr(s, tongue=True); t = q["tongue"]["asset"] or {}
                 print(f"depth {cm} aim {aim}: state {q['model']['state']:16} tongue min clearance {t.get('min_mm')} mm (near samples {t.get('samplesNear')})", flush=True)
     if os.environ.get("PROBE_JAWSWEEP"):
-        print("\n=== jaw sweep (blade out, tube in; hits = rim/centre rays against skin and teeth) ===", flush=True)
-        for jw in (1.0, 1.15, 1.2, 1.3, 1.4, 1.5):
-            s.ev(f"import('/world/js/or_tube.js').then(m => {{ m.SHOW.JAW_TUBE = {jw}; }})"); s.wait(900); q = fr(s); th = q.get("through") or tube_through(s) or {}
-            if jw == 1.15: pic(s, q, "jaw115-x-8", x_mm=-8, window=(-90, 30, -40, 45))
-            print(f"jaw {jw}: opening {q['teeth']['opening_mm']} mm; hits {[(h['what'], h['mm'], h['line']) for h in th.get('hits', [])]}", flush=True)
+        print("\n=== bite sweep (blade out, tube at 22 cm): rays along the shaft at 0.9 and at 1.3 of its radius (1.3 = 1.5 mm clear of the surface) against skin and teeth ===", flush=True)
+        for side, below in ((0.008, 0.006), (0.0, 0.006), (0.015, 0.006), (0.008, 0.010), (0.020, 0.006)):
+            s.ev(f"import('/world/js/or_tube.js').then(m => {{ m.SHOW.TUBE_SEAT_SIDE_M = {side}; m.SHOW.TUBE_SEAT_BELOW_M = {below}; }})")
+            for jw in (0.6, 0.8, 1.0, 1.1, 1.2, 1.3, 1.4):
+                s.ev(f"import('/world/js/or_tube.js').then(m => {{ m.SHOW.JAW_TUBE = {jw}; }})"); s.wait(900); q = fr(s)
+                h9 = tube_through(s, rim=0.9) or {}; h13 = tube_through(s, rim=1.3) or {}
+                t9 = [h for h in h9.get("hits", []) if h["what"] == "teeth"]; t13 = [h for h in h13.get("hits", []) if h["what"] == "teeth"]
+                print(f"side {side} below {below} jaw {jw}: opening {q['teeth']['opening_mm']} mm; teeth hits rim0.9 {len(t9)}, rim1.3 {len(t13)}; other (skin) hits {len(h13.get('hits', [])) - len(t13)}", flush=True)
     # ---- the agreement checks: every row of insertion (blade in) and of the same depths blade out and drawn back
     fails = []; n = 0
     for k in ("in", "out"):
@@ -109,5 +112,19 @@ def run(p):
     if fails: sys.exit(1)
 
 
+def run_remove(p):
+    """Taking the blade out must not move the tube in the airway: at each depth, a fresh session, blade in, tube to that depth, the tip and state read, the blade out, read again."""
+    out = []; bad = 0
+    for cm in (19.0, 21.0, 22.0, 24.0):
+        s = Session(p, PORT, ACC, TAG, 1280, 800, dpr=1, mobile=False); s.open_case(); s.wait(2000); a = Airway(s)
+        a.induce(); a.blade_in(which=WHICH); a.tube(0.2, until=lambda q: q["tube"]["inMouth"]); a.aim(*a.tk()["geometry"]["glottisAim"]); s.wait(300); go_to(s, cm); s.wait(300)
+        f0 = fr(s); a.blade_out(); s.wait(1500); f1 = fr(s)
+        mv = math.dist(f0["model"]["tip"], f1["model"]["tip"]); mvd = math.dist(f0["drawn"]["tipCentre"], f1["drawn"]["tipCentre"]); same = f0["model"]["state"] == f1["model"]["state"]
+        ok = mv < 1.0 and mvd < 1.0 and same; bad += (not ok)
+        print(("PASS " if ok else "FAIL ") + f"{BL} {cm:g} cm: removing the blade moved the model's tip {mv:.2f} mm and the drawn tip {mvd:.2f} mm; state {f0['model']['state']} -> {f1['model']['state']}; the mark at the incisors {f0['model']['L_mm'] / 10:.1f} -> {f1['model']['L_mm'] / 10:.1f} cm (cuff below folds {f0['model']['cuffBelowFolds_mm']} -> {f1['model']['cuffBelowFolds_mm']} mm)", flush=True); s.b.close()
+    print(f"tube_align_probe remove {BL}: {4 - bad} of 4 pass (EMULATED browser)", flush=True)
+    if bad: sys.exit(1)
+
+
 if __name__ == "__main__":
-    with sync_playwright() as p: run(p)
+    with sync_playwright() as p: (run_remove(p) if os.environ.get("PROBE_REMOVE") else run(p))
