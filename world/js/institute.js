@@ -92,7 +92,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
   const roomAt = (x, y, z, pad = 0.05) => { for (const r of order) if (x >= r.x0 - pad && x <= r.x1 + pad && z >= r.z0 - pad && z <= r.z1 + pad && y <= r.top + 0.35) return r.name; return 'outside'; };
   const boxes = {}; for (const r of rooms) if (r.h) boxes[r.name] = { min: new THREE.Vector3(r.x0, 0, r.z0), max: new THREE.Vector3(r.x1, r.h, r.z1), at: new THREE.Vector3(r.cx, Math.min(r.h * 0.5, 1.7), r.cz), env: null };
   // ------------------------------------------------------------------ the building, split by room so each part reflects its own room
-  const arch = await parse(archBuf), statics = [], roomMats = {}; const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), vn = new THREE.Vector3();
+  const tArch = performance.now(); const arch = await parse(archBuf), statics = [], roomMats = {}; const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), vn = new THREE.Vector3();
   arch.scene.updateMatrixWorld(true);
   arch.scene.traverse((o) => {
     if (!o.isMesh) return; const g = o.geometry; g.applyMatrix4(o.matrixWorld); const pos = g.attributes.position, nor = g.attributes.normal, idx = g.index.array, bucket = {};
@@ -105,6 +105,7 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
       const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.room = k; mesh.matrixAutoUpdate = false; scene.add(mesh); statics.push(mesh);
     }
   });
+  loadLog.push({ path: '(building: parse and split by room)', parseMs: Math.round(performance.now() - tArch), at: Math.round(tArch) });
   // the ground outside: drawn here so that it takes no room in the lightmap
   const groundLight = newLight(), ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ color: 0xb9b4a9, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.302; ground.receiveShadow = true; patchDynamic([ground.material], groundLight); scene.add(ground);
 
@@ -349,7 +350,8 @@ export async function createWorld({ host, state, touch = false, els, onStation, 
       else if (!low && u.ovClear) { Object.assign(m, u.ovClear); delete u.ovClear; m.needsUpdate = true; n++; } } });
     return n; }
   const warmed = new WeakSet(); let warmT = 0, warming = null, clearT = 0;
-  async function warm(first = false) {
+  async function warm(first = false) { const tW = performance.now(); try { return await warm0(first); } finally { loadLog.push({ path: first ? '(first shader compile and texture upload of every room)' : '(later compile)', parseMs: Math.round(performance.now() - tW), at: Math.round(tW) }); } }
+  async function warm0(first = false) {
     if (new URLSearchParams(location.search).has('nowarm')) return;      // for A/B runs (tools/perf_probe.py)
     // A room's lamps are hidden with the room's things, and the number of lamps shining is part of every lit shader: compile once for
     // each set of rooms that can be in view, as the walk will show them; where the pool is in view, also as its mirror draws them (into

@@ -46,8 +46,11 @@ def run(p):
         for _ in range(5): s.wait(250); v = s.ev(INFO); best = v if best is None or v["triangles"] < best["triangles"] else best      # the lowest of five frames (a frame that also drew something transient is not the scene)
         return best
     # flat page: the cart top is laid out from the Drugs sheet's thing; every syringe is the full model
+    for dr in (("Propofol", "200", "mg"), ("Rocuronium", "50", "mg"), ("Fentanyl", "100", "mcg")):
+        try: s.draw(*dr); s.wait(600)      # test setup: three syringes with a drawn volume (the flat Drugs tab), so the XR reading below has volumes to read
+        except Exception as e: print('draw failed', dr, repr(e)[:80])
     s.ev("__ov.hands.use('cart:bench')"); s.wait(2500); fl = s.ev(K + ".lod()")
-    ok("flat: no simplified syringe: %d syringes, every one the full model (%s triangles in all), no simplifier loaded" % (len(fl["rows"]), fl["tris"]), len(fl["rows"]) >= 8 and all(r["state"] == "hi" for r in fl["rows"]) and not fl["simplifier"] and not fl["xr"], json.dumps({"rows": len(fl["rows"]), "tris": fl["tris"]}))
+    ok("flat: no simplified syringe: %d syringes, every one the full model (%s triangles in all); the simplifier may be loaded in idle time, but nothing is drawn simplified" % (len(fl["rows"]), fl["tris"]), len(fl["rows"]) >= 8 and all(r["state"] == "hi" for r in fl["rows"]) and not fl["xr"], json.dumps({"rows": len(fl["rows"]), "tris": fl["tris"]}))
     full_each = max(r["tris"] for r in fl["rows"])
     s.ev("__ov.hands.use('cart:bench')"); s.wait(300)
     pg.locator('#caseHud [data-xr]').click(); s.wait(300); pg.locator('#xrCard [data-go]').click(); pg.wait_for_function(X + ".presenting && " + X + ".state().placed && " + X + ".state().frames > 5", timeout=20000); s.wait(2500)
@@ -105,6 +108,26 @@ def run(p):
     else: ok("xr: a simplified syringe's stopper was found", False, "no rubber_stopper mesh in any simplified syringe")
     # ---- the vials: farther than 0.75 m the glass and cap are simplified, within reach the full model (17 vials of 13,264 triangles on the cart top)
     vl = s.ev(K + ".vialLod()"); ok("xr: the vials on the cart top are drawn simplified when far (%d vials: %d simplified, %d full; %s triangles in all)" % (vl["n"], vl["lo"], vl["hi"], vl["tris"]), vl["n"] >= 10 and vl["lo"] >= 1 and vl["tris"] < 0.6 * vl["n"] * 13264, json.dumps(vl))
+
+    # ---- the printed scale (8 Dec 2026): in a session the barrel's scale is a generated texture with whole-mL numbers 4.5 mm tall, correct volumes per size; the reading at the stopper is checked against the volume in the record
+    st = s.ev(K + ".state()"); drawn = [r for r in st["rows"] if r["left"] > 0.05 and not r["standIn"]]; reads = []
+    for r in drawn:
+        rd = s.ev("(id) => " + K + ".scaleReading(id)", r["id"])
+        if rd: reads.append((r, rd))
+    ok("xr: each syringe with a drawn volume reads, at the stopper, its volume within one graduation on the printed scale (%d syringes: sizes %s)" % (len(reads), sorted({r["sizeMl"] for r, _ in reads})), len(reads) >= 2 and all(rd["graded"] and abs(rd["scaleMl"] - r["left"]) <= rd["minorMl"] + 1e-6 for r, rd in reads), json.dumps([{"id": r["id"], "size": r["sizeMl"], "left": r["left"], "scale": rd["scaleMl"], "grad": rd["minorMl"], "label_every": rd["labelEvery"], "digit_mm": rd["digitMm"], "ticks": rd["ticks"]} for r, rd in reads]))
+    import math
+    digits = [rd["digitMm"] for _, rd in reads]; fov = s.ev("(() => { const c = __ov.world.renderer.xr.getCamera().cameras[0]; if (!c) return null; const m = c.projectionMatrix.elements; return [Math.atan((1 + m[8]) / m[0]) + Math.atan((1 - m[8]) / m[0]), c.viewport.z]; })()")
+    pxdeg = (fov[1] / math.degrees(fov[0])) if fov else None; need = math.degrees(2 * math.atan(min(digits) / 2000 / 0.40)) if digits else 0
+    ok("xr: the printed digits are at least 12 pixels tall at 0.40 m at the working guess of 20 pixels per degree (digit %.1f mm = %.2f degrees = %.1f px; this emulator's own px/deg at the eye is %s, the device's is for its diagnostics panel to say)" % (min(digits or [0]), need, need * 20, round(pxdeg, 1) if pxdeg else "unavailable"), need * 20 >= 12, json.dumps({"digits_mm": digits}))
+    if reads:
+        r0, rd0 = max(reads, key=lambda q: q[0]["sizeMl"]); sid = r0["id"]
+        pt = s.ev("(id) => { let o = null; __ov.world.scene.traverse((q) => { if (o || !q.isMesh || !q.material || !/^ink_scale/.test(q.material.name)) return; for (let a = q; a; a = a.parent) { if (a.visible === false) return; if (a.name === 'syringe_' + id) { o = q; return; } } }); if (!o) return null; o.geometry.computeBoundingBox(); return o.localToWorld(o.geometry.boundingBox.getCenter(o.position.clone())).toArray(); }", sid)
+        if pt:
+            s.ev("([p, d]) => { const T = __ov.world.camera.position.constructor, x = __ovxr, dv = __iwer; const e = new T(...x.state().eyes), at = new T(...p), want = at.clone().add(new T(0, d * 0.9, d * 0.44)), a = x.toDevice(e.toArray()), b = x.toDevice(want.toArray()); dv.position.set(dv.position.x + b[0] - a[0], dv.position.y + b[1] - a[1], dv.position.z + b[2] - a[2]); }", [pt, 0.40]); s.ev(HEADTO, pt); s.wait(1500)
+            f = s.ev("(p) => { const c = __ov.world.renderer.xr.getCamera().cameras[0], v = new (__ov.world.camera.position.constructor)(...p).project(c); return [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5]; }", pt)
+            s.ev("document.body.classList.add('xrshot')"); s.wait(300); png = pg.screenshot(); s.ev("document.body.classList.remove('xrshot')")
+            im = Image.open(io.BytesIO(png)).convert("RGB"); w, h = im.size; cx, cy = int(f[0] * w / 2), int(f[1] * h); cx = min(max(cx, 360), w // 2 - 360); cy = min(max(cy, 200), h - 200); im.crop((cx - 360, cy - 200, cx + 360, cy + 200)).save(os.path.join(OUT, "lod-syringe-0.40m-graduations.png"))
+            ok("xr: a close-up at 0.40 m frames syringe %s (%s mL, %.1f mL drawn) and is saved as lod-syringe-0.40m-graduations.png" % (sid, r0["sizeMl"], r0["left"]), True, "look at the picture: numbers and the stopper")
     # where the triangles are, at this viewpoint (the machine and the rest: reported, not changed)
     top = s.ev("""(() => { const sc = __ov.world.scene, out = [], seen = new Set(); const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
       const vis = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; };

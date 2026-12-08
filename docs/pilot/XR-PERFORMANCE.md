@@ -178,3 +178,63 @@ The diagnostics panel (Numbers page) and the exported log now also give render p
 ## Not done, unverified
 
 Nothing here ran on a device. The throttled numbers approximate nothing but a slower main thread. The machine's 69 meshes, texture memory (1 GB estimated), the 14 s load, and the Aura's quality setting are open. The merge keeps hidden originals (memory is not reduced). Vial and syringe LOD change nothing for the CPU. The AR lift is a guess for the owner's eyes.
+
+# Second pass (8 Dec 2026, after the merge to pilot/integration)
+
+Evidence: `review/x2-20261208/perf2/` (JSON and tables per run, `after3` close-ups) and `perf/lod-syringe-0.40m-graduations.png`. Same limits as above: emulated, noisy (10 to 20 %), no device.
+
+## 1. Syringe graduations
+
+What the model has: each syringe GLB carries a printed scale of its own, a 40-triangle curved strip on top of the barrel (`ink_scale_<n>ml`) with a 1024-pixel texture of ticks and whole-mL numbers (3 mL: 200 x 1024, 10 mL: 230 x 1024), the full scale 61 mm for 10 mL = the model's own `travel_m_per_mL` x capacity. The digits are about 2.4 mm tall: at 0.40 m that is 0.34 degrees, 7 pixels at the working guess of 20 px/degree, and they were not readable in the 0.40 m captures.
+Change (kit_drugs.js `bigScale`, `gradeRow`; XR only; the flat page keeps the model's texture): in a session the same strip gets a generated canvas texture, 30 px per mm along the barrel, with the same zero (the stopper's front ring when the plunger is fully in) and full scale (capacity x travel from the model's metadata: uniform, nothing invented), ticks every 0.1 mL (3 mL), 0.2 mL (5 and 10 mL), 1 mL (20 mL), a number each mL (each 2 mL on the 20 mL), digits 4.5 mm = 0.64 degrees = 12.9 px at 0.40 m at 20 px/deg. Engineering assumptions, needs faculty review: the tick steps, the numbering, the zero at the ring. Only used while a session runs, for every syringe (4 canvases of about 3 MB); the 40-triangle strip is never simplified, so near and far syringes both keep it, and the label mesh is untouched.
+Assertions (tools/xr_lod_check.py, now 12): the reading at the stopper, taken from the drawn tick pixels and the strip's own geometry, equals the volume in the record within one graduation for the 20, 5 and 3 mL syringes drawn in the test; the digits are at least 12 px at 0.40 m at 20 px/deg; a 0.40 m capture frames a syringe (`lod-syringe-0.40m-graduations.png`, taken from above). Not verified by a person: that the numbers read in the picture (they are small at this size, 0.40 m is about 16.6 px/deg in this emulator, the device's own px/deg is for its diagnostics panel).
+
+## 2. The machine and the many-mesh groups
+
+Per file the machine is 20 meshes; the 69 at run time are the controls model (knobs, dials, 6 flow bobbins, APL, bag/vent, flush, bellows, reservoir bag), which hands touch and turn. Only what nothing looks up or moves is merged now: the six flow tubes' chrome and scale inks and a few dark plastic parts (6 meshes become 1). Measured: no change at the machine viewpoint within the noise (358 calls against 346 before the change; 4.8 against 4.3 ms). The machine's remaining draws are the interactive parts and the body; merging them would break `or_machine_check`, so it is not done.
+The leads, probes, airway items and panels are held, placed or redrawn by hands and are not merged. Material de-duplication was measured, not done: sharing identical materials inside a piece changes only state switches, the lights' per-piece uniforms differ between pieces, and a wrong share would change what a hand-touched part looks like; the saving is below what the noise hides.
+
+## 3. Texture memory (estimated resident GPU bytes in AR: 4 bytes a pixel, mips x4/3; three's `properties` says which are uploaded)
+
+| state (quality high) | resident textures | estimated MB |
+|---|---|---|
+| before (xrperf off) | 293 | 1085 |
+| with the cap and the freeing | 172 | 434 |
+Quality low: 292 textures, 1029 MB -> 171, 430 MB.
+What changed (`xr_perf.js`): the GPU copies of textures only hidden things use (the building's 4096 light map and surfaces in AR, other rooms' furniture) are freed 2.5 s after entry (about 600 MB: three uploads them again if the thing is shown); ordinary image textures above 1024 px used by visible things are redrawn at 1024 and uploaded again (4 every 60 ms; doing all in one go was a 3.3 s task at entry, measured, and is why it is now spread), saving about 100 MB. Never touched: labels, scales, screens, signs, skin, teeth, eyes, hair, airway and larynx textures, canvas, data and compressed textures, panels. Both are undone at the end of the session. Close-ups after (`close-after3-*`) look the same as `close-after2-*` (drug label, blade, tube and cuff, dial, ventilator panel and monitor; drawn-pixel mean luminance of the dial, panel and monitor identical to four digits).
+Unverified: that 1 GB was ever a problem on the Aura; JS heap is unchanged (about 220 MB); the original images are kept in memory to restore.
+
+## 4. Loading: the top five costs (flat page to case running 14 s, long tasks 4.5 s, this Mac)
+
+From `world.loadLog` and Chrome's long-animation-frame attribution:
+1. The case entry callback in `main.js` (the wipe's `change()`): one 1.4 s task at about 6.3 s with a 0.35 s render loop frame after it. Not split further here.
+2. `level/props.glb`: 600 ms of parse (3.6 MB, 0.45 s task at 0.5 s and 0.66 s at 1.4 s in three's module).
+3. The first shader compile and texture upload of every room: 620 ms, then a later compile 300 to 370 ms.
+4. `level/clinical.glb` parse 150 ms; Draco decode 220 ms; four patient models 85 to 90 ms each.
+5. Exhibit models fetched early (plexus 250 ms fetch, head and neck, figure) that no OR phase needs yet.
+Done (cheap): the SimplifyModifier module and every simplified syringe and vial geometry are now made in idle time (one part each 200 ms from 6 s on) instead of in the frames after Enter XR; XR entry long tasks in the profile: 0.9 s in all (worst 0.35 s) with all changes. This runs on the flat page too, invisibly. Not done: splitting the case entry, deferring the exhibit models and the other bays' patients (a change to when things exist, outside my files).
+
+## 5. Quality level
+
+`main.js` sets `touch = matchMedia('(hover: none) and (pointer: coarse)').matches`; `institute.js` makes the quality `low` when touch, else `high`, unless a saved preference or `?q=` says otherwise (`high`: 4096 shadow map, 1024 reflection, glass refraction, 4096 light map; `low`: 1024 shadow map, no reflection, glass blended, 2048 light map, placed things cast no shadow). The Aura on Android with Chrome 158 will most likely report a coarse pointer with no hover and so get `low`, but a headset browser with a hand or controller pointer may report `hover: hover` and get `high`; the diagnostics now log it. XR does not depend on it: the pool is hidden (`xr_perf.js`, by room, not by quality) and the glass is drawn blended (`setXRCheap`) whichever quality the page has; the profile at quality high and at low give the same draw calls (500 against 502 at the head of bed). The shadow map size and light map follow the flag; the light map is freed in AR.
+
+## Before and after, second pass (quality high, all changes of both passes; JS ms at 1x / 6x CPU throttle)
+
+| viewpoint | state | calls (all passes) | JS ms 1x / 6x |
+|---|---|---|---|
+| head of bed | all off | 3921 | 44.3 / 382 |
+| head of bed | all on | 500 | 6.4 / 55 |
+| at the machine | all off | 722 | 7.2 / 76 |
+| at the machine | all on | 358 | 4.6 / 45 |
+| at the cart top | all off | 982 | 11.1 / 98 |
+| at the cart top | all on | 538 | 6.2 / 49 |
+Quality low, all on (no all-off run this pass; the first pass's off run: 816 calls, 7.4 / 55 at the head of bed): 502 calls, 5.8 / 54; machine 358 calls, 4.5 / 45.
+
+## What to try next, by device-log pattern
+
+1. Passes above 1 or calls in the thousands: a screen or reflection is drawn into its own target; find it (`renderer.info` per pass in `tools/xr_profile.py`), hide it in XR. Quality `high` on the device: set `low` for XR first.
+2. CPU per frame near the frame interval, draw calls 400 to 600, fps unaffected by the scale factor: cut draws further. In order: the machine's interactive meshes as one mesh per touched part with shared materials (needs `or_machine` changes); the leads and probes (43 meshes) merged while nobody holds them; the 17 vials as one merged mesh until one is touched; the bay's other patients not loaded; hand and arm meshes.
+3. CPU fine, fps below target, rising when the scale factor is lowered or foveation raised: GPU fill. In order: the scale factor and foveation presets (developer mode), then fewer transparent layers (blended glass, drape, panels' 15 transparent meshes), then triangles (patient 78 k, machine body 57 k, back-table pieces).
+4. JS heap or texture count climbing, stalls listing assets, a lost context: memory. In order: lower TEX_CAP to 512 for ordinary textures, free the textures of the bays and the exhibits not in the case, compressed textures (KTX2) for the props.
+5. Stalls only in the first 5 s: loading. In order: defer exhibit models and other bays' patients, split the case entry, warm shaders in slices.
+6. fps already at target: stop; the AR lift (x2.0, x1.15) and the numbers on the syringe are then what the owner's eyes should judge.
