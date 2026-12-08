@@ -97,6 +97,7 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
   function airwayHTML() { const A = DATA.airwayCart || { items: [] }, groups = [...new Set(A.items.map((q) => q.group))];
     return `<p class="fine">${esc(A.note || '')}</p>${groups.map((g) => `<h4>${esc(g)}</h4>${A.items.filter((q) => q.group === g).map((q) => `<button type="button" class="it${M.picked('airway', q.id) ? ' on' : ''}" data-pick="airway:${q.id}"><span>${esc(q.name)}${tag(q.label)}</span></button>`).join('')}`).join('')}
       <p class="fine">${esc(A.rubricLink || '')}</p><p class="fine">The case's own steps: airway equipment ${C.done.airwaykit ? 'checked ✓' : 'not yet checked'}; suction ${C.done.suction ? 'on ✓' : 'not yet on'}.</p>`; }
+  const benchOf = () => ((periop.kits || []).find((k) => k.name === 'drugs') || {}).bench;      // the cart top with the vials and syringes (js/drug_bench.js)
   const drugsHTML = () => drawer.html();      // the drug drawer: js/drug_drawer.js
   function emergencyHTML() { const E = DATA.emergencyCart || { groups: [] }, drugs = E.groups.flatMap((g) => g.items.filter((q) => q.does === 'draw').map((q) => ({ ...q, group: g })));
     const item = (q) => `<button type="button" class="it${M.picked('emergency', q.id) ? ' on' : ''}" data-pick="emergency:${q.id}"><span>${esc(q.name)}${q.tagHtml || ''} <span class="fine">${q.does === 'draw' ? (C.shelf.get(q.drug) && C.shelf.get(q.drug).tier !== 'refused' ? 'draw up' : 'not on this shelf') : esc(q.does)}</span></span></button>`;
@@ -157,7 +158,7 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
     const sup = find(/^eq_supply_cart/), em = find(/^eq_emergency_cart/), m = ctx.machine;
     if (sup) things.push(hands.add({ id: 'cart:airway', group: 'case', kind: 'press', obj: sup, reach: 3.0, whileHolding: false, label: 'Airway cart', verb: 'Open it', use: () => open('airway') }));
     if (em) things.push(hands.add({ id: 'cart:emergency', group: 'case', kind: 'press', obj: em, reach: 3.8, whileHolding: false, label: 'Emergency cart: difficult airway, code, MH', verb: 'Open it', use: () => open('emergency') }));
-    if (m) { const at = new THREE.Vector3(0.4, 0.66, 0.3); things.push(hands.add({ id: 'cart:drugs', group: 'case', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.12, reach: 1.8, whileHolding: false, label: 'Drug drawer', verb: 'Open it', use: () => open('drugs') })); } }
+    if (m) { const at = new THREE.Vector3(0.4, 0.66, 0.3); things.push(hands.add({ id: 'cart:drugs', group: 'case', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.12, reach: 1.8, whileHolding: false, label: 'Drug drawer', verb: 'Open it', use: () => { const bn = benchOf(); if (world.xrOn && bn) bn.open(); else open('drugs'); } })); } }      // in a headset the flat sheet cannot be seen: the drawer lays the cart top out instead
 
   const kit = { name: 'orKitUI', open, close, get tab() { return tab; },
     begin(c) { ctx = c; C = c.C; if (!C) return; periop.orKit = kit; tab = 'machine'; drawer.reset(); agentUI = null; things = []; cartThings(); },

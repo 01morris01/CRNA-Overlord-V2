@@ -300,8 +300,10 @@ export async function mountTube({ world, hands, periop, airway }) {
     if (r.outcome !== outcome) st.endSay = 'The attempt has failed.'; if (a) Object.assign(a, { outcome: r.outcome, reason, endedAt: +C.runner.simTime.toFixed(1), seconds: +(+r.durationSec).toFixed(1), viewAsRendered: viewOfAttempt(a.n) }); log('attempt_ended', { outcome: r.outcome, reason, seconds: +(+r.durationSec).toFixed(1) }); return r; }
 
   // ---- what the movement does: every change, from a control, a finger on the picture, a tracked hand or "Do it for me", goes through these
+  /** In XR (hands full of the instrument) a mask on the face is lifted off for it, the same call as taking it off by hand; on the flat page the mask is refused with its reason, as before. */
+  const liftMask = () => { if (!world.xrOn || !airway.lift) return false; const r = airway.lift(); if (r) ctx.say('Mask lifted off the face for the instrument.'); return r; };
   /** The tool's tip has come to its place at the mouth: from here it is on its line. False (and said) when refused. */
-  function enterMouth(tool) { const s = st[tool]; if (airway.onFace) { s.armed = false; refuse('Take the mask off the face first.'); return false; }
+  function enterMouth(tool) { const s = st[tool]; if (airway.onFace && !liftMask()) { s.armed = false; refuse('Take the mask off the face first.'); return false; }
     if (tool === 'scope' && !C.done.open) ctx.act('open'); Object.assign(s, { where: 'mouth', out: 0 }); if (tool === 'scope') Object.assign(s, { s: 0, lift: 0, lever: 0, x: SHOW.X_ENTRY_M, entryX: null }); else { s.m = tubeNew(); tubeStep(A, TT, s.m, tubeArgs(0)); }
     if (T && hands.held === thingOf(tool)) hands.release(); log(tool + '_at_the_lips'); return true; }
   /** Back out past the lips, into the air and into your hand. False (and said) when refused. */
@@ -409,7 +411,7 @@ export async function mountTube({ world, hands, periop, airway }) {
 
   /** "Do it for me" and the step list: the same movements made for you at a steady rate, through the same functions (so the same model, the same refusals). */
   function assist(tool, to) { anims = anims.filter((a) => a.tool !== tool); stopDrags(tool); const s = st[tool];
-    if (s.where !== 'mouth' && !to.out) { if (airway.onFace) { refuse('Take the mask off the face first.'); return false; } if (T && hands.held === thingOf(tool)) hands.release(); ctx.P.root.attach(tool === 'scope' ? scope : tube); s.pose = false; s.tip.copy(lipsL(tool)); if (!enterMouth(tool)) return false; }
+    if (s.where !== 'mouth' && !to.out) { if (airway.onFace && !liftMask()) { refuse('Take the mask off the face first.'); return false; } if (T && hands.held === thingOf(tool)) hands.release(); ctx.P.root.attach(tool === 'scope' ? scope : tube); s.pose = false; s.tip.copy(lipsL(tool)); if (!enterMouth(tool)) return false; }
     anims.push({ tool, to }); log('assisted', { tool, to: to.out ? 'out' : 'in' }); return true; }
   const glottisAim = () => [0, clamp(V(...A.glottis).sub(V(...A.eso)).dot(V(...A.aimFwd)) / K('AIM_SPAN_AP_M'), -1, 1)];
   function runAnims(dt) { for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i], s = st[a.tool]; if (s.where !== 'mouth') { anims.splice(i, 1); if (a.to.out && s.where === 'air') sendHome(a.tool); continue; }
@@ -438,6 +440,14 @@ export async function mountTube({ world, hands, periop, airway }) {
 
   const behind = () => cam.getWorldPosition(V()).addScaledVector(cam.getWorldDirection(tv), -0.3);      // out of the picture and within reach: offered only in the "In reach" row (js/reach_bar.js), never as a ring on the picture
   const kit = { name: 'orTube', input, ui, view, blades: BLADES,
+    /** For the XR hands (js/xr_hands.js): the tool a given hand source ('xr-left', 'xr-right') has taken hold of through input.feed ('scope' | 'tube' | null), and the place on that
+     *  tool where a hand would hold it NOW, in the room (the laryngoscope's handle, the tube at the grip in the air or just outside the lips once it is in the mouth: the same points the
+     *  claim above and the hand poses of js/handshow.js use). The instrument is moved by the hand's displacement and then held to the blade's path, so this is where the instrument IS, not where the hand is. */
+    dragTool(id) { const d = drags.get(id); return d && d.mode === 'pose' ? d.tool : null; },
+    gripOf(tool, out = V()) { if (!st || !ctx) return null;
+      if (tool === 'scope') { const b = blades[st.scope.blade]; if (!b) return null; b.obj.updateWorldMatrix(true, false); return b.obj.localToWorld(out.copy(b.handle[0]).lerp(b.handle[1], 0.5)); }
+      if (tool === 'tube') { tube.updateWorldMatrix(true, false); if (st.tube.where === 'mouth') return tube.localToWorld(onTube(clamp(ETT.LEN - st.tube.m.L - SHOW.LIPS_OUT_M - SHOW.TUBE_HOLD_OUT_M, 0.03, 0.14), out)); return (parts.grip || tube).getWorldPosition(out); }
+      return null; },
     begin(c) { ctx = c; C = c.C; ghost(false); ensure(); st = C.airwayKit ||= blank(); Object.assign(st, blank()); lastP = null; paths = {}; anims = []; drags.clear(); op = null; report = null; live = true; prev = { inProg: false, tubed: false, tube: !!(C && C.done.tube), bladeout: !!(C && C.done.bladeout), blade: !!(C && C.done.blade), circuit: !!(C && C.done.circuit), stylet: !!(C && C.done.stylet), cuff: !!(C && C.done.cuff) }; setPlunger(0); setBalloon(0); scope = mac.obj;
       home(mac.obj, 'scope', true); home(miller.obj, 'miller', true); home(syringe, 'syringe', true); c.own('tube'); c.own('circuit'); c.own('scope'); c.own('jaw');
       if (!hands || !C || !c.P) { home(tube, 'tube', true); return; } const act = (id) => c.act(id);
@@ -454,16 +464,16 @@ export async function mountTube({ world, hands, periop, airway }) {
       T = {};
       for (const bk of ['mac', 'miller']) { const b = blades[bk], key = bk === 'miller' ? 'miller' : 'scope';
         T[key] = hands.add({ id: BLADES[bk].id, group: 'case', kind: 'take', obj: b.obj, pad: 0.02, reach: 1.6, hand: { side: 'L', pos: [0.02, -0.02, 0.02], rot: [0.4, -0.2, -0.2], scale: 0.9 }, label: () => `Laryngoscope, ${BLADES[bk].label}`, verb: 'Pick up', holdHint: 'Drag it: bring the blade\'s tip to the mouth.', when: () => !(st.scope.blade === bk && st.scope.where !== 'home'),
-          onTake: () => { if (st.scope.where !== 'home' && st.scope.blade !== bk) { c.say(`Your left hand has the ${BLADES[st.scope.blade].label}: put it back first.`, false); return false; } if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } if (st.scope.blade !== bk) { st.scope.blade = bk; scope = b.obj; log('blade_chosen', { blade: bk }); } st.scope.where = 'hand'; return true; },
+          onTake: () => { if (st.scope.where !== 'home' && st.scope.blade !== bk) { c.say(`Your left hand has the ${BLADES[st.scope.blade].label}: put it back first.`, false); return false; } if (airway.onFace && !world.xrOn) { c.say('Take the mask off the face first.', false); return false; } if (st.scope.blade !== bk) { st.scope.blade = bk; scope = b.obj; log('blade_chosen', { blade: bk }); } st.scope.where = 'hand'; return true; },
           onBack: () => { stopDrags('scope'); Object.assign(st.scope, { where: 'home', s: 0, lift: 0, lever: 0, out: 0, armed: true, entryX: null }); } }); }
       Object.assign(T, {
         tube: hands.add({ id: 'air:tube', group: 'case', kind: 'take', obj: tube, pad: 0.05, reach: 1.6, hand: { pos: [0, -0.02, -0.06], rot: [0.3, 0.3, -1.2], scale: 0.9 }, label: () => 'Tracheal tube, stylet in', verb: 'Pick up', holdHint: 'Drag it: bring its tip to the right side of the mouth.', when: () => st.tube.where === 'home',
           onTake: () => { st.tube.where = 'hand'; return true; }, onBack: () => { stopDrags('tube'); Object.assign(st.tube, { where: 'home', out: 0, armed: true, m: tubeNew(), aim: [0, 0] }); Object.assign(st, { styletIn: true, cuffMl: 0, tubeIn: false }); setBalloon(0); } }),
         // ---- "Do it for me": the same movements, made for you through the same model with the same refusals. Offered only in the "In reach" row, labelled; by hand is the default
         scopeAuto: hands.add({ id: 'air:scope@auto', group: 'case', kind: 'place', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · blade in', verb: 'Do it for me', takes: (h) => h === T.scope || h === T.miller, when: () => near() && !tubed(),
-          put: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } return assist('scope', { lift: 1 }); } }),
+          put: () => { if (airway.onFace && !liftMask()) { c.say('Take the mask off the face first.', false); return false; } return assist('scope', { lift: 1 }); } }),
         tubeAuto: hands.add({ id: 'air:tube@auto', group: 'case', kind: 'place', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · tube in', verb: 'Do it for me', takes: (h) => h === T.tube, when: () => near(),
-          put: () => { if (airway.onFace) { c.say('Take the mask off the face first.', false); return false; } return assist('tube', { L: SHOW.TUBE_NOMINAL_M, aim: glottisAim() }); } }),
+          put: () => { if (airway.onFace && !liftMask()) { c.say('Take the mask off the face first.', false); return false; } return assist('tube', { L: SHOW.TUBE_NOMINAL_M, aim: glottisAim() }); } }),
         scopeOutAuto: hands.add({ id: 'air:scope@out', group: 'case', kind: 'press', pad: 0.03, reach: 1.6, at: behind, label: () => 'Do it for me · blade out', verb: 'Do it for me', when: () => st.scope.where === 'mouth' && near() && !anims.length, use: () => assist('scope', { out: true }) }),
         stylet: hands.add({ id: 'air:stylet', group: 'case', kind: 'press', pad: 0.04, reach: 1.6, at: () => (inLumen() ? parts.ring.getWorldPosition(V()) : null), label: () => 'Stylet: hold the tube and take it out', verb: 'Take it out', when: () => inLumen() && st.styletIn,
           use: () => { const r = act('stylet'); if (r.ok === false) return false; st.styletIn = false; log('stylet_out', { depthCm: st.tube.m.depthCm }); return true; } }),
@@ -528,6 +538,10 @@ export async function mountTube({ world, hands, periop, airway }) {
           armShow.holdThing('R', R ? { pose: 'ett_pencil', label: 'Tracheal tube', matrixWorld: tubeGrip } : null); }
         // ---- the operator's view and controls
         const wantOp = sc.where === 'mouth' && periop && periop.place === 'patient' && !world.xrOn && !!view.registration && world.room === ctx.room; if (wantOp) opView(true); else if (op) opView(false);
+        // XR: no operator's view takes over the headset; while the blade is in the mouth the same picture is drawn on a small teaching display in the room (js/xr_lx_screen.js, js/or_view.js xrScreen). Off, with no extra pass, whenever the blade is not in the mouth.
+        { const xrScr = sc.where === 'mouth' && world.xrOn && !!view.registration && world.room === ctx.room, rd = (v) => v.toArray().map((x) => Math.round(x * 4000)).join(',');
+          if (xrScr) { const P0 = ctx.P, mw = toW(P0.lm.mouth.clone()), ch = toW((P0.lm.chest || P0.lm.nose).clone()), feet = ch.clone().sub(mw).setY(0).normalize(), hd = world.camera.getWorldPosition(new THREE.Vector3()); if (hd.distanceTo(mw) > 1.5) hd.copy(mw).addScaledVector(feet, -0.3).setY(mw.y + 0.45);
+            view.xrScreen(true, { boxM: SHOW.BOX_M * 0.75, place: { chest: ch, feet, head: hd }, sig: [rd(scope.position), rd(scope.quaternion), tb.where, tb.where === 'mouth' ? tb.m.L.toFixed(4) : '', rd(tube.position), rd(tube.quaternion), st.jaw.toFixed(3), Object.values(last.morphs || {}).map((x) => (+x).toFixed(3)).join(',')].join('|') }); } else view.xrScreen(false); }
         if (op) { const Pp = bladePath(sc.blade), dep = tb.where === 'mouth' ? `${tb.m.depthCm.toFixed(1)} cm` : tb.where === 'air' ? 'in your hand' : 'drag up: take it';
           ui.set({ bladeShown: true, liftShown: true, tubeShown: !isIn || tb.where === 'mouth', aimShown: tb.where === 'mouth' && tb.m.route === 'pharynx', elmShown: true, zoom: st.zoom, paused: !live, depth: sc.s / Pp.seatS / 1.35, sweep: sc.x / 0.016, lift: sc.lift, lever: sc.lever / K('LEVER_FULL_RAD'), bladeCaption: ui.active().includes('blade') ? 'moving' : 'held', liftCaption: sc.lever > K('LEVER_FREE_RAD') ? 'rocked back' : `${Math.round(sc.lift * 30)} mm` + (ui.active().includes('lift') ? '' : ' · held'), tubeFrac: tb.where === 'mouth' ? tb.m.L / 0.28 : 0, tubeCaption: dep, aim: tb.aim, aimCaption: st.styletIn ? 'stylet in' : 'no stylet', elm: st.elm });
         }

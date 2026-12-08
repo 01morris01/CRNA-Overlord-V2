@@ -136,9 +136,9 @@ def full(p):
     s.ev(TRIG, ["right", 0]); s.wait(600); o1 = s.ev("__ov.hands.where('mach:o2').value"); turns = s.ev("__ov.hands.last.type"); shot("o2-turned")
     ok("full: holding the trigger on the oxygen flow control and sweeping the ray sideways turns it, a step at a time", g == {"id": "mach:o2", "kind": "turn"} and o0 != o1 and turns == "turn", json.dumps({"before": o0, "after": o1}))
 
-    # ---- a flat panel of the page opened from XR is closed again, and that is said
-    select("cart:drugs", settle=900); fg = st(); sheet_hidden = s.ev("document.getElementById('orKit').hidden")
-    ok("full: selecting the drug drawer (a flat panel of the page, invisible in a headset) does not leave it open behind you: it is closed and the room's panel says why", sheet_hidden and "flat panel" in fg["notice"] and s.ev("__ov.hands.last.id") == "cart:drugs", fg["notice"])
+    # ---- the drug drawer in a headset: no flat sheet, the drug cart's top is laid out in the room instead (world/js/drug_bench.js; tools/xr_drugs_check.py does the drawing up)
+    select("cart:drugs", settle=900); fg = st(); sheet_hidden = s.ev("document.getElementById('orKit').hidden"); bench_open = s.ev("__ov.periop.kits.find(k => k.name === 'drugs').bench.state().open")
+    ok("full: selecting the drug drawer (it used to open a flat sheet, invisible in a headset, which was closed again with a notice) now opens no flat sheet and gives no flat-panel notice: the drug cart's top, with its vials, syringes and labels, is laid out in the room", sheet_hidden and "flat panel" not in fg["notice"] and s.ev("__ov.hands.last.id") == "cart:drugs" and bench_open, fg["notice"])
 
     # ---- the other way to move: a place button on the panel; and hands instead of controllers
     s.ev("__iwer.primaryInputMode = 'hand'"); s.wait(900); hs = st(); joint = s.ev("(() => { const j = __ovxr.hand('right').joint('index-finger-tip'); return j ? j.position.toArray() : null; })()")
@@ -159,9 +159,13 @@ def full(p):
     # ---- the closed view (VR), chosen in the card
     pg.locator('#caseHud [data-xr]').click(); s.wait(300); pg.locator('#xrCard [data-mode="vr"]').click(); s.wait(200); vr_text = pg.locator('#xrCard [data-go]').inner_text(); pg.locator('#xrCard [data-go]').click(); pg.wait_for_function(X + ".presenting && " + X + ".state().placed && " + X + ".state().frames > 5", timeout=20000); s.wait(1200); v = st(); shot("entered-vr-bedside")
     ok("full: the card's switch to the closed view enters immersive-vr: opaque, the sky and the whole room drawn by default, standing where you stood", "VR" in vr_text and v["mode"] == "immersive-vr" and v["see"] == "opaque" and v["background"] == "sky" and not v["roomHidden"] and s.ev("__ov.world.arch.statics.filter(o => o.visible).length") == base["statics"] and v["place"] == "side" and math.hypot(v["eyes"][0] - v["P"][0], v["eyes"][2] - v["P"][1]) < 0.005, json.dumps({"mode": v["mode"], "see": v["see"]}))
-    # ---- the case ends while you are in the session (test setup: the page's own "End the case", which this pass does not put in the room)
-    s.ev("document.querySelector('#caseHud [data-end]').click()"); pg.wait_for_function("!" + X + ".presenting", timeout=10000); s.wait(1200); deb = s.ev("(() => { const e = document.getElementById('wPlace'); return { shown: !e.hidden, text: e.textContent.slice(0, 40), xrOn: __ov.world.xrOn, bg: !!__ov.world.scene.background }; })()"); shot("case-ended-debrief-on-the-page", flat=True)
-    ok("full: when the case ends during a session the session ends itself and the debrief is on the page to read: nothing was closed unseen", deb["shown"] and "Debrief" in deb["text"] and not deb["xrOn"] and deb["bg"], json.dumps(deb))
+    # ---- the case ends while you are in the session (test setup: the page's own "End the case"; the room's own button is checked in tools/xr_room_check.py).
+    # Changed 6 Dec 2026: the session no longer ends itself; the debrief is drawn on the room's panel (js/xr_debrief.js) and Leave XR there ends the session.
+    s.ev("document.querySelector('#caseHud [data-end]').click()"); pg.wait_for_function(X + ".state().page.open", timeout=15000); s.wait(1500); e = st(); shot("case-ended-debrief-in-the-room")
+    ok("full: when the case ends during a session the session STAYS: the debrief is drawn on the room's panel, with its own paging, 'Leave XR' and 'Back to the bay'", e["presenting"] and e["page"]["open"] and "Debrief" in e["page"]["text"] and "leave" in e["panel"]["rows"] and "back-to-bay" in e["panel"]["rows"], json.dumps({"presenting": e["presenting"], "pages": e["page"]["of"], "rows": e["panel"]["rows"][:6]}))
+    at = s.ev("(i) => " + X + ".rowAt(i)", "leave"); aim(at, settle=600); pull(settle=1500); pg.wait_for_function("!" + X + ".presenting", timeout=10000); s.wait(1200)
+    deb = s.ev("(() => { const e = document.getElementById('wPlace'); return { shown: !e.hidden, text: e.textContent.slice(0, 40), xrOn: __ov.world.xrOn, bg: !!__ov.world.scene.background }; })()"); shot("left-xr-debrief-on-the-page", flat=True)
+    ok("full: 'Leave XR' on the debrief panel ends the session and the debrief is on the page to read", deb["shown"] and "Debrief" in deb["text"] and not deb["xrOn"] and deb["bg"], json.dumps(deb))
     gl = [w for w in s.warns if "GL_INVALID" in w]
     ok("full: no page errors and no graphics errors in or out of the session", not s.errs and not gl, json.dumps((s.errs + gl)[:4]))
     s.b.close()

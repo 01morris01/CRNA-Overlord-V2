@@ -37,6 +37,7 @@
  */
 import * as THREE from 'three';
 import { anatomyFromGltf, viewReport, STRUCTURES } from './airway_model.js';
+import { createLxScreen, PLACE as XR_SCREEN } from './xr_lx_screen.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const ID = { px: 256, fovDeg: 15, near: 0.05, far: 0.9 };      // the identity picture: size, field of view (covers about 9 cm at the folds: a third of a millimetre to the pixel there), depth range. It was 96 px until the grade of the view was read from it: at 96 the vocal folds fully exposed were 36 pixels in all and one pixel decided between two grades
@@ -162,6 +163,7 @@ export async function mountLarynxView({ world }) {
       tiltDeg: +(psi * 180 / Math.PI).toFixed(1), tiltToMatchIncisorLineDeg: +(psiMouth * 180 / Math.PI).toFixed(1), sightClear: found, sightRaysBlockedByShiftAndTurnOf2Deg: tried, eyeElevationDeg: eyeP ? +(Math.atan2(eyeP.y - Uv.y, -(eyeP.z - Uv.z)) * 180 / Math.PI).toFixed(1) : null, eyeFromTeethM: eyeP ? +eyeP.distanceTo(Uv).toFixed(3) : null, trianglesTested: soup.length / 9 };
     return reg; }
 
+  const xs = { scr: null, cam: new THREE.PerspectiveCamera(15, 1, 0.02, 3), ghost: new THREE.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.13, depthWrite: false }), sig: '', at: 0, passes: 0, shown: 0, ms: 0, msSum: 0, err: null };
   const api = { name: 'larynxView', A, A0, holder, tools: [], mucosa, counts,
     register, get registration() { return reg; },
     /** Asset frame <-> the room. */
@@ -169,7 +171,7 @@ export async function mountLarynxView({ world }) {
     dirToAsset(dWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(dWorld).transformDirection(tmpM.copy(holder.matrixWorld).invert()); }, dirToWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).transformDirection(holder.matrixWorld); },
     get matrixWorld() { holder.updateWorldMatrix(true, false); return holder.matrixWorld; },
     /** Show the airway (a blade or a tube is in the mouth), and hide the figure's own tongue while a blade holds it. */
-    show(on, bladePast = false) { holder.visible = !!on && !!reg; for (const t of figTongue) t.visible = !(on && bladePast); },
+    show(on, bladePast = false) { holder.visible = !!on && !!reg; if (!on && xs.scr && xs.scr.group.visible) { xs.scr.group.visible = false; xs.sig = ''; } for (const t of figTongue) t.visible = !(on && bladePast); },
     ORDER,
     morphs(m) { for (const k of Object.keys(mucosa.morphTargetDictionary)) if (m[k] != null) setM(k, m[k]); },
     /** The lamp: where it is and where it points, in the room. */
@@ -198,9 +200,35 @@ export async function mountLarynxView({ world }) {
       for (let i = 0; i < buf.length; i += 4) { if (buf[i + 3] < 128) continue; const k = Math.round(buf[i] / 32); if (buf[i + 2] < 20 && k === 0) { blocked++; continue; } if (k >= 1 && k <= 6) px[STRUCTURES[k - 1]]++; else other++; }
       if (reference) { api.reference = px; api.referenceGlottis = gk; return px; }
       return { ...viewReport(px, api.reference, ID.px), side: ID.px, otherLiningPx: other, occluderPx: blocked, reference: api.reference }; },
+    /** XR ONLY (js/or_tube.js calls it each frame; see js/xr_lx_screen.js): the shaded picture of the airway, the one the flat page makes of the whole window, drawn from
+     *  the same eye through the same portal into the teaching display's own target; the display is shown while `on` and not otherwise, and the extra pass is drawn only while it is shown
+     *  and only when `sig` (the caller's signature of everything that moves the picture: blade, tube, lift, morphs, jaw) has changed, with a refresh every half second.
+     *  `place` = { chest, feet, head } (room, metres), read when the display comes on. Returns whether it drew this call. Nothing here changes what the engine or the grade read. */
+    xrScreen(on, { sig = '', boxM = 0.08, place = null } = {}) {
+      if (!on || !reg) { if (xs.scr && xs.scr.group.visible) { xs.scr.group.visible = false; xs.sig = ''; } return false; }
+      if (!xs.scr) { try { xs.scr = createLxScreen({ world }); } catch (e) { if (!xs.err) { xs.err = String(e); console.warn('lx screen', e); } return false; } }
+      const S = xs.scr; if (!S.group.visible) { if (place) S.place(place.chest, place.feet, place.head); S.group.visible = true; xs.sig = ''; xs.shown++; }
+      const now = performance.now(); if (sig === xs.sig && now - xs.at < 500) return false;
+      const e = api.eye(), cam = xs.cam, r = world.renderer, scene = world.scene;
+      cam.fov = 2 * Math.atan(boxM / 2 / e.toTeethM) * 180 / Math.PI; cam.aspect = 1; cam.near = 0.02; cam.far = 3; cam.updateProjectionMatrix(); cam.position.copy(e.pos); cam.up.set(0, 1, 0); cam.lookAt(e.look); cam.updateMatrixWorld(true);
+      const was = { rt: r.getRenderTarget(), xr: r.xr.enabled, sh: r.shadowMap.autoUpdate, ac: r.autoClear }, hidden = [], swapped = [], t0 = performance.now(); S.group.visible = false;
+      try { scene.traverse((o) => { if ((o.name === 'own_arms' || o.name === 'hand') && o.visible) { o.visible = false; hidden.push(o); } });
+        for (const t of api.tools) t.traverse((m) => { if (!m.isMesh) return; for (let q = m; q && q !== t; q = q.parent) if (q.name === 'handle') { swapped.push([m, m.material]); m.material = xs.ghost; return; } });      /* the blade's handle is between the eye and the mouth: drawn as the flat page draws it, a faint outline */
+        r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.autoClear = true; r.setRenderTarget(S.rt); r.clear(true, true, true); r.render(scene, cam); xs.passes++; xs.sig = sig; xs.at = now;
+      } catch (err) { if (!xs.err) { xs.err = String(err); console.warn('lx screen pass', err); } }
+      finally { for (const [m, mat] of swapped) m.material = mat; for (const o of hidden) o.visible = true; r.setRenderTarget(was.rt); r.xr.enabled = was.xr; r.shadowMap.autoUpdate = was.sh; r.autoClear = was.ac; S.group.visible = true; xs.ms = performance.now() - t0; xs.msSum += xs.ms; }
+      return true; },
+    /** For checks: what the display holds. `pixels` reads the target back (slow: checks only) and gives the share of non-black pixels, the mean, and a coarse grid to compare two pictures by. */
+    xrScreenState({ pixels = false } = {}) { const S = xs.scr, o = { exists: !!S, shown: !!(S && S.group.visible), passes: xs.passes, shows: xs.shown, lastMs: +xs.ms.toFixed(2), meanMs: xs.passes ? +(xs.msSum / xs.passes).toFixed(2) : 0, px: XR_SCREEN.px, widthM: XR_SCREEN.widthM, error: xs.err };
+      if (S) { S.group.updateMatrixWorld(true); o.at = S.group.getWorldPosition(V()).toArray().map((v) => +v.toFixed(3)); o.front = V(0, 0, 1).transformDirection(S.group.matrixWorld).toArray().map((v) => +v.toFixed(3)); }
+      if (pixels && S) { const n = XR_SCREEN.px, r = world.renderer; let data = null, kind = ''; for (const [K, k] of [[Uint16Array, 'half'], [Float32Array, 'float']]) { try { const b = new K(n * n * 4); r.readRenderTargetPixels(S.rt, 0, 0, n, n, b); data = b; kind = k; break; } catch { /* the other buffer type */ } }
+        if (data) { const h2f = (h) => { const s = (h & 0x8000) ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return e === 0 ? s * 5.960464477539063e-8 * f : e === 31 ? 0 : s * Math.pow(2, e - 15) * (1 + f / 1024); }, g = 16, cell = n / g, grid = new Array(g * g).fill(0); let lit = 0, sum = 0;
+          for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, l = kind === 'half' ? (h2f(data[i]) + h2f(data[i + 1]) + h2f(data[i + 2])) / 3 : (data[i] + data[i + 1] + data[i + 2]) / 3; sum += l; if (l > 0.004) lit++; grid[Math.floor(y / cell) * g + Math.floor(x / cell)] += l / (cell * cell); }
+          Object.assign(o, { readAs: kind, litShare: +(lit / (n * n)).toFixed(4), mean: +(sum / (n * n)).toFixed(5), grid: grid.map((v) => +v.toFixed(4)) }); } else o.readError = 'the target could not be read back in this browser'; }
+      return o; },
     /** For checks: the identity picture as it was last drawn (ID.px square, RGBA rows bottom-up). */
     lastPicture() { return { px: ID.px, data: Array.from(buf) }; },
-    state() { return { registration: reg, anchorsPresent: A.has, morphs: Object.fromEntries(Object.entries(mucosa.morphTargetDictionary).map(([k, i]) => [k, +mucosa.morphTargetInfluences[i].toFixed(3)])), shown: holder.visible, lamp: lamp.on, structureVertices: Object.fromEntries(STRUCTURES.map((k, i) => [k, counts[i + 1] || 0])), structureIdsFrom: own ? 'the asset (_STRUCTURE)' : 'regions round the anchors (js/or_view.js REGION)', funnel: !!funnel, tongueHidden: figTongue.some((t) => !t.visible) }; },
+    state() { return { registration: reg, anchorsPresent: A.has, morphs: Object.fromEntries(Object.entries(mucosa.morphTargetDictionary).map(([k, i]) => [k, +mucosa.morphTargetInfluences[i].toFixed(3)])), shown: holder.visible, lamp: lamp.on, structureVertices: Object.fromEntries(STRUCTURES.map((k, i) => [k, counts[i + 1] || 0])), structureIdsFrom: own ? 'the asset (_STRUCTURE)' : 'regions round the anchors (js/or_view.js REGION)', funnel: !!funnel, tongueHidden: figTongue.some((t) => !t.visible), xrScreen: api.xrScreenState() }; },
   };
   const tmpM = new THREE.Matrix4();
   return api;

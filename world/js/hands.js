@@ -20,6 +20,7 @@
  *                         (rayDown returns { id, kind } when a hold or a turn began, else null); turn(id, steps) turns it
  *    carry(obj | null)    what you hold rides on this object (a controller's grip) instead of in front of your eyes; null undoes it
  *    marks() / tip()      the rings and the words the 2D layer draws, as data, for a layer that draws them in the room
+    near(point, r) / direct   a hand in the room (js/xr_hands.js): what is within r of the hand's pinch point, and acting on it with no "step closer" (the hand is where the thing is)
  */
 import * as THREE from 'three';
 
@@ -193,6 +194,24 @@ export function mountHands({ world, sound = null, layer }) {
     get aimed() { return !!aimRay; },
     pointed() { const th = find(); return th ? { ...api.where(th.id), far: !!th._far } : null; },
     rayDown, rayUp: endGrab,
+    // ---- a hand in the room instead of a ray (js/xr_hands.js): a tracked hand or a held grip acts on what is within reach of the HAND, not of the eyes
+    /** The usable things whose body, or ringed place, is within r meters of a point of the room (a hand's pinch point), nearest first:
+     *  [{ id, kind, eff }]. eff is the distance to the thing's edge (its size is allowed for up to 6 cm; a place is a ring of its pad). A control you
+     *  hold or turn within TIE of the nearest beats it, as in find(). kinds: optional list of kinds to consider. */
+    near(p, r = 0.06, kinds = null) { if (!on || !world.enabled) return []; const out = [], c = V(), b = new THREE.Box3();
+      for (const th of things.values()) { if (kinds && !kinds.includes(th.kind)) continue; if (!usable(th) || (th.obj && !th.at && th.obj.visible === false)) continue; const m = centre(th, c); if (!m) continue;
+        let grow = th.at ? th.pad || 0.02 : th.pad || 0; if (th.obj && !th.at) { b.setFromObject(th.obj); if (!b.isEmpty()) grow = Math.max(grow, Math.min(b.getSize(V()).length() / 2, 0.06)); }
+        const dc = m.distanceTo(p), eff = Math.max(0, dc - grow), rank = RANK[th.kind] ?? 0; if (eff <= r) out.push({ id: th.id, kind: th.kind, eff, dc, score: Math.max(0, dc - Math.min(grow, 0.02)) - rank * 0.008 }); }      /* nearest middle first (a little slack for a big thing); a control you hold or turn gets 8 or 16 mm of preference, so a plunger beats the syringe it is part of but a switch beside a knob is not lost to it */
+      out.sort((a, b2) => a.score - b2.score || a.dc - b2.dc); return out; },      /* within the 2 cm that score ignores, the nearer middle wins (vials stand 5 cm apart) */
+    /** Act on a thing with the hand itself (no "step closer": the hand is where the thing is). take / place / press as a click does; hold(id) begins
+     *  a press-and-hold and returns { id, kind } (end it with rayUp()); turnOn(id) chooses a knob and turnBy(id, steps) turns it; turnOff() lets go of it. */
+    direct: {
+      act(id) { const th = things.get(id); if (!th || !usable(th)) return false; th._far = false; return act(th); },
+      hold(id) { const th = things.get(id); if (!th || !usable(th) || th.kind !== 'hold') return null; th._far = false; const no = th.why && th.why(held); if (no) { say(no); sfx('no'); return null; } grab = { th, t: 0, id: 'hand', ray: true, moved: 0 }; th.start && th.start(held); emit('hold', th, { phase: 'start' }); return { id: th.id, kind: 'hold' }; },
+      turnOn(id) { const th = things.get(id); if (!th || th.kind !== 'turn' || !usable(th)) return false; picked = th; return true; },
+      turnBy(id, steps) { const th = things.get(id); if (!th) return; th._far = false; turn(th, steps); },
+      turnOff() { if (picked && picked.kind === 'turn') picked = null; },
+    },
     carryOn(obj, pos = [0, 0, 0]) { carrier = obj || null; (carrier || camera).add(hand); hand.position.set(...(carrier ? pos : HAND_AT)); hand.quaternion.identity(); },
     marks() { const out = []; if (!on || !world.enabled) return out; for (const th of things.values()) { if (!usable(th) || !(th.kind === 'place' || th === hover || (th.mark && th.mark(held)))) continue; const c = centre(th, V()); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 2.5) continue; out.push({ id: th.id, kind: th.kind, at: c, r: Math.max(th.pad || 0, size(th)), far: d > th.reach, hover: th === hover }); } return out; },
     tip() { const th = hover || picked; if (!th || !on) return null; const no = !th._far && th.why ? th.why(held) : null; return { id: th.id, kind: th.kind, label: label(th, held), verb: th._far ? 'Step closer' : no || (typeof th.verb === 'function' ? th.verb(held) : th.verb) || KIND_WORD[th.kind], value: th.get ? th.get() : null, far: !!th._far, refused: !!no }; },
