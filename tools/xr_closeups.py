@@ -24,17 +24,18 @@ X = "__ovxr"
 HEADTO = """(at) => { const T = __ov.world.camera.position.constructor, x = __ovxr, d = __iwer; const e = new T(...x.state().eyes), dir = new T(...at).sub(e).normalize();
   const Q = __ov.world.camera.quaternion.constructor, rq = new Q(...x.rigQuaternion()).invert(), dd = dir.applyQuaternion(rq); const q = new Q().setFromUnitVectors(new T(0, 0, -1), dd); d.quaternion.set(q.x, q.y, q.z, q.w); }"""
 # the head 0.40 m from a world point, on the side the head is on now (horizontally), a little above it; then look at it
-STAND = """([p, dist, up]) => { const T = __ov.world.camera.position.constructor, x = __ovxr, d = __iwer; const e = new T(...x.state().eyes), at = new T(...p);
-  const h = new T(e.x - at.x, 0, e.z - at.z); if (h.length() < 0.05) h.set(0, 0, 1); h.normalize(); const want = at.clone().addScaledVector(h, dist); want.y = at.y + up;
+STAND = """([p, dist, up, nrm]) => { const T = __ov.world.camera.position.constructor, x = __ovxr, d = __iwer; const e = new T(...x.state().eyes), at = new T(...p);
+  const h = new T(e.x - at.x, 0, e.z - at.z); if (h.length() < 0.05) h.set(0, 0, 1); h.normalize(); let want = at.clone().addScaledVector(h, dist); want.y = at.y + up;
+  if (nrm) { const n = new T(...nrm).normalize(); if (n.dot(new T(e.x - at.x, e.y - at.y, e.z - at.z)) < 0) n.negate(); want = at.clone().addScaledVector(n, dist); if (want.y < 0.3) { want.y = 0.3; } }      /* a thing with a face (a label, a screen): the head goes on the side it faces */
   const a = x.toDevice(e.toArray()), b = x.toDevice(want.toArray()); d.position.set(d.position.x + b[0] - a[0], d.position.y + b[1] - a[1], d.position.z + b[2] - a[2]); }"""
 FIND = {      # what to aim at: a function body returning a world point (or null)
-    "drug-label-vial": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && /^vial_/.test(q.name) && q.visible) o = q; }); const l = o && o.getObjectByName('label'); return l ? l.getWorldPosition(l.position.clone()).toArray() : null; })()",
+    "drug-label-vial": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && /^vial_/.test(q.name) && q.visible) o = q; }); const l = o && o.getObjectByName('label'); if (!l) return null; l.updateWorldMatrix(true, false); l.geometry.computeBoundingBox(); const c = l.geometry.boundingBox.getCenter(l.position.clone()), n = l.geometry.attributes.normal; const w = l.localToWorld(c.clone()); const nn = n ? new (l.position.constructor)(n.getX(0), n.getY(0), n.getZ(0)).transformDirection(l.matrixWorld) : null; return { p: w.toArray(), n: nn ? nn.toArray() : null }; })()",
     "syringe-graduations": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (o || !q.isMesh || !q.material || !/^ink_scale/.test(q.material.name)) return; for (let a = q; a; a = a.parent) { if (a.visible === false) return; if (/^syringe_/.test(a.name)) { o = q; return; } } }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "laryngoscope-blade": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.name === 'laryngoscope' && q.visible) o = q; }); const b = o && (o.getObjectByName('blade_1') || o); return b ? b.getWorldPosition(b.position.clone()).toArray() : null; })()",
     "tube-cuff": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.isMesh && q.material && q.material.name === 'ett_cuff') o = q; }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "vaporizer-dial": "(() => { const w = __ov.hands.where('mach:sevo'); return w && w.at ? w.at : null; })()",
     "ventilator-panel": "(() => { const o = __ov.world.scene.getObjectByName('xr_vent_panel'); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
-    "monitor-numbers": "(() => { const m = __ov.exhibits.clinical.screenIn('monitor', 'or'); if (!m) return null; m.updateWorldMatrix(true, false); const v = m.getWorldPosition(m.position.clone()); return v.toArray(); })()",
+    "monitor-numbers": "(() => { const m = __ov.exhibits.clinical.screenIn('monitor', 'or'); if (!m) return null; m.updateWorldMatrix(true, false); m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(m.position.clone()), w = m.localToWorld(c.clone()), n = m.geometry.attributes.normal; const nn = n ? new (m.position.constructor)(n.getX(0), n.getY(0), n.getZ(0)).transformDirection(m.matrixWorld) : null; return { p: w.toArray(), n: nn ? nn.toArray() : null }; })()",
 }
 R = {"tag": TAG, "quality": QUAL, "xrperf": XRPERF, "emulated": True, "closeups": {}, "lighting": {}}
 
@@ -74,9 +75,10 @@ def run(p):
     if "--no-close" not in sys.argv:
         to("worktop", pitch=-0.3)
         for name, js in FIND.items():
-            pt = s.ev(js)
+            pt = s.ev(js); nrm = None
+            if isinstance(pt, dict): pt, nrm = pt["p"], pt["n"]
             if not pt: R["closeups"][name] = {"found": False}; log("not found", name); continue
-            s.ev(STAND, [pt, 0.40, 0.08]); s.wait(500); s.ev(HEADTO, pt); s.wait(1600)
+            s.ev(STAND, [pt, 0.40, 0.08, nrm]); s.wait(500); s.ev(HEADTO, pt); s.wait(1600)
             eyes = s.ev(f"{X}.state().eyes"); d = float(np.linalg.norm(np.array(eyes) - np.array(pt)))
             im = snap(os.path.join(OUT, f"close-{TAG}-{name}"), crop=(720, 405)); R["closeups"][name] = {"found": True, "dist_m": round(d, 3), **stats(im)}; log(name, R["closeups"][name])
             to("worktop", pitch=-0.3)
