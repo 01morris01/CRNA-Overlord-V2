@@ -42,8 +42,105 @@ export const phaseIndex = (id, table = SURGERY) => table.findIndex((p) => p.id =
  *  `face` is the point (relative to the table's centre, y up from the floor) they look at while working. FIELD is the generic field. */
 export const FIELD = [0, 1.17, 0.45];      // engineering assumption: mid-abdomen of a patient lying with the head toward -z
 export const PLACES = {
-  surgeon: { at: [-0.80, 0, 0.45], face: 'field', file: 'surgeon' },
+  surgeon: { at: [-0.80, 0, 0.60], face: 'field', file: 'surgeon' },
   scrub: { at: [0.82, 0, 0.78], face: 'field', file: 'scrub' },
-  circ: { at: [1.75, 0, 1.30], face: 'table', file: 'circulator' },
+  circ: { at: [1.75, 0, 1.30], face: 'table', file: 'circulator', aim: [0.95, 0.55] },
 };
 export const DRAPE = { top: 0.15, window: [0.08, 0.15] };      // z (m from the table's centre) of the drape's head-end edge: below the lower-chest lead sites and the arms; the opening's half sizes (across, along), centred on FIELD. Engineering assumptions
+
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// STATE COUPLING (engineering assumptions, need faculty review; nothing here is scored, alarmed or compared with what the learner does)
+// The timeline above is a clock of the SURGERY, and the clock only runs while the team is working. It stops (it does not end) at a gate when its
+// condition is not met, and while the learner has asked the surgeon to pause. Case time, the engine and every learner action carry on.
+// `needs`: 'airway' = the engine has the tube in (airwayDevice 'intubated') AND the learner has done at least one tube-position confirmation
+// (end-tidal CO2, chest, breath sounds, epigastrium, misting) or secured the tube (js/cases.js C.airwayConfirmed).
+export const GATES = [
+  { id: 'prep', at: 45, needs: 'airway', who: 'scrub', ask: 'We will wait for the tube position to be confirmed before we prep.' },
+  { id: 'incision', at: 200, needs: 'airway', who: 'surgeon', ask: 'Has the tube position been confirmed? We will wait.' },
+];
+export const GATE_REPEAT = 240;      // case seconds between repeats of the same question while it still stands
+// What a pause asked for by the learner does to the stimulus handed to the engine (setSurgicalStimulus, nothing else): it ramps down to PAUSE.level over PAUSE.down
+// seconds, and on resume ramps back to whatever the table gives at the clock where the team stopped, over PAUSE.up seconds. Engineering assumption.
+export const PAUSE = { level: 0.1, down: 10, up: 15, ask: 'Pausing. Tell me when you want us to continue.', go: 'Continuing.' };
+// While the team waits for the learner to say ready (induction not finished or not yet announced) it does not press: a neutral line now and then, never an alarm.
+export const WAIT_PROMPTS = { first: 480, every: 360, lines: [
+  { who: 'circ', text: 'We are here whenever you are ready.' }, { who: 'surgeon', text: 'Take the time you need.' }, { who: 'scrub', text: 'Nothing is needed from you yet.' }] };
+export const IDLE_POSE = 'waiting';
+
+/** Where things are, metres from the table's centre (x across, the patient's left is +x; z along, the head is -z), heights are ABOVE THE PATIENT'S SKIN where noted.
+ *  Engineering assumptions for a laparoscopic umbilical hernia repair with a mesh (the case's own bay text); not anatomy teaching. */
+export const ANCHORS = {
+  umb: [0, 0, 0.45],                 // the umbilicus = the middle of the drape's opening = FIELD
+  portL: [0.04, 0, 0.50],            // working ports lateral to the umbilicus, the patient's left and right
+  portR: [-0.11, 0, 0.50],
+  tray: [0.0, 1.22, 0.84],           // the instrument tray over the patient's knees, its post at the foot end of the table, x,y,z (y metres above the floor): a prop made in code (js/or_team.js), a simple stand-in
+  monitor: [1.78, 1.60, 0.37],       // the laparoscopy monitor: taken to be the screen on the room's ceiling pendant (eq_pendant), straight across the table from the surgeon
+  tower: [1.55, 1.15, 1.05],         // the insufflator / camera equipment the circulating nurse works at, beside her
+};
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// WHAT EACH FIGURE DOES. SCRIPT[phase][role] is a list of [until, act]: `until` is seconds into the phase (case clock, the effective one), the first entry whose
+// `until` has not passed is the act. act: { L, R, look, say? }. L and R are [where, tool]: where is an ANCHOR name, 'chest' (hands held up, sterile),
+// 'chart' (low, writing) or 'tray'/'handoff'/'umb'/'portL'/'portR'/'edgeL'/'edgeR' (the drape's near edge); tool is a TOOLS id or null.
+// look: 'anaes' | 'field' | 'monitor' | 'tray' | 'patient'. Each act's `note` is for the document. NONE of this reacts to the patient.
+const W = [[1e9, { L: ['chest', null], R: ['chest', null], look: 'anaes' }]];
+export const SCRIPT = {
+  handover: {
+    surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'anaes' }]],
+    scrub: [[1e9, { L: ['chest', null], R: ['tray', null], look: 'tray' }]],
+    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+  timeout: {
+    surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'anaes' }]],
+    scrub: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'surgeon' }]],
+    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+  prep: {
+    surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]],
+    scrub: [[6, { L: ['chest', null], R: ['tray', 'prepstick'], look: 'tray' }], [1e9, { L: ['chest', null], R: ['umb', 'prepstick'], look: 'field', stroke: 'circle' }]],
+    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'field' }]] },
+  drape: {
+    surgeon: [[3, { L: ['chest', null], R: ['chest', null], look: 'tray' }], [1e9, { L: ['edgeR', null], R: ['edgeR', null], look: 'field', stroke: 'smooth' }]],
+    scrub: [[3, { L: ['chest', null], R: ['tray', null], look: 'tray' }], [1e9, { L: ['edgeL', null], R: ['edgeL', null], look: 'field', stroke: 'smooth' }]],
+    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'field' }]] },
+  incision: {
+    surgeon: [[3, { L: ['chest', null], R: ['chest', null], look: 'field' }], [13, { L: ['umb', null], R: ['umb', 'scalpel'], look: 'field', stroke: 'cut' }], [17, { L: ['chest', null], R: ['chest', null], look: 'field' }], [1e9, { L: ['umb', null], R: ['umbHigh', 'trocar'], look: 'field', stroke: 'push' }]],
+    scrub: [[1e9, { L: ['umbSide', 'suction'], R: ['tray', null], look: 'field' }]],
+    circ: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]] },
+  exposure: {
+    surgeon: [[18, { L: ['umb', null], R: ['portR', 'trocar'], look: 'field', stroke: 'push' }], [38, { L: ['umb', null], R: ['portL', 'trocar'], look: 'field', stroke: 'push' }], [1e9, { L: ['portL', 'grasper'], R: ['portR', 'grasper2'], look: 'monitor', stroke: 'work' }]],
+    scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['tray', null], look: 'field' }]],
+    circ: [[1e9, { L: ['tower', null], R: ['chest', null], look: 'monitor' }]] },
+  dissection: {
+    surgeon: [[1e9, { L: ['portL', 'grasper'], R: ['portR', 'grasper2'], look: 'monitor', stroke: 'work' }]],
+    scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['tray', null], look: 'field' }]],
+    circ: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'monitor' }]] },
+  quiet: {
+    surgeon: [[1e9, { L: ['portL', 'grasper'], R: ['portR', 'grasper2'], look: 'monitor', stroke: 'steady' }]],
+    scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['tray', 'mesh'], look: 'field' }]],
+    circ: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'monitor' }]] },
+  resume: {
+    surgeon: [[1e9, { L: ['portL', 'grasper'], R: ['portR', 'driver'], look: 'monitor', stroke: 'work' }]],
+    scrub: [[1e9, { L: ['umbHigh', 'scope'], R: ['tray', null], look: 'field' }]],
+    circ: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'monitor' }]] },
+  closing: {
+    surgeon: [[40, { L: ['portL', 'grasper'], R: ['portR', 'driver'], look: 'monitor', stroke: 'steady' }], [1e9, { L: ['umb', 'grasper'], R: ['umb', 'driver'], look: 'field', stroke: 'stitch' }]],
+    scrub: [[40, { L: ['umbHigh', 'scope'], R: ['tray', null], look: 'field' }], [1e9, { L: ['umbSide', 'suction'], R: ['tray', null], look: 'field' }]],
+    circ: [[60, { L: ['chest', null], R: ['chest', null], look: 'monitor' }], [1e9, { L: ['chart', null], R: ['chart', null], look: 'tray' }]] },
+  dressing: {
+    surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]],
+    scrub: [[1e9, { L: ['umb', null], R: ['umbSide', 'dressing'], look: 'field', stroke: 'smooth' }]],
+    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'field' }]] },
+  done: {
+    surgeon: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'anaes' }]],
+    scrub: [[1e9, { L: ['chest', null], R: ['chest', null], look: 'field' }]],
+    circ: [[1e9, { L: ['chart', null], R: ['chart', null], look: 'anaes' }]] },
+};
+/** What each role does when the team is NOT working (waiting to be told ready, held at a gate, or held at the learner's request): the safe point. */
+export const HOLD_ACT = {
+  surgeon: { L: ['chest', null], R: ['chest', null], look: 'idle' },
+  scrub: { L: ['chest', null], R: ['tray', null], look: 'idle', fidget: 'tray' },
+  circ: { L: ['chart', null], R: ['chart', null], look: 'idle' },
+};
+/** Which ports show, by phase and seconds into it: [phase, from]. A port is a short cannula standing in the abdomen; the umbilical one first. */
+export const PORTS = { umb: ['incision', 24], portR: ['exposure', 14], portL: ['exposure', 34], gone: ['closing', 48] };
+export const actAt = (phase, role, u) => { const list = ((SCRIPT[phase] || {})[role]) || W; for (const [until, act] of list) if (u < until) return act; return list[list.length - 1][1]; };
