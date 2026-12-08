@@ -65,7 +65,7 @@ def run(p):
     cart = s.ev("(() => { const K = __ov.periop.kits.find(k => k.name === 'drugs'); const b = K.state().bench; return b && b.cart ? b.cart : null; })()")
     table_pos = s.ev("(() => { const t = __ov.periop.table; return t && t.x !== undefined ? [t.x, 1.0, t.z] : null; })()")
     mach = s.ev("(() => { const o = __ov.world.scene.getObjectByName('eq_anesthesia_machine'), v = o.getWorldPosition(o.position.clone()); return [v.x, v.y + 1.0, v.z]; })()")
-    VPS = [("head of bed", "patient", None), ("at the machine", "worktop", mach), ("at the cart top", "worktop", cart), ("room overview", "door", table_pos)]
+    VPS = [("head of bed", "patient", table_pos), ("at the machine", "worktop", mach), ("at the cart top", "worktop", cart), ("room overview", "door", table_pos), ("head of bed, head down 43 deg", "patient", None)]      # the first: looking at the patient from the head of the bed; the last: the posture of the first baseline run (pitched 0.75 rad toward the floor beside the table)
 
     def to_vp(vp):
         name, place, look = vp; s.ev("__iwer.quaternion.set(0, 0, 0, 1)"); s.wait(500); s.ev(f"{X}.go('{place}')"); s.wait(900)

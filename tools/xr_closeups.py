@@ -3,8 +3,8 @@
    PYTHONPATH=$PWD/tools uv run -q --offline --with playwright==1.65.2 --with numpy --with scipy --with pillow python tools/xr_closeups.py OUT ACCOUNT.json PORT TAG [--quality low] [--no-close] [--no-light]
 
 Close-ups: the head is put 0.40 m from a drug label, a syringe's graduations, the laryngoscope blade, the tube's cuff, the vaporizer dial, the
-ventilator panel and the monitor's numbers, looking at it, and the emulator's picture (1280 x 720 window, both eyes drawn into it) is cropped around the
-middle (560 x 315, JPEG). Beside each crop: its mean luminance and the share of near-black pixels. What a crop shows is for a person to read: the file
+ventilator panel and the monitor's numbers, looking at it, and the emulator's picture (3840 x 1200 window, both eyes drawn into it, 1920 x 1200 each) is cropped around the
+middle (720 x 405, JPEG). Beside each crop: its mean luminance and the share of near-black pixels. What a crop shows is for a person to read: the file
 says what was aimed at, not whether it is legible.
 Lighting: head of bed, at the machine and at the cart top, in AR (alpha-blend: nothing drawn is black in the emulator, see-through on a device) and VR,
 each a full-frame JPEG with the same numbers. NOT A DEVICE: this Mac's GPU, the emulator's picture, 1280 x 720 rather than 1920 x 1200 an eye."""
@@ -28,7 +28,7 @@ STAND = """([p, dist, up]) => { const T = __ov.world.camera.position.constructor
   const a = x.toDevice(e.toArray()), b = x.toDevice(want.toArray()); d.position.set(d.position.x + b[0] - a[0], d.position.y + b[1] - a[1], d.position.z + b[2] - a[2]); }"""
 FIND = {      # what to aim at: a function body returning a world point (or null)
     "drug-label-vial": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && /^vial_/.test(q.name) && q.visible) o = q; }); const l = o && o.getObjectByName('label'); return l ? l.getWorldPosition(l.position.clone()).toArray() : null; })()",
-    "syringe-graduations": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && /^syringe_/.test(q.name) && q.visible) o = q; }); const b = o && o.getObjectByName('barrel'); return b ? b.getWorldPosition(b.position.clone()).toArray() : null; })()",
+    "syringe-graduations": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (o || !q.isMesh || q.name !== 'barrel') return; for (let a = q; a; a = a.parent) { if (a.visible === false) return; if (/^syringe_/.test(a.name)) { o = q; return; } } }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "laryngoscope-blade": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.name === 'laryngoscope' && q.visible) o = q; }); const b = o && (o.getObjectByName('blade_1') || o); return b ? b.getWorldPosition(b.position.clone()).toArray() : null; })()",
     "tube-cuff": "(() => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.isMesh && q.material && q.material.name === 'ett_cuff') o = q; }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; })()",
     "vaporizer-dial": "(() => { const w = __ov.hands.where('mach:sevo'); return w && w.at ? w.at : null; })()",
@@ -47,7 +47,7 @@ def stats(img):
 
 
 def run(p):
-    s = Session(p, PORT, ACC, "close", 1280, 720, query="&q=" + QUAL); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+    s = Session(p, PORT, ACC, "close", 3840, 1200, query="&q=" + QUAL);      # two eyes side by side, 1920 x 1200 each: the owner's measured per-eye size s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
     s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip { visibility: hidden !important; }'; document.head.appendChild(st); });")
     pg = s.pg; s.open_case(); s.wait(2500)
 
@@ -61,8 +61,9 @@ def run(p):
     def snap(path, crop=None):
         s.ev("document.body.classList.add('xrshot')"); s.wait(250); pg.screenshot(path=path + ".png"); s.ev("document.body.classList.remove('xrshot')")
         im = Image.open(path + ".png").convert("RGB"); os.remove(path + ".png")
-        if crop: w, h = im.size; cw, ch = crop; im = im.crop(((w - cw) // 2, (h - ch) // 2, (w + cw) // 2, (h + ch) // 2))
-        im.save(path + ".jpg", quality=82); return im
+        if crop: w, h = im.size; cw, ch = crop; cx = w // 4; im = im.crop((cx - cw // 2, (h - ch) // 2, cx + cw // 2, (h + ch) // 2))      # the middle of the LEFT eye, at native pixels
+        else: im = im.resize((im.size[0] // 2, im.size[1] // 2), Image.LANCZOS)
+        im.save(path + ".jpg", quality=84 if crop else 72); return im
     enter("immersive-ar"); s.ev("__ov.hands.use('cart:drugs')"); s.wait(4500)      # test setup: lay the drug bench out, as the drawer's select does in a session
     if "--no-close" not in sys.argv:
         to("worktop", pitch=-0.3)
@@ -71,7 +72,7 @@ def run(p):
             if not pt: R["closeups"][name] = {"found": False}; log("not found", name); continue
             s.ev(STAND, [pt, 0.40, 0.08]); s.wait(500); s.ev(HEADTO, pt); s.wait(1600)
             eyes = s.ev(f"{X}.state().eyes"); d = float(np.linalg.norm(np.array(eyes) - np.array(pt)))
-            im = snap(os.path.join(OUT, f"close-{TAG}-{name}"), crop=(560, 315)); R["closeups"][name] = {"found": True, "dist_m": round(d, 3), **stats(im)}; log(name, R["closeups"][name])
+            im = snap(os.path.join(OUT, f"close-{TAG}-{name}"), crop=(720, 405)); R["closeups"][name] = {"found": True, "dist_m": round(d, 3), **stats(im)}; log(name, R["closeups"][name])
             to("worktop", pitch=-0.3)
     if "--no-light" not in sys.argv:
         for mode in ("immersive-ar", "immersive-vr"):
@@ -79,8 +80,9 @@ def run(p):
                 s.ev(f"{X}.leave()"); s.wait(2500); enter("immersive-vr"); s.ev("__ov.hands.use('cart:drugs')") if False else None
             tag = "ar" if mode == "immersive-ar" else "vr"
             cart = s.ev("(() => { const K = __ov.periop.kits.find(k => k.name === 'drugs'); const b = K.state().bench; return b && b.cart ? b.cart : null; })()")
+            tab = s.ev("(() => { const t = __ov.periop.table; return t && t.x !== undefined ? [t.x, 0.95, t.z] : null; })()")
             mach = s.ev("(() => { const o = __ov.world.scene.getObjectByName('eq_anesthesia_machine'), v = o.getWorldPosition(o.position.clone()); return [v.x, v.y + 1.0, v.z]; })()")
-            for name, place, look, pitch in (("head-of-bed", "patient", None, -0.75), ("machine", "worktop", mach, None), ("cart", "worktop", cart, None)):
+            for name, place, look, pitch in (("head-of-bed", "patient", tab, None), ("machine", "worktop", mach, None), ("cart", "worktop", cart, None)):
                 to(place, look, pitch); im = snap(os.path.join(OUT, f"light-{TAG}-{tag}-{name}")); R["lighting"][f"{tag}-{name}"] = stats(im); log(tag, name, R["lighting"][f"{tag}-{name}"])
     R["errors"] = s.errs[:5]; s.b.close()
 

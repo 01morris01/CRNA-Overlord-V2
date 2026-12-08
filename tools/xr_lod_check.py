@@ -6,7 +6,9 @@ What it asks: on the flat page every syringe is the full model; in the headset, 
 copy and the one in the hand (or within 0.6 m) with the full model; nothing on the cart is added or removed; the OR's triangle count at the SAME viewpoint (the head is not moved) is read
 from the renderer's own counter (renderer.info.render.triangles: with two eyes the counter adds both) with the simplified copies switched off and on. NOT A DEVICE: nothing here says
 how many frames a second the XREAL AURA (or any headset) would give."""
-import json, os, sys
+import io, json, os, sys
+import numpy as np
+from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
@@ -30,7 +32,8 @@ def ok(name, cond, detail=""):
     R.append({"name": name, "ok": bool(cond), "detail": str(detail)[:1500]}); print(("PASS " if cond else "FAIL ") + name + (" :: " + str(detail)[:1500] if detail else ""), flush=True)
 
 def run(p):
-    s = Session(p, PORT, ACC, "lod", 1280, 720); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+    s = Session(p, PORT, ACC, "lod", 3840, 1200);      # two eyes side by side, 1920 x 1200 each: a 1.5 cm stopper 0.8 m away is about 20 pixels
+    s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
     s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip { visibility: hidden !important; }'; document.head.appendChild(st); });")
     s.warns = []; s.pg.on("console", lambda m: s.warns.append(m.text[:200]) if m.type == "warning" and ("GL_INVALID" in m.text or "THREE" in m.text) else None)
     s.open_case(); s.wait(1500); pg = s.pg; n = [0]
@@ -64,6 +67,44 @@ def run(p):
     aim(near[0]["at"]); pull(hold=250, settle=800); aim("syr:" + near[1]) if False else None
     h = s.ev("__ov.hands.held && __ov.hands.held.id"); s.wait(1500); lh = s.ev(K + ".lod()"); row = next(r for r in lh["rows"] if r["id"] == near[1])
     ok("xr: the syringe taken in the hand is the full model (%s: %s, %s triangles)" % (near[1], row["state"], row["tris"]), h == "syr:" + near[1] and row["state"] == "hi" and row["tris"] > 0.8 * full_each, json.dumps({"held": h, "row": row}))
+
+    # ---- the stopper dots (8 Dec 2026): SimplifyModifier leaves a few vertices of the rubber stopper with a normal pointing into the part: dark dots on a dark material.
+    # (1) every simplified geometry's vertex normals agree with the faces that use them; (2) with the repair switched off the same audit finds the defect (so the assertion can fail);
+    # (3) in the picture, at 0.85 m from a syringe the eyes would draw simplified, the simplified stopper has no dark pixels that the full model's stopper does not have.
+    au = s.ev(K + ".lodAudit()"); bad_on = sum(q["lo"]["bad"] for q in au); weak_on = sum(q["lo"]["weak"] for q in au)
+    ok("xr: no simplified part has a vertex normal that points into it (%d simplified parts, %d vertices checked, %d repaired)" % (len(au), sum(q["lo"]["verts"] for q in au), sum(max(q["fixed"], 0) for q in au)), len(au) >= 3 and bad_on == 0 and weak_on == 0, json.dumps([{"hi": q["hiTris"], "lo": q["loTris"], "fixed": q["fixed"], "bad": q["lo"]["bad"], "weak": q["lo"]["weak"]} for q in au]))
+    def stopper_crop(tag):
+        row = next(r for r in s.ev(K + ".lod()")["rows"] if r["state"] == "lo") if tag == "lo" else None
+        sid = row["id"] if row else stopper_crop.sid; stopper_crop.sid = sid
+        pt = s.ev("(id) => { let o = null; __ov.world.scene.traverse((q) => { if (!o && q.isMesh && q.material && q.material.name === 'rubber_stopper') { for (let a = q; a; a = a.parent) if (a.name === 'syringe_' + id) { o = q; return; } } }); return o ? o.getWorldPosition(o.position.clone()).toArray() : null; }", sid)
+        return sid, pt
+    stopper_crop.sid = None
+    sid, pt = stopper_crop("lo")
+    if pt:
+        STAND = """([p, dist]) => { const T = __ov.world.camera.position.constructor, x = __ovxr, d = __iwer; const e = new T(...x.state().eyes), at = new T(...p); const h = new T(e.x - at.x, 0, e.z - at.z); if (h.length() < 0.05) h.set(0, 0, 1); h.normalize();
+          const want = at.clone().addScaledVector(h, dist); want.y = at.y + 0.1; const a = x.toDevice(e.toArray()), b = x.toDevice(want.toArray()); d.position.set(d.position.x + b[0] - a[0], d.position.y + b[1] - a[1], d.position.z + b[2] - a[2]); }"""
+        PROJ = "(p) => { const c = __ov.world.renderer.xr.getCamera().cameras[0], v = new (__ov.world.camera.position.constructor)(...p).project(c); return [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5, v.z]; }"
+        def crop(pt):
+            f = s.ev(PROJ, pt); s.ev("document.body.classList.add('xrshot')"); s.wait(250); png = pg.screenshot(); s.ev("document.body.classList.remove('xrshot')")
+            im = Image.open(io.BytesIO(png)).convert("L"); w, h = im.size; cx, cy = int(f[0] * w / 2), int(f[1] * h); cx = min(max(cx, 48), w // 2 - 48); cy = min(max(cy, 48), h - 48)
+            return np.asarray(im.crop((cx - 48, cy - 48, cx + 48, cy + 48)), dtype=np.float32) / 255.0
+        def dark_new(a_lo, a_hi): return round(float(((a_hi - a_lo) > 0.15).mean()), 5), int(((a_lo < 0.06)).sum()), int(((a_hi < 0.06)).sum())
+        shots = {}
+        for mode, rep in (("repair-on", True), ("repair-off", False)):
+            s.ev(K + ".lodRepair(%s)" % ("true" if rep else "false")); s.ev(K + ".lodEnable(true)")
+            for _ in range(60):
+                s.wait(700); la2 = s.ev(K + ".lod()")
+                if any(r["state"] == "lo" for r in la2["rows"]): break
+            sid, pt = stopper_crop("lo"); s.ev(STAND, [pt, 0.85]); s.ev(HEADTO, pt); s.wait(1200); pt = stopper_crop("lo")[1] or pt; st_ = next(r for r in s.ev(K + ".lod()")["rows"] if r["id"] == sid)["state"]
+            shots[mode] = (crop(pt), st_); s.ev(K + ".lodEnable(false)"); s.wait(1200); shots[mode + "-hi"] = (crop(pt), "hi"); s.ev(K + ".lodEnable(true)")
+        for k, (a, st_) in shots.items(): Image.fromarray((a * 255).astype("uint8")).resize((480, 480), Image.NEAREST).save(os.path.join(OUT, f"lod-stopper-{k}.png"))
+        on = dark_new(shots["repair-on"][0], shots["repair-on-hi"][0]); off = dark_new(shots["repair-off"][0], shots["repair-off-hi"][0]); au_off = s.ev(K + ".lodAudit()")
+        ok("xr: the simplified stopper (syringe %s, state %s, 0.85 m) has no dark pixels the full model's does not: %.3f %% of the 96 x 96 crop around the stopper is darker than the full model by more than 0.15 (pixels under 0.06: %d against %d)" % (sid, shots["repair-on"][1], 100 * on[0], on[1], on[2]), shots["repair-on"][1] == "lo" and on[0] < 0.02, json.dumps({"repair_on": on, "repair_off": off}))
+        ok("xr: with the repair switched off the normal audit finds the defect, so the assertion above can fail (%d vertices of %d simplified parts point into their part)" % (sum(q["lo"]["bad"] for q in au_off), len(au_off)), sum(q["lo"]["bad"] for q in au_off) > 0, json.dumps([{"lo": q["loTris"], "bad": q["lo"]["bad"], "weak": q["lo"]["weak"]} for q in au_off]))
+        s.ev(K + ".lodRepair(true)"); s.ev(K + ".lodEnable(true)"); s.wait(500)
+    else: ok("xr: a simplified syringe's stopper was found", False, "no rubber_stopper mesh in any simplified syringe")
+    # ---- the vials: farther than 0.75 m the glass and cap are simplified, within reach the full model (17 vials of 13,264 triangles on the cart top)
+    vl = s.ev(K + ".vialLod()"); ok("xr: the vials on the cart top are drawn simplified when far (%d vials: %d simplified, %d full; %s triangles in all)" % (vl["n"], vl["lo"], vl["hi"], vl["tris"]), vl["n"] >= 10 and vl["lo"] >= 1 and vl["tris"] < 0.6 * vl["n"] * 13264, json.dumps(vl))
     # where the triangles are, at this viewpoint (the machine and the rest: reported, not changed)
     top = s.ev("""(() => { const sc = __ov.world.scene, out = [], seen = new Set(); const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
       const vis = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; };
