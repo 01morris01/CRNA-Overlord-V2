@@ -458,41 +458,35 @@ def main(p):
             F.pinch("right", 0, 400); F.pinch("left", 0, 400); look_hand(-0.75); F.wait(500)
             for h in ("left", "right"): F.calibrate(h)
             ok("9: pressing the step again puts the mask on the face (the setting for the by-hand blade test that follows: the mask is ON the face when the blade goes to the mouth)", on2 and F.ev(MACH + ".api.masked"), J({"onFace": on2}))
-        grip = F.ev("(() => { let o = null; __ov.world.scene.traverse(q => { if (q.name === 'laryngoscope' && q.userData.blade === 'mac') o = q.getObjectByName('grip'); }); return o.getWorldPosition(o.position.clone()).toArray(); })()")
-        F.close_on("left", grip); took = tk(); lm = F.hs("left")
-        ok("9: a pinch of the left hand on the laryngoscope's handle takes it in pose mode (not the ray, not a take)", took["scope"]["where"] == "air" and lm["mode"] == "feed" and any(d.get("mode") == "pose" for d in took["dragging"]), J({"where": took["scope"]["where"], "mode": lm["mode"], "dragging": took["dragging"]}))
-        gs = F.hs("left"); F.shot("scope-taken-in-the-left-hand")
-        out = path("left", add(grip, sub(g["lips"], took["scope"]["aim"]), 1.05), 24, until=lambda q: q["scope"]["inMouth"]); hand = F.hs("left")["point"]; F.wait(300); q1 = tk()
-        ok("9: moving the left hand to the mouth puts the blade in the mouth (scope.where 'mouth'), by pose", q1["scope"]["where"] == "mouth" and q1["scope"]["inMouth"], J({"where": q1["scope"]["where"], "steps": len(out)}))
-        ok("9: with the mask on the face, taking the laryngoscope to the mouth lifts the mask off the face by itself in XR (onFace %s, masked %s) and the blade is in the mouth: a person who pressed the step can still intubate by hand" % (F.ev(AIRWAY + ".onFace"), F.ev(MACH + ".api.masked")), not F.ev(AIRWAY + ".onFace") and not F.ev(MACH + ".api.masked") and q1["scope"]["where"] == "mouth", J({"onFace": F.ev(AIRWAY + ".onFace"), "masked": F.ev(MACH + ".api.masked"), "said": F.case_run("C.lastSay")}))
-        for _ in range(40):
-            q = tk()
-            if q["blade"]["contact"] == "vallecula" and q["blade"]["seat"] > 0.995: break
-            to = sub(q["geometry"]["vallecula"], q["scope"]["aim"]); nn = math.hypot(*to); path("left", add(hand, to, min(1.0, min(0.02, max(0.0015, nn * 0.7)) / max(nn, 1e-6))), 5); hand = F.hs("left")["point"]
-        q3 = tk()
-        ax = F.ev("(() => { let o = null; __ov.world.scene.traverse(q => { if (q.name === 'laryngoscope' && q.userData.blade === 'mac' && !o) o = q; }); o.updateWorldMatrix(true, true); const a0 = o.localToWorld(o.position.clone().set(0, 0, 0)), b = o.localToWorld(o.position.clone().set(0, 1, 0)); return b.sub(a0).toArray(); })()")
-        out = path("left", add(hand, ax, 0.042), 21, sample=lambda: tk()["scope"]["lift"]); hand = F.hs("left")["point"]; q4 = tk(); F.wait(600)
-        ls = F.ev(TUBE + ".view.xrScreenState()"); F.vitals("9 blade in")
-        ok("9: with the blade in the mouth by a tracked hand the teaching display is in the room and drawing (shown %s, passes %s, no error)" % (ls["shown"], ls["passes"]), ls["shown"] and ls["passes"] > 0 and not ls["error"], J(ls))
-        # (a) the honest picture of the held instrument
-        # 8 Dec 2026 (branch pilot/x2-grip): the glove is no longer drawn with the tracked pinch carried to the grip point; it is drawn in a grip ON the handle (js/xr_grips.js): thumb tip and index tip are on the handle's surface,
-        # not at its grip point. So this reads the DRAWN thumb and index fingertips against the handle's axis at the radius the grip measured (tools/xr_grip_check.py measures every digit against the handle's real mesh).
-        h_ = F.hs("left"); drawn = F.ev("(() => { const i = __ovxr.xrHands.state().findIndex(q => q.hand === 'left'), xh = __ovxr.xrHands, g = xh.gripState(i); if (!g.anchor) return null; const out = {}; for (const n of ['thumb-tip', 'index-finger-tip']) { const p = xh.drawnJoint(i, n), r = xh.drawnJointRadius(i, n), d = [p[0] - g.anchor.g[0], p[1] - g.anchor.g[1], p[2] - g.anchor.g[2]], t = d[0] * g.anchor.u[0] + d[1] * g.anchor.u[1] + d[2] * g.anchor.u[2]; out[n] = (Math.hypot(d[0] - g.anchor.u[0] * t, d[1] - g.anchor.u[1] * t, d[2] - g.anchor.u[2] * t) - g.rigR - r) * 1000; } return { gaps_mm: out, anchor: g.anchor.g, grip: g.grip }; })()")
-        ok("9: the glove is drawn gripping the blade's handle where the blade IS: the drawn thumb tip and index tip are on the handle's surface (within 3 mm; gaps %s mm), the grip is the scope's (tracked hand %s mm away from the handle)" % (drawn and {k: round(v, 2) for k, v in drawn["gaps_mm"].items()}, round(h_["gripGapM"] * 1000)), drawn is not None and drawn["grip"] == "scope" and all(abs(v) <= 3.0 for v in drawn["gaps_mm"].values()), J({"drawn": drawn, "gripAt": h_["gripAt"], "tracked_pinch": h_["point"], "gap_m": h_["gripGapM"]}))
-        ok("9: and a faint dashed line from the handle to the real tracked hand shows when they differ by more than 3 cm (marker %s, gap %s mm)" % (h_["gripMark"], round(h_["gripGapM"] * 1000)), (h_["gripGapM"] > 0.03) == bool(h_["gripMark"]), J({"gap_m": h_["gripGapM"], "mark": h_["gripMark"]}))
-        mid_ = [sum(v) / 2 for v in zip(g["lips"], hand)]; hv = F.ev(HEAD_GET); F.ev(LOOKAT, [mid_, 0.32, 0.3]); F.wait(500); F.shot("blade-in-by-hand-glove-on-the-handle-teaching-display"); F.ev(HEAD_SET, hv); F.wait(300)
-        # the panels / people overlap look from the head of the bed, everything present (blade in: the teaching display is up)
-        F.overlap = F.ev(OVERLAP, "patient"); F.shot("head-of-bed-everything-present-blade-in")
-        # the right hand: the tube
-        tg = F.ev("(() => { const o = __ov.world.scene.getObjectByName('tracheal_tube').getObjectByName('grip'); return o.getWorldPosition(o.position.clone()).toArray(); })()")
-        F.close_on("right", tg); q5 = tk(); rm = F.hs("right")
-        ok("9: the right hand pinches the tube while the left still holds the blade (two hands, pose mode each)", rm["mode"] == "feed" and F.hs("left")["mode"] == "feed" and q5["tube"]["where"] == "air", J(q5["dragging"]))
-        path("right", add(tg, sub(g["tubeLips"], q5["tube"]["aim"]), 1.05), 24, until=lambda q: q["tube"]["inMouth"]); rh = F.hs("right")["point"]; F.wait(300); q6 = tk()
-        toG = sub(q6["geometry"]["glottis"], q6["geometry"]["teethPoint"]); dG = unit(toG); out = path("right", add(rh, dG, math.hypot(*toG) * 0.9), 40); rh = F.hs("right")["point"]; q7 = tk()
-        out += path("right", add(rh, unit(sub(q7["geometry"]["carina"], q7["geometry"]["glottis"])), 0.12), 40, until=lambda q: q["tube"]["depthCm"] >= 21.5); sts = []; [sts.append(q["tube"]["state"]) for q in out if not sts or sts[-1] != q["tube"]["state"]]; q8 = tk()
-        hr_ = F.hs("right"); F.shot("tube-by-the-right-hand-through-the-cords")
-        ok("9: the tube moved by the right hand goes in at the mouth and on down to the trachea: %s" % " > ".join(sts), q6["tube"]["inMouth"] and sts and sts[-1] == "tracheal", J({"states": sts, "cm": q8["tube"]["depthCm"], "right_gap_m": hr_["gripGapM"], "mark": hr_["gripMark"]}))
+        # 9 Dec 2026: the hands are put where a person's hands are, ABSOLUTELY, through smooth trajectories with tracking-like jitter (tools/xr_seat_check.py run_scenario, mode 'hold'): the blade from the tray to the right of the
+        # mouth, in, seated in the vallecula and lifted along the handle axis; the tube from the right corner of the mouth to the trachea; both hands left holding. Until 8 Dec this stage moved the pinch point by small
+        # RELATIVE steps from the tray, which the airway's absolute mapping of a hand at the mouth (js/or_tube.js seatScope, seatTube) does not take. The hand-by-hand grab of the instruments, the mask lifted by the blade, the
+        # teaching display and the glove on the handle are asserted from inside it (the callback below).
+        import xr_seat_check as SC
+        mask0 = F.ev(AIRWAY + ".onFace"); took0 = tk()
+        ok("9: the blade is at the tray (scope.where %s) with the mask %s the face: the left hand will take it by a pinch on its handle in pose mode" % (took0["scope"]["where"], "on" if mask0 else "off"), took0["scope"]["where"] == "home", J({"where": took0["scope"]["where"], "mask_on_face": mask0}))
+        held9 = {}
+        def at_depth(env):
+            q1 = tk(); h_ = F.hs("left"); i_ = F.ev(SC.SLOT, "left"); gr_ = F.ev(SC.GRIPST, i_)
+            ok("9: the left hand took the laryngoscope in pose mode (not the ray, not a take) and moved it to the mouth: scope.where %r, dragging %s" % (q1["scope"]["where"], [(d["tool"], d["mode"]) for d in q1["dragging"]]), q1["scope"]["where"] == "mouth" and any(d.get("mode") == "pose" and d.get("tool") == "scope" for d in q1["dragging"]), J({"where": q1["scope"]["where"], "mode": h_["mode"], "dragging": q1["dragging"]}))
+            ok("9: with the mask on the face, taking the laryngoscope to the mouth lifts the mask off the face by itself in XR (was on: %s; onFace %s, masked %s) and the blade is in the mouth: a person who pressed the step can still intubate by hand" % (mask0, F.ev(AIRWAY + ".onFace"), F.ev(MACH + ".api.masked")), (not mask0 or (not F.ev(AIRWAY + ".onFace") and not F.ev(MACH + ".api.masked"))) and q1["scope"]["where"] == "mouth", J({"onFace": F.ev(AIRWAY + ".onFace"), "masked": F.ev(MACH + ".api.masked"), "was_on": mask0}))
+            F.wait(600); ls = F.ev(TUBE + ".view.xrScreenState()"); F.vitals("9 blade in")
+            ok("9: with the blade in the mouth by a tracked hand the teaching display is in the room and drawing (shown %s, passes %s, no error)" % (ls["shown"], ls["passes"]), ls["shown"] and ls["passes"] > 0 and not ls["error"], J(ls))
+            drawn = F.ev("(() => { const i = __ovxr.xrHands.state().findIndex(q => q.hand === 'left'), xh = __ovxr.xrHands, g = xh.gripState(i); if (!g.anchor) return null; const out = {}; for (const n of ['thumb-tip', 'index-finger-tip']) { const p = xh.drawnJoint(i, n), r = xh.drawnJointRadius(i, n), d = [p[0] - g.anchor.g[0], p[1] - g.anchor.g[1], p[2] - g.anchor.g[2]], t = d[0] * g.anchor.u[0] + d[1] * g.anchor.u[1] + d[2] * g.anchor.u[2], lat = [d[0] - t * g.anchor.u[0], d[1] - t * g.anchor.u[1], d[2] - t * g.anchor.u[2]]; out[n] = (Math.hypot(...lat) - g.rigR - r) * 1000; } return { grip: g.grip, gaps_mm: out }; })()")
+            ok("9: the glove is drawn gripping the blade's handle where the blade IS: the drawn thumb tip and index tip are on the handle's surface (within 3 mm; gaps %s mm), the grip is the scope's" % (drawn and {k: round(v, 2) for k, v in drawn["gaps_mm"].items()}), drawn is not None and drawn["grip"] == "scope" and all(abs(v) <= 3.0 for v in drawn["gaps_mm"].values()), J(drawn))
+            ok("9: the dashed line from the instrument to where the hand's grip would hold it is drawn only while the airway holds the instrument away from the hand (clamped %s, marker %s)" % (gr_["clamped"], h_["gripMark"]), bool(h_["gripMark"]) == bool(gr_["clamped"]), J({"clamped": gr_["clamped"], "mark": h_["gripMark"]}))
+            mid_ = [sum(v) / 2 for v in zip(g["lips"], F.hs("left")["point"])]; hv = F.ev(HEAD_GET); F.ev(LOOKAT, [mid_, 0.32, 0.3]); F.wait(500); F.shot("blade-in-by-hand-glove-on-the-handle-teaching-display"); F.ev(HEAD_SET, hv); F.wait(300)
+            F.overlap = F.ev(OVERLAP, "patient"); F.shot("head-of-bed-everything-present-blade-in")
+            rm_ = F.hs("right"); q5 = tk()
+            ok("9: the right hand holds the tube while the left still holds the blade (two hands, pose mode each)", rm_["mode"] == "feed" and F.hs("left")["mode"] == "feed" and {d["tool"] for d in q5["dragging"]} == {"scope", "tube"}, J(q5["dragging"]))
+            held9["right"] = F.hs("right"); F.shot("tube-by-the-right-hand-through-the-cords")
+        res_ = SC.run_scenario(p, "hold", "full", s=F.s, a=F.a, at_depth=at_depth); CHECKS.extend(SC.R); smp_ = res_["samples"]; q8 = tk(); q6 = q8
+        sts = []; [sts.append(x["state"]) for x in smp_ if x["tool"] == "tube" and x["where"] == "mouth" and x["state"] and (not sts or sts[-1] != x["state"])]; hr_ = held9["right"]
+        ok("9: the tube moved by the right hand goes in at the mouth and on down to the trachea: %s" % " > ".join(sts), q8["tube"]["inMouth"] and sts and sts[-1] == "tracheal", J({"states": sts, "cm": q8["tube"]["depthCm"], "right_gap_m": hr_["gripGapM"], "mark": hr_["gripMark"]}))
         ok("9: the constrained instrument shows: the right hand's glove is drawn on the tube (grip gap %s mm, marker %s)" % (round(hr_["gripGapM"] * 1000), hr_["gripMark"]), hr_["gripAt"] is not None, J({"tool": hr_["tool"], "gap": hr_["gripGapM"], "mark": hr_["gripMark"]}))
+        for tool_ in ("scope", "tube"):
+            t_ = SC.table(smp_, tool_); un = t_["unclamped"]
+            ok("9: %s in the mouth, hands where a person's are: the displayed wrist is within 20 mm and 15 degrees of the tracked wrist when the airway does not hold the instrument away (n %d: position median/p95/max %s mm, angle %s degrees); clamped %d of %d" % (tool_, un["n"], un["pos_mm"], un["ang_deg"], t_["clamped"]["n"], t_["n"]), un["n"] > 0 and un["pos_mm"][2] <= 20 and un["ang_deg"][2] <= 15, J(t_))
         F.pinch("right", 0, 500); F.pinch("left", 0, 500); q9 = tk(); sn = F.snap()
         ok("9: both hands open: the instruments stay; the engine has the tube (airway device %s)" % sn.get("airwayDevice"), sn.get("airwayDevice") == "intubated" or q9["tube"]["state"] == "tracheal", J({"dev": sn.get("airwayDevice"), "tube": q9["tube"]["state"], "cm": q9["tube"]["depthCm"]}))
         r["how"] = "hand"; r["ok"] = bool(q8["tube"]["state"] == "tracheal")
