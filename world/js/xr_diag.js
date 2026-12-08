@@ -77,7 +77,7 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
   // ---------------------------------------------------------------- measurements
   const ts = [];      // XR frame timestamps (ms), the session's own clock, last ~11 s
   const cb = [], rend = [];      // [t, ms] JS per frame (frame start to end of draw submit), time inside renderer.render
-  let infoMark = -1, frameStart = 0, info = { calls: 0, triangles: 0, points: 0, lines: 0 }, infoFrame = { calls: 0, triangles: 0 }, stat = null, statAt = 0, frames = 0, lastStallAt = -9, gpu = { ext: null, reason: null, ms: [], q: [], tested: false, issued: 0, got: 0, disjoint: 0 }, stallsLogged = 0;
+  let infoMark = -1, passN = 0, passPrev = 0, frameStart = 0, info = { calls: 0, triangles: 0, points: 0, lines: 0 }, infoFrame = { calls: 0, triangles: 0 }, stat = null, statAt = 0, frames = 0, lastStallAt = -9, gpu = { ext: null, reason: null, ms: [], q: [], tested: false, issued: 0, got: 0, disjoint: 0 }, stallsLogged = 0;
   const recent = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { recent.push({ name: e.name.split('?')[0].split('/').slice(-2).join('/'), start: e.startTime, end: e.responseEnd || e.startTime + e.duration, bytes: e.transferSize || e.encodedBodySize || 0 }); if (recent.length > 120) recent.shift(); } }).observe({ type: 'resource', buffered: false }); } catch { /* not offered */ }
   let longtaskOk = false; try { new PerformanceObserver((l) => { if (!running) return; for (const e of l.getEntries()) if (e.duration > 100) event('longtask', { ms: Math.round(e.duration) }); }).observe({ type: 'longtask', buffered: false }); longtaskOk = true; } catch { /* not offered */ }
   const pend = new Set(); if (typeof world.loadModel === 'function') { try { const lm = world.loadModel; world.loadModel = (p, ...a) => { const k = String(p).split('/').slice(-2).join('/'); pend.add(k); const r = lm.call(world, p, ...a); const d = () => pend.delete(k); if (r && r.then) r.then(d, d); else d(); return r; }; } catch { /* read-only */ } }
@@ -103,7 +103,7 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
       const t1 = performance.now(); let q = null; if (gpu.ext && gpu.q.length < 3) { try { q = gl.createQuery(); gl.beginQuery(gpu.ext.TIME_ELAPSED_EXT, q); gpu.issued++; } catch { q = null; } }
       proto(...a); if (q) { try { gl.endQuery(gpu.ext.TIME_ELAPSED_EXT); gpu.q.push(q); } catch { /* the query could not end */ } }
       const t2 = performance.now(); rend.push([t2, t2 - t1]); if (rend.length > 800) rend.shift(); if (frameStart) { cb.push([t2, t2 - frameStart]); if (cb.length > 800) cb.shift(); }
-      { const r = renderer.info.render; if (infoMark !== frames) { infoMark = frames; infoFrame = { calls: 0, triangles: 0 }; } if (r.calls >= infoFrame.calls) infoFrame = { calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines }; }      /* the biggest render of the frame: the room, not a small screen drawn into its own target */ return undefined;
+      { const r = renderer.info.render; if (infoMark !== frames) { infoMark = frames; infoFrame = { calls: 0, triangles: 0 }; passPrev = passN; passN = 0; } passN++;      /* passN: render calls in the frame (a pool reflection, a screen drawn into its own target: each is a whole extra draw of the scene that the biggest-render counts above do not include) */ if (r.calls >= infoFrame.calls) infoFrame = { calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines }; }      /* the biggest render of the frame: the room, not a small screen drawn into its own target */ return undefined;
     };
   }
   function unwrapRender() { if (!renderer.__diagWrapped) return; delete renderer.render; if (origRender) Object.defineProperty(renderer, 'render', origRender); delete renderer.__diagWrapped; }
@@ -138,12 +138,12 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
     const gpuMs = gpu.ms.filter((q) => q[0] > performance.now() - 10000).map((q) => q[1]);
     const left = xr ? xr.hand('left') : { tracked: false }, right = xr ? xr.hand('right') : { tracked: false };
     const sm = xh ? xh.sample() : [];
-    return { fps: st, layer: L, heap: hp, calls: infoFrame.calls, tris: infoFrame.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs ? renderer.info.programs.length : null,
+    return { fps: st, layer: L, heap: hp, passes: passPrev || passN, quality: (world.prefs && world.prefs.quality) || null, calls: infoFrame.calls, tris: infoFrame.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs ? renderer.info.programs.length : null,
       gpuMs: gpuMs.length ? gpuMs.reduce((a, b) => a + b, 0) / gpuMs.length : null, gpuMax: gpuMs.length ? Math.max(...gpuMs) : null,
       handsL: !!left.tracked, handsR: !!right.tracked, jointsL: sm.some((s) => s.hand === 'left' && s.ok), jointsR: sm.some((s) => s.hand === 'right' && s.ok) };
   }
   function takeSample() {
-    const m = measure(), st = m.fps; samples.push({ t: nowT(), fps: r1(st.fps), low1: r1(st.low1), worstMs: r1(st.worst), stalls: st.stalls, medianMs: r1(st.median), cbMs: r2(st.cbMean), cbMax: r1(st.cbMax), renderMs: r2(st.rMean), gpuMs: r2(m.gpuMs), calls: m.calls, tris: m.tris, geometries: m.geometries, textures: m.textures, programs: m.programs, heapMb: m.heap ? m.heap.usedMb : null, L: m.handsL ? 1 : 0, R: m.handsR ? 1 : 0, lossN: loss.n, lossS: r1(lossTotalS()), fails: fails.n, fb: m.layer.fbW ? m.layer.fbW + 'x' + m.layer.fbH : null });
+    const m = measure(), st = m.fps; samples.push({ t: nowT(), fps: r1(st.fps), low1: r1(st.low1), worstMs: r1(st.worst), stalls: st.stalls, medianMs: r1(st.median), cbMs: r2(st.cbMean), cbMax: r1(st.cbMax), renderMs: r2(st.rMean), gpuMs: r2(m.gpuMs), calls: m.calls, tris: m.tris, passes: m.passes, geometries: m.geometries, textures: m.textures, programs: m.programs, heapMb: m.heap ? m.heap.usedMb : null, L: m.handsL ? 1 : 0, R: m.handsR ? 1 : 0, lossN: loss.n, lossS: r1(lossTotalS()), fails: fails.n, fb: m.layer.fbW ? m.layer.fbW + 'x' + m.layer.fbH : null });
     if (samples.length > MAX_SAMPLES) { const keep = samples.filter((_, i) => i % 2 === 0); samples.length = 0; samples.push(...keep); }
   }
   // ---------------------------------------------------------------- the panel's fields: every one is a value or "unavailable: <reason>"
@@ -163,8 +163,8 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
     add('DISPLAY', 'Scale factor', `asked ${scaleAsked == null ? '1.00 (default)' : scaleAsked.toFixed(2) + ' (preset)'} · ${L.native ? 'native ' + L.native.toFixed(2) : 'native unavailable: getNativeFramebufferScaleFactor not offered'} · applies on the next entry`);
     add('DISPLAY', 'Fixed foveation', L.fixedFoveationLayer == null ? `unavailable: layer reports no fixedFoveation (three asked ${L.foveationThree ?? '?'})` : `layer ${L.fixedFoveationLayer} · three asked ${L.foveationThree}`);
     const fr = s && s.frameRate, sr = s && s.supportedFrameRates; add('DISPLAY', 'Frame rate target', fr ? `${fr} Hz${sr ? ' of ' + [...sr].join('/') : ''}` : 'unavailable: session.frameRate is not exposed' + (sr ? '' : ' (nor supportedFrameRates)'));
-    add('RENDER', 'Draw calls · triangles', `${m.calls} · ${m.tris.toLocaleString('en-US')} per frame (all views)`);
-    add('RENDER', 'Geometries · textures', `${m.geometries} · ${m.textures}${m.programs != null ? ' · ' + m.programs + ' programs' : ''}`);
+    add('RENDER', 'Draw calls · triangles', `${m.calls} · ${m.tris.toLocaleString('en-US')} per frame (all views, the biggest render) · ${m.passes} render passes a frame`);
+    add('RENDER', 'Geometries · textures', `${m.geometries} · ${m.textures}${m.programs != null ? ' · ' + m.programs + ' programs' : ''} · page quality ${m.quality || 'unknown'}`);
     add('RENDER', 'JS heap', m.heap ? `${m.heap.usedMb} MB of ${m.heap.limitMb} MB limit` : 'unavailable: performance.memory is not exposed by this browser');
     add('TIMING (10 s)', 'Frame rate', st.fps == null ? 'unavailable: not enough frames yet' : `${st.fps.toFixed(1)} fps from XR frame timestamps`);
     add('TIMING (10 s)', '1% low', st.low1 == null ? 'unavailable: not enough frames yet' : `${st.low1.toFixed(1)} fps (p99 ${st.p99.toFixed(1)} ms)`);
@@ -357,7 +357,7 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
       sess = { mode, blend: blend || null, refType, granted: { ...granted }, overlay: overlay || null, seeThrough: !!seeThrough, scaleAsked: scaleAsked ?? null, foveationAsked: S.foveation, enabledFeatures: s.enabledFeatures ? [...s.enabledFeatures] : 'unavailable: session.enabledFeatures not exposed', visibilityState: s.visibilityState ?? 'unavailable: not exposed', frameRate: s.frameRate ?? 'unavailable: session.frameRate not exposed', supportedFrameRates: s.supportedFrameRates ? [...s.supportedFrameRates] : 'unavailable: session.supportedFrameRates not exposed', gpuTimer: gpu.checked };
       s.addEventListener('visibilitychange', onVisibility); s.addEventListener('inputsourceschange', onSources); try { s.requestAnimationFrame(tick); } catch { /* not offered */ }
       for (const src of s.inputSources || []) event('input-added', { handedness: src.handedness, kind: src.hand ? 'hand' : src.targetRayMode, profiles: [...(src.profiles || [])].slice(0, 4), initial: true });
-      event('session-start', { mode, blend: sess.blend, refType, granted: sess.granted, enabledFeatures: sess.enabledFeatures, frameRate: sess.frameRate, supportedFrameRates: sess.supportedFrameRates, layer: layerInfo(), commit: buildInfo && buildInfo.commit || null, emulator: emulatorSeen() });
+      event('session-start', { mode, blend: sess.blend, refType, granted: sess.granted, enabledFeatures: sess.enabledFeatures, frameRate: sess.frameRate, supportedFrameRates: sess.supportedFrameRates, layer: layerInfo(), commit: buildInfo && buildInfo.commit || null, emulator: emulatorSeen(), quality: (world.prefs && world.prefs.quality) || null, perf: (() => { try { return getXR() && getXR().perf ? getXR().perf.state() : null; } catch { return null; } })() });
       event('settings', S.active()); if (S.scale != null || S.foveation != null) event('display-preset-at-start', { scale: S.scale, foveation: S.foveation });
       dirty = true; sendState = { text: 'not sent yet', ok: null, at: 0 };
     },
