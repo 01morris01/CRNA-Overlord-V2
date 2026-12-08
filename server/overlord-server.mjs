@@ -85,7 +85,7 @@ function readGitHead(root) {
   } catch {
     // A fresh clone packs its refs, so refs/heads/<name> may not exist as a file.
     const packed = readFileSync(join(common, 'packed-refs'), 'utf8');
-    for (const line of packed.split('\n')) {
+    for (const line of packed.split(/\r?\n/)) {
       const m = line.match(/^([0-9a-f]{40})\s+(.+)$/);
       if (m && m[2].trim() === ref) return { commit: m[1], branch };
     }

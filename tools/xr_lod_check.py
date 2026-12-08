@@ -70,8 +70,8 @@ def run(p):
       sc.children.forEach((c) => { let t = 0, m = 0, culled = 0, mats = new Set(); c.traverse((o) => { if (o.isMesh && vis(o)) { t += tri(o.geometry) * (o.isInstancedMesh ? o.count : 1); m++; if (o.frustumCulled) culled++; mats.add(Array.isArray(o.material) ? o.material.map((q) => q.uuid).join() : o.material.uuid); } }); if (t > 5000) out.push({ name: c.name || c.type, tris: Math.round(t), meshes: m, frustumCulled: culled, materials: mats.size }); });
       out.sort((a, b) => b.tris - a.tris); return out.slice(0, 10); })()""")
     print("TRIANGLES BY TOP-LEVEL OBJECT (visible meshes):", json.dumps(top), flush=True)
-    errs = [e for e in s.errs if "401" not in e]
-    ok("no page errors and no graphics errors (the one 401 line of a fresh data folder is not counted)", not errs and not s.warns, json.dumps((errs + s.warns)[:4]))
+    errs = [e for e in s.errs]
+    ok("no page errors and no graphics errors (any 401 or 403 counts)", not errs and not s.warns, json.dumps((errs + s.warns)[:4]))
     json.dump({"flat": fl, "before": before, "after": after, "top": top, "lod_before": lb, "lod_after": la}, open(os.path.join(OUT, "xr_lod.json"), "w"), indent=1)
     s.b.close()
 

@@ -4,9 +4,10 @@
 //     node tools/crisis_sensitivity.mjs [out.json]
 // Read by tools/crisis_packet.py for the faculty packets. Takes several minutes.
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { nodeFetch, advance } from './crisis_scripts.mjs';
 const { loadDrill, createDrill } = await import(new URL('../world/js/crisis.js', import.meta.url));
-const OUT = process.argv[2] || new URL('../docs/pilot/crisis/sensitivity.json', import.meta.url).pathname;
+const OUT = process.argv[2] || fileURLToPath(new URL('../docs/pilot/crisis/sensitivity.json', import.meta.url));
 const clone = (o) => JSON.parse(JSON.stringify(o)), r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 /** One run. `shape` edits a copy of the case file (patient, ventilation); `plan` drives it with the helper h. */
 async function sim(base, shape, plan, limitSec) { const def = clone(base); shape && shape(def); const C = await createDrill(def, { fetchImpl: nodeFetch }), D = C.drill, t0 = D.t0;

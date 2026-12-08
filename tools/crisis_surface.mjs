@@ -3,8 +3,9 @@
 //     node tools/crisis_surface.mjs [out.json]      (about three minutes)
 // It runs the engine directly (SimRunner), nominal patient unless a weight is given. Read by tools/crisis_packet.py.
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { SimRunner } from '../crisis-sim/ui/simRunner.js';
-const OUT = process.argv[2] || new URL('../docs/pilot/crisis/anaphylaxis-surface.json', import.meta.url).pathname, r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+const OUT = process.argv[2] || fileURLToPath(new URL('../docs/pilot/crisis/anaphylaxis-surface.json', import.meta.url)), r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 const step = (r, s) => { r.pause(); r.stepFor(s); };
 function patient(kg, grade) { const r = new SimRunner(); r.applyConfig({ weightKg: kg, heightCm: 165, ageYears: 41, sex: 'Female' }); r.pause(); r.v.co2Kinetics = 'stores'; r.preoxygenate(); step(r, 60); r.giveBolus('Propofol', 2 * kg, 'p'); r.giveBolus('Rocuronium', 0.6 * kg, 'r'); step(r, 90); r.attemptIntubation(); step(r, 36);
   r.setVentMode(1); r.setMachine({ setTidalVolume: Math.round(kg * 6.9 / 10) * 10, setRespiratoryRate: 13, setPeep: 5, o2FlowLPerMin: 1, airFlowLPerMin: 1 }); r.setVolatile({ agent: 'Sevoflurane', dialPercent: 2 }); step(r, 300); r.v.co2Kinetics = 'stores'; r.baseMap = r.snapshot().map; r.injectComplication('Anaphylaxis', { profile: { grade } }); return r; }

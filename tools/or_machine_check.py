@@ -21,6 +21,7 @@ pre-oxygenate from the flowmeters and squeezes become the engine's own mask vent
 and the emergency cart open from the room and from the bar, record what is taken and draw a drug; the debrief shows the
 checkout; nothing overflows; no script errors. It checks that this works and is recorded, not how it looks."""
 import sys, json, os
+from auth_setup import ensure_account
 import drug_ui      # the taps a student makes in the drug drawer (world/js/drug_drawer.js)
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8091"; B = f"http://127.0.0.1:{PORT}/world/"; R = []; os.makedirs(OUT, exist_ok=True)
@@ -39,9 +40,9 @@ def steps_up(v, n):
     return v
 def setup(pg, tap=None, errs=None):
     tap = tap or pg.tap
+    ensure_account(B.split("/world/")[0], ACC)      # test setup over HTTP (tools/auth_setup.py): the page's sign-in is then never answered 401
     pg.goto(B + "blank.html"); pg.evaluate("""async ([u, p]) => { const a = await import('/core/auth.js'); let r = await a.loginUser(u, p); if (!r.success) { await a.registerUser(u, p); r = await a.loginUser(u, p); }
       const s = await import('/world/js/save.js'); localStorage.removeItem(s.key()); const st = s.load(); st.character = { name: 'Tester', person: 'scrubs', colour: 'teal' }; (st.game.progress ||= {}).sawWelcome = true; s.save(st); localStorage.setItem('overlord_world_mute', '1'); }""", [ACC["username"], ACC["password"]])
-    if errs is not None: errs.clear()      # test setup: on a server with accounts, the first sign-in of an account not yet registered answers 401 before it is registered
     pg.goto(B + "?go=bay1"); pg.wait_for_function(WORLD + " && __ov.periop", timeout=180000); pg.wait_for_function("!document.getElementById('wPlace').hidden", timeout=30000); pg.wait_for_timeout(2000)   # test setup: the direct route to bay 1
     tap('#wPlace [data-m="skip"]'); pg.wait_for_function("__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=40000); pg.wait_for_timeout(1500)
     tap('#caseHud [data-start="list"]'); pg.wait_for_timeout(1200)

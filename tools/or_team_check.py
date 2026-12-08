@@ -155,7 +155,7 @@ def run(p):
         f = next(q for q in s.ev("__ov.periop.team.state().figs") if q["role"] == role); x, z, yw = f["at"][0], f["at"][2], f["yaw"]
         fx, fz = math.sin(yw), math.cos(yw); lx, lz = math.cos(yw), -math.sin(yw)      # where the figure faces, and its left
         shot(f"close-{role}", (x + fx * 1.15 + lx * 0.45, z + fz * 1.15 + lz * 0.45, [x, 1.5, z]))
-    errs = [e for e in s.errs if "401" not in e]
+    errs = [e for e in s.errs]
     ok("no page errors or graphics errors on the flat screen", not errs and not [w for w in getattr(s, 'warns', [])], errs[:3])
     s.b.close()
 

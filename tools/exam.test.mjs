@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, cpSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 const W = await import('../world/js/wardrobe.js'), P = await import('../world/js/program.js'), X = await import('../world/js/exam.js');
 const { checkDir, validate } = await import('./exam_check.mjs'), { trace } = await import('./exam_trace.mjs');
-const DIR = new URL('../data/exam/', import.meta.url).pathname, read = (f) => JSON.parse(readFileSync(join(DIR, f), 'utf8'));
+const DIR = fileURLToPath(new URL('../data/exam/', import.meta.url)), read = (f) => JSON.parse(readFileSync(join(DIR, f), 'utf8'));
 const bankNow = () => X.loadBank(async (f) => read(f)), clone = (x) => JSON.parse(JSON.stringify(x));
 const T0 = 1750000000000, HOUR = 3600000, N = W.NCE.casesToSit, ON = { allowDemoExam: true };
 const pass = (kind, more = {}) => ({ t: T0, kind, inductionPass: kind === 'emergence' ? null : true, emergencePass: kind === 'emergence' ? true : null, steps: 'memory', rubricOpened: false, ended: 'handover', ...more });
@@ -66,9 +67,9 @@ describe('which forms a build may offer', () => {
   test('the validator fails, with a non-zero exit, on a reviewed form holding an unreviewed item', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'exam-bank-')); cpSync(DIR, tmp, { recursive: true });
     const forms = JSON.parse(readFileSync(join(tmp, 'forms.json'), 'utf8')); forms.forms[0].status = 'reviewed'; forms.forms[0].label = 'Form A'; writeFileSync(join(tmp, 'forms.json'), JSON.stringify(forms));
-    let code = 0, out = ''; try { out = execFileSync('node', [new URL('./exam_check.mjs', import.meta.url).pathname, tmp], { encoding: 'utf8' }); } catch (e) { code = e.status; out = e.stdout; }
+    let code = 0, out = ''; try { out = execFileSync('node', [fileURLToPath(new URL('./exam_check.mjs', import.meta.url)), tmp], { encoding: 'utf8' }); } catch (e) { code = e.status; out = e.stdout; }
     assert.equal(code, 1); assert.match(out, /FAIL form demo-a: reviewed form holds item DEMO-MON-001, which is draft-unreviewed/); assert.match(out, new RegExp(`${forms.forms[0].items.length} problems`));
-    assert.equal(execFileSync('node', [new URL('./exam_check.mjs', import.meta.url).pathname], { encoding: 'utf8' }).trim().split('\n').at(-1), 'The bank is sound.'); rmSync(tmp, { recursive: true, force: true });
+    assert.equal(execFileSync('node', [fileURLToPath(new URL('./exam_check.mjs', import.meta.url))], { encoding: 'utf8' }).trim().split('\n').at(-1), 'The bank is sound.'); rmSync(tmp, { recursive: true, force: true });
   });
   test('the validator also catches a wrong key, a retired item in a form, a bad status, a missing field, a mislabeled demo form and a broken trace', async () => {
     const run = async (change) => { const tmp = mkdtempSync(join(tmpdir(), 'exam-bank-')); cpSync(DIR, tmp, { recursive: true }); const f = (n) => join(tmp, n), rw = (n, fn) => { const d = JSON.parse(readFileSync(f(n), 'utf8')); fn(d); writeFileSync(f(n), JSON.stringify(d)); }; change(rw); const r = await checkDir(tmp); rmSync(tmp, { recursive: true, force: true }); return r.errors.join('\n'); };

@@ -86,7 +86,7 @@ export function build({ data, repo = REPO, out = join(repo, 'docs/pilot/faculty'
     `**Standing:** ${items.length} items · approved ${count('approved')} · changes requested ${count('changes requested')} · STALE approvals ${count('STALE approval')} · unreviewed ${count('unreviewed')} · invalid records ${count('invalid record')}`, '',
     ...kinds.flatMap((k) => [`## ${k} (${items.filter((q) => q.kind === k).length})`, '', '| Item | Title | Version | Standing | Reviewer | Date |', '|---|---|---|---|---|---|', ...items.filter((q) => q.kind === k).map((it) => { const s = status[`${k}--${it.id}`]; return `| [${it.id}](${k}/${it.id}.md) | ${md(it.title)} | \`${it.version.slice(0, 12)}\` | ${s.standing} | ${md(s.reviewer || '')} | ${s.date || ''} |`; }), '']), ''].join('\n');
   pages['status.json'] = JSON.stringify({ about: 'Written by tools/faculty_packet.mjs from the sign-off records. Not edited by hand.', items: status }, null, 1) + '\n';
-  const outdated = Object.entries(pages).filter(([p, text]) => { try { return readFileSync(join(out, p), 'utf8') !== text; } catch (e) { return true; } }).map(([p]) => p);
+  const outdated = Object.entries(pages).filter(([p, text]) => { try { return readFileSync(join(out, p), 'utf8').replace(/\r\n/g, '\n') !== text; } catch (e) { return true; } }).map(([p]) => p);
   if (write) { for (const k of kinds) { const d = join(out, k); if (existsSync(d)) for (const f of readdirSync(d)) if (!pages[`${k}/${f}`]) rmSync(join(d, f)); } for (const [p, text] of Object.entries(pages)) { mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), text); } }
   return { items, status, stale, outdated, pages };
 }

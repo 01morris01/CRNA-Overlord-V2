@@ -21,7 +21,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, copyFileSync, lstatSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicItem } from '../world/js/exam.js';
 import { isLegacyPath, isPending, PENDING, privateDenyList, onPrivateList, uncovered } from './pilot_paths.mjs';
@@ -56,12 +56,14 @@ export function planExport({ src = resolve(HERE, '..'), withNarration = true } =
 // The practice exam: the served item files are public copies (stem and options); the full bank goes beside the keys.
 const EXAM = 'data/exam/', EXAM_ITEMS = /^data\/exam\/items\/[^/]+\.json$/;
 const PROTECTED = [{ from: 'data/pilot-original/answer-keys/', to: 'answer-keys/' }];
+// true when `child` is `parent` or lies under it. Compares by path.relative, not by a '/' prefix: on Windows the separator is '\\' and a drive root already ends in one ('C:\\').
+const insideOrSame = (parent, child) => { const r = relative(parent, child); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
 export const protectedDirFor = (out, stated) => resolve(stated || `${resolve(out)}.protected`);
 export function writeExport(out, opts = {}) {
   const plan = planExport(opts), { src, cfg, files } = plan; out = resolve(out);
   const prot = protectedDirFor(out, opts.protectedDir);
   if (prot === out || prot.startsWith(out + '/') || prot.startsWith(out + '\\')) throw new Error('the protected folder must be outside the served folder');
-  if (out === resolve(src) || resolve(src).startsWith(out + '/')) throw new Error('the export folder must not be the repository or contain it');
+  if (insideOrSame(out, resolve(src))) throw new Error('the export folder must not be the repository or contain it');
   if (existsSync(out) && readdirSync(out).length) { if (!existsSync(join(out, 'PILOT_EXPORT_MANIFEST.json')) && !existsSync(join(out, 'PILOT_EXPORT.json'))) throw new Error(`${out} is not empty and is not an earlier export`); rmSync(out, { recursive: true, force: true }); }
   if (existsSync(prot) && readdirSync(prot).length) { if (!existsSync(join(prot, 'PILOT_EXPORT_MANIFEST.json'))) throw new Error(`${prot} is not empty and is not the protected folder of an earlier export`); rmSync(prot, { recursive: true, force: true }); }
   mkdirSync(prot, { recursive: true });
