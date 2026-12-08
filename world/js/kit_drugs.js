@@ -41,6 +41,9 @@ export async function mountDrugs({ world, hands }) {
   const [g3, g5, g10, g20, gPort, gVial] = await Promise.all(['syringe_3ml', 'syringe_5ml', 'syringe_10ml', 'syringe_20ml', 'iv_port', 'vial_20r'].map((n) => load(`models/airway/${n}.glb`)));
   const MODEL = { 3: g3, 5: g5, 10: g10, 20: g20 }, extras = (g, key) => { try { let o = null; g.scene.traverse((q) => { if (!o && q.userData && q.userData[key]) o = q.userData[key]; }); return o ? (typeof o === 'string' ? JSON.parse(o) : o) : null; } catch { return null; } };
   const VIAL_INFO = gVial ? extras(gVial, 'vial') || {} : null, PORT_INFO = gPort ? extras(gPort, 'iv_port') || {} : {};
+  // The simplified copies are made while the page is idle after loading (one part every 200 ms), not in the frames after "Enter XR" (8 Dec 2026): the simplifier module and each part's simplified geometry are ready when a session starts.
+  setTimeout(async function preload() { try { if (!SIMP && !simpTried) await loadSimplify(); if (!SIMP) return; const todo = []; for (const m of [g3, g5, g10, g20]) if (m) m.scene.traverse((o) => { if (o.isMesh && o.geometry && trisOf(o.geometry) > LOD_MIN_TRIS) todo.push(o.geometry); }); if (gVial) gVial.scene.traverse((o) => { if (o.isMesh && o.geometry && trisOf(o.geometry) > VIAL_MIN_TRIS) todo.push(o.geometry); });
+    const next = () => { const g = todo.shift(); if (!g) return; lodGeometry(g); setTimeout(next, 200); }; next(); } catch (e) { /* the frames after entry will do it */ } }, 6000);
   const show = await mountHandShow({ world, hands }).catch((e) => { console.warn('hands: not shown', e); return null; });      // the picture of your own hands on this one task (js/handshow.js); the kit works the same without it
   let ctx = null, C = null, P = null, bench = null, blanks = [], rg = null, rows = new Map(), port = null, portThing = null, onPort = null, pushing = null, flushT = 0, siteCache = null, line = null;
 
@@ -74,19 +77,60 @@ export async function mountDrugs({ world, hands }) {
     const size = s.syringeMl || 10, info = extras(src, 'syringe') || {}, perMl = info.travel_m_per_mL || 0.06 / size, cap = info.capacity_mL || size, z0 = plunger.position.z;      // the model's own scale: travel per mL from its inside diameter
     return { g, plunger, len: perMl * cap, standIn: false, travel: (ml) => perMl * ml, perMl, capacity: cap, info, z0 };
   }
+  // ---------------------------------------------------------------- XR graduations (8 Dec 2026)
+  // The syringe models carry a printed scale of their own: a 40-triangle strip on the barrel (material ink_scale_<n>ml) with a 1024-pixel texture of ticks and whole-mL numbers, the digits about 2.4 mm tall.
+  // At 0.4 m that is 0.34 degrees: 7 pixels at the working guess of 20 pixels per degree (the XREAL Aura's ~1920 px per eye over a field of view not yet measured: the diagnostics panel's px/deg
+  // is the real number). In a session the strip gets a generated texture instead, drawn on the SAME strip with the same zero and full-scale positions (zero at the stopper's front ring, full scale
+  // capacity x travel_m_per_mL from the model's own metadata: uniform, nothing invented), at 30 px per mm along the barrel, digits 4.5 mm tall (0.64 degrees, 13 px at 0.4 m; 20 mL: 3.4 mm) and the ticks 0.25 mm.
+  // Engineering assumptions (needs faculty review): the tick steps (3 mL: 0.1, 5 and 10 mL: 0.2, 20 mL: 1 mL), numbered each mL (each 2 mL on the 20), the zero at the front ring of the stopper.
+  const BIG = new Map(), GRAD_PX_MM = 30;
+  function bigScale(size, src) { if (BIG.has(size)) return BIG.get(size);
+    let ink = null; src.scene.traverse((q) => { if (!ink && q.isMesh && q.material && /^ink_scale/.test(q.material.name)) ink = q; }); if (!ink) { BIG.set(size, null); return null; }
+    const info = extras(src, 'syringe') || {}, perMl = info.travel_m_per_mL || 0.06 / size, cap = info.capacity_mL || size, p = ink.geometry.attributes.position, uv = ink.geometry.attributes.uv; let zTop = -1e9, zEnd = 1e9, x0 = 1e9, x1 = -1e9;
+    for (let i = 0; i < p.count; i++) { zTop = Math.max(zTop, p.getZ(i)); zEnd = Math.min(zEnd, p.getZ(i)); x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); }
+    const L = zTop - zEnd, Wm = x1 - x0, W = Math.round(Wm * 1000 * GRAD_PX_MM), H = Math.round(L * 1000 * GRAD_PX_MM), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const minor = size === 3 ? 0.1 : size === 20 ? 1 : 0.2, labelEvery = size === 20 ? 2 : 1, digitMm = Math.min(4.5, 0.75 * labelEvery * perMl * 1000), fontPx = Math.round(digitMm * GRAD_PX_MM / 0.72);
+    const yOf = (ml) => ((zTop - (0 - ml * perMl)) / L) * H;      // zero at z = 0 (the stopper's front ring when the plunger is fully in), full scale at -capacity x travel
+    g.fillStyle = '#111'; g.textBaseline = 'middle'; g.font = `700 ${fontPx}px Arial, Helvetica, sans-serif`; const n = Math.round(cap / minor);
+    for (let k = 0; k <= n; k++) { const ml = k * minor, y = yOf(ml), isLab = Math.abs(ml / labelEvery - Math.round(ml / labelEvery)) < 1e-6, isHalf = size === 3 && Math.abs(ml * 2 - Math.round(ml * 2)) < 1e-6, len = isLab ? 0.55 : isHalf ? 0.45 : 0.3, th = isLab ? 8 : 5;
+      g.fillRect(W * 0.04, y - th / 2, W * len, th); if (isLab && ml > 0) g.fillText(String(Math.round(ml)), W * 0.04 + W * 0.55 + 6, y); }
+    g.fillRect(W * 0.04, yOf(0) - 4, W * 0.55, 8); g.font = `700 ${Math.round(fontPx * 0.8)}px Arial, sans-serif`; g.fillText('0', W * 0.04 + W * 0.55 + 6, yOf(0) + fontPx * 0.0);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8; const mat = ink.material.clone(); mat.map = tex; mat.needsUpdate = true;
+    const rec = { canvas: c, mat, size, cap, perMl, minor, labelEvery, zTop, zEnd, L, H, yOf, vOf: (ml) => (zTop - (0 - ml * perMl)) / L, digitMm, pxMm: GRAD_PX_MM }; BIG.set(size, rec); return rec; }
+  function gradeRow(row) { const xr = !!world.xrOn; if (row.grad === xr) return; row.grad = xr; if (row.v.standIn) return; const src = MODEL[row.v.capacity]; if (!src) return;
+    row.g.traverse((o) => { if (!o.isMesh || !o.material || !/^ink_scale/.test((o.userData.inkOrig || o.material).name)) return; if (xr) { const r = bigScale(row.v.capacity, src); if (r) { o.userData.inkOrig = o.userData.inkOrig || o.material; o.material = r.mat; } } else if (o.userData.inkOrig) { o.material = o.userData.inkOrig; } }); }
+  /** For checks: where the printed scale puts the stopper's front ring (the model's own zero, moved with the plunger), in mL, read from the strip's own geometry and the drawn layout. */
+  function scaleReading(id) { const row = rows.get(id); if (!row || row.v.standIn) return null; const r = BIG.get(row.v.capacity); if (!r) return null;
+    const ringZ = row.v.plunger.position.z, ringY = ((r.zTop - ringZ) / r.L) * r.H, W = r.canvas.width, d = r.canvas.getContext('2d').getImageData(Math.round(W * 0.1), 0, 1, r.H).data, ticks = []; let run = null;      // the ring's place on the strip from the strip's own geometry; the ticks read off the drawn pixels
+    for (let y = 0; y < r.H; y++) { const on = d[y * 4 + 3] > 128; if (on && !run) run = [y, y]; else if (on) run[1] = y; else if (run) { ticks.push((run[0] + run[1]) / 2); run = null; } } if (run) ticks.push((run[0] + run[1]) / 2);
+    let k = 0; for (let i = 0; i < ticks.length; i++) if (Math.abs(ticks[i] - ringY) < Math.abs(ticks[k] - ringY)) k = i;
+    return { id, scaleMl: +(k * r.minor).toFixed(3), minorMl: r.minor, labelEvery: r.labelEvery, cap: r.cap, ticks: ticks.length, ringY: +ringY.toFixed(1), digitMm: +r.digitMm.toFixed(2), pxPerMm: r.pxMm, graded: !!row.grad }; }
   // ---------------------------------------------------------------- XR level of detail (7 Dec 2026)
   // Measured at the drug cart in the OR: each syringe model is about 14,000 triangles (the barrel 7,600 with its markings, the plunger 6,400), and 16 lie on the cart: about 225,000 triangles, drawn twice
   // (once for each eye) on a headset that ran a nine-cube scene at 71 frames a second. Only under world.xrOn, a syringe that is not in a hand, not on a vial, not on the port and farther than LOD_NEAR
   // from the eyes is drawn with a simplified copy of its barrel and plunger meshes (three's SimplifyModifier, built once for each model and shared by every syringe of that size, a few percent of the
   // triangles); within LOD_NEAR, or when held, docked, connected, the full model. The flat page never gets this. Nothing on the cart changes: same syringes, same places, same hit tests (the meshes keep their bounds).
-  const LOD_NEAR = 0.6, LOD_FAR = 0.75, LOD_MIN_TRIS = 1500, LOD_KEEP = 0.1;      // meters (ENGINEERING ASSUMPTIONS, as the owner's brief: about arm's reach); only meshes above LOD_MIN_TRIS are simplified (the printed label is 28 triangles); the share of vertices kept
+  const LOD_NEAR = 0.6, LOD_FAR = 0.75, LOD_MIN_TRIS = 1500, LOD_KEEP = 0.1, LOD_KEEP_SMALL = 0.3, VIAL_MIN_TRIS = 5000;      // meters (ENGINEERING ASSUMPTIONS, as the owner's brief: about arm's reach); only meshes above LOD_MIN_TRIS are simplified (the printed label is 28 triangles); the share of vertices kept (LOD_KEEP for a part over 6,000 triangles: the barrel; LOD_KEEP_SMALL for the plunger and the stopper, which at 10 % came out as loose fragments); a vial: only its glass (VIAL_MIN_TRIS: the cap at 10 % was a jagged, dark scribble at 0.9 m)
   let SIMP = null, simpTried = false, lodOn = true; const lodGeo = new Map();
+  const VIAL_LOD = (() => { try { const v = new URLSearchParams(location.search).get('xrperf'); return v == null || v.split(',').includes('vial'); } catch { return true; } })();      // ?xrperf=off or a list without 'vial': for before and after runs (tools/xr_profile.py)
+  const vials = new Set();      // the vial groups makeVial has made (a vial is 7 meshes, 13,264 triangles, 7,808 of them the glass; 17 lie on the cart top)
   async function loadSimplify() { if (simpTried) return; simpTried = true; try { const [m, u] = await Promise.all([import('three/addons/modifiers/SimplifyModifier.js'), import('three/addons/utils/BufferGeometryUtils.js')]); SIMP = { mod: new m.SimplifyModifier(), merge: u.mergeVertices }; } catch (e) { console.warn('syringe LOD: no simplifier', e); } }
   const trisOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  /** Per vertex, the area-weighted average of the faces that use it, compared with the vertex's stored normal. SimplifyModifier adds the normals of the vertices it collapses, so on a part with sharp
+   *  rims (the rubber stopper) a few survivors end up with a normal pointing INTO the part: dark dots on a dark material (found 8 Dec 2026: syringe_10ml 'rubber_stopper' at 10 %: 3 vertices of 187). */
+  function faceNormals(geo) { const pos = geo.attributes.position, idx = geo.index, acc = new Float32Array(pos.count * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const n = idx ? idx.count : pos.count; for (let i = 0; i < n; i += 3) { const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2; a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2); b.sub(a); c.sub(a); b.cross(c);
+      for (const k of [i0, i1, i2]) { acc[k * 3] += b.x; acc[k * 3 + 1] += b.y; acc[k * 3 + 2] += b.z; } } return acc; }
+  function normalAudit(geo) { const nor = geo.attributes.normal; if (!nor) return { verts: geo.attributes.position.count, noNormals: true, bad: 0, weak: 0 }; const acc = faceNormals(geo); let bad = 0, weak = 0;
+    for (let v = 0; v < nor.count; v++) { const l = Math.hypot(acc[v * 3], acc[v * 3 + 1], acc[v * 3 + 2]); if (l < 1e-12) continue; const d = (acc[v * 3] * nor.getX(v) + acc[v * 3 + 1] * nor.getY(v) + acc[v * 3 + 2] * nor.getZ(v)) / l; if (d < 0) bad++; if (d < 0.3) weak++; } return { verts: nor.count, bad, weak }; }
+  function repairNormals(geo) { const nor = geo.attributes.normal; if (!nor) { geo.computeVertexNormals(); return -1; } const acc = faceNormals(geo); let fixed = 0;
+    for (let v = 0; v < nor.count; v++) { const l = Math.hypot(acc[v * 3], acc[v * 3 + 1], acc[v * 3 + 2]); if (l < 1e-12) continue; const d = (acc[v * 3] * nor.getX(v) + acc[v * 3 + 1] * nor.getY(v) + acc[v * 3 + 2] * nor.getZ(v)) / l; if (d < 0.3) { nor.setXYZ(v, acc[v * 3] / l, acc[v * 3 + 1] / l, acc[v * 3 + 2] / l); fixed++; } }
+    if (fixed) nor.needsUpdate = true; return fixed; }
+  let repairOn = true; const lodPairs = [];      // repairOn: for the check, which shows the dots with it off (tools/xr_lod_check.py)
   function lodGeometry(geo) { if (lodGeo.has(geo.uuid)) return lodGeo.get(geo.uuid); let out = null;
-    try { const merged = SIMP.merge(geo.clone()), n = merged.attributes.position.count; out = SIMP.mod.modify(merged, Math.floor(n * (1 - LOD_KEEP))); out.computeBoundingBox(); out.computeBoundingSphere(); if (!(trisOf(out) > 50)) out = null; } catch (e) { console.warn('syringe LOD: simplify failed', e); out = null; }
+    try { const merged = SIMP.merge(geo.clone()), n = merged.attributes.position.count, keep = trisOf(geo) > 6000 ? LOD_KEEP : LOD_KEEP_SMALL; out = SIMP.mod.modify(merged, Math.floor(n * (1 - keep))); const fixed = repairOn ? repairNormals(out) : 0; out.computeBoundingBox(); out.computeBoundingSphere(); if (!(trisOf(out) > 50)) out = null; else lodPairs.push({ hi: merged, lo: out, fixed }); } catch (e) { console.warn('syringe LOD: simplify failed', e); out = null; }
     lodGeo.set(geo.uuid, out); return out; }
-  const _w = new THREE.Vector3();
+  const _w = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
   /** One syringe's level of detail for this frame; returns true when it built a simplified geometry (the caller builds at most one a frame). */
   function lodRow(row, built) { const xr = !!world.xrOn;
     if (!xr || !SIMP || !lodOn) { if (row.lod && row.lod.state === 'lo') setLod(row, false); return false; }
@@ -97,6 +141,16 @@ export async function mountDrugs({ world, hands }) {
     if (!wantLo) { if (row.lod.state === 'lo') setLod(row, false); return false; }
     let did = false; for (const p of row.lod.parts) if (p.lo === undefined) { const cached = lodGeo.has(p.hi.uuid); if (!cached && (built || did)) return did; p.lo = lodGeometry(p.hi); if (!cached) did = true; }
     if (row.lod.state === 'hi' && row.lod.parts.length && row.lod.parts.every((p) => p.lo)) setLod(row, true); return did; }
+  /** A vial's level of detail (8 Dec 2026), the syringes' rule and the same simplified-geometry cache: farther than LOD_FAR from the eyes the glass and cap are drawn simplified; within LOD_NEAR, or with anything in the hand within 0.3 m of it, the full model. The label (40 triangles) and the liquid are never simplified. */
+  function lodVial(g, built) { const xr = !!world.xrOn; let L = g.userData.lod;
+    if (!xr || !SIMP || !lodOn || !VIAL_LOD) { if (L && L.state === 'lo') setLodParts(L, false); return false; }
+    if (!L) { L = g.userData.lod = { state: 'hi', parts: [] }; g.traverse((o) => { if (o.isMesh && o.geometry && trisOf(o.geometry) > VIAL_MIN_TRIS) L.parts.push({ m: o, hi: o.geometry, lo: undefined }); }); }
+    const cam = world.camera.getWorldPosition(_w), d = g.getWorldPosition(_v2).distanceTo(cam), hv = hands.held && hands.held.obj ? hands.held.obj.getWorldPosition(_v3).distanceTo(_v2) : 9;
+    const wantLo = hv > 0.3 && d > (L.state === 'lo' ? LOD_NEAR : LOD_FAR);
+    if (!wantLo) { if (L.state === 'lo') setLodParts(L, false); return false; }
+    let did = false; for (const p of L.parts) if (p.lo === undefined) { const cached = lodGeo.has(p.hi.uuid); if (!cached && (built || did)) return did; p.lo = lodGeometry(p.hi); if (!cached) did = true; }
+    if (L.state === 'hi' && L.parts.length && L.parts.every((p) => p.lo)) setLodParts(L, true); return did; }
+  function setLodParts(L, lo) { for (const p of L.parts) if (p.lo || !lo) p.m.geometry = lo ? p.lo : p.hi; L.state = lo ? 'lo' : 'hi'; }
   function setLod(row, lo) { for (const p of row.lod.parts) if (p.lo || !lo) p.m.geometry = lo ? p.lo : p.hi; row.lod.state = lo ? 'lo' : 'hi'; }
   const lodState = () => { const o = { xr: !!world.xrOn, simplifier: !!SIMP, rows: [], tris: 0 }; for (const [id, row] of rows) { let tr = 0; row.g.traverse((q) => { if (q.isMesh && q.visible) tr += trisOf(q.geometry); }); o.tris += tr; o.rows.push({ id, state: row.lod ? row.lod.state : 'hi', tris: Math.round(tr) }); } return o; };
   function make(s) { const v = fromModel(s) || standIn(s); v.g.name = 'syringe_' + s.id; v.g.userData.sid = s.id; return v; }
@@ -147,7 +201,7 @@ export async function mountDrugs({ world, hands }) {
   function makeVial(s) { if (!gVial) return null; const g = gVial.scene.clone(true); g.name = 'vial_' + s.id; const lab = g.getObjectByName('label'), liq = g.getObjectByName('liquid'), neck = g.getObjectByName('liquid_neck'), white = /propofol/i.test(s.drug);
     if (lab && lab.isMesh) { lab.material = lab.material.clone(); lab.material.map = vialLabel(s); lab.material.needsUpdate = true; }
     for (const o of [liq, neck]) if (o && o.isMesh) { o.material = o.material.clone(); o.material.color.set(white ? 0xf3f1e8 : 0xe9eef0); if (!white) { o.material.transparent = true; o.material.opacity = 0.35; o.material.depthWrite = false; } }      // propofol is a white emulsion; anything else is shown as a clear solution
-    g.userData.liquid = liq; g.userData.neck = neck; g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); return g; }
+    g.userData.liquid = liq; g.userData.neck = neck; g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); vials.add(g); return g; }
   function setVialLeft(vial, frac) { const l = vial.userData.liquid, n = vial.userData.neck; if (l) { l.scale.z = Math.max(0.001, frac); l.visible = frac > 0.004; } if (n) n.visible = frac > 0.004; }
 
   // ---------------------------------------------------------------- where things are
@@ -227,12 +281,14 @@ export async function mountDrugs({ world, hands }) {
         row.i = i; });
       if (pushing && dt > 0) { const row = pushing.row, s = row.s; if (row.left <= 1e-4 || s.given) stopPush(); else { const ml = Math.min(row.left, PUSH_ML_PER_S * dt); pushing.ml += ml; row.pending += ml * mgPerMlOf(s); plungerTo(row); flushT += dt; if (flushT >= FLUSH_S) { flushT = 0; flush(row); } } }      // a hand pushes in real time, whatever the case clock's speed
       if (world.xrOn && !SIMP && !simpTried) loadSimplify();
-      { let built = false; for (const row of rows.values()) if (lodRow(row, built)) built = true; }
+      for (const row of rows.values()) gradeRow(row);
+      { let built = false; for (const row of rows.values()) if (lodRow(row, built)) built = true; for (const g of vials) if (lodVial(g, built)) built = true; }
       for (const row of rows.values()) { plungerTo(row); placeReadout(row); }
       for (const s of C.syringes) if (s.byHand && s.pushes.length) { const g = C.given.find((q) => q.sid === s.id); if (g && g.unlabelled !== !!s.unlabelled) g.unlabelled = !!s.unlabelled; }      // the given record says whether the syringe was labelled
       if (bench) bench.update(dt); },
     /** For checks: the record of one syringe, and where the kit thinks it is. */
-    lod: lodState, lodEnable(v) { lodOn = !!v; },      // for checks (tools/xr_lod_check.py measures the triangles with and without)
+    lod: lodState, scaleReading, lodEnable(v) { lodOn = !!v; }, lodRepair(v) { repairOn = !!v; lodGeo.clear(); lodPairs.length = 0; for (const [, row] of rows) if (row.lod && row.lod.state === 'lo') setLod(row, false); for (const g of vials) if (g.userData.lod && g.userData.lod.state === 'lo') setLodParts(g.userData.lod, false); for (const [, row] of rows) if (row.lod) for (const p of row.lod.parts) p.lo = undefined; for (const g of vials) if (g.userData.lod) for (const p of g.userData.lod.parts) p.lo = undefined; },
+    lodAudit() { return lodPairs.map((q) => ({ hiTris: Math.round(trisOf(q.hi)), loTris: Math.round(trisOf(q.lo)), fixed: q.fixed, hi: normalAudit(q.hi), lo: normalAudit(q.lo) })); }, vialLod() { const o = { n: 0, lo: 0, hi: 0, tris: 0 }; for (const g of vials) { if (!g.parent) continue; o.n++; let tr = 0; g.traverse((q) => { if (q.isMesh && q.visible) tr += trisOf(q.geometry); }); o.tris += tr; if (g.userData.lod && g.userData.lod.state === 'lo') o.lo++; else o.hi++; } return o; },      // for checks (tools/xr_lod_check.py measures the triangles with and without)
     state() { return { onPort: onPort && onPort.s.id, pushing: !!pushing, valveLifted: !!(line && line.lifted), rows: [...rows.values()].map((r) => ({ id: r.s.id, drug: r.s.drug, left: +r.left.toFixed(3), givenMg: r.s.givenMg, pushes: r.s.pushes.length, connected: r.connected, standIn: r.v.standIn, sizeMl: r.v.capacity,
       blank: !!r.s.blank, byHand: !!r.s.byHand, unlabelled: unlabelledOf(r.s) && !r.s.blank, volMl: r.s.volMl, totalMg: r.s.totalMg, mgPerMl: r.s.mgPerMl || null, docked: r.docked ? r.docked.drug : null, readout: readoutLines(r) })), bench: bench ? bench.state() : null }; },
     /** For checks: one syringe as it SHOWS (read back from the model: the stopper's place against the model's scale, the label's words) beside what the record holds. */

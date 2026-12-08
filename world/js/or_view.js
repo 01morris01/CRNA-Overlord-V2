@@ -48,6 +48,28 @@ const PORTAL = { radius: 0.017, halfWidth: 0.016, lipMargin: 0.001, inside: 0.00
 export const EYE = { offset: [-0.022, -0.012, -0.016] };      // metres in the asset's frame: toward the patient's right, and down toward the upper teeth's side of the opening (a display choice; the asset's eye is on the midline, where the hinge block stands)
 const LIGHT = { ambient: 0.03, lamp: 1.9, cos0: 0.3, cos1: 0.8, fall: 260 };      // display only
 
+/** The tongue is meshed with triangles up to 30 mm across where it is flat, and a groove for a tube has to be cut finer than the tube is wide. So, once at load, the lining's tongue triangles (the asset's _structure id 7) are split until no edge
+ *  longer than `target` is left within `near` of the corridor a tube takes through the mouth (`near(x, y, z)` true), and nowhere else (the number of triangles added is reported). A new vertex is the mean of the two it splits: position, normal,
+ *  uv and every morph target's offset, so the asset's own morphs act on it as on its neighbours; its class is its parent's. Returns { triangles: [before, after], vertices: [before, after] } or null. */
+function refineTongue(geo, target, near) {
+  const own = geo.attributes._structure || geo.attributes._STRUCTURE, ix = geo.index; if (!own || !ix) return null; const P = geo.attributes.position, n0 = P.count, I = Array.from(ix.array), isT = (a) => Math.round(own.getX(a)) === 7, key = (a, b) => (a < b ? a * 1e6 + b : b * 1e6 + a);
+  let tongue = [], rest = []; for (let k = 0; k + 2 < I.length; k += 3) { const a = I[k], b = I[k + 1], c = I[k + 2]; if (isT(a) && isT(b) && isT(c)) tongue.push([a, b, c]); else rest.push(a, b, c); }
+  const before = tongue.length, px = [], py = [], pz = []; for (let i = 0; i < n0; i++) { px.push(P.getX(i)); py.push(P.getY(i)); pz.push(P.getZ(i)); }
+  const mids = new Map(), pairs = [], len = (a, b) => Math.hypot(px[a] - px[b], py[a] - py[b], pz[a] - pz[b]), want = (a, b) => len(a, b) > target && near((px[a] + px[b]) / 2, (py[a] + py[b]) / 2, (pz[a] + pz[b]) / 2);
+  const mid = (a, b) => { const k = key(a, b); let m = mids.get(k); if (m == null) { m = n0 + pairs.length; mids.set(k, m); pairs.push([a, b]); px.push((px[a] + px[b]) / 2); py.push((py[a] + py[b]) / 2); pz.push((pz[a] + pz[b]) / 2); } return m; };
+  for (let pass = 0; pass < 7; pass++) { const next = []; let any = false;
+    for (const [a, b, c] of tongue) { const s = [want(a, b), want(b, c), want(c, a)], cnt = s[0] + s[1] + s[2]; if (!cnt) { next.push([a, b, c]); continue; } any = true;
+      let p = [a, b, c]; const rot = cnt === 1 ? s.indexOf(true) : cnt === 2 ? (!s[0] ? 1 : !s[1] ? 2 : 0) : 0; p = [p[rot], p[(rot + 1) % 3], p[(rot + 2) % 3]];
+      if (cnt === 1) { const m = mid(p[0], p[1]); next.push([p[0], m, p[2]], [m, p[1], p[2]]); } else if (cnt === 2) { const m01 = mid(p[0], p[1]), m12 = mid(p[1], p[2]); next.push([m01, p[1], m12], [p[0], m01, m12], [p[0], m12, p[2]]); }
+      else { const m01 = mid(p[0], p[1]), m12 = mid(p[1], p[2]), m20 = mid(p[2], p[0]); next.push([p[0], m01, m20], [m01, p[1], m12], [m20, m12, p[2]], [m01, m12, m20]); } }
+    tongue = next; if (!any) break; }
+  const add = pairs.length; if (!add) return { triangles: [before, before], vertices: [n0, n0] };
+  const grow = (att) => { const k = att.itemSize, out = new att.array.constructor((n0 + add) * k); out.set(att.array); const integer = !(att.array instanceof Float32Array) && !att.normalized;
+    pairs.forEach(([a, b], j) => { for (let q = 0; q < k; q++) { const va = out[a * k + q], vb = out[b * k + q]; out[(n0 + j) * k + q] = integer ? va : (va + vb) / 2; } }); return new THREE.BufferAttribute(out, k, att.normalized); };      /* the parents of a vertex were made before it */
+  for (const name of Object.keys(geo.attributes)) geo.setAttribute(name, grow(geo.attributes[name])); for (const k2 of Object.keys(geo.morphAttributes)) geo.morphAttributes[k2] = geo.morphAttributes[k2].map(grow);
+  const out = new Uint32Array(rest.length + tongue.length * 3); out.set(rest); tongue.forEach((t, i) => out.set(t, rest.length + i * 3)); geo.setIndex(new THREE.BufferAttribute(out, 1));
+  return { triangles: [before, tongue.length], vertices: [n0, n0 + add] }; }
+
 export async function mountLarynxView({ world }) {
   const g = await world.loadModel('models/airway/larynx_view.glb'), node = g.scene.getObjectByName('larynx_view') || g.scene, mucosa = node.getObjectByName('mucosa'), cap = node.getObjectByName('trachea_cap');
   if (!mucosa || !mucosa.morphTargetDictionary) throw new Error('larynx_view.glb: no mucosa with morph targets');
@@ -60,7 +82,8 @@ export async function mountLarynxView({ world }) {
   const holder = new THREE.Group(); holder.name = 'airway_view'; holder.add(node); node.position.set(0, 0, 0); node.quaternion.identity(); node.scale.setScalar(1); holder.visible = false; holder.matrixAutoUpdate = true;
 
   // ---- which vertex is which structure
-  const geo = mucosa.geometry, pos = geo.attributes.position, mi = mucosa.morphTargetDictionary.epiglottis_lift, md = geo.morphAttributes.position ? geo.morphAttributes.position[mi] : null, rel = geo.morphTargetsRelative !== false;
+  const geo = mucosa.geometry; const refined = (() => { const a = A0.glottis, e = [-0.008, -0.006, 0], d = [a[0] - e[0], a[1] - e[1], a[2] - e[2]], dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];      /* the corridor: within 38 mm of the line from the teeth to the glottis (the tube lies near it for the whole oral length) */
+    return refineTongue(geo, 0.0035, (x, y, z) => { const t = Math.max(0, Math.min(1, ((x - e[0]) * d[0] + (y - e[1]) * d[1] + (z - e[2]) * d[2]) / dd)); return Math.hypot(x - e[0] - d[0] * t, y - e[1] - d[1] * t, z - e[2] - d[2] * t) < 0.038; }); })(); const pos = geo.attributes.position, mi = mucosa.morphTargetDictionary.epiglottis_lift, md = geo.morphAttributes.position ? geo.morphAttributes.position[mi] : null, rel = geo.morphTargetsRelative !== false;
   const ids = new Uint8Array(pos.count), col = new Float32Array(pos.count * 3), p = V(), d = V(), counts = {};
   const aryY = (A.aryL[1] + A.aryR[1]) / 2, yg = A.glottis[1];
   const own = geo.attributes._structure || geo.attributes._STRUCTURE || null;      /* a later build of the asset says itself which vertex is which structure (its ids 0..6 are the ones used here; tongue and palate count as other lining) */
@@ -112,6 +135,25 @@ export async function mountLarynxView({ world }) {
     punch.position.copy(at); punch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, open, zz)); punch.scale.set(PORTAL.halfWidth / PORTAL.radius, Math.max(0.004, half - PORTAL.lipMargin) / PORTAL.radius, 1); back.position.set(...A.glottis);      /* an ellipse: as tall as the figure's own opening between the incisors (less a margin), as wide as the mouth inside the teeth */
     if (funnel) { const L = A.depth.vallecula - 0.012 - PORTAL.inside; funnel.scale.set(1, L, 1); funnel.position.copy(at).addScaledVector(u, L / 2); funnel.quaternion.setFromUnitVectors(V(0, -1, 0), u); } }
   const setM = (name, w) => { const i = mucosa.morphTargetDictionary[name]; if (i != null) mucosa.morphTargetInfluences[i] = w; };
+
+  // ---- the tongue's groove for a tube (js/or_tube.js update). The lining's tongue (the vertices the asset's own _structure attribute marks 7, split finely along the corridor at load: `refined`) is pressed DOWN, into the tissue, along one
+  // direction for the whole hollow (the mean of the lining's normals there, reversed), by as much as it takes for each vertex to leave the tube (radius + `gap`). One common direction keeps the triangles between neighbouring vertices
+  // out of the tube too, which a push along each vertex's own normal or straight away from the tube's line did not (tried; see docs/pilot/TUBE-ALIGNMENT.md). The tongue's displacement is `weight` (0..1) of that; the weight is 1 while a
+  // tube lies in the mouth. ENGINEERING ASSUMPTION: soft tissue with no stiffness; nothing is felt.
+  const tg = (() => { const own = geo.attributes._structure || geo.attributes._STRUCTURE; if (!own) return null; const idx = []; for (let i = 0; i < pos.count; i++) if (Math.round(own.getX(i)) === 7) idx.push(i); const base = new Float32Array(idx.length * 3); idx.forEach((i, j) => { base[j * 3] = pos.getX(i); base[j * 3 + 1] = pos.getY(i); base[j * 3 + 2] = pos.getZ(i); }); return { idx, base, on: false, worst: 0, moved: 0 }; })();
+  function tongueRelease() { if (!tg || !tg.on) return; tg.idx.forEach((i, j) => pos.setXYZ(i, tg.base[j * 3], tg.base[j * 3 + 1], tg.base[j * 3 + 2])); pos.needsUpdate = true; tg.on = false; tg.worst = 0; tg.moved = 0; }
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  /** pts: points of the tube's centre line (asset frame, metres, a few millimetres apart); radius: the tube's; weight: 0..1. Returns { worstM, moved }. */
+  function tongueDent(pts, radius, weight = 1, gap = 0.0010) {
+    if (!tg || !pts || pts.length < 2) return { worstM: 0, moved: 0 }; tongueRelease(); mucosa.updateMatrixWorld(true); const nrm = geo.attributes.normal, v = V(), ab = V(), ap = V(), c = V(), nb = V(), d = V(), w = V(), R = radius + gap, W = R + 0.004; let worst = 0, moved = 0;
+    const segs = []; for (let k = 0; k + 1 < pts.length; k++) segs.push([pts[k], pts[k + 1]]); const near = [];
+    for (let j = 0; j < tg.idx.length; j++) { const i = tg.idx[j]; mucosa.getVertexPosition(i, v); let bd = 1e9; for (const [a, b] of segs) { ab.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); ap.set(v.x - a[0], v.y - a[1], v.z - a[2]); const t = clamp01(ap.dot(ab) / (ab.lengthSq() || 1)); c.set(a[0] + ab.x * t, a[1] + ab.y * t, a[2] + ab.z * t); const q = c.distanceToSquared(v); if (q < bd) bd = q; } if (Math.sqrt(bd) < 0.03) near.push(j); }
+    if (!near.length) return { worstM: 0, moved: 0 }; d.set(0, 0, 0); for (const j of near) d.add(w.set(nrm.getX(tg.idx[j]), nrm.getY(tg.idx[j]), nrm.getZ(tg.idx[j]))); d.normalize().negate();      /* into the tissue */
+    for (const j of near) { const i = tg.idx[j]; mucosa.getVertexPosition(i, v); // the farthest the vertex has to go along d to be outside the capsule of radius W about the line: the largest exit over the segments it enters
+      let t = 0; for (const [a, b] of segs) { /* ray v + t d against the infinite cylinder about segment ab, ends capped by spheres: sampled along the segment, which is dense enough at 3 mm */
+        ab.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L2 = ab.lengthSq() || 1; for (let u = 0; u <= 1.0001; u += 0.5) { c.set(a[0] + ab.x * u, a[1] + ab.y * u, a[2] + ab.z * u); w.copy(v).sub(c); const wd = w.dot(d), disc = wd * wd - w.lengthSq() + W * W; if (disc > 0) { const e = -wd + Math.sqrt(disc); if (e > t) t = e; } } }
+      t *= weight; if (!(t > 1e-6)) continue; pos.setXYZ(i, tg.base[j * 3] + d.x * t, tg.base[j * 3 + 1] + d.y * t, tg.base[j * 3 + 2] + d.z * t); worst = Math.max(worst, t); moved++; }
+    pos.needsUpdate = true; tg.on = true; tg.worst = worst; tg.moved = moved; return { worstM: worst, moved }; }
 
   // ---- registration
   let reg = null, Pn = null, figTongue = [];
@@ -165,7 +207,7 @@ export async function mountLarynxView({ world }) {
 
   const xs = { scr: null, cam: new THREE.PerspectiveCamera(15, 1, 0.02, 3), ghost: new THREE.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.13, depthWrite: false }), sig: '', at: 0, passes: 0, shown: 0, ms: 0, msSum: 0, err: null };
   const api = { name: 'larynxView', A, A0, holder, tools: [], mucosa, counts,
-    register, get registration() { return reg; }, 
+    register, get registration() { return reg; }, tongueDent, tongueRelease, refined, get tongueDented() { return tg ? { on: tg.on, worstMm: +(tg.worst * 1000).toFixed(2), moved: tg.moved } : null; }, 
     /** The figure's own tongue meshes (for the tube's clearance probe, js/or_tube.js kit.probe). */ get figureTongue() { return figTongue; },
     /** Asset frame <-> the room. */
     toAsset(vWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(vWorld).applyMatrix4(tmpM.copy(holder.matrixWorld).invert()); }, toWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).applyMatrix4(holder.matrixWorld); },

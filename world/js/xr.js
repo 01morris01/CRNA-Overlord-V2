@@ -83,6 +83,7 @@
 import * as THREE from 'three';
 import { mirrorable, createPageView } from './xr_debrief.js';      // a flat panel of the page (the debrief, a bay's panel) read and drawn in the room, paged
 import { mountXRHands } from './xr_hands.js';
+import { createXRPerf } from './xr_perf.js';      // draw-cost reductions that apply only while a session runs (8 Dec 2026; tools/xr_profile.py, docs/pilot/XR-PERFORMANCE.md)
 import { mountXRDiag, openFlatDiag } from './xr_diag.js';      // the diagnostics panel, the session log and the calibration task (8 Dec 2026)
 
 const PREFS_KEY = 'overlord.xr.prefs.v1';
@@ -176,7 +177,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     new MutationObserver(offer).observe(document.body, { childList: true }); const hud = document.getElementById('caseHud'); if (hud) new MutationObserver(offer).observe(hud, { childList: true, subtree: true }); offer(); });
 
   // ------------------------------------------------------------------ things drawn in the room (made on first entry)
-  let diagX = null, ventSeen = false, xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
+  let perfX = null, diagX = null, ventSeen = false, xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;
   const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1 || !!extra.transparent, opacity, toneMapped: false, fog: false, depthTest: false, ...extra });
   /** Which sources count: while any hand is tracked, a source that is not a hand (the stray 'controller or pointer' the Aura reports beside the hands) is ignored. */
   function reclassify() { const anyHand = ctrls.some((q) => q.raw && q.raw.hand);
@@ -201,6 +202,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
       c.ray.addEventListener('squeezestart', () => { if (!c.src) return; c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
       root.add(c.ray, c.grip, c.hand); ctrls.push(c);
     }
+    try { perfX = createXRPerf({ world }); } catch (e) { console.warn('the XR draw-cost changes could not be set up', e); perfX = null; }
     try { diagX = mountXRDiag({ world, hands, root, getXR: () => api, getHands: () => xh, say, caseSteps: () => (caseModelNow && caseModelNow.steps) || null }); } catch (e) { console.warn('the XR diagnostics could not be set up', e); diagX = null; }
     xh = mountXRHands({ world, hands, root, ctrls, say, diag: diagX, input: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'orTube'); return k ? k.input : null; }, airway: () => (periop && periop.kits && periop.kits.find((q) => q.name === 'orTube')) || null, bench: () => { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'drugs'); return k && k.bench ? k.bench : null; }, rayBusy: (i) => !!(sel && sel.i === i), onMiss: (i) => rayStart(i), rayOnButton })      // your hands drawn, and what they take hold of themselves: js/xr_hands.js
   }
@@ -245,7 +247,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     overlay = s.domOverlayState ? s.domOverlayState.type : null;
     const blend = s.environmentBlendMode || renderer.xr.getEnvironmentBlendMode && renderer.xr.getEnvironmentBlendMode(); seeThrough = blend ? blend !== 'opaque' : m === 'immersive-ar';
     if (seeThrough) { scene.background = null; scene.fog = null; }      // the real room is the background
-    setRoom(roomShownFor(seeThrough));
+    setRoom(roomShownFor(seeThrough)); if (perfX) perfX.sessionStart({ seeThrough });
     document.getElementById('xrCard')?.remove(); document.getElementById('menu')?.remove(); if (document.pointerLockElement) document.exitPointerLock();
     document.body.dataset.xr = seeThrough ? 'ar' : 'vr'; root.visible = true; caseSig = vitSig = tipSig = ''; scroll = null; anchorOutside = false; emit('start');
     if (diagX) diagX.sessionStart({ session: s, mode: m, blend, refType: type, granted, overlay, seeThrough, scaleAsked: pre && pre.preset ? pre.scale : null });
@@ -263,7 +265,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
    *  registered before it. */
   let ending = false;
   function ended() {
-    if (!session) return; if (xh) xh.reset(); if (diagX) diagX.sessionEnd(); session.removeEventListener('end', ended); session = null; ending = true;
+    if (!session) return; if (xh) xh.reset(); if (diagX) diagX.sessionEnd(); if (perfX) perfX.sessionEnd(); session.removeEventListener('end', ended); session = null; ending = true;
     setTimeout(() => { ending = false;
       try { hands.rayUp(); hands.aim(null); hands.carryOn(null); } catch (e) { console.warn('xr: hands', e); }
       sel = null; hot = null; root.visible = false; for (const c of ctrls) { c.selecting = c.squeezing = false; c.dot.visible = false; }
@@ -501,7 +503,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     /** Where a hand is: see the top of this file. */
     hand: (h) => handState(h === 'left' ? 'left' : 'right'),
     /** Your hands drawn and what they take hold of (js/xr_hands.js): its state, for checks. */
-    get xrHands() { return xh; }, get diag() { return diagX; }, openFlatDiag,
+    get xrHands() { return xh; }, get diag() { return diagX; }, get perf() { return perfX; }, openFlatDiag,
     get presenting() { return !!session || ending; }, get session() { return session; },
     on(fn) { listeners.push(fn); return () => listeners.splice(listeners.indexOf(fn), 1); },
     setPref(k, v) { prefs[k] = v; savePrefs(prefs); if (session && k === 'room') setRoom(roomShownFor(seeThrough)); if (session && k === 'height') needPlace = true; },

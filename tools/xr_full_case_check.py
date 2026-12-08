@@ -1,7 +1,7 @@
 """xr_full_case_check.py: ONE continuous run of a whole general-anaesthesia case in an EMULATED headset (IWER 2.9.2, as tools/xr_check.py) that never
 leaves the XR session once it has entered it: bay -> start -> monitors -> draw up and push two drugs by hand -> pre-oxygenate -> tape the eyes ->
 laryngoscope and tube by tracked hands -> cuff, stylet, circuit -> ventilator -> "ready" -> surgery with stimulus -> vaporizer -> closing ->
-emergence -> extubation -> End the case -> the debrief in the room, session still presenting.
+emergence (the eyes, the un-taping, the suction, the cuff, the tube out and the mask by hand: js/or_emerge.js) -> End the case -> the debrief in the room, session still presenting.
 
    PYTHONPATH=$PWD/tools uv run -q --with playwright==1.65.2 --with numpy --with scipy --with pillow python tools/xr_full_case_check.py OUT ACCOUNT.json PORT [stop-after-stage-number]
 
@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from hands_drive import Session
 from airway_drive import Airway
+from xr_manual_drive import Drive
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8310"; STOP = int(sys.argv[4]) if len(sys.argv) > 4 else 99; FAST = os.environ.get("XRFULL_FAST") == "1"; os.makedirs(OUT, exist_ok=True)      # FAST: a development shortcut (drugs given through the case's own calls instead of by hand); the run that is reported never sets it
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
@@ -80,7 +81,7 @@ SYR = "(sid) => { const C = __ov.periop.case, s = C.syringes.find(q => q.id === 
 
 class Full:
     def __init__(self, p):
-        self.s = s = Session(p, PORT, ACC, "full", 1280, 720, scale=2); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
+        self.s = s = Session(p, PORT, ACC, "full", 1280, 720, scale=2, video_dir=os.environ.get("XRFULL_VIDEO")); s.ctx.add_init_script(path=IWER); s.ctx.add_init_script(FULL)
         s.ctx.add_init_script("addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'body.xrshot #world > :not(#worldStage), body.xrshot .mark, body.xrshot #xrCard, body.xrshot #orKitBar, body.xrshot #orKit, body.xrshot #vitalsStrip, body.xrshot #reachBar, body.xrshot .tip, body.xrshot #caseHud { visibility: hidden !important; }'; document.head.appendChild(st); });")
         s.warns = []; s.pg.on("console", lambda m: s.warns.append(m.text[:200]) if m.type == "warning" and ("GL_INVALID" in m.text or "THREE" in m.text) else None)
         self.pg = s.pg; self.n = 0; self.OFF = {}; self.a = None; self.cur = None; self.t0 = time.time()
@@ -100,7 +101,8 @@ class Full:
     def case_run(self, js): return self.ev("(() => { const C = __ov.periop.case; return " + js + "; })()")
 
     def shot(self, name, flat=False):
-        self.n += 1; self.ev("(v) => document.body.classList.toggle('xrshot', v)", not flat); self.wait(150); f = os.path.join(OUT, f"{self.n:02d}-{name}.png"); self.pg.screenshot(path=f); self.ev("document.body.classList.remove('xrshot')")
+        self.n += 1; self.ev("(v) => document.body.classList.toggle('xrshot', v)", not flat); self.wait(150); f = os.path.join(OUT, f"{self.n:02d}-{name}.png"); self.pg.screenshot(path=f)
+        if not os.environ.get("XRFULL_VIDEO"): self.ev("document.body.classList.remove('xrshot')")      # while a video is recorded the page shows only what the headset shows, all the time
         if not flat:
             from PIL import Image; im = Image.open(f); im.crop((0, 0, im.width // 2, im.height)).save(f[:-4] + "-left-eye.png")
         return f
@@ -187,12 +189,14 @@ class Full:
         """A step on the case panel, by the room's ray. Opens the phase if the step is not listed."""
         r = self.step_row(label)
         if r is None:      # close the phase that is open (its header is the last 'phase:' row before the first step), then open the one asked for
-            rows = self.rows(); k = next((i for i, q in enumerate(rows) if q.startswith("step:")), None)
+            rows = self.rows(); k = next((i for i, q in enumerate(rows) if q.startswith("step:")), None); already = False
             if k is not None:
                 openp = [q for q in rows[:k] if q.startswith("phase:")]
                 if openp and phase_title.lower() not in openp[-1].lower(): self.press_row(openp[-1], settle=500)
+                elif openp: already = True      # the phase asked for is the open one: its step is further down the window ('more'); pressing its header would close it (8 Dec 2026)
             print("   [steps] before open_phase:", [q[:22] for q in self.rows() if not q.startswith("place:")][:12], flush=True)
-            self.open_phase(phase_title); r = self.step_row(label)
+            if not already: self.open_phase(phase_title)
+            r = self.step_row(label)
             print("   [steps] after open_phase:", [q[:22] for q in self.rows() if not q.startswith("place:")][:12], flush=True)
         for _ in range(8):      # the panel lists a window of rows: scroll down ('more') and, if that ends, up ('earlier') until the step's row is there
             if r is not None: break
@@ -417,12 +421,16 @@ def main(p):
             ok("8: the engine shows the drugs' effect: lowest bispectral index %s (from %s), spontaneous rate then %s, train-of-four ratio %s" % (lo, bis0, sn.get("spontaneousRR"), sn.get("tofRatio")), lo < (bis0 or 93) - 15 and (sn.get("tofRatio") or 1) < 0.9, J({"bis_before": bis0, "bis_lowest_seen": lo, "spontaneous_rate_lowest_seen": rr_lo, **{k: sn.get(k) for k in ("bis", "spontaneousRR", "tofRatio", "status", "spo2", "hr", "map")}}))
             # the case's own steps for the induction, by ray
             got = {}
-            for aid, label, ph in (("lash", "eyelash reflex", "Induce"), ("mask", "Mask-ventilate", "Induce"), ("apnea", "Confirm unconsciousness and apnea", "Induce"), ("reassess1", "Re-assess the vital signs", "Induce"), ("eyes", "Tape the eyes", "Induce"), ("tof", "train of four", "Induce"), ("callready", "ready to intubate", "Induce")):
+            for aid, label, ph in (("lash", "eyelash reflex", "Induce"), ("mask", "Mask-ventilate", "Induce"), ("apnea", "Confirm unconsciousness and apnea", "Induce"), ("reassess1", "Re-assess the vital signs", "Induce"), ("tof", "train of four", "Induce"), ("callready", "ready to intubate", "Induce")):
                 got[aid] = F.press_step(aid, label, ph)
-            eyes = F.case_run("!!C.done.eyes"); r["how"] = "ray (steps)"; r["ok"] = bool(eyes)
-            ok("8: 'Tape the eyes' pressed on the case panel is recorded (the tape is drawn by the room; see the picture)", eyes, J({k: bool(v and v["did"]) for k, v in got.items()}))
-            flat_only("the 'tape the eyes' action itself", "no tape roll or hand motion for it exists: the step list's button is the only way (a ray at the case panel); the tape then appears on the face")
-            F.shot("eyes-taped-after-induction")
+            # 8 Dec 2026: the eyes are taped by hand (js/or_emerge.js): a strip from the roll at the head of the bed, opened over each closed lid. First a strip let go away from the lid (a recoverable error: it goes back on the roll and is taken again)
+            D = Drive(F, globals()); D.at_head(); w0 = F.where("tape:strip")
+            D.tape_one(0, "right", off=(0.055, 0.0, 0.0)); e1 = D.em(); sd1 = D.said(2)
+            ok("8: a strip let go 5.5 cm off the left lid is not on it: it goes back on the roll (strip on %s, nothing registered: placed %s, eyes done %s) and a line says so (%r)" % (e1["strip"]["parent"], e1["placed"], D.done("eyes"), sd1[-1:]), e1["strip"]["parent"] == "tape_roll" and e1["placed"] == [False, False] and not D.done("eyes") and any(e["what"] == "strip_off_the_lid" for e in e1["events"]), J({"events": e1["events"][-3:]}))
+            F.shot("eye-strip-dropped-off-the-lid-back-on-the-roll"); D.tape_one(0, "right"); D.tape_one(1, "right"); F.wait(600); e2 = D.em(); rc = D.rec("eyes")
+            eyes = F.case_run("!!C.done.eyes"); r["how"] = "hand (strips) + ray (the other steps)"; r["ok"] = bool(eyes)
+            ok("8: the dropped strip taken again and one strip opened over each lid registers 'Tape the eyes' ONCE (note %r; placed %s; both strips drawn %s; by hand %s)" % ((rc or {}).get("note"), e2["placed"], D.tape_shown(), "eyes" in e2["byHand"]), eyes and e2["placed"] == [True, True] and D.tape_shown() == [True, True] and "eyes" in e2["byHand"], J({k: bool(v and v["did"]) for k, v in got.items()}))
+            F.shot("eyes-taped-by-hand-after-induction")
     if STOP <= 8: return F
     # ---------------------------------------------------------------------------------- 9 laryngoscopy by the left hand, tube by the right (pose mode), teaching display
     a = F.a; tk = a.tk
@@ -617,16 +625,35 @@ def main(p):
         dial = F.where("mach:sevo"); F.stand_at(dial["at"], 0.5, 0.1); dial = F.where("mach:sevo"); hd = F.head(); axis = unit([hd[0] - dial["at"][0], 0, hd[2] - dial["at"][2]]); F.close_on("right", dial["at"])
         for k in range(14): F.ev(ROLL, ["right", axis, math.radians(10)]); F.wait(220)
         F.pinch("right", 0, 600); F.ev(SETQ, ["right", [0, 0, 0, 1]]); F.wait(300); dv = F.snap().get("vaporizer"); res["agent_off_by_hand"] = dv
-        # vent to bag: poke the selector
-        for aid, label, ph_ in (("closing", "The surgeon is closing", "Emerge"), ("spont", "spontaneous breathing", "Emerge"), ("untape", "Un-tape the eyes", "Emerge"), ("suctionop", "Suction the oropharynx", "Emerge"), ("loosen", "Loosen the tube tape", "Emerge"), ("reassess3", "hemodynamically stable", "Emerge"), ("commands", "open their eyes", "Emerge"), ("cuffdown", "Deflate the cuff", "Emerge"), ("extubate", "Extubate", "Emerge")):
-            res[aid] = F.press_step(aid, label, ph_); F.wait(500)
+        D = Drive(F, globals()); ag = F.case_run("C.agentOffAt")
+        ok("14: the vaporizer turned to off by hand sets C.agentOffAt (%s) and the engine's dial is %s: the emergence rubric's '+agentoff' reads it" % (ag, res["agent_off_by_hand"]), ag is not None and (res["agent_off_by_hand"] or 0) == 0, J({"agentOffAt": ag, "vaporizer": res["agent_off_by_hand"]}))
+        # the steps that stay buttons (named in docs/pilot/XR-MANUAL-ACTIONS.md): by the room's ray at the case panel
+        for aid, label, ph_ in (("closing", "The surgeon is closing", "Emerge"), ("spont", "spontaneous breathing", "Emerge")): res[aid] = F.press_step(aid, label, ph_); F.wait(500)
+        # un-tape by hand: pinch a strip, pull it off, the other the same
+        D.at_head(); D.peel(0); D.peel(1); F.wait(500); ru = D.rec("untape")
+        ok("14: both strips pulled off by hand register 'Un-tape the eyes' ONCE (note %r; strips drawn %s)" % ((ru or {}).get("note"), D.tape_shown()), D.done("untape") and D.tape_shown() == [False, False], J({"rec": ru})); F.shot("eye-tape-pulled-off-by-hand")
+        # suction by hand
+        sc = D.suction(); rs = D.rec("suctionop")
+        ok("14: the Yankauer's tip held in the mouth with the pinch closed registers 'Suction the oropharynx' ONCE (note %r; %s)" % ((rs or {}).get("note"), sc), sc["done"] and rs["note"] == "Oropharynx suctioned.", J(sc)); F.shot("suction-tip-in-the-mouth")
+        for aid, label, ph_ in (("loosen", "Loosen the tube tape", "Emerge"), ("reassess3", "hemodynamically stable", "Emerge"), ("commands", "open their eyes", "Emerge")): res[aid] = F.press_step(aid, label, ph_); F.wait(500)
+        # the tube drawn back with the cuff still up: refused with the flat game's own sentence (RECOVERABLE), the tube stays
+        D.at_head(); cr = D.cuff_up_refusal()
+        ok("14: the tube drawn back with the cuff still UP is refused with the flat game's own sentence for an inflated cuff, and stays in the mouth (depth %s -> lowest %s cm, %s, engine %s): %r" % (cr["d0"], min(cr["depths"]) if cr["depths"] else None, cr["where"], cr["dev"], cr["sentence"]), bool(cr["sentence"]) and cr["where"] == "mouth" and cr["dev"] == "intubated" and not D.done("extubate"), J(cr)); F.shot("withdrawal-refused-cuff-up")
+        cd = D.cuff_down(); rcd = D.rec("cuffdown")
+        ok("14: the cuff syringe on the pilot balloon and the held pinch let the cuff down (%s mL) and register 'Deflate the cuff' once (note %r)" % (cd["mL"], (rcd or {}).get("note")), cd["done"] and rcd["note"] == "Cuff deflated.", J(cd))
+        gas0 = F.ev("__ov.exhibits.clinical.live.m.mon.gas"); D.at_head(); ex = D.extubate(lose_grip=False); rex = D.rec("extubate"); sn = F.snap(); gas1 = F.ev("__ov.exhibits.clinical.live.m.mon.gas")
+        mono = all(ex["depths"][i + 1] <= ex["depths"][i] + 0.15 for i in range(len(ex["depths"]) - 1))
+        ok("14: with the cuff down the hand draws the tube out along its route (depth %s ... %s cm, never rising %s) and out past the lips registers 'Extubate' ONCE (note %r): the engine's airway device is %r and the monitor's gas line (its capnogram's source) went from %s to %s" % (ex["depths"][:2], ex["depths"][-2:], mono, (rex or {}).get("note"), sn.get("airwayDevice"), gas0, gas1), ex["done"] and mono and rex["note"] == "Tube out." and sn.get("airwayDevice") == "extubated" and gas1 is False, J(ex)); F.shot("tube-out-by-hand")
+        D.open("right", 900); mo = D.mask_on(); rmo = D.rec("o2device")
+        ok("14: the mask opened over the nose and mouth after the tube is out registers 'Face mask oxygen on' once (note %r)" % (rmo or {}).get("note"), mo["done"] and rmo["note"] == "Face mask oxygen on.", J(mo)); F.shot("mask-back-on-after-extubation")
+        # the button after the hand did it is a neutral line: asked once for each hand step
+        neutral = {}
+        for aid, label, ph_ in (("untape", "Un-tape the eyes", "Emerge"), ("extubate", "Extubate", "Emerge")): before = D.rec(aid); F.press_step(aid, label, ph_); after = D.rec(aid); sd = D.said(1); neutral[aid] = bool(after["again"] is None and after["t"] == before["t"] and sd and sd[-1][0] is False)
+        ok("14: the step buttons pressed after the hands did those steps are neutral lines that write nothing: %s" % neutral, all(neutral.values()), J(neutral))
         sn = F.snap(); done = F.case_run("Object.keys(C.done)"); r["done"] = done
-        ok("14: the emergence steps the list offers are pressed on the case panel (%s)" % ",".join(k for k in ("closing", "spont", "untape", "suctionop", "loosen", "reassess3", "commands", "cuffdown", "extubate") if k in done), "untape" in done, J({k: (v and v.get("did")) for k, v in res.items() if isinstance(v, dict) or v is None}))
-        ok("14: un-tape: the eye tape is off after 'Un-tape the eyes'", "untape" in done, "")
-        ok("14: extubation as the game supports it: the 'Extubate' step is recorded and the engine's airway device is '%s'" % sn.get("airwayDevice"), "extubate" in done or sn.get("airwayDevice") in ("extubated", "mask"), J({"dev": sn.get("airwayDevice"), "done_has_extubate": "extubate" in done}))
-        flat_only("extubation", "the tube is not pulled out by a hand: the 'Extubate' step on the case panel is the only way the game offers (a ray at the panel); the tube and cuff then leave the mouth")
-        flat_only("un-tape, loosen the tape, suction, ask the patient to open their eyes", "step buttons only; none has an object in the room to touch")
-        r["how"] = "hand (dial) + ray (steps) + flat-only (the steps themselves have no object in the room)"; r["ok"] = bool("untape" in done)
+        for k in ("eyes", "untape", "suctionop", "cuffdown", "extubate", "o2device"): ok("14: '%s' is in the case's record (C.done)" % k, k in done, "")
+        flat_only("closing, spontaneous breathing, loosen the tube tape, hemodynamic check, commands", "spoken or observed steps (or no object in the room: there is no tape on the tube): step buttons by ray, named in docs/pilot/XR-MANUAL-ACTIONS.md")
+        r["how"] = "hand (dial, strips, Yankauer, cuff syringe, tube, mask) + ray (the spoken steps)"; r["ok"] = bool(all(k in done for k in ("untape", "suctionop", "cuffdown", "extubate", "o2device")))
     if STOP <= 14: return F
     # ---------------------------------------------------------------------------------- 15 end the case in XR; the debrief on the room's panel
     with stage(F, 15, "end the case in XR (asked twice); the debrief is on the room's panel and the session is still presenting") as r:
@@ -636,6 +663,15 @@ def main(p):
         F.press_row("end", settle=1800); pg.wait_for_function("!!(__ov.periop.run && __ov.periop.run.sheet)", timeout=30000); F.wait(2000); e = F.st(); F.shot("debrief-in-the-room")
         ok("15: the second press ends the case: the debrief is on the room's panel and the session is still presenting", e["presenting"] and e["page"]["open"] and len(e["page"].get("text") or "") > 100, J({"presenting": e["presenting"], "first": (e["page"].get("text") or "")[:80]}))
         flat_only("none: the debrief is read in the room (paged)", "the run does not read it further; tools/xr_room_check.py compares it word for word with the flat debrief")
+        txt = e["page"].get("text") or ""; sec = ""
+        if "Done with your hands" in txt:
+            keep = []
+            for ln in txt[txt.find("Done with your hands"):].split("\n")[1:]:
+                if "by hand (" not in ln: break
+                keep.append(ln)
+            sec = "Done with your hands\n" + "\n".join(keep)
+        labs = {k: F.case_run("C.label(%s)" % J(k)) for k in ("eyes", "untape", "suctionop", "cuffdown", "extubate", "o2device")}; cnt = {k: sec.count(v) for k, v in labs.items()}
+        ok("15: the debrief on the room's panel has one 'Done with your hands' list with each hand action once: %s" % cnt, txt.count("Done with your hands") == 1 and all(v == 1 for v in cnt.values()), J({"section": sec[:500]}))
         r["how"] = "ray"; r["ok"] = bool(e["presenting"] and e["page"]["open"])
     overlap_checks(F)
     return F
