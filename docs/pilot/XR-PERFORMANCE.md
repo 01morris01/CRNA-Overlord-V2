@@ -141,7 +141,7 @@ texture downsizing or an atlas (memory is unmeasured on a device; the biggest te
 
 Crops: `close-before2-*.jpg` (all four draw-cost changes off) and `close-after2-*.jpg`, 720 x 405, left eye. A line each, from looking at the pictures:
 * Drug label on a vial: the drug name, "real product" note and coloured band read in both; the glass is now see-through (blended) instead of refracting. Readable after.
-* Syringe graduations: NOT shown. The crop missed the syringe in both runs (the head was put 0.4 m away on the wrong side of the bench). The graduation mesh (`ink_scale`, 40 triangles) is never simplified or merged and the full model is used within 0.6 m; the barrel is now blended and more transparent. At 0.85 m the simplified and full syringes look alike in the vial picture (`lod-stopper-*.png`).
+* Syringe graduations: NOT demonstrated. The tool's crop missed the syringe (it showed the patient's abdomen in both runs); a separate capture (`syringe-near-cmp.png`, about 0.8 m from the bench, off | on) shows the barrels, caps and stoppers alike before and after, but the tick marks are not readable in either at that size. The graduation mesh (`ink_scale`, 40 triangles) is never simplified or merged and the full model is used within 0.6 m; the barrel is drawn blended (more transparent) after. A reading at 0.4 m with a filled syringe is still to be done.
 * Laryngoscope blade tip: the blade, light window and handle read the same; the patient's head near it shows a translucent patch where the mask is now blended.
 * Tube tip and cuff: the black tube was a dark line before; blended and brighter it shows its depth marks. The cuff reads in both.
 * Vaporizer dial: the Sevoflurane text and scale read in both; brighter after.
