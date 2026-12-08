@@ -43,9 +43,9 @@ REC_JS = """([slot, hand, tool]) => { const xh = __ovxr.xrHands, k = __ov.periop
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), un = (a) => a.map((v) => v / len(a));
   const ax = (P) => { const f = un(sub(P[nm[1]], P[nm[0]])), a0 = sub(P[nm[2]], P[nm[3]]), kk = dot(a0, f), a = un([a0[0] - f[0] * kk, a0[1] - f[1] * kk, a0[2] - f[2] * kk]); return [f, a]; };
   const [f1, a1] = ax(tr), [f2, a2] = ax(dr), ang = (u, v) => Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) * 180 / Math.PI;
-  const g = xh.gripState(slot), rep = k.seatReport(tool);
+  const g = xh.gripState(slot), rep = k.seatReport(tool); let arms = 0; __ov.world.scene.traverse((o) => { if (/^(arm_L|arm_R|sleeve_arm_L|sleeve_arm_R)$/.test(o.name)) { let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) vis = false; if (vis) arms++; } });
   const ag = g.anchor && si && si.held ? len(sub(g.anchor.g, si.held.g)) * 1000 : null, au = g.anchor && si && si.held ? ang(g.anchor.u, si.held.u) : null;
-  return { anchorGapMm: ag, anchorAxisDeg: au, swingDeg: g.swingDeg, wristDevMm: g.wristDevMm, posMm: len(sub(tr.wrist, dr.wrist)) * 1000, angDeg: Math.max(ang(f1, f2), ang(a1, a2)), where: t.where, state: tool === 'tube' ? t.state : null, route: tool === 'tube' ? t.route : null, depthCm: tool === 'tube' ? t.depthCm : null,
+  return { arms, anchorGapMm: ag, anchorAxisDeg: au, swingDeg: g.swingDeg, wristDevMm: g.wristDevMm, posMm: len(sub(tr.wrist, dr.wrist)) * 1000, angDeg: Math.max(ang(f1, f2), ang(a1, a2)), where: t.where, state: tool === 'tube' ? t.state : null, route: tool === 'tube' ? t.route : null, depthCm: tool === 'tube' ? t.depthCm : null,
     s: tool === 'scope' ? t.depthM : null, lift: tool === 'scope' ? t.lift : null, contact: tkq.blade.contact, epi: tkq.blade.epiglottis, aimPad: tool === 'tube' ? t.aimPad : null, clamped: si ? si.clamped : null, why: si ? si.why : null, mouth: si ? si.mouth : null, rep: rep, errMm: si ? si.errMm : null, w: g.w, c: si ? si.c : null, hold: g.holding }; }"""
 
 
@@ -111,13 +111,17 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     def pose(h, nm, settle=500): s.ev(POSE, [h, nm]); s.wait(settle)
     head = lambda: s.ev("__ov.world.camera.getWorldPosition(__ov.world.camera.position.clone()).toArray()")
     def put_back(): s.ev("(() => { const hd = __ov.hands; if (hd.held) hd.back(); })()"); s.wait(500)
-    def shot(name, view="operator", marks=True):
+    def shot(name, view="operator", marks=True, at=None):
         """A picture of the left eye with the panels hidden, from the operator's place (head above and behind the patient's head, looking at the mouth) or from the side."""
-        shots[0] += 1; hv = s.ev(HEAD_GET); g = tk()["geometry"]; mid = g["lips"]
+        shots[0] += 1; hv = s.ev(HEAD_GET); g = tk()["geometry"]; mid = at or g["lips"]
         hd_ = unit([g["lips"][0] - g["carina"][0], 0, g["lips"][2] - g["carina"][2]])      # from the chest toward the head, level: the operator stands there and looks down the bed
         dd, up, yaw = {"operator": (0.42, 0.34, 0), "side": (0.34, 0.08, 1.5708)}[view]
         aw = Rot.from_rotvec([0, yaw, 0]).apply(hd_).tolist()
         s.ev(LOOKFROM, [mid, dd, up, 0, aw]); s.wait(450)
+        if DBG:
+            for h_, t_ in (("left", "scope"), ("right", "tube")):
+                try: m_ = s.ev(MEAS, [slot(h_), t_]); print('DBG shot', name, view, h_, {k: round(v, 1) for k, v in m_['tips'].items()}, 'w', gs(h_)['w'], 'where', tk()[t_]['where'], flush=True)
+                except Exception as e_: print('DBG shot fail', h_, str(e_)[:80], flush=True)
         if marks: s.ev(MARK_JS, True); s.wait(250)
         s.ev("(v) => document.body.classList.toggle('xrshot', v)", True); s.wait(150); path = os.path.join(OUT, f"{tag}-{shots[0]:02d}-{name}-{view}.png"); pg.screenshot(path=path); s.ev("document.body.classList.remove('xrshot')"); s.ev(MARK_JS, False); s.ev(HEAD_SET, hv); s.wait(250); return path
     def rec_frame():
@@ -157,6 +161,10 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
             if gs(h)["w"] >= 0.999: break
         sl = slot(h); si = s.ev("(i) => __ovxr.xrHands.seatInfo(i)", sl); hw = s.ev("(i) => __ovxr.xrHands.heldInWrist(i)", sl); wr = s.ev(WRIST_JS, h)
         return Wr(h, hw["g"], hw["u"], wr["q"], wr["p"]), si, hw
+    def grip_gap(h, tool, label):
+        """The drawn fingertips against the instrument's OWN mesh (xr_grip_check's MEAS: point to triangle, minus the joint's radius): every contact fingertip within 5 mm of the surface and none more than 2 mm inside it."""
+        m = s.ev(MEAS, [slot(h), tool]); dg = ["thumb", "index", "middle", "ring", "pinky"] if tool == "scope" else ["thumb", "index", "middle"]; tips = {d: round(m["tips"][d], 2) for d in dg}
+        ok(f"[{tag}] while seated the {h} hand's fingertips are on the {'handle' if tool == 'scope' else 'tube'} ({label}): gaps {tips} mm, deepest joint {m['minAnyMm']:+.1f} mm, palm spheres {m['palmMinMm']:+.1f} mm, palm filling {m['slabMinMm']} (limits: every tip within 5 mm of the surface, none more than 2 mm inside)", all(-2 <= v <= 5 for v in tips.values()) and m["minAnyMm"] >= -2, J({"tips": tips, "deepest": m["worstJoint"]}))
     def sample(h, tool, tag2, wr_true):
         r = s.ev(REC_JS, [slot(h), h, tool])
         if r: r.update({"tool": tool, "stage": tag2}); samples.append(r)
@@ -201,6 +209,7 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     Wl, siL, hwL = grab("left", "scope"); q0_ = tk(); P = q0_["scope"]; Wl = MatW("left", M4(s.ev("(i) => __ovxr.xrHands.heldMat(i)", slot("left"))))
     ok(f"[{tag}] the left hand holds the laryngoscope by its tracked pinch (mode {hs('left')['mode']}); the handle's grip point and axis in the wrist's frame are known", hs("left")["mode"] == "feed" and siL and siL["held"] and siL["held"]["gl"], J(hwL))
     gl, ul = siL["held"]["gl"], siL["held"]["ul"]
+    if PICTURES and mode == "tracheal": shot("scope-free-hold-at-the-tray", "side", marks=True, at=kg("scope"))
     seatM, teethM = P["seatM"], P["teethM"]; SEAT_S = seatM - 0.0004      # the tip a little short of the seat: past it the epiglottis folds
     # the way a person holds it: the handle where the model has it, turned a little more upright and a little toward the person's own side (a hand is never exactly the model's)
     devL = Rot.from_euler("xyz", [8, 0, 6], degrees=True)      # the person's own handle angle: a little more upright and turned a little, ABOUT THE TIP (the hand is moved so that the tip is still where the model has it)
@@ -230,7 +239,7 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     for _ in range(8): r = scope_at(SEAT_S, X_SEAT, 0.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade seated, no lift", None)
     seq("left", "scope", Wl, lambda f: scope_at(SEAT_S, X_SEAT, mj(f)), 50, "blade seated and lifting along the handle axis")
     for _ in range(10): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade seated and lifted (holding)", None)
-    q1 = tk()
+    q1 = tk(); grip_gap("left", "scope", "blade seated and lifted")
     ok(f"[{tag}] blade: in the mouth, tip {q1['blade']['contact']}, depth {q1['scope']['depth']:.3f} of the seat, lift {q1['scope']['lift']:.2f}", q1["scope"]["where"] == "mouth" and q1["blade"]["contact"] == "vallecula" and q1["scope"]["lift"] > 0.9, J({"scope": q1["scope"], "contact": q1["blade"]["contact"]}))
     if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side")
 
@@ -298,6 +307,8 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
         put("right", Wr_, t1[0], t1[1]); sample("right", "tube", "tube advancing", None)
         if i % 5 == 0: rec_frame()
         if i in (50, 128) and PICTURES and mode == "tracheal": shot("tube-advancing" if i == 50 else "tube-at-the-cords", "operator"); shot("tube-advancing" if i == 50 else "tube-at-the-cords", "side")
+    if tk()["scope"]["where"] == "mouth": grip_gap("left", "scope", "tube at depth, blade still in")
+    grip_gap("right", "tube", "tube at depth")
     if at_depth: at_depth({"s": s, "a": a, "slot": slot, "tk": tk, "gs": gs, "hs": hs, "kg": kg, "shot": shot})
     q3 = tk(); depth = q3["tube"]
     for _ in range(14):
@@ -319,12 +330,11 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     for i in range(1, 41):
         f = mj(i / 40); r = scope_at(SEAT_S, X_SEAT, 1.0 - f); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade lowered after the tube is through", None)
         put_tube(Ltarget, devR, "tube held while the blade comes down")
-    for i in range(1, 70):
-        f = mj(i / 69); r = scope_at(lerp([SEAT_S], [-0.10], f)[0], lerp([X_SEAT], [-0.010], f)[0], 0.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade drawn out", None)
+    for i in range(1, 100):
+        f = mj(i / 99); r = scope_at(lerp([SEAT_S], [-0.32], f)[0], lerp([X_SEAT], [-0.010], f)[0], 0.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade drawn out and carried away", None)
         put_tube(max(0.0, tk()["tube"]["depthCm"] / 100), devR, "tube held while the blade comes out")
-        if tk()["scope"]["where"] != "mouth" and i > 10: break
-    q5 = tk(); ok(f"[{tag}] blade out: the blade left the mouth (where {q5['scope']['where']}), the tube stayed (depth {q5['tube']['depthCm']} cm, state {q5['tube']['state']})", q5["scope"]["where"] != "mouth" and q5["tube"]["state"] == "tracheal", J({"scope": q5["scope"]["where"], "tube": q5["tube"]["state"], "depth": q5["tube"]["depthCm"]}))
-    if PICTURES: shot("blade-out-tube-held", "operator"); shot("blade-out-tube-held", "side")
+    q5 = tk(); bo_ = dist(q5["scope"]["tipAt"], q5["geometry"]["lips"]); ok(f"[{tag}] blade out: the blade left the mouth (where {q5['scope']['where']}) and was carried {bo_ * 100:.0f} cm from the lips, the tube stayed (depth {q5['tube']['depthCm']} cm, state {q5['tube']['state']})", q5["scope"]["where"] != "mouth" and bo_ > 0.15 and q5["tube"]["state"] == "tracheal", J({"scope": q5["scope"]["where"], "tube": q5["tube"]["state"], "depth": q5["tube"]["depthCm"]}))
+    if PICTURES: shot("blade-out-and-carried-away-tube-held", "operator"); shot("blade-out-and-carried-away-tube-held", "side")
     # the left hand leaves the blade: it is carried away and let go (the game puts it back)
     gl_ = tk()
     pinch("left", 0, 400); pose("left", "default", 300); put_back()
@@ -390,6 +400,7 @@ def main(p):
         un = t["unclamped"]
         ok(f"{tool}, seated, NOT clamped: the displayed wrist is within 20 mm and 15 degrees of the tracked wrist (n {un['n']}; position median/p95/max {un['pos_mm']} mm; angle {un['ang_deg']} deg)", un["n"] > 0 and un["pos_mm"][2] <= 20 and un["ang_deg"][2] <= 15, J(un))
         cl = t["clamped"]
+        ok(f"{tool}: no flat-page stand-in arm mesh (arm_L, arm_R, sleeves) is visible in any of the {sum(1 for x in smp if x['tool'] == tool)} sampled frames with tracked hands drawn (worst {max((x['arms'] for x in smp if x['tool'] == tool), default=0)})", all(x["arms"] == 0 for x in smp if x["tool"] == tool), "")
         ok(f"{tool}, seated, CLAMPED: {cl['n']} of {t['n']} samples; reasons {cl['why']}", t["n"] > 0 and cl["n"] <= max(3, 0.15 * t["n"]), J(cl))
         ok(f"{tool}, free in the air (before the mouth, after it, outside the 120 ms blends): the displayed wrist is the tracked wrist (worst {max((x['posMm'] for x in air), default=0):.2f} mm, {max((x['angDeg'] for x in air), default=0):.2f} deg over {len(air)} samples); the {len(bl)} samples inside a 120 ms blend (fingers and hand moving onto or off the instrument): worst {max((x['posMm'] for x in bl), default=0):.1f} mm, {max((x['angDeg'] for x in bl), default=0):.1f} deg", air and max(x["posMm"] for x in air) <= 5 and max(x["angDeg"] for x in air) <= 5, J({"n": len(air), "blend_n": len(bl)}))
     good = sum(1 for r in R if r["ok"]); json.dump(R, open(os.path.join(OUT, "xr_seat_check.json"), "w"), indent=1)
