@@ -156,7 +156,7 @@ def run_emergence(p):
     if SECTION_STOP <= 4: return F
     # ------------------------------------------------------------------------------------------------ 5 extubation
     with stage(F, 5, "extubation by hand: a grip lost mid-withdrawal, a re-grab, out past the lips") as r:
-        gas0 = F.ev("__ov.exhibits.clinical.live.m.mon.gas"); D.at_head(); D.grab_tube("right"); q0 = D.tk(); depth0 = q0["tube"]["depthCm"]; seq = D.pull_tube("right", step=0.012, max_steps=14, until=lambda q: q["tube"]["depthCm"] < depth0 - 4.5); q1 = D.tk(); mid = q1["tube"]["depthCm"]
+        gas0 = F.ev("__ov.exhibits.clinical.live.m.mon.gas"); D.at_head(); D.grab_tube("right"); q0 = D.tk(); depth0 = q0["tube"]["depthCm"]; seq = D.pull_tube("right", step=0.012, max_steps=14, until=lambda q: q["tube"]["depthCm"] < depth0 - 4.5); F.wait(500); q1 = D.tk(); mid = q1["tube"]["depthCm"]      # 9 Dec 2026: the airway now maps the gripping hand ABSOLUTELY, so the tube settles to where the hand is a few frames after its last step (js/or_tube.js seatTube); read it when it has
         ok("5: with the cuff down the tube FOLLOWS the hand: depth %s -> %s cm (the model's own depth at the teeth), still in the mouth, the engine still has it (%s), nothing recorded yet" % (depth0, mid, D.snap().get("airwayDevice")), mid < depth0 - 2 and q1["tube"]["where"] == "mouth" and D.snap().get("airwayDevice") == "intubated" and not D.done("extubate"), J({"seq": seq}))
         D.closeup(D.grip(), "tube-drawn-part-way-out-by-the-hand", 0.34, 0.2)
         # tracking lost: the hand goes (device reports no hand), longer than the grace

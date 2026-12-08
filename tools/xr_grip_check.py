@@ -19,7 +19,7 @@ from airway_drive import Airway
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]; FLAGS = [a for a in sys.argv[1:] if a.startswith("--")]
 OUT = ARGS[0]; ACC = json.load(open(ARGS[1])); PORT = ARGS[2] if len(ARGS) > 2 else "8323"; os.makedirs(OUT, exist_ok=True); R = []
-PICTURES = "--pictures" in FLAGS; VIDEO = "--video" in FLAGS; QUICK = "--quick" in FLAGS      # --quick: one size and two orientations in the contact runs (for development; the full run is the evidence)
+ONLY = ARGS_ONLY = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None; PICTURES = "--pictures" in FLAGS; VIDEO = "--video" in FLAGS; QUICK = "--quick" in FLAGS      # --quick: one size and two orientations in the contact runs (for development; the full run is the evidence)
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
 FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
 X = "__ovxr"; XH = "__ovxr.xrHands"; J = json.dumps
@@ -195,6 +195,7 @@ def run(p):
     for tool, h, digits in (("scope", "left", ["thumb", "index", "middle", "ring", "pinky"]), ("tube", "right", ["thumb", "index", "middle"])):
         for sn, sc in (SIZES if not QUICK else {"medium": 1.0}).items():
             for qn in (("level", "turned-90", "pitched-60") if not QUICK else ("level", "pitched-60")):
+                if ONLY and f"{sn}/{qn}" != ONLY: continue      # --only large/turned-90: one contact case, for development
                 r = contact_run(tool, h, f"{sn}/{qn}", sc, qn); results[tool].append(r)
                 if r["taken"]: print(f"  {tool:5s} {r['label']:22s} tips mm " + " ".join(f"{k}:{v:+.1f}" for k, v in r['tips'].items() if k in digits) + f" | palm spheres {r['palm']:+.1f} slab {r['slab']} | worst {r['worst'][0]} {r['worst'][1]:+.1f} | swing {r['swing']} deg wrist dev {r['wristDevMm']} mm | r {r['rigR_mm']} mm | axisErr {r['axisErr']}", flush=True)
         r = contact_run(tool, h, "medium/rolled-180", 1.0, "rolled-180"); results[tool].append(r)
@@ -285,46 +286,32 @@ def run(p):
     pinch("left", 0, 300); put_back()
 
     # ------------------------------------------------------------------ both hands through an intubation, the blade seated and the tube in the trachea
-    g = tk()["geometry"]
+    # 9 Dec 2026: the hands are put where a person's hands are, ABSOLUTELY, through smooth trajectories with jitter (tools/xr_seat_check.py run_scenario, mode 'hold': the blade to the right of the tongue, in, seated in the vallecula,
+    # lifted along the handle axis; the tube from the right corner of the mouth, advanced to the trachea; both hands left holding). Until 8 Dec the hands were moved by small relative nudges from the tray, which the
+    # absolute mapping (js/or_tube.js seatScope, seatTube) rightly does not take for hands at the mouth. The complete intubation, the oesophageal and too-deep cases, the cuff and circuit, and the withdrawal are tools/xr_seat_check.py.
     for h in ("left", "right"): s.ev(SETQ, [h, [0, 0, 0, 1]]); pose(h, "default", 100)
-    OFFS = []
-    def path(h, B, steps, until=None, sample=None):
-        A = hs(h)["point"]; out = []
-        for k in range(1, steps + 1):
-            Pp = [A[c] + (B[c] - A[c]) * k / steps for c in range(3)]; s.ev(NUDGE, [h, Pp]); fw(2); out.append(tk() if sample is None else sample())
-            if k % 6 == 0: rec("intubation")
-            try: OFFS.append((h, "scope" if h == "left" else "tube", out[-1]["scope" if h == "left" else "tube"]["where"], s.ev(WRDIFF, [slot(h), h]), gs(h)))
-            except Exception: pass
-            if until and until(out[-1]): break
-        return out
-    gps = kg("scope"); close_on("left", gps); wait_gripped("left"); q0 = tk()
-    path("left", add(gps, sub(g["lips"], q0["scope"]["aim"]), 1.05), 24, until=lambda q: q["scope"]["inMouth"]); hand = hs("left")["point"]; s.wait(300)
-    for _ in range(40):
-        q = tk()
-        if q["blade"]["contact"] == "vallecula" and q["blade"]["seat"] > 0.995: break
-        to = sub(q["geometry"]["vallecula"], q["scope"]["aim"]); nn = math.hypot(*to); path("left", add(hand, to, min(1.0, min(0.02, max(0.0015, nn * 0.7)) / max(nn, 1e-6))), 5); hand = hs("left")["point"]
-    q3 = tk(); ax = s.ev("(() => { let o = null; __ov.world.scene.traverse(q => { if (q.name === 'laryngoscope' && q.userData.blade === 'mac' && !o) o = q; }); o.updateWorldMatrix(true, true); const a0 = o.localToWorld(o.position.clone().set(0, 0, 0)), b = o.localToWorld(o.position.clone().set(0, 1, 0)); return b.sub(a0).toArray(); })()")
-    path("left", add(hand, ax, 0.042), 21); hand = hs("left")["point"]; q4 = tk()
-    tg = kg("tube"); close_on("right", tg); wait_gripped("right"); q5 = tk()
-    ok("both hands: the right hand takes the tube while the left holds the laryngoscope: two grips at once (%s, %s), both drawn" % (gs("left")["grip"], gs("right")["grip"]), gs("left")["grip"] == "scope" and gs("right")["grip"] == "tube" and {d["tool"] for d in q5["dragging"]} == {"scope", "tube"}, J(q5["dragging"]))
-    path("right", add(tg, sub(g["tubeLips"], q5["tube"]["aim"]), 1.05), 24, until=lambda q: q["tube"]["inMouth"]); rh = hs("right")["point"]; s.wait(300); q6 = tk()
-    toG = sub(q6["geometry"]["glottis"], q6["geometry"]["teethPoint"]); dG = unit(toG); out = path("right", add(rh, dG, math.hypot(*toG) * 0.9), 40); rh = hs("right")["point"]; q7 = tk()
-    out += path("right", add(rh, unit(sub(q7["geometry"]["carina"], q7["geometry"]["glottis"])), 0.12), 40, until=lambda q: q["tube"]["depthCm"] >= 21.5); q8 = tk(); wait_gripped("left"); wait_gripped("right")
-    mL = s.ev(MEAS, [LEFT, "scope"]); mR = s.ev(MEAS, [RIGHT, "tube"]); gL, gR = gs("left"), gs("right"); sL, sR = hst("left"), hst("right")
-    tipL = max(abs(v) for v in mL["tips"].values()); tipR = max(abs(mR["tips"][d]) for d in ("thumb", "index", "middle"))
-    ok("both hands: with the blade seated in the vallecula and the tube in the trachea (%s, %.1f cm) the DISPLAYED hands are still on their instruments: left fingertips within %.2f mm (palm %+.1f), right within %.2f mm; deepest joint %+.1f / %+.1f mm" % (q8["tube"]["state"], q8["tube"]["depthCm"], tipL, mL["palmMinMm"], tipR, mL["minAnyMm"], mR["minAnyMm"]),
-       q8["scope"]["where"] == "mouth" and q8["tube"]["state"] == "tracheal" and tipL <= TOL_TIP_MM and tipR <= TOL_TIP_MM and mL["minAnyMm"] >= -TOL_PEN_MM and mR["minAnyMm"] >= -TOL_PEN_MM, J({"L": mL["tips"], "R": mR["tips"], "palmL": mL["palmMinMm"], "axisErrL": mL["axisErr"], "axisErrR": mR["axisErr"]}))
-    ok("both hands: the game constrains the instruments away from the tracked hands (the blade seated, the tube on its line): the drawn wrist is %.0f mm (left) and %.0f mm (right) from the tracked wrist, the hand stays on the instrument, and the dashed line shows the offset (left %s, %.3f m; right %s, %.3f m)" % (gL["wristDevMm"], gR["wristDevMm"], sL["gripMark"], sL["gripGapM"], sR["gripMark"], sR["gripGapM"]), True, J({"L_dev_mm": gL["wristDevMm"], "R_dev_mm": gR["wristDevMm"], "L_swing": gL["swingDeg"], "R_swing": gR["swingDeg"]}))
+    import xr_seat_check as SC
+    class _AtDepth:
+        out = {}
+    def at_depth(env):
+        q8 = tk(); wait_gripped("left"); wait_gripped("right")
+        mL = s.ev(MEAS, [LEFT, "scope"]); mR = s.ev(MEAS, [RIGHT, "tube"]); gL, gR = gs("left"), gs("right"); sL, sR = hst("left"), hst("right")
+        tipL = max(abs(v) for v in mL["tips"].values()); tipR = max(abs(mR["tips"][d]) for d in ("thumb", "index", "middle"))
+        ok("both hands: with the blade seated in the vallecula and the tube in the trachea (%s, %.1f cm) the DISPLAYED hands are still on their instruments: left fingertips within %.2f mm (palm %+.1f), right within %.2f mm; deepest joint %+.1f / %+.1f mm" % (q8["tube"]["state"], q8["tube"]["depthCm"], tipL, mL["palmMinMm"], tipR, mL["minAnyMm"], mR["minAnyMm"]),
+           q8["scope"]["where"] == "mouth" and q8["tube"]["state"] == "tracheal" and tipL <= TOL_TIP_MM and tipR <= TOL_TIP_MM and mL["minAnyMm"] >= -TOL_PEN_MM and mR["minAnyMm"] >= -TOL_PEN_MM, J({"L": mL["tips"], "R": mR["tips"], "palmL": mL["palmMinMm"], "axisErrL": mL["axisErr"], "axisErrR": mR["axisErr"]}))
+        ok("both hands: the displayed wrists are on the tracked wrists while the instruments are seated: left %s mm, right %s mm (the airway turns the blade about its tip and the tube at the teeth toward the hands; seat report left %s, right %s)" % (round(s.ev(WRDIFF, [LEFT, "left"])["posMm"], 1), round(s.ev(WRDIFF, [RIGHT, "right"])["posMm"], 1), s.ev("__ov.periop.kits.find(q => q.name === 'orTube').seatReport('scope')"), s.ev("__ov.periop.kits.find(q => q.name === 'orTube').seatReport('tube')")),
+           s.ev(WRDIFF, [LEFT, "left"])["posMm"] <= 20 and s.ev(WRDIFF, [RIGHT, "right"])["posMm"] <= 20, J({"L_dev_mm": gL["wristDevMm"], "R_dev_mm": gR["wristDevMm"], "L_swing": gL["swingDeg"], "R_swing": gR["swingDeg"], "marks": [sL["gripMark"], sR["gripMark"]]}))
+        if PICTURES:
+            g_ = tk()["geometry"]; mid_ = [sum(v) / 3 for v in zip(g_["lips"], hs("left")["point"], hs("right")["point"])]; hv = s.ev(HEAD_GET)
+            for nm, (dd, up, yaw) in (("operator", (0.30, 0.30, 0)), ("side", (0.30, 0.10, 1.5708))):
+                s.ev(LOOKAT, [mid_, dd, up, yaw]); s.wait(500); shot(f"both-hands-scope-left-tube-right-{nm}")
+            s.ev(HEAD_SET, hv); s.wait(300)
+    res_ = SC.run_scenario(p, "hold", "grip", s=s, a=a, at_depth=at_depth); R.extend(SC.R); smp_ = res_["samples"]; q8 = q4 = tk()
     arms = s.ev("(() => { const v = []; __ov.world.scene.traverse((o) => { if (/^(arm_L|arm_R|sleeve_arm_L|sleeve_arm_R)$/.test(o.name)) { let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) vis = false; v.push([o.name, vis]); } }); return { flag: __ov.world.xrTrackedHands, visible: v.filter((q) => q[1]).map((q) => q[0]), found: v.length }; })()")
     ok("no double hand: while the tracked hands hold the laryngoscope and the tube, the stand-in arm of the flat page (handshow: arm_L, arm_R and sleeves) is not drawn (found %d of its nodes, visible: %s)" % (arms["found"], arms["visible"]), arms["flag"] is True and not arms["visible"], J(arms))
     for hh, tool_ in (("left", "scope"), ("right", "tube")):
-        a_ = [o[3] for o in OFFS if o[0] == hh and o[2] == "air" and o[3]]; mu = [o[3] for o in OFFS if o[0] == hh and o[2] == "mouth" and o[3] and o[4] and not o[4]["clamped"]]; mc = [(o[3], o[4]) for o in OFFS if o[0] == hh and o[2] == "mouth" and o[3] and o[4] and o[4]["clamped"]]
-        ok(f"intubation, {hh} hand ({tool_}): free in the air the displayed wrist stays within 5 mm / 5 degrees (worst %.1f mm, %.1f deg, %d samples); seated in the mouth and NOT clamped: worst %.0f mm and %.0f deg over %d samples (target 20 mm; the angle is the swing the instrument's own orientation forces: reported, not met); CLAMPED (the model does not follow the hand): %d samples, worst %.0f mm, %.0f deg, reason %s" % (max((o["posMm"] for o in a_), default=0), max((o["angDeg"] for o in a_), default=0), len(a_), max((o["posMm"] for o in mu), default=0), max((o["angDeg"] for o in mu), default=0), len(mu), len(mc), max((m[0]["posMm"] for m in mc), default=0), max((m[0]["angDeg"] for m in mc), default=0), mc[0][1]["clampedWhy"] if mc else None), len(a_) > 0 and max(o["posMm"] for o in a_) <= 5 and max(o["angDeg"] for o in a_) <= 5 and (not mu or max(o["posMm"] for o in mu) <= 20), J({"air": len(a_), "mouth_unclamped": len(mu), "mouth_clamped": len(mc)}))
-    if PICTURES:
-        mid_ = [sum(v) / 3 for v in zip(g["lips"], hs("left")["point"], hs("right")["point"])]; hv = s.ev(HEAD_GET)
-        for nm, (dd, up, yaw) in (("operator", (0.30, 0.30, 0)), ("side", (0.30, 0.10, 1.5708))):
-            s.ev(LOOKAT, [mid_, dd, up, yaw]); s.wait(500); shot(f"both-hands-scope-left-tube-right-{nm}")
-        s.ev(HEAD_SET, hv); s.wait(300)
+        t_ = SC.table(smp_, tool_); un = t_["unclamped"]; cl = t_["clamped"]
+        ok(f"intubation, {hh} hand ({tool_}), hands where a person's are: seated and NOT clamped the displayed wrist stays within 20 mm and 15 degrees of the tracked wrist (n {un['n']}: position median/p95/max {un['pos_mm']} mm, angle {un['ang_deg']} degrees); clamped {cl['n']} of {t_['n']} samples, reasons {cl['why']}", un["n"] > 0 and un["pos_mm"][2] <= 20 and un["ang_deg"][2] <= 15, J({"unclamped": un, "clamped": cl}))
     rec("both hands")
     # tube seated in the patient, right hand LOST for 2 s: it stays seated; re-grab from where it is
     depth = tk()["tube"]["depthCm"]; s.ev("(h) => { __iwer.hands[h].connected = false; }", "right"); s.wait(700); gh0 = s.ev(XH + ".ghostVisible('right')")
@@ -334,7 +321,7 @@ def run(p):
     st_ = tk()
     ok("tracking loss (long) with the tube seated in the patient: the tube stays seated (state %s, depth %.1f -> %.1f cm), the blade is untouched (lift %.2f); the hand was drawn translucent while lost and is not any more" % (st_["tube"]["state"], depth, st_["tube"]["depthCm"], st_["scope"]["lift"]), st_["tube"]["where"] == "mouth" and st_["tube"]["depthCm"] == depth and abs(st_["scope"]["lift"] - q4["scope"]["lift"]) < 1e-9 and gh0 and not s.ev(XH + ".ghostVisible('right')") and s.ev(ST, RIGHT)["mode"] is None, J({"tube": st_["tube"]["state"], "ghost_while_lost": gh0}))
     regain("right", closed=False); s.wait(300); pose("right", "default", 200); calibrate("right"); close_on("right", kg("tube")); wait_gripped("right", 40); q9 = tk()
-    ok("re-grab: the tube seated in the patient is taken again by the right hand (grip %s) and holds its depth (%.1f cm)" % (gs("right")["grip"], q9["tube"]["depthCm"]), hst("right")["mode"] == "feed" and gs("right")["grip"] == "tube" and q9["tube"]["depthCm"] == depth, J(hst("right")))
+    ok("re-grab: the tube seated in the patient is taken again by the right hand (grip %s) and holds its depth to within 3 mm (%.1f cm, was %.1f: the hand's own grip is mapped absolutely, so the tube settles to where the hand holds it)" % (gs("right")["grip"], q9["tube"]["depthCm"], depth), hst("right")["mode"] == "feed" and gs("right")["grip"] == "tube" and abs(q9["tube"]["depthCm"] - depth) <= 0.3, J(hst("right")))
     # release both from tracked data
     pinch("right", 0, 400); pinch("left", 0, 400); pose("left", "default", 300); pose("right", "default", 300); s.wait(300); q10 = tk()
     ok("both hands open: both instruments stay where they were left and both drawn hands are back to the tracked fingers", not q10["dragging"] and q10["scope"]["heldState"] == "held-in-place" and gs("left")["w"] == 0 and gs("right")["w"] == 0, J({"left": gs("left")["w"], "right": gs("right")["w"]}))

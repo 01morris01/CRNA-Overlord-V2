@@ -7,6 +7,9 @@
  *      ray:    { origin: Vector3, dir: Vector3 }                    in the room (world), dir normalized. ALWAYS present
  *      pose:   { pos: Vector3, quat: Quaternion } | null            in the room. A tracked hand or controller (6 degrees of freedom) gives this
  *      screen: { x, y } | null                                      CSS px. Only a pointer on the glass gives this
+ *      held:   { g, u, gl, ul, m } | null                              ONLY a tracked hand in XR (js/xr_hands.js, 9 Dec 2026): where the hand's own grip would hold the instrument NOW, as a point g
+ *                                                                   and an axis u in the room, and the same two in the instrument's own frame (gl, ul). While an instrument is in the mouth
+ *                                                                   js/or_tube.js maps this ABSOLUTELY (absScope, absTube); without it (pointer, controller, the checks' own feeds) nothing changes
  *      hand:   'left' | 'right' | null                              which hand, when the source knows
  *    }
  *
@@ -42,7 +45,7 @@ export function mountHandInput({ world }) {
   const cam = world.camera, el = world.renderer.domElement, rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   const active = new Map(), listeners = [];      // id -> the hand's last target
   let pid = null, virt = null;      // the pointer in use; with the mouse locked, the point it has moved to
-  const norm = (t) => ({ id: String(t.id || 'pointer'), hand: t.hand || null, ray: { origin: vec(t.ray && t.ray.origin), dir: vec(t.ray && t.ray.dir).normalize() }, pose: t.pose ? { pos: vec(t.pose.pos), quat: quat(t.pose.quat) } : null, screen: t.screen ? { x: +t.screen.x, y: +t.screen.y } : null, pointerType: t.pointerType || null });
+  const norm = (t) => ({ id: String(t.id || 'pointer'), hand: t.hand || null, ray: { origin: vec(t.ray && t.ray.origin), dir: vec(t.ray && t.ray.dir).normalize() }, pose: t.pose ? { pos: vec(t.pose.pos), quat: quat(t.pose.quat) } : null, screen: t.screen ? { x: +t.screen.x, y: +t.screen.y } : null, pointerType: t.pointerType || null, held: t.held ? { g: vec(t.held.g), u: vec(t.held.u).normalize(), gl: vec(t.held.gl), ul: vec(t.held.ul).normalize(), m: t.held.m ? Array.from(t.held.m) : null } : null });
   const emit = (type, t, prev) => { for (const f of listeners) { try { f(type, t, prev); } catch (e) { console.warn('hand input', e); } } };
 
   const api = {
