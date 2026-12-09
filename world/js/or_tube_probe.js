@@ -20,7 +20,7 @@ export function makeProbe(env) {
   /** Draw exactly where the state says, with no easing (a measurement must not depend on frame time). */
   function settle() {
     const ctx = env.ctx(), st = env.st(); if (!ctx || !ctx.P || !st) return false; const P = ctx.P, sc = st.scope, tb = st.tube;
-    st.jaw = env.jawWant(); if (st.tube.where === 'mouth') { env.refresh(); env.dentNow(); } if (P.morph) P.morph('jawOpen', st.jaw); P.root.updateWorldMatrix(true, true);
+    if (env.headNow) env.headNow(); st.jaw = env.jawWant(); if (st.tube.where === 'mouth') { env.refresh(); env.dentNow(); } if (P.morph) P.morph('jawOpen', st.jaw); P.root.updateWorldMatrix(true, true);
     if (sc.where === 'mouth') { env.scopePose(env.cp, env.cq); env.scope().position.copy(env.cp); env.scope().quaternion.copy(env.cq); }
     if (tb.where === 'mouth') { env.tubePose(env.cp, env.cq); tube.position.copy(env.cp); tube.quaternion.copy(env.cq); tube.scale.setScalar(1); }
     view.morphs(env.last().morphs); P.root.updateWorldMatrix(true, true); tube.updateMatrixWorld(true); return true;
@@ -151,9 +151,19 @@ export function makeProbe(env) {
   /** Where the DRAWN laryngoscope blade passes the incisors: every blade vertex within 2 mm of the plane through the two incisor edges, as a fraction between the edges (0 = the upper edge, 1 = the lower edge as the jaw
    *  stands now). A blade that is in the mouth lies wholly between 0 and 1; a value above 1 is blade drawn through the lower teeth or chin, below 0 through the upper teeth. Also the opening between the edges (mm). */
   function bladeTeeth() {
-    settle(); const { U, L, d } = teethNow(), n = V().crossVectors(V(1, 0, 0), d).normalize(), sc = env.scope(), v = V(); let lo = 1e9, hi = -1e9, cnt = 0; if (!sc) return null; sc.updateMatrixWorld(true);
-    sc.traverse((o) => { if (!o.isMesh || !o.visible) return; let a = o, blade = false; while (a && a !== sc.parent) { if (/^blade/.test(a.name)) blade = true; a = a.parent; } if (!blade) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { toA(o.localToWorld(v.fromBufferAttribute(P, i)), v); if (Math.abs(v.clone().sub(U).dot(n)) > 0.002) continue; const t = v.clone().sub(U).dot(d) / d.lengthSq(); lo = Math.min(lo, t); hi = Math.max(hi, t); cnt++; } });
-    return { opening_mm: +(d.length() * 1000).toFixed(1), n: cnt, tMin: cnt ? +lo.toFixed(3) : null, tMax: cnt ? +hi.toFixed(3) : null, belowLower_mm: cnt ? +(Math.max(0, hi - 1) * d.length() * 1000).toFixed(1) : null, aboveUpper_mm: cnt ? +(Math.max(0, -lo) * d.length() * 1000).toFixed(1) : null };
+    settle(); const { U, L, d } = teethNow(), n = V().crossVectors(V(1, 0, 0), d).normalize(), sc = env.scope(), a = V(), b = V(), p = V(); let lo = 1e9, hi = -1e9, cnt = 0; if (!sc) return null; sc.updateMatrixWorld(true);
+    // every edge of every triangle of the blade that crosses the incisors' plane: the crossing point exactly (not the nearest vertices: a straight blade has few)
+    sc.traverse((o) => { if (!o.isMesh || !o.visible) return; let q = o, blade = false; while (q && q !== sc.parent) { if (/^blade/.test(q.name)) blade = true; q = q.parent; } if (!blade) return; const P = o.geometry.attributes.position, I = o.geometry.index, m = I ? I.count : P.count, at = (k, out) => toA(o.localToWorld(out.fromBufferAttribute(P, I ? I.getX(k) : k)), out).sub(U);
+      for (let t = 0; t + 2 < m; t += 3) for (let e = 0; e < 3; e++) { at(t + e, a); at(t + (e + 1) % 3, b); const sa = a.dot(n), sb = b.dot(n); if (sa * sb >= 0) continue; p.copy(a).lerp(b, sa / (sa - sb)); const tt = p.dot(d) / d.lengthSq(); lo = Math.min(lo, tt); hi = Math.max(hi, tt); cnt++; } });
+    return { opening_mm: +(d.length() * 1000).toFixed(1), n: cnt, tMin: cnt ? +lo.toFixed(3) : null, tMax: cnt ? +hi.toFixed(3) : null, belowLower_mm: cnt ? +(Math.max(0, hi - 1) * d.length() * 1000).toFixed(1) : null, aboveUpper_mm: cnt ? +(Math.max(0, -lo) * d.length() * 1000).toFixed(1) : null, clearUpper_mm: cnt ? +(lo * d.length() * 1000).toFixed(1) : null, clearLower_mm: cnt ? +((1 - hi) * d.length() * 1000).toFixed(1) : null };
   }
-  return { morphSweep, settle, frame, tongueClear, section, bladeTeeth, teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
+  /** The blade in the mouth's mid-plane, for a side drawing: the incisor edges, the blade's line, its tip, hinge and handle, and the blade's own outline near the mid-line (asset frame, mm, [y, z]); `axes`: the room's up and the direction to the patient's feet in the same frame. */
+  function sagittal() {
+    if (!settle()) return null; const A = env.A(), st = env.st(), { U, L } = teethNow(), sc = env.scope(), g = env.scopeGeom(), yz = (v) => [+(v.y * 1000).toFixed(1), +(v.z * 1000).toFixed(1)], v = V(), prof = [], hand = [];
+    sc.updateMatrixWorld(true); sc.traverse((o) => { if (!o.isMesh || !o.visible) return; let a = o, blade = false; while (a && a !== sc.parent) { if (/^blade/.test(a.name)) blade = true; a = a.parent; } const P = o.geometry.attributes.position, step = Math.max(1, Math.floor(P.count / 1500)); for (let i = 0; i < P.count; i += step) { toA(o.localToWorld(v.fromBufferAttribute(P, i)), v); (blade ? prof : hand).push(yz(v)); } });
+    const path = []; for (let i = 0; i <= 40; i++) path.push(yz(g.P.at(g.P.L * i / 40)));
+    const dirA = (w) => { const o = toA(V(0, 0, 0)), e = toA(w.clone()); return yz(e.sub(o)); };
+    return { blade: st.scope.blade, s: st.scope.s, lift: st.scope.lift, lever: st.scope.lever, jaw: st.jaw, U: yz(U), L: yz(L), lips: yz(g.P.lips), seat: yz(g.P.seat), glottis: yz(V(...A.glottis)), tip0: yz(g.tip0), tip: yz(g.tip), hinge: yz(g.pos), h: [+g.h.y.toFixed(4), +g.h.z.toFixed(4)], path, prof, hand, up: dirA(V(0, 0.001, 0)), feet: dirA(V(0, 0, 0.001)), seatS: g.P.seatS, teethS: g.P.teethS };
+  }
+  return { morphSweep, settle, frame, tongueClear, section, bladeTeeth, sagittal, figure: () => (env.ctx() ? env.ctx().P : null), teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
 }

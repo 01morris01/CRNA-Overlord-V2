@@ -118,7 +118,20 @@ class Airway:
             if t["inMouth"]: break
             a = self.screen(t["aim"]); b = self.screen(st["geometry"][key])
             out += self.drag_by(b["x"] - a["x"], b["y"] - a["y"], sample=sample, until=lambda q: q[tool]["inMouth"], tag=tool + " to the mouth")
-        self.s.wait(900); return out      # the picture goes to the operator's eye
+        self.s.wait(900); self.head_settled(); return out      # the picture goes to the operator's eye
+    def head_settled(self, limit_ms=6000):
+        """Wait until the figure's head has finished moving to where the kit wants it (js/or_tube.js HEADPOSE: it is extended when the laryngoscope is picked up)."""
+        for _ in range(limit_ms // 100):
+            h = self.tk().get("head")
+            if not h or h["settled"]: return h
+            self.s.wait(100)
+        return self.tk().get("head")
+    @staticmethod
+    def at_rest(q, p):
+        """A room point drawn on the head now, taken to where it was with the head as the figure was made (state().head.toRest, column-major): for asking whether something moved IN the head."""
+        h = q.get("head"); e = h and h.get("toRest")
+        if not e: return list(p)
+        return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]
 
     # ---- the operator's controls (the picture is the operator's view): a finger on a control, dragged
     def controls(self): return (self.tk().get("operator") or {}).get("controls") or {}

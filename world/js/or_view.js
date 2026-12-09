@@ -196,7 +196,7 @@ export async function mountLarynxView({ world }) {
     if (!nU && !found) psi = 22 * Math.PI / 180;      /* nothing to measure: the turn found on the measured figures */
     const M = place(psi, shift), Minv = new THREE.Matrix4().copy(M).invert(), lowerA = V(...A0.incL).applyMatrix4(M), eyeP = A0.eye ? V(...A0.eye).applyMatrix4(M) : null, lowerFigA = Lv.clone().applyMatrix4(Minv);
     A = anatomyFromGltf(json, { incisors_lower: lowerFigA.toArray() }); api.A = A;      // the model's mouth is the FIGURE's mouth: its own lower incisors, in the asset's frame
-    holder.matrixAutoUpdate = false; holder.matrix.copy(M); holder.matrixWorldNeedsUpdate = true; if (holder.parent !== P.root) P.root.add(holder); holder.updateMatrixWorld(true); placePortal();
+    holder.matrixAutoUpdate = false; regM.copy(M); holder.matrix.copy(M); holder.matrixWorldNeedsUpdate = true; if (holder.parent !== P.root) P.root.add(holder); holder.updateMatrixWorld(true); placePortal();
     // A figure with no mouth to open (the stand-in mannequin: no teeth, no jaw morph): an opening is DRAWN on its face. The portal's disc is then not hidden by
     // the face, and the asset's own teeth are shown in it. Said in registration.how; nothing about such a figure's face is measured.
     const drawn = !nU; markM.depthTest = !drawn; markM.needsUpdate = true; for (const n of ['teeth_upper', 'teeth_lower']) { const t = node.getObjectByName(n); if (t) { t.visible = drawn; t.renderOrder = ORDER.lining; inPortal(t.material); } } if (drawn) how += '; an opening is drawn on the face';
@@ -206,7 +206,11 @@ export async function mountLarynxView({ world }) {
     return reg; }
 
   const xs = { scr: null, cam: new THREE.PerspectiveCamera(15, 1, 0.02, 3), ghost: new THREE.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.13, depthWrite: false }), sig: '', at: 0, passes: 0, shown: 0, ms: 0, msSum: 0, err: null };
+  const regM = new THREE.Matrix4();      // the registration as register() found it (the head as the figure was made)
   const api = { name: 'larynxView', A, A0, holder, tools: [], mucosa, counts,
+    /** The head has been moved rigidly (js/head_tilt.js `matrix`, in the figure's frame) since register(): the asset goes with it. register() must be run with the head as the figure was made. */
+    get regMatrix() { return regM; },
+    headMove(H) { if (!reg) return; holder.matrix.copy(H).multiply(regM); holder.matrixWorldNeedsUpdate = true; holder.updateMatrixWorld(true); },
     register, get registration() { return reg; }, tongueDent, tongueRelease, refined, get tongueDented() { return tg ? { on: tg.on, worstMm: +(tg.worst * 1000).toFixed(2), moved: tg.moved } : null; }, 
     /** The figure's own tongue meshes (for the tube's clearance probe, js/or_tube.js kit.probe). */ get figureTongue() { return figTongue; },
     /** Asset frame <-> the room. */

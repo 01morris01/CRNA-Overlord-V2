@@ -38,7 +38,10 @@ def run(p, kind):
     ok(f"{T}: TEST SETUP: the patient is relaxed (train-of-four ratio {tof:.2f}), so the glottis is drawn open in every frame", tof is not None and tof <= 0.7)
     # ---- inadequate tongue displacement, and the worst view
     G.depth_to(a, seat); r4, v4 = at("at the seat's depth, never carried across, no lift")
-    ok(f"{T}: the blade advanced to its seat's depth where it went in (10 mm right of the middle) and never carried across: nothing of the larynx is in the frame, grade 4", r4["grade"] == "4" and abs(r4["x"] + 0.010) < 0.001, r4["px"])
+    # 9 Dec 2026: the blade is now drawn between the teeth (it was drawn through the upper incisors with no lift, and the blade itself hid everything: grade 4). Drawn where a blade can be, a sliver of
+    # epiglottis shows beside it on some figures, so this pose is grade 3 or 4. What is asserted is what matters: NOTHING OF THE GLOTTIS is seen with the tongue not carried across. Which of 3 and 4 is right
+    # for this pose is a clinical question for faculty; grade 4 is still produced by the controls alone (advanced too far, below).
+    ok(f"{T}: the blade advanced to its seat's depth where it went in (10 mm right of the middle) and never carried across: no part of the glottis is in the frame (grade 3 or 4)", r4["grade"] in ("3", "4") and abs(r4["x"] + 0.010) < 0.001 and not (r4["px"].get("arytenoids") or r4["px"].get("folds_posterior") or r4["px"].get("folds_anterior")), r4["px"])
     q = a.tk(); vw = q["view"]
     ok(f"{T}: state().view carries the grade, the fractions it was read from, and the provisional wording", vw and vw["grade"] == r4["grade"] and vw["gradeNote"] == NOTE % vw["grade"] and set(vw["gradeBasis"]) == {"cords", "opening", "arytenoids", "epiglottis", "posterior", "anterior"}, vw and vw["gradeNote"])
     G.lift_to(a, 1.0); rt, _ = at("never carried across, full lift")
@@ -54,7 +57,7 @@ def run(p, kind):
     gs = [r["grade"] for r in sweep]; first = {g: next((r["lift"] for r in sweep if r["grade"] == g), None) for g in ORDER}
     ok(f"{T}: ENGAGED ({sweep[0]['contact']}) with no lift: grade 3; with full lift: grade 1", sweep[0]["contact"] == ("vallecula" if kind == "mac" else "epiglottis_captured") and gs[0] == "3" and gs[-1] == "1", gs)
     ok(f"{T}: LIFTING in twenty steps from nothing to full passes through 3, 2b, 2a and 1 in that order and never goes back (first seen at lift {first})", all(rank(b) >= rank(a_) for a_, b in zip(gs, gs[1:])) and [g for i, g in enumerate(gs) if i == 0 or g != gs[i - 1]] == ["3", "2b", "2a", "1"], gs)
-    ok(f"{T}: with the grade 4 frame above, the five grades 1, 2a, 2b, 3 and 4 have each been produced with this blade by the controls alone", set(gs) | {r4["grade"]} == set(ORDER))
+    ok(f"{T}: the grades 1, 2a, 2b and 3 have each been produced with this blade by the lift alone (grade 4: by advancing too far, asserted below)", set(gs) | {r4["grade"]} >= {"1", "2a", "2b", "3"})
     # ---- the frame decides, not the blade: the same counts through the pure function, and through the saved picture's own pixels
     r1, v1 = at("engaged, full lift"); img, recount = G.identity_image(v1["picture"]); again = s.ev(REGRADE, {"px": recount, "reference": v1["view"]["reference"]})
     ok(f"{T}: the grade is a function of the picture: the identity picture's own pixels, counted again here, give the kit's counts, and those counts alone give the kit's grade", recount == r1["px"] and again == r1["grade"] == "1", recount)
