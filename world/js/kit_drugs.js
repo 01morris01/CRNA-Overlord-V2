@@ -30,6 +30,7 @@ import { DRUG_CLASS, fmtDose } from './cases.js';
 import { bodySites } from './body.js';
 import { mountHandShow } from './handshow.js';
 import { mountBench } from './drug_bench.js';
+import { pushSeconds } from './push_time.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ID_MM = { 3: 8.66, 5: 12.07, 10: 14.43, 20: 19.13 };      // inside diameter of common US Luer-lock syringes (BD), mm
@@ -251,7 +252,7 @@ export async function mountDrugs({ world, hands }) {
   function reseat(row) { const at = seatOn(row); hands.settle(row.g, world.scene, { pos: at.pos.toArray(), quat: at.quat }, 0.2); }
   function disconnect(row) { if (onPort !== row) return; flush(row); try { C.settle(row.s.id); } catch (e) { /* nothing held */ } onPort = null; row.connected = false; }
   function flush(row) { const mg = row.pending || 0; if (mg <= 0) return; row.pending = 0; const r = C.push(row.s.id, mg); if (!r.ok && r.say) ctx.say(r.say, false); ctx.dirty(); }
-  function startPush() { if (!onPort) return; const s = onPort.s; if (s.given) { ctx.say('The syringe is empty.', false); return; } pushing = { row: onPort, ml: 0, t0: C.runner.simTime }; flushT = 0; }
+  function startPush() { if (!onPort) return; const s = onPort.s; if (s.given) { ctx.say('The syringe is empty.', false); return; } pushing = { row: onPort, ml: 0, t0: C.runner.simTime, last: performance.now() }; flushT = 0; }
   function stopPush() { if (!pushing) return; const row = pushing.row; flush(row); const ml = pushing.ml; pushing = null; if (ml > 0.005) { const s = row.s, mg = ml * mgPerMlOf(s); ctx.say(`${s.drug}: ${ml.toFixed(1)} mL pushed${mg ? ` (${fmtDose(Math.round(mg * (s.unit === 'mcg' ? 1e4 : 10)) / (s.unit === 'mcg' ? 1e4 : 10), s.unit)})` : ''}; ${row.left.toFixed(1)} mL left in the syringe.`); } }
 
   const kit = { name: 'drugs',
@@ -279,7 +280,7 @@ export async function mountDrugs({ world, hands }) {
             start: () => startPush(), end: () => stopPush() });
           if (bench) bench.rowAdded(row); if (show && !row.bench) show.drawn(row); }
         row.i = i; });
-      if (pushing && dt > 0) { const row = pushing.row, s = row.s; if (row.left <= 1e-4 || s.given) stopPush(); else { const ml = Math.min(row.left, PUSH_ML_PER_S * dt); pushing.ml += ml; row.pending += ml * mgPerMlOf(s); plungerTo(row); flushT += dt; if (flushT >= FLUSH_S) { flushT = 0; flush(row); } } }      // a hand pushes in real time, whatever the case clock's speed
+      if (pushing && dt > 0) { const row = pushing.row, s = row.s; if (row.left <= 1e-4 || s.given) stopPush(); else { const now = performance.now(), rs = pushSeconds(pushing.last, now); pushing.last = now; const ml = Math.min(row.left, PUSH_ML_PER_S * rs); pushing.ml += ml; row.pending += ml * mgPerMlOf(s); plungerTo(row); flushT += rs; if (flushT >= FLUSH_S) { flushT = 0; flush(row); } } }      // a hand pushes in real time, whatever the case clock's speed and whatever the frame rate (push_time.js)
       if (world.xrOn && !SIMP && !simpTried) loadSimplify();
       for (const row of rows.values()) gradeRow(row);
       { let built = false; for (const row of rows.values()) if (lodRow(row, built)) built = true; for (const g of vials) if (lodVial(g, built)) built = true; }
