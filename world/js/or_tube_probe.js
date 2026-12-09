@@ -148,5 +148,12 @@ export function makeProbe(env) {
     const ix = g.index, tris = []; for (let k = 0; k + 2 < ix.count; k += 3) { const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2); if (a === bi || b === bi || c === bi) tris.push([a, b, c].map((q) => own.getX(q))); } return { bi, d_mm: +(best * 1000).toFixed(2), tris, indexed: !!ix }; }
   /** The asset tongue's clearance from the drawn tube with its two morphs set to each (compress, left): for choosing how the tongue yields to a tube. */
   function morphSweep(list) { settle(); const out = []; env.holdMorphs(true); for (const [c, l] of list) { view.morphs({ tongue_compress: c, tongue_left: l }); const t = tongues(), tc = teethCross(), st = env.st(), m = st.tube.m, s0 = Math.max(0, tc ? tc.s - 0.004 : ETT.LEN - m.L - 0.004); out.push({ compress: c, left: l, asset: clearance(t.asset, s0, ETT.LEN) }); } env.holdMorphs(false); return out; }
-  return { morphSweep, settle, frame, tongueClear, section, teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
+  /** Where the DRAWN laryngoscope blade passes the incisors: every blade vertex within 2 mm of the plane through the two incisor edges, as a fraction between the edges (0 = the upper edge, 1 = the lower edge as the jaw
+   *  stands now). A blade that is in the mouth lies wholly between 0 and 1; a value above 1 is blade drawn through the lower teeth or chin, below 0 through the upper teeth. Also the opening between the edges (mm). */
+  function bladeTeeth() {
+    settle(); const { U, L, d } = teethNow(), n = V().crossVectors(V(1, 0, 0), d).normalize(), sc = env.scope(), v = V(); let lo = 1e9, hi = -1e9, cnt = 0; if (!sc) return null; sc.updateMatrixWorld(true);
+    sc.traverse((o) => { if (!o.isMesh || !o.visible) return; let a = o, blade = false; while (a && a !== sc.parent) { if (/^blade/.test(a.name)) blade = true; a = a.parent; } if (!blade) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { toA(o.localToWorld(v.fromBufferAttribute(P, i)), v); if (Math.abs(v.clone().sub(U).dot(n)) > 0.002) continue; const t = v.clone().sub(U).dot(d) / d.lengthSq(); lo = Math.min(lo, t); hi = Math.max(hi, t); cnt++; } });
+    return { opening_mm: +(d.length() * 1000).toFixed(1), n: cnt, tMin: cnt ? +lo.toFixed(3) : null, tMax: cnt ? +hi.toFixed(3) : null, belowLower_mm: cnt ? +(Math.max(0, hi - 1) * d.length() * 1000).toFixed(1) : null, aboveUpper_mm: cnt ? +(Math.max(0, -lo) * d.length() * 1000).toFixed(1) : null };
+  }
+  return { morphSweep, settle, frame, tongueClear, section, bladeTeeth, teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
 }
