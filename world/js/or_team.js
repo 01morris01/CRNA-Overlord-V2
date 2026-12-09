@@ -166,7 +166,7 @@ const DROP = 0.02;      // how far the pelvis is lowered from the rest pose (the
 // TOOLS AND PROPS, made in code (no models: none in the repo, and nothing is downloaded). All of them are simple stand-ins built from boxes and 6- to 8-sided
 // cylinders, merged into ONE mesh each with vertex colours, and all share ONE material. Triangles for the whole set: see T.stats(). Each tool's local +Z runs from
 // the grip (the origin) to the TIP at z = TL. `pen` is how far the tip stands beyond the point it is aimed at when it goes through a port.
-const COL = { steel: [0.72, 0.74, 0.78], dark: [0.16, 0.17, 0.19], blue: [0.12, 0.34, 0.62], gold: [0.78, 0.62, 0.18], white: [0.9, 0.9, 0.88], pink: [0.86, 0.5, 0.3], teal: [0.2, 0.55, 0.5] };
+const COL = { steel: [0.72, 0.74, 0.78], dark: [0.16, 0.17, 0.19], blue: [0.12, 0.34, 0.62], gold: [0.78, 0.62, 0.18], white: [0.9, 0.9, 0.88], pink: [0.86, 0.5, 0.3], teal: [0.2, 0.55, 0.5], tube: [0.8, 0.86, 0.84] };      // tube: suction tubing (was the skin-like 'pink', which read as a bare finger sticking out of the glove)
 const MQ = new THREE.Quaternion(), ME = new THREE.Euler();
 const part = (g, x, y, z, c, rx = 0, ry = 0, rz = 0) => ({ g, c, m: new THREE.Matrix4().compose(V(x, y, z), MQ.setFromEuler(ME.set(rx, ry, rz)), V(1, 1, 1)) });
 const cylZ = (r, z0, z1, seg, c) => { const g = new THREE.CylinderGeometry(r, r, z1 - z0, seg, 1); g.rotateX(Math.PI / 2); return part(g, 0, 0, (z0 + z1) / 2, c); };
@@ -185,7 +185,7 @@ export const TOOLS = {      // TL: grip to tip (m); pen: how far past the aimed 
   grasper: { hr: 0.011, owner: 'surgeon', TL: 0.48, pen: 0.07, sMin: 0.17, tilt: 1.35, parts: () => [cylZ(0.0045, 0.02, 0.48, 6, COL.steel), cylZ(0.011, -0.07, 0.05, 6, COL.blue), boxP(0.008, 0.012, 0.09, 0, -0.04, -0.11, COL.blue, 0.5, 0, 0), boxP(0.004, 0.008, 0.03, 0, 0, 0.465, COL.steel)] },
   grasper2: { hr: 0.011, owner: 'surgeon', TL: 0.48, pen: 0.07, sMin: 0.17, tilt: 1.0, parts: () => [cylZ(0.0045, 0.02, 0.48, 6, COL.steel), cylZ(0.011, -0.07, 0.05, 6, COL.blue), boxP(0.008, 0.012, 0.09, 0, -0.04, -0.11, COL.blue, 0.5, 0, 0), boxP(0.004, 0.008, 0.03, 0, 0, 0.465, COL.steel)] },
   driver: { hr: 0.011, owner: 'surgeon', TL: 0.48, pen: 0.07, sMin: 0.17, tilt: 1.0, parts: () => [cylZ(0.0045, 0.02, 0.48, 6, COL.steel), cylZ(0.011, -0.07, 0.05, 6, COL.gold), boxP(0.008, 0.012, 0.09, 0, -0.04, -0.11, COL.gold, 0.5, 0, 0), boxP(0.004, 0.008, 0.03, 0, 0, 0.465, COL.gold)] },
-  suction: { hz: [-0.09, 0.05], hr: 0.015, owner: 'scrub', TL: 0.34, pen: 0, F: 0.41, tilt: 0.8, parts: () => [cylZ(0.006, 0, 0.34, 6, COL.steel), cylZ(0.015, -0.1, 0.05, 8, COL.white), cylZ(0.005, -0.16, -0.1, 6, COL.pink)] },
+  suction: { hz: [-0.09, 0.05], hr: 0.015, owner: 'scrub', TL: 0.34, pen: 0, F: 0.41, tilt: 0.8, parts: () => [cylZ(0.006, 0, 0.34, 6, COL.steel), cylZ(0.015, -0.1, 0.05, 8, COL.white), cylZ(0.005, -0.16, -0.1, 6, COL.tube)] },
   prepstick: { hr: 0.004, owner: 'scrub', TL: 0.34, pen: 0, tilt: 0.9, parts: () => [cylZ(0.004, -0.03, 0.295, 6, COL.white), cylZ(0.02, 0.295, 0.34, 8, COL.pink)] },
   mesh: { hr: 0.012, owner: 'scrub', TL: 0.05, pen: 0, tilt: 1.2, parts: () => [cylX(0.012, -0.05, 0.05, 8, COL.white)] },
   dressing: { hr: 0.008, owner: 'scrub', TL: 0.3, pen: 0, tilt: 0.7, parts: () => [cylZ(0.008, -0.02, 0.28, 6, COL.white), boxP(0.09, 0.014, 0.07, 0, 0, 0.3, COL.white), boxP(0.05, 0.016, 0.04, 0, 0, 0.3, COL.pink)] },

@@ -49,7 +49,7 @@ with sync_playwright() as p:
         s.wait(900)
         s.ev("(css) => { let e = document.getElementById('teamHide'); if (!e) { e = document.createElement('style'); e.id = 'teamHide'; document.head.appendChild(e); } e.textContent = css; }", CSS)
         gap = s.ev("__ov.periop.team.fingerGap()")
-        for tag, role, side in () if ph in VIEW_ONLY else (("surgeon-R", "surgeon", "R"), ("surgeon-L", "surgeon", "L"), ("scrub-L-scope", "scrub", "L")):
+        for tag, role, side in () if ph in VIEW_ONLY else (("surgeon-R", "surgeon", "R"), ("surgeon-L", "surgeon", "L"), ("scrub-L", "scrub", "L")):
             gp = gap[role][side]
             for ang in ("side", "front"):
                 s.ev(CAM, [role, side, ang, 0.30, 38]); frame(pg); frame(pg); d = s.ev("window.__cc.d"); fn = os.path.join(OUT, f"closeup-{ph}-{tag}-{ang}.png"); pg.screenshot(path=fn)

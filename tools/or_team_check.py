@@ -362,6 +362,9 @@ def doc_check():
 # ---------------------------------------------------------------------------------------------------------------------------------
 # MOTION: per phase, per figure, per hand: where the table says
 PIN = """async ([id, u]) => { const d = await import('/world/js/or_team_data.js'), S = __ov.periop.case.surgery; if (!S.on) S.start(0); if (!S._step) S._step = S.step; S.step = () => {}; S.eff = d.SURGERY.find((q) => q.id === id).at + u; S.mode = 'run'; S.phase = id; S.paused = false; }"""
+FRAMES = "() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))"
+def pin(s, arg):      # pin the team to a moment, then let three frames run: the figures' walking/working flags are set by the frame loop, so a read straight after the pin on a fast machine saw the state from before it
+    r = s.ev(PIN, arg); s.ev(FRAMES); return r
 CLOSED = """() => { const g = __ov.periop.team.fingerGap(); let w = 0; for (const role of ['surgeon', 'scrub']) for (const sd of ['L', 'R']) { const q = g[role][sd]; if (!q || ['mesh', 'prepstick', 'dressing'].includes(q.tool)) continue; const a = q.a, b = q.b, L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L];
   for (const p of q.tips) { const d = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], k = Math.max(q.hz[0], Math.min(q.hz[1], d[0] * u[0] + d[1] * u[1] + d[2] * u[2])); w = Math.max(w, Math.hypot(d[0] - u[0] * k, d[1] - u[1] * k, d[2] - u[2] * k) - q.hr); } } return w; }"""
 INSERTED = {"trocar", "scope", "grasper", "grasper2", "driver"}; SURFACE = {"scalpel", "prepstick", "suction", "dressing"}
@@ -458,7 +461,7 @@ def motion_check(p):
                 if until < L: cuts.add(float(until))
         cuts = sorted(cuts); segs = [(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1)]; best = max(segs, key=lambda q: q[1] - q[0]); miss_all = []
         for a, b in segs:
-            u = a + (b - a) * 0.7; s.ev(PIN, [ph, u]); t0 = time.time()
+            u = a + (b - a) * 0.7; pin(s, [ph, u]); t0 = time.time()
             for _ in range(80):
                 q = s.ev("(() => { const t = __ov.periop.team.state(); return t.figs.every((f) => f.how.L === 'go' && f.how.R === 'go' && f.mode === 'work' && !f.walking && t.speaker === null) && t.figs.every((f) => ['L', 'R'].every((k) => Math.hypot(f.grips[k][0] - f.goals[k][0], f.grips[k][1] - f.goals[k][1], f.grips[k][2] - f.goals[k][2]) < 0.06)); })()")
                 if q: break
@@ -532,7 +535,7 @@ def motion_check(p):
     # the circulating nurse works at two places and walks between them with stepped feet
     cres = []
     for ph, u, spot in (("exposure", 70, (1.45, 1.14)), ("dressing", 30, (2.05, 1.14))):
-        s.ev(PIN, [ph, u]); tgt = None
+        pin(s, [ph, u]); tgt = None
         for _ in range(120):
             sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ"); um = sc["anchors"]["umb"]; tgt = (sc["table"][0] + spot[0], um[2] + spot[1])
             if math.hypot(c["at"][0] - tgt[0], c["at"][2] - tgt[1]) < 0.05: break
@@ -546,7 +549,7 @@ def motion_check(p):
         hx, hy, hz = c["head"]; lo = (hx - 0.1, hy - 0.05, hz - 0.1); hi = (hx + 0.1, hy + 0.25, hz + 0.1)      # the head: a 20 cm box round the head bone, 5 cm below it and 25 cm above
         return math.sqrt(sum(max(pend["min"][i] - hi[i], 0, lo[i] - pend["max"][i]) ** 2 for i in range(3)))
     def at_spot(ph, u, spot):
-        s.ev(PIN, [ph, u]); c = None
+        pin(s, [ph, u]); c = None
         for _ in range(160):
             sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ"); um = sc["anchors"]["umb"]; tgt = (sc["table"][0] + spot[0], um[2] + spot[1])
             if math.hypot(c["at"][0] - tgt[0], c["at"][2] - tgt[1]) < 0.03 and not c["walking"]: break
@@ -558,10 +561,11 @@ def motion_check(p):
             c = at_spot(ph, u, spot); pgap[nm] = round(head_gap(c) * 100, 1)
     ok("the circulating nurse's head keeps at least 15 cm clear of the ceiling pendant's bounding box (found in the scene by name `eq_pendant*`; her head a 20 cm box round the head bone, 5 cm below and 25 cm above it) at each place she stands: A, B and C", pend is not None and len(pgap) == 3 and all(v >= 15 for v in pgap.values()), json.dumps({"pendant_box": pend, "clearance_cm": pgap}))
     WALK = """async () => { const f = __ov.periop.team.figs.find((q) => q.role === 'circ'), T = await import('three'), v = new T.Vector3(), L = window.__walk = { on: true, log: [] }; const tick = () => { if (!L.on) return; const o = [performance.now()]; for (const k of ['L', 'R']) { f.legs[k].ha.getWorldPosition(v); o.push(v.x, v.y, v.z); } f.bones.Head.getWorldPosition(v); o.push(v.x, v.y, v.z, f.step ? f.step.s : '', f.root.position.x, f.root.position.z); L.log.push(o); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
-    at_spot("drape", 40, (2.05, 1.14)); s.ev(WALK); s.ev(PIN, ["dissection", 60])
+    at_spot("drape", 40, (2.05, 1.14)); s.ev(WALK); pin(s, ["dissection", 60])
     for _ in range(200):
         sc = s.ev("__ov.periop.team.state()"); c = next(f for f in sc["figs"] if f["role"] == "circ")
-        if not c["walking"] and not c["stepping"]: break
+        um = sc["anchors"]["umb"]; arrived = math.hypot(c["at"][0] - (sc["table"][0] + 1.45), c["at"][2] - (um[2] + 1.14)) < 0.03      # place B, as in the clearance test above: stop reading only when she has arrived, not merely when she is not (yet) walking
+        if arrived and not c["walking"] and not c["stepping"]: break
         s.wait(250)
     s.wait(600); lg = s.ev("(() => { window.__walk.on = false; return window.__walk.log; })()")
     slide = 0.0
@@ -581,11 +585,11 @@ def motion_check(p):
     ok("the circulating nurse walks between places (A to B) with alternating foot steps: at least 3 steps, no foot steps twice in a row, and a planted foot (the ankle, as drawn) does not slide more than 2 cm while it is planted; her head stays 15 cm or more clear of the pendant's box on the way", len(lg) > 20 and walked > 0.5 and len(steps) >= 3 and all(steps[i] != steps[i + 1] for i in range(len(steps) - 1)) and slide <= 0.02 and hmin >= 0.15, json.dumps({"min_head_clearance_cm_on_the_way": round(hmin * 100, 1), "frames": len(lg), "walked_m": round(walked, 2), "steps": "".join(steps), "max_planted_slide_cm": round(slide * 100, 1)}))
     fade = []
     for u in (5, 25, 60):
-        s.ev(PIN, ["drape", u]); s.wait(1200); q = s.ev("(() => { const t = __ov.periop.team.state(); return [t.drapeOpacity, t.drape.drape]; })()"); fade.append((u, round(q[0], 2), q[1]))
+        pin(s, ["drape", u]); s.wait(1200); q = s.ev("(() => { const t = __ov.periop.team.state(); return [t.drapeOpacity, t.drape.drape]; })()"); fade.append((u, round(q[0], 2), q[1]))
     ok("the drape fades in over the first 45 s of its phase (opacity rises 5 s < 25 s < 60 s = 1) instead of appearing", fade[0][1] < fade[1][1] < fade[2][1] == 1 and fade[0][2], json.dumps(fade))
     ports = {}
     for ph, u in (("incision", 10), ("incision", 28), ("exposure", 20), ("exposure", 50), ("dissection", 10), ("closing", 20), ("closing", 70), ("done", 10)):
-        s.ev(PIN, [ph, u]); s.wait(500); ports[f"{ph}@{u}"] = [k for k, v in s.ev("__ov.periop.team.state().ports").items() if v]
+        pin(s, [ph, u]); s.wait(500); ports[f"{ph}@{u}"] = [k for k, v in s.ev("__ov.periop.team.state().ports").items() if v]
     want = {"incision@10": [], "incision@28": ["umb"], "exposure@20": ["umb", "portR"], "exposure@50": ["umb", "portR", "portL"], "dissection@10": ["umb", "portR", "portL"], "closing@20": ["umb", "portR", "portL"], "closing@70": [], "done@10": []}
     ok("the three port stubs appear in the order the table says (umbilical, then right, then left working port) and are removed at closing", all(sorted(ports[k]) == sorted(v) for k, v in want.items()), json.dumps(ports))
     errs = [e for e in s.errs if "401" not in e]; ok("no page errors during the motion run", not errs, errs[:3]); s.b.close()
