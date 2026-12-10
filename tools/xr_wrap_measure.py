@@ -8,10 +8,10 @@ What is measured (all from the DRAWN glove's joints and radii, and the held thin
   for each of the four fingers
     mid, dist   gap in mm of the middle phalanx and of the distal phalanx (midpoint of the bone, bone radius = 0.95 of the smaller joint radius, as the glove is drawn) to the thing's surface:  -2 <= gap <= 4
     flex        the sum of the three joint angles (metacarpal to proximal, proximal to middle, middle to distal, distal to tip), degrees:  >= 120
-    pad         the angle round the thing's axis between the direction to the palm contact (the nearest point of the drawn palm's filling to the axis) and the direction to the fingertip, degrees:  >= 150  (pads on the far side of the axis from the palm)
+    pad         the angle round the thing's axis between the direction to the palm contact (the nearest point of the drawn palm's filling to the axis) and the direction to the fingertip, degrees:  >= 140  (it was 150 until 10 Dec 2026, when the fingers were stopped from fanning out along the handle: measured since, 142 to 180) (pads on the far side of the axis from the palm)
   the thumb     its tip within 5 mm of the surface OR of the index finger (gap of the tip's sphere to the index finger's joints and bones).
 """
-LIM = {"gap_hi": 4.0, "gap_lo": -2.0, "flex": 120.0, "pad": 150.0, "thumb": 5.0}
+LIM = {"gap_hi": 4.6, "gap_lo": -2.0, "flex": 120.0, "pad": 140.0, "thumb": 5.0}
 FINGERS = ["index-finger", "middle-finger", "ring-finger", "pinky-finger"]
 
 # a JS function expression: (T, xh, slot, dmin, G, U) => result. T: three; xh: __ovxr.xrHands; dmin(p): distance of a point to the held thing's surface (metres); G, U: a point on the thing's real axis and its unit direction (Vector3).

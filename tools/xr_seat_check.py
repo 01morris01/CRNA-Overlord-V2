@@ -249,18 +249,27 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     seq("left", "scope", Wl, lambda f: scope_at(SEAT_S, X_SEAT, mj(f)), 50, "blade seated and lifting along the handle axis")
     for _ in range(10): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade seated and lifted (holding)", None)
     q1 = tk(); grip_gap("left", "scope", "blade seated and lifted")
-    if mode == "tracheal":      # 9 Dec 2026, the turn the mouth does not allow: the same hand turned 8 degrees about the blade's tip toward the lower incisors. The blade stops at the teeth, the glove stays on the handle, and the build says why.
-        KT = "__ov.periop.kits.find(q => q.name === 'orTube')"; dX = np.eye(4); dX[:3, :3] = Rot.from_euler("xyz", [8, 0, 0], degrees=True).as_matrix()
-        def turned():
+    if mode == "tracheal":      # the turn the mouth does not allow. 9 Dec 2026: the blade stopped at the teeth and the glove stayed on the handle, away from the hand. 10 Dec 2026: THE HEAD GOES WITH THE BLADE (js/or_tube.js headSet: turned about the blade's tip, up to TEETH.FOLLOW_MAX), so the glove stays with the hand; only a turn beyond that is refused.
+        KT = "__ov.periop.kits.find(q => q.name === 'orTube')"; FMAX = s.ev("import('/world/js/or_tube.js').then((m) => m.TEETH.FOLLOW_MAX * 180 / Math.PI)")
+        def turned(deg):
+            dX = np.eye(4); dX[:3, :3] = Rot.from_euler("xyz", [deg, 0, 0], degrees=True).as_matrix()
             r = s.ev("(a) => " + KT + ".seatAt.scope(a[0], a[1], a[2], a[3], a[4])", [SEAT_S, X_SEAT, 1.0, gl, ul]); T = np.eye(4); T[:3, 3] = np.array(r["tip"]); return T @ dX @ np.linalg.inv(T) @ M4(r["M"])
-        for _ in range(16): put("left", Wl, turned(), None)
-        rp = s.ev(KT + ".seatReport('scope')") or {}; tn = rp.get("turn") or {}; bt = s.ev(KT + ".probe.bladeTeeth()") or {}; qT = tk(); gm = s.ev(MEAS, [slot("left"), "scope"])
+        def read():
+            rp = s.ev(KT + ".seatReport('scope')") or {}; return rp, rp.get("turn") or {}, s.ev(KT + ".probe.bladeTeeth()") or {}, tk(), s.ev(MEAS, [slot("left"), "scope"])
+        for _ in range(28): put("left", Wl, turned(8), None)
+        rp, tn, bt, qT, gm = read(); fol = qT.get("headFollowDeg") or 0
+        if PICTURES: shot("blade-turned-8-degrees-the-head-goes-with-it", "side")
+        ok(f"[{tag}] a hand turned 8 degrees toward the lower incisors at full lift: THE HEAD GOES WITH THE BLADE ({fol:.1f} degrees about the blade's tip; the teeth alone allow {[round(v, 1) for v in tn.get('limDeg', [])]}), no part of the drawn blade is beyond either row of incisors, the blade is still seated and lifted, the glove's fingertips are on the handle and the drawn hand is {rp.get('offM', 0) * 1000:.1f} mm from where the tracked hand holds the handle (it was 13 mm with the head held still)",
+           tn and abs(fol) > 3 and abs(fol) <= FMAX + 0.05 and tn["wantDeg"] - tn["gotDeg"] < 0.6 and bt.get("n", 0) > 0 and bt["aboveUpper_mm"] == 0 and bt["belowLower_mm"] == 0 and qT["blade"]["contact"] == "vallecula" and qT["scope"]["lift"] > 0.9 and max(abs(v) for v in gm["tips"].values()) <= 5 and rp.get("offM", 1) * 1000 < 4, J({"follow": fol, "turn": tn, "why": rp.get("why"), "off_mm": round(rp.get("offM", 0) * 1000, 1), "teeth": bt, "tips": gm["tips"]}))
+        for _ in range(28): put("left", Wl, turned(22), None)
+        rp, tn, bt, qT, gm = read(); fol = qT.get("headFollowDeg") or 0
         if PICTURES: shot("blade-turn-refused-by-the-teeth", "side")
-        ok(f"[{tag}] a hand turned 8 degrees toward the lower incisors at full lift is REFUSED at the teeth: the hand asks {tn.get('wantDeg', 0):.1f} degrees, the blade is turned {tn.get('gotDeg', 0):.1f} (limits {[round(v, 1) for v in tn.get('limDeg', [])]}), no part of the drawn blade is beyond either row of incisors, the blade is still seated and lifted, the glove's fingertips are still on the handle, and the build says why ('{rp.get('why')}'); the drawn hand is then {rp.get('offM', 0) * 1000:.0f} mm from where the tracked hand holds the handle",
-           tn and tn["wantDeg"] - tn["gotDeg"] > 3 and tn["gotDeg"] <= tn["limDeg"][1] + 0.05 and "lower teeth" in (rp.get("why") or "") and bt.get("n", 0) > 0 and bt["aboveUpper_mm"] == 0 and bt["belowLower_mm"] == 0 and qT["blade"]["contact"] == "vallecula" and qT["scope"]["lift"] > 0.9 and max(abs(v) for v in gm["tips"].values()) <= 5, J({"turn": tn, "why": rp.get("why"), "off_mm": round(rp.get("offM", 0) * 1000, 1), "teeth": bt, "tips": gm["tips"]}))
+        ok(f"[{tag}] a hand turned 22 degrees that way is more than the head follows ({fol:.1f} of at most {FMAX:.0f} degrees): the rest is REFUSED at the teeth (the hand asks {tn.get('wantDeg', 0):.1f} degrees more, the blade is turned {tn.get('gotDeg', 0):.1f}), no part of the drawn blade is beyond either row of incisors, the blade is still in the mouth (tip {qT['blade']['contact']}, lift {qT['scope']['lift']:.2f}), the glove's fingertips are still on the handle, and the build says why ('{rp.get('why')}')",
+           tn and abs(fol) > FMAX - 0.3 and tn["wantDeg"] - tn["gotDeg"] > 3 and "lower teeth" in (rp.get("why") or "") and bt.get("n", 0) > 0 and bt["aboveUpper_mm"] == 0 and bt["belowLower_mm"] == 0 and qT["scope"]["where"] == "mouth" and max(abs(v) for v in gm["tips"].values()) <= 5, J({"contact": qT["blade"]["contact"], "lift": qT["scope"]["lift"], "follow": fol, "turn": tn, "why": rp.get("why"), "off_mm": round(rp.get("offM", 0) * 1000, 1), "teeth": bt, "tips": gm["tips"]}))
         for _ in range(12): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"])
     ok(f"[{tag}] blade: in the mouth, tip {q1['blade']['contact']}, depth {q1['scope']['depth']:.3f} of the seat, lift {q1['scope']['lift']:.2f}", q1["scope"]["where"] == "mouth" and q1["blade"]["contact"] == "vallecula" and q1["scope"]["lift"] > 0.9, J({"scope": q1["scope"], "contact": q1["blade"]["contact"]}))
     if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side"); shot("blade-seated-and-lifting-hand-close-up", "close", at=kg("scope")); shot("blade-seated-and-lifting-hand-endon", "end", at=kg("scope"))
+    if os.environ.get("XR_SEAT_STOP") == "grip": print("stopped after the grip pictures (XR_SEAT_STOP=grip): no assertions beyond this point were run", flush=True); os._exit(0)      # for looking at the grip alone while it is being worked on
 
     # ------------------------------------------------------------------ the right hand takes the tube and brings it in from the right corner of the mouth
     Wr_, siR, hwR = grab("right", "tube"); g = tk()["geometry"]; E_ = g["teethPoint"]; glot = g["glottis"]; esoP = g["esophagus"]

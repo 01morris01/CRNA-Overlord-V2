@@ -20,7 +20,7 @@ export function makeProbe(env) {
   /** Draw exactly where the state says, with no easing (a measurement must not depend on frame time). */
   function settle() {
     const ctx = env.ctx(), st = env.st(); if (!ctx || !ctx.P || !st) return false; const P = ctx.P, sc = st.scope, tb = st.tube;
-    if (env.headNow) env.headNow(); st.jaw = env.jawWant(); if (st.tube.where === 'mouth') { env.refresh(); env.dentNow(); } if (P.morph) P.morph('jawOpen', st.jaw); P.root.updateWorldMatrix(true, true);
+    if (env.headNow) env.headNow(); st.jaw = env.jawWant(); st.fwd = env.fwdWant(); if (env.headNow) env.headNow(); if (st.tube.where === 'mouth') { env.refresh(); env.dentNow(); } if (P.morph) P.morph('jawOpen', st.jaw); P.root.updateWorldMatrix(true, true);
     if (sc.where === 'mouth') { env.scopePose(env.cp, env.cq); env.scope().position.copy(env.cp); env.scope().quaternion.copy(env.cq); }
     if (tb.where === 'mouth') { env.tubePose(env.cp, env.cq); tube.position.copy(env.cp); tube.quaternion.copy(env.cq); tube.scale.setScalar(1); }
     view.morphs(env.last().morphs); P.root.updateWorldMatrix(true, true); tube.updateMatrixWorld(true); return true;
@@ -37,7 +37,7 @@ export function makeProbe(env) {
   }
   // ---- the teeth: where the figure's incisors are NOW (asset frame): the upper edge is fixed, the lower follows the jaw morph (linear in it, as js/or_tube.js evalBlade reads it)
   function teethNow() {
-    const A = env.A(), st = env.st(), U = V(...A.incU), L0 = V(...A.incL), k = Math.max(0, st.jaw / env.JAW_MAX), L = U.clone().lerp(L0, k); return { U, L, d: L.clone().sub(U) };
+    const ln = env.teeth(); return { U: ln.U, L: ln.L, d: ln.L.clone().sub(ln.U) };
   }
   /** Where the drawn tube's centre line crosses the plane through the two incisors' edges (the plane stands across the sagittal plane): the s of the crossing, and where between the edges (0 = upper, 1 = lower). */
   function teethCross(sFrom = 0.0, sTo = ETT.LEN) {
@@ -165,5 +165,5 @@ export function makeProbe(env) {
     const dirA = (w) => { const o = toA(V(0, 0, 0)), e = toA(w.clone()); return yz(e.sub(o)); };
     return { blade: st.scope.blade, s: st.scope.s, lift: st.scope.lift, lever: st.scope.lever, jaw: st.jaw, U: yz(U), L: yz(L), lips: yz(g.P.lips), seat: yz(g.P.seat), glottis: yz(V(...A.glottis)), tip0: yz(g.tip0), tip: yz(g.tip), hinge: yz(g.pos), h: [+g.h.y.toFixed(4), +g.h.z.toFixed(4)], path, prof, hand, up: dirA(V(0, 0.001, 0)), feet: dirA(V(0, 0, 0.001)), seatS: g.P.seatS, teethS: g.P.teethS };
   }
-  return { swingLim: () => env.swingLim(), morphSweep, settle, frame, tongueClear, section, bladeTeeth, sagittal, figure: () => (env.ctx() ? env.ctx().P : null), teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
+  return { portalSeen: () => env.portalSeen(), swingLim: () => env.swingLim(), morphSweep, settle, frame, tongueClear, section, bladeTeeth, sagittal, figure: () => (env.ctx() ? env.ctx().P : null), teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
 }

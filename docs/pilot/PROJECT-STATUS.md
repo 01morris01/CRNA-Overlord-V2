@@ -1,4 +1,4 @@
-# CRNA Overlord pilot: project status, 8 December 2026 (updated 9 December: section 0)
+# CRNA Overlord pilot: project status, 8 December 2026 (updated 10 December: section 0)
 
 Newest summary of the pilot. `docs/pilot/README.md` (26–27 Nov) and `PRODUCTION-ROADMAP.md` hold the older detail.
 
@@ -6,7 +6,68 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 
 ---
 
-## 0. Update, 9 December 2026 (newest; sections below are as of 8 December unless they say otherwise)
+## 0. Update, 10 December 2026 (newest)
+
+Emulated and flat-screen results only. Nothing here has been seen on a headset. Nothing is accepted by the owner. Clinical numbers are engineering
+assumptions and need faculty review. Detail, pictures and method: `BLADE-IN-MOUTH.md` (10 December section) and
+`~/Developer/crna-builds/overlord-pilot/review/x6-20261210/`.
+
+Build: `pilot/integration` at the commit that contains this section. The Numbers page of the XR diagnostics shows the commit the server is running.
+
+**Owner's report on the 9 December build:** fingers crossed; face and neck abnormal; blade through the jaw; reddish/pink teeth.
+
+**What changed**
+
+- The jaw is held to an opening the figure can show (31 to 34 mm; it was being run to 37 to 47 mm, 1.5 to 1.9 times the figure's own range).
+- The lift now carries the lower jaw forward 12 mm instead of gaping it wider. The cord view by lift is unchanged.
+- The "window" the throat is drawn through is only drawn for a viewer in front of the mouth. From the side it was a dark red disc standing out of the mouth.
+- The fingers on the handle lie side by side. Each used to be solved alone and they fanned out and crossed.
+- With a tracked hand, the head goes with the blade (up to 8 degrees, about the blade's tip) instead of the glove being left behind when the teeth stop the blade.
+- The tube's depth at the teeth is read on the plane of the incisors as it now stands.
+
+**Checks on this build (Mac, emulated)**
+
+| Check | Result |
+|---|---|
+| lx_blade_teeth_check | 26/26 (three assertions added) |
+| lx_grade_check | 36/36 |
+| or_airway_check | 209/209 |
+| tube_align_probe | 20/20 |
+| xr_seat_check | 64/64 (one assertion replaced by two) |
+| xr_hands_check | 50/50 |
+| xr_grip_check | 56/57: largest hand, ring and little fingertips 137 and 130 degrees round the handle (limit 140) |
+| xr_larynx_check | 16/16 |
+| xr_manual_check | 55/55 |
+| xr_check | 50/50 |
+| xr_full_case_check | 93/94, then 94/94 on a second run. The first run had the case panel 12% behind the surgeon at the head of the bed (limit 10%) |
+| xr_drugs_check | 33/33 |
+| xr_room_check | 38/38 |
+| or_machine_check | 49/49 |
+| periop_check | 53/53 |
+| hands_check (flat page) | 353/353 |
+| or_team_check | 68/70, then 69/70 on a second run. Both: one surgeon finger off the scalpel in one sampled frame (known). First run only: the team's wait for tube confirmation read no gate at the instant sampled |
+| xr_grips2_check | 95/96: Yankauer suction, now medium and large hands (it was large only) |
+| grip unit tests | 70/70 (three tolerances changed; listed in `BLADE-IN-MOUTH.md`) |
+
+Not rerun: the full release run, the 3080 rerun, server unit tests (server code unchanged), xr_lod_check, xr_diag_check, effects_check, movement_check.
+
+**Known limitations of this build**
+
+1. Not seen on the Aura.
+2. Past 8 degrees of head follow the teeth still stop the blade and the drawn glove leaves the real hand, about 3.5 mm for every degree refused.
+3. With the head following the blade, the back of the head can lift off the pad or sink into it by up to about 2 cm.
+4. The Macintosh handle stands at 43 to 45 degrees (Miller 53 to 60). "1 o'clock" is 60.
+5. About 60 mm of blade is outside the mouth; from the side it reads as a long blade laid toward the chin. At full lift its tip is about 5 mm under the skin below the chin.
+6. The upper gum of the figure's teeth is a pink band with no palate behind it and can be seen from the side with the mouth open. No tongue is drawn in the mouth from outside the window's cone while a blade is in.
+7. Only the bay-1 patient was rendered and looked at. Hero (posable) figures are not posed.
+8. Rocking back on the upper teeth is not read from a tracked hand.
+9. Loading over the secure address is slow (relayed tailnet link). See `AURA-TEST.md`.
+10. Yankauer grip on medium and large hands; laryngoscope grip wrap on the largest hand; team figures, garments and motion do not meet the Walter bar.
+11. Faculty: the 12 mm forward carry of the jaw, the 8 degree head follow, the 31 to 34 mm opening, the head angles and pad height are all engineering assumptions.
+
+---
+
+## 0a. Update, 9 December 2026 (superseded where section 0 differs)
 
 Emulated and flat-screen results only. Nothing here has been seen on a headset. Nothing is accepted by the owner. Clinical numbers are engineering
 assumptions and need faculty review.

@@ -44,7 +44,7 @@ export const ID = { px: 256, fovDeg: 15, near: 0.05, far: 0.9 };      // the ide
 // Which vertices of the lining count as which structure (asset frame, metres; the lining at rest). Engineering choices for the report.
 export const REGION = { epiglottisMoves: 0.0085, foldSlab: 0.0025, foldHalfWidth: 0.006, arytenoidUp: 0.016, arytenoidHalfWidth: 0.012, arytenoidBehind: 0.004, esophagusRadius: 0.008, tracheaRadius: 0.010 };
 const REG = { tiltStepDeg: 2, tiltMaxDeg: 50, shiftsM: [0, 0.002, 0.004, 0.006, 0.008], incisorDepth: 0.03, noTeeth: { upper: [0, -0.010, 0.008], lower: [0, -0.016, 0.046] } };      // registration: how the turn is searched; where the incisors are assumed on a figure with no teeth mesh
-const PORTAL = { radius: 0.017, halfWidth: 0.016, lipMargin: 0.001, inside: 0.005, backdrop: 0.2 };      // the disc just inside the teeth (m) and the backdrop's radius
+const PORTAL = { radius: 0.017, halfWidth: 0.016, lipMargin: 0.001, inside: 0.005, backdrop: 0.2, coneDeg: 55 };      // the disc just inside the teeth (m) and the backdrop's radius
 export const EYE = { offset: [-0.022, -0.012, -0.016] };      // metres in the asset's frame: toward the patient's right, and down toward the upper teeth's side of the opening (a display choice; the asset's eye is on the midline, where the hinge block stands)
 const LIGHT = { ambient: 0.03, lamp: 1.9, cos0: 0.3, cos1: 0.8, fall: 260 };      // display only
 
@@ -125,7 +125,12 @@ export async function mountLarynxView({ world }) {
   const discG = new THREE.CircleGeometry(PORTAL.radius, 28), punch = new THREE.Group(); punch.name = 'mouth_portal'; punch.userData.noOcclude = true;
   const markM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); Object.assign(markM, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
   const farM = inPortal(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); gl_FragDepth = 0.9999995; }', colorWrite: false, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide }));
-  { const a = new THREE.Mesh(discG, markM), b = new THREE.Mesh(discG, farM); a.renderOrder = ORDER.punch; b.renderOrder = ORDER.punch + 0.5; punch.add(a, b); node.add(punch); }
+  // THE WINDOW IS ONLY A WINDOW FROM IN FRONT OF THE MOUTH (10 Dec 2026, owner: "reddish ... showing up"). The disc stands across the line into the throat, so it stands up out of the open mouth; seen from the side it
+  // was a dark red paddle with the throat drawn in it. It now marks the stencil only for a camera within PORTAL.coneDeg of the line out of the mouth (decided for each camera as it draws: each eye of a headset, the
+  // teaching display's own camera). From anywhere else nothing of the asset is drawn and the figure's own mouth is what is seen.
+  const camP_ = new THREE.Vector3(); let coneCos = Math.cos(PORTAL.coneDeg * Math.PI / 180); const portalSeen = { last: null, cos: null };
+  { const a = new THREE.Mesh(discG, markM), b = new THREE.Mesh(discG, farM); a.renderOrder = ORDER.punch; b.renderOrder = ORDER.punch + 0.5; punch.add(a, b); node.add(punch);
+    a.onBeforeRender = (r, sc, camera) => { camP_.setFromMatrixPosition(camera.matrixWorld); punch.worldToLocal(camP_); const l = camP_.length() || 1, c = camP_.z / l, on = c >= coneCos; markM.stencilRef = on ? 1 : 0; portalSeen.last = on; portalSeen.cos = c; }; }
   const back = new THREE.Mesh(new THREE.SphereGeometry(PORTAL.backdrop, 16, 10), inPortal(new THREE.MeshBasicMaterial({ color: 0x120505, side: THREE.BackSide }))); back.name = 'airway_backdrop'; back.renderOrder = ORDER.back; back.userData.noOcclude = true; node.add(back);
   let funnel = null; if (!A0.has.uvula) { funnel = new THREE.Mesh(new THREE.CylinderGeometry(PORTAL.radius + 0.001, 0.034, 1, 20, 1, true), inPortal(new THREE.MeshBasicMaterial({ color: 0x1b0808, side: THREE.BackSide }))); funnel.name = 'pharynx_stand_in'; funnel.renderOrder = ORDER.funnel; funnel.userData.noOcclude = true; node.add(funnel); }
   const idRef = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, fog: false }), capRef = capId.clone(); idRef.onBeforeCompile = (sh) => { flatIds(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (!gl_FrontFacing) discard;'); }; idRef.customProgramCacheKey = () => 'airway_id_ref';      /* seen from outside, the asset's own tissue side is not there */
@@ -211,6 +216,7 @@ export async function mountLarynxView({ world }) {
     /** The head has been moved rigidly (js/head_tilt.js `matrix`, in the figure's frame) since register(): the asset goes with it. register() must be run with the head as the figure was made. */
     get regMatrix() { return regM; },
     headMove(H) { if (!reg) return; holder.matrix.copy(H).multiply(regM); holder.matrixWorldNeedsUpdate = true; holder.updateMatrixWorld(true); },
+    /** Whether the last camera that drew the window was in front of the mouth (within PORTAL.coneDeg of the line out of it), and the cosine of its angle from that line. */ get portalSeen() { return { ...portalSeen, coneDeg: PORTAL.coneDeg }; },
     register, get registration() { return reg; }, tongueDent, tongueRelease, refined, get tongueDented() { return tg ? { on: tg.on, worstMm: +(tg.worst * 1000).toFixed(2), moved: tg.moved } : null; }, 
     /** The figure's own tongue meshes (for the tube's clearance probe, js/or_tube.js kit.probe). */ get figureTongue() { return figTongue; },
     /** Asset frame <-> the room. */
