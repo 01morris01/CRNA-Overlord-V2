@@ -1,8 +1,68 @@
-# CRNA Overlord pilot: project status, 8 December 2026
+# CRNA Overlord pilot: project status, 8 December 2026 (updated 9 December: section 0)
 
 Newest summary of the pilot. `docs/pilot/README.md` (26–27 Nov) and `PRODUCTION-ROADMAP.md` hold the older detail.
 
 Visual work is **unaccepted** until the owner reviews it. Clinical content is **unreviewed** until faculty approve it. Walter remains the visual standard. Nothing in this file is described as working on a real headset: every XR result below comes from the IWER emulator.
+
+---
+
+## 0. Update, 9 December 2026 (newest; sections below are as of 8 December unless they say otherwise)
+
+Emulated and flat-screen results only. Nothing here has been seen on a headset. Nothing is accepted by the owner. Clinical numbers are engineering
+assumptions and need faculty review.
+
+Build: `pilot/integration` at the commit that contains this section (after `f00c022` and `3d33df4`). Staging serves that commit once
+`tools/ops/staging_deploy.sh` has been run on it; the Numbers page of the XR diagnostics shows the commit the server is running.
+
+**What changed today** (detail in `BLADE-IN-MOUTH.md`)
+
+- The patient's head is positioned: on a pad and extended when the laryngoscope is taken up. It was flat before.
+- The laryngoscope is drawn between the teeth at every depth and lift tested (it was up to 20 mm through the lower teeth), and its handle stands
+  41 to 43 degrees above the bed for the Macintosh, 50 to 60 for the Miller (it lay at 19 and 27).
+- The lift carries the head with the blade. The teeth are a hard limit for a tracked hand: the blade stops there and the build says why.
+- The left-hand grip is fixed thumb-up; it can no longer be drawn upside down.
+- The small vitals strip sits under the teaching display while the blade is in the mouth (it covered a third of the display once the head was raised).
+- The server answers "not changed" for files the browser already has and compresses what it sends.
+
+**Checks on this build (Mac, emulated)**
+
+| Check | Result |
+|---|---|
+| lx_blade_teeth_check (new) | 20/20 |
+| lx_grade_check | 36/36 |
+| or_airway_check | 209/209 |
+| tube_align_probe | 20/20 |
+| xr_seat_check | 63/63 |
+| xr_grip_check | 57/57 |
+| xr_hands_check | 50/50 |
+| xr_larynx_check | 16/16 |
+| xr_manual_check | 55/55 |
+| xr_check | 50/50 |
+| xr_full_case_check | 94/94 |
+| xr_drugs_check | 33/33 |
+| xr_room_check | 38/38 |
+| or_machine_check | 49/49 |
+| periop_check | 53/53 |
+| hands_check (flat page) | 353/353 |
+| or_team_check | 69/70: one surgeon ring finger 24 mm off the scalpel in one sampled frame (intermittent, known) |
+| xr_grips2_check | 95/96: Yankauer suction, large hand, fingers 5 to 6 mm off the handle (known) |
+| server unit tests | 97/97 |
+| grip unit tests | 70/70 |
+
+Not rerun today: the full release run, the 3080 rerun, xr_lod_check, xr_diag_check, effects_check, movement_check.
+
+**Known limitations of this build**
+
+1. Not seen on the Aura. Frame rate, pinch accuracy and whether the drawn hand sits on the real one are unknown.
+2. With the blade seated, hold the handle more than a few degrees off the angle the mouth allows (about 2 to 6 degrees toward the lower teeth,
+   5 to 10 toward the upper) and the drawn glove stays on the handle while your real hand is elsewhere: about 3.5 mm for every degree refused.
+3. The Macintosh handle stands at 41 to 43 degrees, not the 60 degrees of "1 o'clock".
+4. Rocking the handle back on the upper teeth is not read from a tracked hand.
+5. The head pose is a bent surface with a foam block under it, not a modelled neck or head rest. Hero (posable) figures are not posed.
+6. The patient's eyes are open in today's pictures. Measured: the lids close when the engine reports the patient unresponsive, about 30 seconds after the induction drugs; the test scripts put the blade in sooner than that. Whether the lids look right closed on the tilted head has not been looked at in a picture.
+7. Loading over the secure address is slow because the tailnet link to the 3080 is relayed (0.43 MB/s measured). See `AURA-TEST.md`.
+8. Yankauer grip on a large hand; one surgeon finger intermittently off the scalpel; team figures, garments and motion do not meet the Walter bar.
+9. An unswept Macintosh blade now grades 3 where it graded 4 (a sliver of epiglottis shows beside the blade). Which is right is a faculty question.
 
 ---
 
@@ -11,7 +71,7 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 | Thing | Location |
 |---|---|
 | Repository | GitHub `01morris01/CRNA-Overlord-V2` (public) |
-| Pilot branch | `pilot/integration`, HEAD **`6f4f363`** |
+| Pilot branch | `pilot/integration` (8 Dec: `6f4f363`; 9 Dec: see section 0) |
 | XR work branch | `pilot/xr-integration` (same commit, merged) |
 | Untouched | `main`, `overlord/integration` (original platform, kept for revert) |
 | Staging | `http://192.168.1.78:8810` (home LAN), `https://3080-hub.tail9eadeb.ts.net:8811` (tailnet) — serving `6f4f363` |

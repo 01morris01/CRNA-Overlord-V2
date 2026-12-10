@@ -8,6 +8,20 @@
 2. Optional, for the settings and the resolution and foveation presets: open the page with `?xrdev=1` at the end of the address. Without it the adjusters are hidden and the defaults apply.
 3. Start a case from a pre-op bay as usual ("With the step list"), then **Enter XR** and choose See-through (AR). VR works too; the log says which one you ran.
 
+## If the page sits on "loading"
+
+Measured from the Mac on 9 December 2026: the secure address (`https://3080-hub.tail9eadeb.ts.net:8811`) reaches the 3080 through a Tailscale
+**relay** (`relay "sfo"`, "direct connection not established"), at about 0.43 MB/s. The same file over home Wi-Fi straight to the box
+(`http://192.168.1.78:8810`) arrives at 5.4 MB/s. Opening a case took 74 seconds over the relay on the Mac; the glasses will not be faster.
+Until that day the server also sent every file whole on every load.
+
+- The first load of a build is slow: allow two to three minutes on the first page and again when the case opens. Leave the page open.
+- From the build of 9 December the server answers "not changed" for files the browser already has, and compresses what it sends, so the second
+  load of the same build is much shorter. Do not clear the site's data between loads.
+- The real fix is a direct Tailscale path between the glasses and the 3080 (same Wi-Fi, both ends allowing Tailscale's UDP). That is a setting
+  on the 3080 or the router; it has not been changed and is the owner's decision.
+- The plain `http://192.168.1.78:8810` address is fast but a browser will not start an XR session from a page that is not secure.
+
 ## The sequence (about 20 minutes)
 
 The diagnostics are opened from the case panel: **Diagnostics** (bottom row, beside Leave XR). The panel stands about 1 m in front of you; **Bring panel to me** moves it. Pages: Numbers, Events, Settings, Calibrate, Display. Every run has a code such as `KVN-482` in the top right: say it when you report.

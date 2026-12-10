@@ -83,6 +83,7 @@
 import * as THREE from 'three';
 import { mirrorable, createPageView } from './xr_debrief.js';      // a flat panel of the page (the debrief, a bay's panel) read and drawn in the room, paged
 import { mountXRHands } from './xr_hands.js';
+import { LX_SCREEN } from './xr_lx_screen.js';      // the laryngoscopy teaching display, when it is up: the small vitals strip docks under it
 import { createXRPerf } from './xr_perf.js';      // draw-cost reductions that apply only while a session runs (8 Dec 2026; tools/xr_profile.py, docs/pilot/XR-PERFORMANCE.md)
 import { mountXRDiag, openFlatDiag } from './xr_diag.js';      // the diagnostics panel, the session log and the calibration task (8 Dec 2026)
 
@@ -482,7 +483,8 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     for (const mk of markers) { mk.g.visible = !!ctx && periop.place !== mk.k; mk.lab.quaternion.copy(camera.quaternion); const hov = h && h.type === 'marker' && h.k === mk.k; mk.g.children[0].material.opacity = hov ? 0.6 : 0.28; }
     // the small copy of the vital signs: on the left wrist when a left hand is tracked, otherwise low in view (it follows the head loosely)
     const left = ctrls.find((q) => q.src && q.src.handedness === 'left' && q.ray.visible && q.i !== active), vs = vitSmall.mesh; vs.visible = !!ctx;
-    if (vs.visible) { if (left) { (left.grip.visible ? left.grip : left.ray).getWorldPosition(vs.position); vs.position.y += 0.11; vs.quaternion.copy(camera.quaternion); vs.userData.on = 'wrist'; }
+    if (vs.visible) { if (LX_SCREEN.group && LX_SCREEN.group.visible) { const G = LX_SCREEN.group, hS = 0.26 * VIT.h / VIT.w; vs.position.set(0, -(LX_SCREEN.bottomM + 0.012 + hS / 2), 0.002).applyQuaternion(G.quaternion).add(G.position); vs.quaternion.copy(G.quaternion); vs.userData.on = 'display'; }      /* 9 Dec 2026: while the teaching display is up the strip sits under it, in its plane: where you are looking, and never in front of the picture (riding the left wrist, which holds the laryngoscope at the mouth, it stood between the eye and the display once the head was raised: tools/xr_full_case_check.py) */
+      else if (left) { (left.grip.visible ? left.grip : left.ray).getWorldPosition(vs.position); vs.position.y += 0.11; vs.quaternion.copy(camera.quaternion); vs.userData.on = 'wrist'; }
       else { const fwd = tmp.set(0, 0, -1).applyQuaternion(camera.quaternion); fwd.y = 0; if (fwd.lengthSq() < 0.01) fwd.set(0, 0, -1); fwd.normalize(); const want = tmp2.copy(camera.position).addScaledVector(fwd, 0.52); want.y -= 0.34; if (vs.userData.on !== 'low' || vs.position.distanceTo(want) > 0.28) { vs.position.copy(want); vs.userData.on = 'low'; } vs.lookAt(camera.position); } }
     if (noticeT > 0) { noticeT -= dt; if (noticeT <= 0) { notice = ''; caseSig = ''; } }
     if (hands.said && hands.said !== lastSaid) { lastSaid = hands.said; say(hands.said); }      // "step closer", "tap one of the rings": the hands' own words, which the page shows as a toast

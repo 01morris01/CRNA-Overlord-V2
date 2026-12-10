@@ -17,6 +17,8 @@ import * as THREE from 'three';
 
 export const PLACE = { widthM: 0.30, bezelM: 0.016, labelM: 0.055, chestUpM: 0.27, towardFeetM: 0.04, px: 512, tiltMaxDeg: 40 };
 
+/** The display now in the room, if there is one (its group; shown when group.visible). js/xr.js docks the small vitals strip under it while it is up. */
+export const LX_SCREEN = { group: null, bottomM: 0 };
 /** Builds the screen's objects and its render target. Nothing is drawn by this module: it holds the target the picture is drawn into. */
 export function createLxScreen({ world }) {
   const W = PLACE.widthM, B = PLACE.bezelM, LB = PLACE.labelM, H = W + LB;
@@ -31,7 +33,7 @@ export function createLxScreen({ world }) {
   g.fillStyle = '#b4c0c8'; g.font = `${Math.round(cv.height * 0.28)}px system-ui, sans-serif`; g.fillText('a drawing: a direct laryngoscope has no screen', cv.width / 2, cv.height * 0.72);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(W, LB), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); label.position.set(0, -(W + LB) / 2, 0.0005); label.name = 'lx_screen_label';
-  group.add(bezel, pic, label); world.scene.add(group);
+  group.add(bezel, pic, label); world.scene.add(group); LX_SCREEN.group = group; LX_SCREEN.bottomM = W / 2 + LB + B;      /* how far below the picture's middle the bezel ends */
   const eyeAt = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
   return { group, rt, picMesh: pic, width: W,
     /** Put the screen: over the chest, facing the operator's head (head world position `eye`), tilted at most tiltMaxDeg from upright. */
