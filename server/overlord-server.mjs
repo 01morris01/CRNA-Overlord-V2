@@ -35,6 +35,7 @@ import http from 'node:http';
 import https from 'node:https';
 import tls from 'node:tls';
 import { createReadStream, statSync, existsSync, realpathSync, readFileSync } from 'node:fs';
+import { createBrotliCompress, createGzip, constants as zlibConstants } from 'node:zlib';
 import { join, extname, normalize, sep, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore, openWorldStore } from './store.mjs';
@@ -518,10 +519,20 @@ function sendFile(file, res, req, env = process.env, gated = false) {
     res.writeHead(200, { 'content-type': t, 'cache-control': isPrivate(env) ? 'no-store' : 'no-cache' });
     return res.end(req && req.method === 'HEAD' ? undefined : htmlWithBanner(file, env));
   }
-  res.writeHead(200, { 'content-type': t, ...(gated ? GATED_HEADERS : { 'cache-control': 'no-cache' }) });
+  // 9 Dec 2026: an ordinary (not gated) file is sent with a validator and, where it shrinks, compressed. 'no-cache' stays: the browser asks every time, and a file that
+  // has not changed is answered 304 with no body. Before this every load fetched every file whole, which over a relayed tailnet link (measured 0.43 MB/s) took minutes.
+  const head = { 'content-type': t, ...(gated ? GATED_HEADERS : { 'cache-control': 'no-cache' }) }, plain = !gated;
+  let st = null; if (plain) { try { st = statSync(file); } catch { st = null; } }
+  if (st) { const tag = `W/"${st.size.toString(16)}-${Math.round(st.mtimeMs).toString(16)}"`; head.etag = tag; head['last-modified'] = st.mtime.toUTCString();
+    const inm = req && req.headers && req.headers['if-none-match']; if (inm && String(inm).split(',').some((v) => v.trim() === tag)) { res.writeHead(304, head); return res.end(); } }
+  const ae = String((req && req.headers && req.headers['accept-encoding']) || ''), zip = st && st.size > 1024 && SHRINKS.has(extname(file).toLowerCase()) ? (/\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null) : null;
+  if (zip) { head['content-encoding'] = zip; head.vary = 'Accept-Encoding'; } else if (st) head['content-length'] = String(st.size);
+  res.writeHead(200, head);
   if (req && req.method === 'HEAD') return res.end();
-  createReadStream(file).on('error', () => { if (!res.headersSent) res.writeHead(500); res.end(); }).pipe(res);
+  const src = createReadStream(file).on('error', () => { if (!res.headersSent) res.writeHead(500); res.end(); });
+  if (zip) src.pipe(zip === 'br' ? createBrotliCompress({ params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } }) : createGzip({ level: 5 })).pipe(res); else src.pipe(res);
 }
+const SHRINKS = new Set(['.js', '.mjs', '.json', '.css', '.html', '.svg', '.txt', '.md', '.glb', '.gltf', '.bin', '.obj', '.wasm', '.map']);      // file kinds worth compressing on the way out (measured: the institute model to 45%, a figure to 74%)
 
 /** Start the server(s). Exported so the tests can run one on an ephemeral port. */
 export function start({ port = PORT, httpsPort = HTTPS_PORT, data = DATA, root = ROOT,

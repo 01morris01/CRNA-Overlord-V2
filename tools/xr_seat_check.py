@@ -220,9 +220,10 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     if PICTURES and mode == "tracheal": shot("scope-free-hold-at-the-tray", "side", marks=True, at=kg("scope"))
     seatM, teethM = P["seatM"], P["teethM"]; SEAT_S = seatM - 0.0004      # the tip a little short of the seat: past it the epiglottis folds
     # the way a person holds it: the handle where the model has it, turned a little more upright and a little toward the person's own side (a hand is never exactly the model's)
-    devL = Rot.from_euler("xyz", [8, 0, 6], degrees=True)      # the person's own handle angle: a little more upright and turned a little, ABOUT THE TIP (the hand is moved so that the tip is still where the model has it)
+    devL = Rot.from_euler("xyz", [-4, 0, 6], degrees=True)      # the person's own handle angle, ABOUT THE TIP (the hand is moved so that the tip is still where the model has it): 4 degrees in the plane of the teeth, toward the upper incisors, and 6 across. 9 Dec 2026: until today this was 8 degrees toward the LOWER incisors, which the mouth as now drawn does not allow at full lift (js/or_tube.js swingScope: about 2 degrees there); that turn is asserted separately below, as REFUSED
+    OVER = 0.006      # 9 Dec 2026: a hand that lifts "fully" goes to the stop and a little past it (6 mm more along the handle). Without it the 1 mm and 1 degree of jitter over a 25 cm lever leave the lift wandering between 0.9 and 1
     def scope_at(sv, xv=-0.010, lv=0.0, dev=True):
-        r = s.ev("(a) => __ov.periop.kits.find(q => q.name === 'orTube').seatAt.scope(a[0], a[1], a[2], a[3], a[4])", [sv, xv, lv, gl, ul]); M = M4(r["M"])
+        r = s.ev("(a) => __ov.periop.kits.find(q => q.name === 'orTube').seatAt.scope(a[0], a[1], a[2], a[3], a[4])", [sv, xv, lv, gl, ul]); M = M4(r["M"]); M[:3, 3] += np.array(r["h"]) * OVER * max(0.0, min(1.0, (lv - 0.8) / 0.2))
         if dev: tp = np.array(r["tip"]); T = np.eye(4); T[:3, 3] = tp; Rd = np.eye(4); Rd[:3, :3] = devL.as_matrix(); M = T @ Rd @ np.linalg.inv(T) @ M
         return {"g": M, "u": None, "tip": r["tip"]}
     cur = s.ev(WRIST_JS, "left"); Wn = np.eye(4); Wn[:3, :3] = Rot.from_quat(cur["q"]).as_matrix(); Wn[:3, 3] = cur["p"]; M_now = Wn @ np.linalg.inv(Wl.Qinv); r_ap = scope_at(-0.07); p0_, R0_ = pose_of(M_now); p1_, R1_ = pose_of(r_ap["g"]); k_ = abs(np.linalg.det(M_now[:3, :3])) ** (1 / 3)
@@ -248,6 +249,16 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     seq("left", "scope", Wl, lambda f: scope_at(SEAT_S, X_SEAT, mj(f)), 50, "blade seated and lifting along the handle axis")
     for _ in range(10): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"]); sample("left", "scope", "blade seated and lifted (holding)", None)
     q1 = tk(); grip_gap("left", "scope", "blade seated and lifted")
+    if mode == "tracheal":      # 9 Dec 2026, the turn the mouth does not allow: the same hand turned 8 degrees about the blade's tip toward the lower incisors. The blade stops at the teeth, the glove stays on the handle, and the build says why.
+        KT = "__ov.periop.kits.find(q => q.name === 'orTube')"; dX = np.eye(4); dX[:3, :3] = Rot.from_euler("xyz", [8, 0, 0], degrees=True).as_matrix()
+        def turned():
+            r = s.ev("(a) => " + KT + ".seatAt.scope(a[0], a[1], a[2], a[3], a[4])", [SEAT_S, X_SEAT, 1.0, gl, ul]); T = np.eye(4); T[:3, 3] = np.array(r["tip"]); return T @ dX @ np.linalg.inv(T) @ M4(r["M"])
+        for _ in range(16): put("left", Wl, turned(), None)
+        rp = s.ev(KT + ".seatReport('scope')") or {}; tn = rp.get("turn") or {}; bt = s.ev(KT + ".probe.bladeTeeth()") or {}; qT = tk(); gm = s.ev(MEAS, [slot("left"), "scope"])
+        if PICTURES: shot("blade-turn-refused-by-the-teeth", "side")
+        ok(f"[{tag}] a hand turned 8 degrees toward the lower incisors at full lift is REFUSED at the teeth: the hand asks {tn.get('wantDeg', 0):.1f} degrees, the blade is turned {tn.get('gotDeg', 0):.1f} (limits {[round(v, 1) for v in tn.get('limDeg', [])]}), no part of the drawn blade is beyond either row of incisors, the blade is still seated and lifted, the glove's fingertips are still on the handle, and the build says why ('{rp.get('why')}'); the drawn hand is then {rp.get('offM', 0) * 1000:.0f} mm from where the tracked hand holds the handle",
+           tn and tn["wantDeg"] - tn["gotDeg"] > 3 and tn["gotDeg"] <= tn["limDeg"][1] + 0.05 and "lower teeth" in (rp.get("why") or "") and bt.get("n", 0) > 0 and bt["aboveUpper_mm"] == 0 and bt["belowLower_mm"] == 0 and qT["blade"]["contact"] == "vallecula" and qT["scope"]["lift"] > 0.9 and max(abs(v) for v in gm["tips"].values()) <= 5, J({"turn": tn, "why": rp.get("why"), "off_mm": round(rp.get("offM", 0) * 1000, 1), "teeth": bt, "tips": gm["tips"]}))
+        for _ in range(12): r = scope_at(SEAT_S, X_SEAT, 1.0); put("left", Wl, r["g"], r["u"])
     ok(f"[{tag}] blade: in the mouth, tip {q1['blade']['contact']}, depth {q1['scope']['depth']:.3f} of the seat, lift {q1['scope']['lift']:.2f}", q1["scope"]["where"] == "mouth" and q1["blade"]["contact"] == "vallecula" and q1["scope"]["lift"] > 0.9, J({"scope": q1["scope"], "contact": q1["blade"]["contact"]}))
     if PICTURES: shot("blade-seated-and-lifting", "operator"); shot("blade-seated-and-lifting", "side"); shot("blade-seated-and-lifting-hand-close-up", "close", at=kg("scope")); shot("blade-seated-and-lifting-hand-endon", "end", at=kg("scope"))
 
@@ -368,7 +379,8 @@ def run_scenario(p, mode, tag, s=None, a=None, at_depth=None):
     return {"samples": samples, "tube": q7["tube"], "errs": errs, "warns": s.warns}
 
 
-def blending(x): return (0 < (x.get("c") or 0) < 0.999) or (0 < (x.get("w") or 0) < 0.999)      # the 120 ms in which the fingers and the hand are moving onto (or off) the instrument
+def blending(x): return (0 < (x.get("c") or 0) < 0.999) or (0 < (x.get("w") or 0) < 0.999) or (x.get("where") == "air" and (x.get("c") or 0) >= 0.999)      # 9 Dec 2026: and the one frame in which the instrument has just left the mouth and the hold on it has not begun to let go (c still 1)
+#      # the 120 ms in which the fingers and the hand are moving onto (or off) the instrument
 
 
 def table(samples, tool, label=None):

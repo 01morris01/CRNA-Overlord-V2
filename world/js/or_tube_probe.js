@@ -165,5 +165,5 @@ export function makeProbe(env) {
     const dirA = (w) => { const o = toA(V(0, 0, 0)), e = toA(w.clone()); return yz(e.sub(o)); };
     return { blade: st.scope.blade, s: st.scope.s, lift: st.scope.lift, lever: st.scope.lever, jaw: st.jaw, U: yz(U), L: yz(L), lips: yz(g.P.lips), seat: yz(g.P.seat), glottis: yz(V(...A.glottis)), tip0: yz(g.tip0), tip: yz(g.tip), hinge: yz(g.pos), h: [+g.h.y.toFixed(4), +g.h.z.toFixed(4)], path, prof, hand, up: dirA(V(0, 0.001, 0)), feet: dirA(V(0, 0, 0.001)), seatS: g.P.seatS, teethS: g.P.teethS };
   }
-  return { morphSweep, settle, frame, tongueClear, section, bladeTeeth, sagittal, figure: () => (env.ctx() ? env.ctx().P : null), teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
+  return { swingLim: () => env.swingLim(), morphSweep, settle, frame, tongueClear, section, bladeTeeth, sagittal, figure: () => (env.ctx() ? env.ctx().P : null), teethCross: () => { settle(); const c = teethCross(); return c && { depth_mm: +((ETT.LEN - c.s) * 1000).toFixed(2), t: c.t }; } };
 }

@@ -69,6 +69,25 @@ With the blade drawn through the upper incisors, a blade that was never carried 
 between the teeth, a sliver of epiglottis shows beside it and the same pose grades 3. No part of the glottis is seen either way. Which grade is
 right for that pose is a question for faculty. Grade 4 is still produced by advancing too far.
 
+## What the full check run then found, and what was done about it (same day)
+
+The first build with these changes (`f00c022`) failed 25 assertions in the wider suite. Each was traced:
+
+| What failed | Cause | What was done |
+|---|---|---|
+| Flat screen: the magnified picture's eye and camera "moved" | The operator's eye is a place over the head, and the head is now lifted with the blade. The count of what the eye sees went with the head; the on-screen camera did not | The on-screen camera now follows the same eye (`or_tube.js opFollow`), so the picture and the count agree and the cord-view grades are unchanged. Holding the eye still in the room was tried first and dropped: the lift then carried the mouth out of the line of sight and two poses lost their epiglottis view |
+| Flat screen: tube "moved" when the blade came out | The check compared room positions; the head settles back when the blade leaves | The check now asks whether the tip moved in the head (0.07 mm) |
+| Miller: "the laryngoscope moves along its handle" read 3.5 mm for 28.5 mm of lift | The check measured the far end of the handle. The blade now also turns as the jaw opens, so that end is not a measure of travel | The check measures the blade's tip (28.5 mm in the room) |
+| Tracked hand (flat page): hand never reached the lips | The check aimed at where the lips were before the head was positioned | The check reads the lips after the head has settled |
+| XR: left wrist drawn 20 mm from the tracked wrist at full lift; 35 of 217 samples held away from the hand | The check's scripted hand held the handle 8 degrees toward the lower incisors. At full lift the mouth as drawn allows about 2 degrees that way (jaw at its limit) | The teeth stay a hard limit. The scripted hand now turns 4 degrees the other way, which the mouth allows. The 8 degree turn is asserted separately as refused: the blade stops at the teeth, the glove stays on the handle, the build reports "the lower teeth stop the blade: the mouth opens no wider", and the drawn hand is then about 13 mm from the tracked hand |
+| XR: lift read 0.89 to 0.97 while "held at full lift"; one frame of a 6.7 mm wrist offset as the tube left the mouth | The scripted hand sat exactly at the lift limit with 1 mm and 1 degree of jitter over a 25 cm lever, so the lift wandered below the limit. The single frame is the instant the tube leaves the mouth, before the hold on it starts to let go | The scripted full lift now goes 6 mm past the stop, as a hand does. That one frame is counted with the 120 ms blend it starts |
+
+**What this means on a headset.** With the blade seated, the mouth lets the blade turn with your hand about 5 to 10 degrees toward the upper
+teeth and 2 to 6 degrees toward the lower teeth (less as you lift). Hold the handle further off than that and the drawn glove stays on the
+handle while your real hand is elsewhere: roughly 3.5 mm apart for every degree refused. Before today the blade followed the hand up to 35
+degrees, through the teeth. Rocking the head with the blade instead was tried and removed: turning the head about its own pivot unseats the
+blade's tip.
+
 ## Not done
 
 - The head pose is a bent surface, not a spine. Whether 15 and 35 degrees and a 45 mm pad are the right numbers needs faculty review.
