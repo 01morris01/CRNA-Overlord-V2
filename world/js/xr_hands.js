@@ -323,7 +323,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
     if (th.kind === 'place') { const ok = hands.direct.act(th.id); if (ok) { h.mode = 'done'; h.closed = true; return true; } return false; }
     if (th.kind === 'press') { hands.direct.act(th.id); h.mode = 'done'; h.closed = true; return true; }
     if (th.kind === 'hold') { const r = hands.direct.hold(th.id); if (r) { h.mode = 'hold'; h.closed = true; return true; } h.mode = 'done'; h.closed = true; return true; }
-    if (th.kind === 'turn') { if (!hands.direct.turnOn(th.id)) return false; h.mode = 'turn'; h.closed = true; h.roll = { q0: h.quat.clone(), last: 0, acc: 0 }; h.axis = turnAxis(th.id); return true; }
+    if (th.kind === 'turn') { if (!hands.direct.turnOn(th.id)) return false; h.mode = 'turn'; h.closed = true; h.roll = { q0: h.quat.clone(), last: 0, acc: 0, dir: 0 }; h.axis = turnAxis(th.id); return true; }
     void held0; return false;
   }
   /** The knob's axis: the horizontal line from the knob to your head (the knobs of the machine face the person standing at it). */
@@ -405,7 +405,7 @@ export function mountXRHands({ world, hands, root, ctrls, say, input = () => nul
       else if (h.mode === 'feed') feedPose('move', h);
       else if (h.mode === 'pull') { const bk = bench(); if (bk && h.pull) bk.pullMove(h.pull, h.point); }
       else if (h.mode === 'turn') { q2.copy(h.quat).multiply(q.copy(h.roll.q0).invert()); const ang = 2 * Math.atan2(q2.x * h.axis.x + q2.y * h.axis.y + q2.z * h.axis.z, q2.w); let dA = ang - h.roll.last; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI; h.roll.last += dA; h.roll.acc += dA;
-        while (Math.abs(h.roll.acc) >= ROLL_STEP()) { const sgn = h.roll.acc > 0 ? 1 : -1; h.roll.acc -= sgn * ROLL_STEP(); h.steps += -sgn; hands.direct.turnBy(h.id, -sgn); if (diag) diag.turnStep({ hand: handName(h.i), id: h.id, steps: -sgn }); } }      // clockwise seen from the front (a negative turn about the axis that points at you) is more
+        while (Math.abs(h.roll.acc) >= ROLL_STEP()) { const sgn = h.roll.acc > 0 ? 1 : -1; if (h.roll.dir && sgn !== h.roll.dir) { h.roll.acc = 0; break; } h.roll.dir = sgn; h.roll.acc -= sgn * ROLL_STEP();      /* A RATCHET (11 Dec 2026, the owner's glasses run: "it doesn't stay, it goes back if I move it at all"; 40 steps logged to open the oxygen): within one hold the knob turns only the way it first turned. Bringing the wrist back does nothing, so you can wind it like a ratchet without letting go; to turn it the other way, let go and take it again. ENGINEERING ASSUMPTION */ h.steps += -sgn; hands.direct.turnBy(h.id, -sgn); if (diag) diag.turnStep({ hand: handName(h.i), id: h.id, steps: -sgn }); } }      // clockwise seen from the front (a negative turn about the axis that points at you) is more
       else if (!h.mode) pokeCheck(h, c0);
       if (h.mode === 'done' && !closed) h.mode = null;
     }

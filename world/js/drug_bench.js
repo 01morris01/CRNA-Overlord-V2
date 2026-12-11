@@ -51,7 +51,14 @@ export function mountBench({ world, hands, api }) {
     const low = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w - 0.03, 0.01, BOARD.d - 0.03), m.lip); low.position.set(0, -0.62, BOARD.cz); g.add(low);
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w, 0.012, 0.11), m.steel); shelf.position.set(0, SHELF_Y - 0.006, SHELF_Z); g.add(shelf); const sp = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w - 0.03, 0.002, 0.09), m.pad); sp.position.set(0, SHELF_Y + 0.001, SHELF_Z); g.add(sp);
     for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, SHELF_Y, 12), m.steel); post.position.set(sx * (BOARD.w / 2 - 0.02), SHELF_Y / 2, SHELF_Z - 0.03); g.add(post); }
-    const front = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w, 0.008, 0.006), m.lip); front.position.set(0, 0.002, BOARD.cz + BOARD.d / 2 - 0.003); g.add(front); g.name = 'drug_cart'; return g; }
+    const front = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w, 0.008, 0.006), m.lip); front.position.set(0, 0.002, BOARD.cz + BOARD.d / 2 - 0.003); g.add(front);
+    g.name = 'drug_cart'; return g; }
+  function addSign(g) { const m = M();
+    // a sign, so that the cart can be found in a headset (11 Dec 2026: the owner looked for the drugs in the airway cart and the emergency cart): words only, on a plate above the shelf
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192; const x = cv.getContext('2d'); x.fillStyle = '#10161c'; x.fillRect(0, 0, 1024, 192); x.fillStyle = '#f4f4f2'; x.font = '600 84px "Inter Tight", system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('DRUGS', 512, 92); x.font = '500 44px "Inter Tight", system-ui, sans-serif'; x.fillStyle = '#b9c0c8'; x.fillText('vials  ·  syringes  ·  labels', 512, 160);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.0825), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); sign.name = 'drug_cart_sign'; sign.position.set(0, SHELF_Y + 0.2, SHELF_Z - 0.03); g.add(sign);
+      for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 8), m.steel); post.position.set(sx * 0.2, SHELF_Y + 0.08, SHELF_Z - 0.032); g.add(post); }
+  }
   const toWorld = (lx, ly, lz) => root.localToWorld(V(lx, ly, lz));
   const quatIn = (basis) => new THREE.Quaternion().setFromRotationMatrix(basis).premultiply(frame.q);
   function placeFrame() { const m = ctx.machine; m.updateMatrixWorld(true); const at = m.localToWorld(V(0.95, 0, 0.75)), stand = m.localToWorld(V(0.02, 0, 1.07));
@@ -72,7 +79,7 @@ export function mountBench({ world, hands, api }) {
   // ---------------------------------------------------------------- laying it out
   function open(opt = {}) { if (!ctx || !api.ctx || !api.C) return false; if (opened) { if (opt.look) look(); else say('The vials, syringes and labels are on the cart top.'); return true; }
     if (!api.makeVial || !api.vialInfo) { say('The vial model is missing: nothing to lay out.', false); return false; }
-    placeFrame(); root = buildCart(); root.position.copy(frame.pos); root.quaternion.copy(frame.q); world.place(root, { at: frame.pos.clone(), room: ctx.room, envI: 0.5, shadow: false }); root.position.copy(frame.pos); root.quaternion.copy(frame.q); root.updateMatrixWorld(true);
+    placeFrame(); root = buildCart(); root.position.copy(frame.pos); root.quaternion.copy(frame.q); world.place(root, { at: frame.pos.clone(), room: ctx.room, envI: 0.5, shadow: false }); root.position.copy(frame.pos); root.quaternion.copy(frame.q); root.updateMatrixWorld(true); addSign(root); root.updateMatrixWorld(true);      /* after the cart is placed: the sign keeps its own picture (a placed thing's materials are given the room's light) */
     const C = api.C, fill = +api.vialInfo.fill_mL || 20, rank = (c) => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
     const shelf = [...C.shelf.values()].filter((d) => d.tier !== 'refused' && d.mgPerMl > 0).sort((a, b) => rank(a.cls) - rank(b.cls) || a.name.localeCompare(b.name));
     const spot = (i) => (i < LOW_N ? [-0.2 + i * PITCH_X, 0.0026, LOW_Z] : [-0.175 + (i - LOW_N) * PITCH_X, SHELF_Y + 0.0026, SHELF_Z]);

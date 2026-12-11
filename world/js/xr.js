@@ -271,7 +271,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (!type) { lastError = 'The session offered no usable reference space.'; try { await s.end(); } catch { /* already gone */ } return false; }
     // The building's loop is handed to three's animation loop BEFORE the session is set: three stops the page's own loop when a
     // session starts, and starting it afterwards would leave both running. Nothing is drawn until the first head pose (covered).
-    kept = { background: scene.background, fog: scene.fog, hidden: [] }; session = s; mode = m; refType = type; baseRef = null; frames = 0; head.ok = false; placed = false; needPlace = true; uncover = false;
+    kept = { background: scene.background, fog: scene.fog, hidden: [] }; session = s; mode = m; refType = type; baseRef = null; frames = 0; head.ok = false; placed = false; needPlace = true; uncover = false; lift0 = null; floorWhy = null; gov = null;
     world.covered = true; world.onXRFrame = frame; world.xrLoop(true); lastSaid = hands.said || ''; notice = ''; noticeT = 0; s.addEventListener('end', ended);
     const pre = diagX ? diagX.beforeSession() : null;      // the resolution and foveation presets (developer mode) are set before three binds the layer
     try { renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType(type); await renderer.xr.setSession(s); }
@@ -314,10 +314,31 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
    *  offsetting the session's reference space. Your real height is kept when the floor is known, unless "Standing" is chosen. */
   function applyPlace() {
     const P = world.P, yaw = world.cam.yaw, right = tmp.set(1, 0, 0).applyQuaternion(head.quat), psi = Math.atan2(-right.z, right.x), theta = yaw + Math.PI - psi;
-    const lift = refType === 'local-floor' && prefs.height !== 'standing' ? 0 : world.eyeHeight - head.pos.y;
+    const lift = liftNow();
     W.makeTranslation(P.x, lift, P.z).multiply(new THREE.Matrix4().makeRotationY(theta)).multiply(new THREE.Matrix4().makeTranslation(-head.pos.x, 0, -head.pos.z)); rigYaw = theta; setRig();
     needPlace = false; placed = true; lastP.set(P.x, 0, P.z); anchorPanels();
   }
+  // THE FLOOR (11 Dec 2026, after the owner's first run in the glasses: "it made my height super high"; his hands were logged at 1.5 to 2.0 m). The glasses' own floor
+  // ('local-floor') is an estimate and was wrong by about half a metre. So the room's floor is put under you by one number, the LIFT (metres added to the device's height), chosen once a session:
+  //   1. a lift you set yourself before (Set floor, saved on this device), if it still gives a believable eye height;
+  //   2. else the device's floor as it is, if your eyes are then between EYE_OK (1.35 to 1.90 m: a standing adult);
+  //   3. else your eyes are put at standing height (the figure's eye height) and the panel says so.
+  // "Set floor" on the case panel: stand straight, press it, and your eyes are at standing height from then on; "Lower me" and "Raise me" move you 2.5 cm a press. All three save.
+  // ENGINEERING ASSUMPTIONS: the 1.35 to 1.90 m window, the 2.5 cm step, and that your eyes belong at the figure's eye height (your own stature is not asked).
+  const EYE_OK = [1.35, 1.9], FLOOR_STEP = 0.025; let lift0 = null, floorWhy = null;
+  const eyeTarget = () => (Number.isFinite(prefs.eyeM) ? prefs.eyeM : world.eyeHeight);
+  function liftNow() { if (lift0 != null) return lift0; const y = head.pos.y, eye = eyeTarget(), floor = refType === 'local-floor';
+    if (prefs.height === 'standing') { lift0 = eye - y; floorWhy = 'standing chosen'; }
+    else if (floor && Number.isFinite(prefs.floorLift) && y + prefs.floorLift > 1.0 && y + prefs.floorLift < 1.95) { lift0 = prefs.floorLift; floorWhy = 'saved'; }
+    else if (floor && y >= EYE_OK[0] && y <= EYE_OK[1]) { lift0 = 0; floorWhy = 'device'; }
+    else { lift0 = eye - y; floorWhy = 'assumed'; say('Your height was set to standing: the glasses gave no usable floor. If it is wrong, stand straight and press Set floor on the panel.'); }
+    if (diagX) diagX.event('floor', { why: floorWhy, deviceEyeM: +y.toFixed(3), liftM: +lift0.toFixed(3), eyeM: +(y + lift0).toFixed(3), refType });
+    return lift0; }
+  function floorTo(lift, why) { if (!session || !placed || !head.ok) return false; lift0 = lift; floorWhy = why; W.elements[13] = lift0; setRig(); if (refType === 'local-floor') { prefs.floorLift = +lift0.toFixed(3); savePrefs(prefs); }
+    if (diagX) diagX.event('floor', { why, deviceEyeM: +head.pos.y.toFixed(3), liftM: +lift0.toFixed(3), eyeM: +(head.pos.y + lift0).toFixed(3), refType }); caseSig = ''; return true; }
+  const setFloor = () => { if (floorTo(eyeTarget() - head.pos.y, 'set')) say(`Floor set: your eyes are at ${eyeTarget().toFixed(2)} m. Lower me and Raise me adjust it.`); };
+  const nudgeFloor = (d) => { if (floorTo((lift0 || 0) + d, 'nudged')) say(`Eye height ${(head.pos.y + lift0).toFixed(2)} m.`); };
+
   /** Tell the session where the room is (W: the device's space to the room's). Every way of moving that is not your own legs ends here. */
   function setRig() { Winv.copy(W).invert(); const p = V3(), q = new THREE.Quaternion(); Winv.decompose(p, q, tmp2);
     renderer.xr.setReferenceSpace(baseRef.getOffsetReferenceSpace(new XRRigidTransform({ x: p.x, y: p.y, z: p.z, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w }))); }
@@ -450,7 +471,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     y += 30; g.fillStyle = 'rgba(255,255,255,.06)'; rr(g, L, y, LW, 262, 18); g.fill(); g.fillStyle = DIM; g.font = FONT(26, 600); g.fillText(m.none ? 'XR' : 'LAST SAID', L + 20, y + 40);
     g.fillStyle = INK; g.font = FONT(40); const saidText = m.none ? 'You can look round from here. A case is started from a pre-op bay: the button on the right takes you there.' : m.sheet ? 'The case has ended. The debrief is a flat panel: leave XR to read it.' : m.said || (m.started ? '' : m.brief || '');
     wrap(g, saidText, LW - 40, 4).forEach((l, i) => g.fillText(l, L + 20, y + 92 + i * 48)); y += 262;      // the box is 262 high (it was 300) so that the speed buttons can be as tall as the place buttons (8 Dec 2026)
-    y += 18; g.font = FONT(30); g.fillStyle = m.notice ? WARM : DIM; wrap(g, m.notice || (m.none ? '' : 'Point at a thing, a floor disc or a button here; trigger or pinch to select.'), LW, 3).forEach((l, i) => g.fillText(l, L, y + 30 + i * 38)); y += 3 * 38 + 14;
+    y += 18; g.font = FONT(30); g.fillStyle = m.notice ? WARM : DIM; wrap(g, m.notice || (m.none ? '' : 'Pinch to select. Pinch on nothing puts down what you hold. Pinch an empty part of a panel and drag to move it.'), LW, 3).forEach((l, i) => g.fillText(l, L, y + 30 + i * 38)); y += 3 * 38 + 14;
     if (!m.none && periop.views) { const n = periop.views.length, gap = 10, bw = (LW - gap * (n - 1)) / n; periop.views.forEach(([k, name], i) => button(L + i * (bw + gap), y, bw, 96, name.split(' ')[0], () => go(k), { on: m.place === k, px: 32, sub: name.split(' ').slice(1).join(' ') || null, id: 'place:' + k })); }
     y += 96 + 18;
     // the case clock's speed (the page's own buttons: [data-speed] is C.setSpeed(n), 1x 2x 4x 8x) and its pause button, clicked through the page's own elements so that it is the same call as on the flat page
@@ -460,8 +481,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     button(L, ph - 36 - 84, 168, 84, 'Leave XR', () => { leave(); }, { px: 30, id: 'leave' });
     if (m.end) button(L + 180, ph - 36 - 84, 200, 84, endArmed ? 'Press again' : m.endLabel || 'End the case', () => endCase(), { px: 30, on: !!endArmed, id: 'end' });
     if (diagX) button(L + 392, ph - 36 - 84, 168, 84, 'Diagnostics', () => { diagX.toggle(); caseSig = ''; }, { px: 30, on: diagX.open, id: 'diag' });      // the diagnostics panel (js/xr_diag.js)
-    if (anyPinned()) button(L, ph - 36 - 84 - 76, LW, 62, 'Put the panels back', () => unpinAll(), { px: 28, id: 'unpin' });
-    else { g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Pinch an empty part of a panel and drag to move it. Experimental. Not in XR, or not checked here: the machine checkout and carts, typing, speech.', LW, 2).forEach((l, i) => g.fillText(l, L, ph - 36 - 84 - 34 + i * 28)); }
+    { const fy = ph - 36 - 84 - 76, pin = anyPinned(), n = pin ? 4 : 3, gap = 8, bw = (LW - gap * (n - 1)) / n;      // the floor (see liftNow) and, when a panel has been moved, the panels' undo
+      button(L, fy, bw, 62, 'Set floor', () => setFloor(), { px: 26, id: 'floor:set' }); button(L + (bw + gap), fy, bw, 62, 'Lower me', () => nudgeFloor(-FLOOR_STEP), { px: 26, id: 'floor:down' }); button(L + 2 * (bw + gap), fy, bw, 62, 'Raise me', () => nudgeFloor(FLOOR_STEP), { px: 26, id: 'floor:up' });
+      if (pin) button(L + 3 * (bw + gap), fy, bw, 62, 'Panels back', () => unpinAll(), { px: 26, id: 'unpin' }); }
     // ---- right column: the steps
     g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(RX - 22, 40, 2, ph - 80); let ry = 44;
     if (m.none || m.sheet) { g.fillStyle = DIM; g.font = FONT(36); wrap(g, m.sheet ? 'The debrief is not shown here: leave XR to read it.' : 'No case is running. Go to the pre-op bay to start one, or leave XR.', RW, 4).forEach((l, i) => g.fillText(l, RX, ry + 60 + i * 46));
@@ -542,13 +564,26 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (s.move) { dragEnd(s); return; } if (puck && puck.i === i) { puckUp(i); return; }
     if (s.grab) { hands.rayUp(); return; } if (lost || !session) return;
     const h = point(); if (diagX && !(h && h.type === 'panel' && h.P === diagX.panel)) diagX.event('ray-select', { hand: c && c.src ? c.src.handedness : null, hit: h ? h.type : null, id: h ? (h.id || (h.type === 'panel' ? ((h.P || casePanel).rows[h.row] || {}).id : h.k) || null) : null, distM: h && h.d ? +h.d.toFixed(2) : null, holding: hands.held ? hands.held.id : null }, !h && !hands.held);      // for the log: a select by ray, and whether it was on anything
-    if (!h) { if (hands.held) hands.pick(); return; }
+    if (!h) { if (hands.held) putDown(i); return; }
     if (h.type === 'panel') { const row = (h.P || casePanel).rows[h.row]; if (row) { try { row.fn(); } catch (e) { console.warn('xr: panel', e); } caseSig = ''; } return; }
     if (h.type === 'marker') { if (hands.held && hands.pointed()) hands.pick(); else go(h.k); return; }
     const before = hands.held; hands.pick();
     if (hands.held && hands.held !== before) hands.carryOn(c.grip.visible ? c.grip : c.ray, c.grip.visible ? [0, 0, 0] : [0, 0, -0.06]);      // what you took rides on the hand that took it
     flatGuard();
   }
+  /** A pinch (or trigger) on nothing while something is in your hand PUTS IT DOWN (11 Dec 2026: on the glasses the mask and the laryngoscope "stuck to my hand"; the only way back was a button on the panel).
+   *  If the ray passes near a ringed place that takes the thing (within 12 cm, or a fifth of the distance), it goes there; otherwise it goes back where it lives. Not when a tracked hand itself holds something (its own opening decides that).
+   *  Not modeled: setting a thing down on any surface. ENGINEERING ASSUMPTION: the 12 cm. */
+  function putDown(i) { const c = ctrls[i]; if (!hands.held) return; if (xh && ctrls.some((q) => xh.active(q.i))) { hands.pick(); return; }
+    const r = c && c.src && c.ray.visible ? rayOf(c) : null; let best = null;
+    if (r) for (const mk of hands.marks()) { if (mk.kind !== 'place' || mk.far) continue; const along = tmp.copy(mk.at).sub(r.origin).dot(r.direction); if (along < 0.05) continue; const off = Math.sqrt(r.distanceSqToPoint(mk.at)); if (off < Math.max(0.12, along * 0.2) && (!best || off < best.off)) best = { id: mk.id, off }; }
+    const id = hands.held.id; if (best && hands.direct.act(best.id) && !(hands.held && hands.held.id === id)) { if (diagX) diagX.event('put-down', { thing: id, to: best.id, offMm: Math.round(best.off * 1000) }); return; }
+    hands.back(); say('Put back where it lives.'); if (diagX) diagX.event('put-down', { thing: id, to: 'home' }); }
+  /** In a headset a press on the patient monitor takes a blood pressure now (on the flat page it enlarges the monitor, which a headset cannot show). The reading is the engine's own pressure at this moment, at once: a real cuff takes about half a minute (not modeled). */
+  world.xrMonitorPress = () => { const C = periop && periop.case; if (!C || !C.cuffNow) { say('No case is running.'); return; } const n = C.cuffNow(); say(n ? `Blood pressure ${n.sbp}/${n.dbp}, mean ${n.map}.` : 'The blood pressure cuff is not on the patient yet.'); };
+  /** The drug cart's top (js/drug_bench.js) is laid out as soon as a case runs in a headset: the way to it on the flat page is a sheet a headset cannot show, and the spot on the machine that opens it has no sign. */
+  let benchT = 0; function benchOut(dt) { benchT -= dt; if (benchT > 0 || !ctx) return; benchT = 1; try { const k = periop && periop.kits && periop.kits.find((q) => q.name === 'drugs'), b = k && k.bench; if (b && !b.opened && periop.case) b.open(); } catch (e) { console.warn('xr: drug cart', e); } }
+
   /** A select can open one of the page's flat panels (the drug drawer, the machine sheet, the full-screen monitor, a station).
    *  None of them is visible in a headset, and an open one would stop the hands. Close it and say so. */
   function flatGuard() {
@@ -559,15 +594,28 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (world.covered && placed && !uncover) world.covered = false;
   }
 
+  // ------------------------------------------------------------------ picture size that follows the frame rate (11 Dec 2026)
+  // The owner's first run in the glasses logged 8 to 12 frames a second at 1920 x 1200 an eye. Whether the processor or the graphics chip is the limit cannot be read on the device (no GPU timer), so this TRIES: when the
+  // median frame over 3 s is longer than SLOW it asks the browser to draw each eye into a smaller part of the same picture (XRView.requestViewportScale; nothing is rebuilt), one step at a time down to MIN. If a step did not make
+  // frames at least 8% shorter, the limit is not the picture's size: the step is taken back and no more are tried this session. It never goes back up by itself (a picture that changes size back and forth is worse).
+  // ENGINEERING ASSUMPTIONS: 30 ms, the 0.85 / 0.72 steps, 8%. Recorded in the log as 'view-scale'.
+  const GOV = { slow: 30, steps: [1, 0.85, 0.72], win: 3 }; let gov = null;
+  function govern(dt, vp) { if (!gov) gov = { k: 0, t: 0, ms: [], last: performance.now(), base: null, locked: false, settle: 0 }; const now = performance.now(), ms = now - gov.last; gov.last = now;
+    const sc = GOV.steps[gov.k]; if (gov.k > 0) gov.used = true; if (gov.used) for (const v of vp.views) { if (v.requestViewportScale) v.requestViewportScale(sc); }      /* asked every frame once a step has been taken, so that a step taken back is asked for too */
+    if (gov.locked || !placed) return; if (gov.settle > 0) { gov.settle -= ms / 1000; return; } gov.ms.push(ms); gov.t += ms / 1000; if (gov.t < GOV.win) return;
+    const med = gov.ms.sort((a, b) => a - b)[gov.ms.length >> 1]; gov.ms = []; gov.t = 0; const can = vp.views[0] && !!vp.views[0].requestViewportScale;
+    if (gov.base != null) { const better = med < gov.base * 0.92; if (diagX) diagX.event('view-scale', { scale: sc, medianMs: +med.toFixed(1), beforeMs: +gov.base.toFixed(1), kept: better }); if (!better) { gov.k--; gov.locked = true; return; } gov.base = null; }
+    if (med > GOV.slow && can && gov.k < GOV.steps.length - 1) { gov.base = med; gov.k++; gov.settle = 1; } }
+
   // ------------------------------------------------------------------ every XR frame (before the building steps and draws)
   function frame(dt, f) {
     if (!session) return; frames++; t += dt; if (diagX) diagX.frame(dt);      // first: the diagnostics time the frame from here
     if (uncover) { world.covered = false; uncover = false; }
-    if (f && baseRef) { const vp = f.getViewerPose(baseRef); if (vp) { const p = vp.transform.position, o = vp.transform.orientation; head.pos.set(p.x, p.y, p.z); head.quat.set(o.x, o.y, o.z, o.w); head.ok = true; } }
+    if (f && baseRef) { const vp = f.getViewerPose(baseRef); if (vp) { govern(dt, vp); const p = vp.transform.position, o = vp.transform.orientation; head.pos.set(p.x, p.y, p.z); head.quat.set(o.x, o.y, o.z, o.w); head.ok = true; } }
     if (needPlace && head.ok) { const first = !placed; applyPlace(); if (first) uncover = true; }      // the next frame is the first one drawn from the place
     else { syncGame(); moveFrame(dt); }
     for (const c of ctrls) { c.line.visible = !!c.src && c.i === active; c.palm.visible = !!c.src && c.grip.visible && !(xh && xh.drawn(c.i)); }
-    reclassify(); if (xh) xh.frame(dt);
+    reclassify(); if (xh) xh.frame(dt); benchOut(dt); if (perfX && perfX.tick) perfX.tick();
     if ((!ctrls[active] || !ctrls[active].src) && !sel) { const o = ctrls.findIndex((q) => q.src); if (o >= 0) active = o; }
     const h = point(), c = ctrls[active]; if (sel && sel.move) dragFrame(sel);
     // a knob in the hand: sweeping the ray sideways turns it
@@ -608,9 +656,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     hand: (h) => handState(h === 'left' ? 'left' : 'right'),
     /** Your hands drawn and what they take hold of (js/xr_hands.js): its state, for checks. */
     get xrHands() { return xh; }, get diag() { return diagX; }, get perf() { return perfX; }, openFlatDiag,
-    get presenting() { return !!session || ending; }, get session() { return session; },
+    get presenting() { return !!session || ending; }, get notice() { return notice; }, perf: () => (perfX ? perfX.state() : null), get session() { return session; },
     on(fn) { listeners.push(fn); return () => listeners.splice(listeners.indexOf(fn), 1); },
-    setPref(k, v) { prefs[k] = v; savePrefs(prefs); if (session && k === 'room') setRoom(roomShownFor(seeThrough)); if (session && k === 'height') needPlace = true; },
+    setPref(k, v) { prefs[k] = v; savePrefs(prefs); if (session && k === 'room') setRoom(roomShownFor(seeThrough)); if (session && k === 'height') { lift0 = null; needPlace = true; } },
     /** A point of the room in the device's own (untransformed) space, and back: for the emulated check, which has to put a controller somewhere. */
     toDevice: (p) => V3().fromArray(p).applyMatrix4(Winv).toArray(), fromDevice: (p) => V3().fromArray(p).applyMatrix4(W).toArray(), rigQuaternion: () => new THREE.Quaternion().setFromRotationMatrix(W).toArray(), deviceHead: () => head.pos.toArray(),
     /** For checks and for the device test: what is running and what is on the panels. */
@@ -632,6 +680,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     rayRow(i) { return rayRow(i); },
     /** For the emulated check: a point of a panel in the room (lx, ly in meters from its middle), a floor step along a made-up ray (the emulator's extra source has no pose), and the panels' own undo. */
     panelAt(name, lx = 0, ly = 0) { if (!root) return null; const m = name === 'vitals' ? vitMain.mesh : name === 'ventilator' ? world.scene.getObjectByName('xr_vent_panel') : casePanel.mesh; if (!m) return null; m.updateWorldMatrix(true, false); return m.localToWorld(V3(lx, ly, 0)).toArray(); },
+    viewScale: () => (gov ? { scale: GOV.steps[gov.k], locked: gov.locked } : null), setFloor, nudgeFloor, floor: () => ({ why: floorWhy, liftM: lift0, eyeM: head.ok && lift0 != null ? head.pos.y + lift0 : null, deviceEyeM: head.ok ? head.pos.y : null }), putDown,
     testStep(o, d) { return floorStep(new THREE.Ray(V3().fromArray(o), V3().fromArray(d).normalize()), 'test'); }, unpinAll,
     rowAt(id) { if (!root) return null; const r = casePanel.rows.find((q) => q.id === id); if (!r) return null; casePanel.mesh.updateWorldMatrix(true, false); return casePanel.mesh.localToWorld(V3(((r.x + r.w / 2) / PANEL.pw - 0.5) * PANEL.w, (0.5 - (r.y + r.h / 2) / PANEL.ph) * PANEL.h, 0)).toArray(); },
   };

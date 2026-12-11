@@ -87,7 +87,7 @@ export async function mountAirway({ world, hands, periop, machine }) {
     end() { if (bagState.squeezing && M()) M().squeezeEnd(); bagState.squeezing = null; ctx = null; C = null; things = null; kit.things = null; if (inRoom) home(true); setBag(REST_FILL, 0); if (stock) stock.visible = true; },
     update() { if (!ctx || !C) return; const s = C.runner.snapshot(), held = hands && hands.held, A = M(), masked = !!(A && A.masked);
       if (ctx.machine && ctx.machine !== mach) { mach = ctx.machine; fitBag(mach); }
-      const face = onFace && ctx.P ? faceAt() : null, atHead = !!face && cam.getWorldPosition(tmpV).distanceTo(face) < 1.05; if (atHead) bagToHand(); else bagToArm(mach);
+      const face = onFace && ctx.P ? faceAt() : null, atHead = !!face && cam.getWorldPosition(tmpV).distanceTo(face) < 1.05; if (atHead && !world.xrOn) bagToHand(); else bagToArm(mach);      /* in a headset the bag stays on the machine's bag arm, where your own hand can reach it: a bag fixed in front of your eyes followed you round the room (owner's glasses run, 11 Dec 2026) */
       // the mask where the record says it is: on the face while the case has it on, home otherwise (unless it is in your hand)
       if (!(held && things && held === things.mask)) { const want = masked && s.airwayDevice === 'mask' && !s.intubationInProgress; if (want && !onFace && ctx.P) toFace(); else if (!want && onFace) home(); }
       // the bag

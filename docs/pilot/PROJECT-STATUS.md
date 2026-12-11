@@ -6,7 +6,17 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 
 ---
 
-## 0. Update, 10 December 2026 (newest)
+## 0. Update, 11 December 2026 (newest): the first run in the glasses
+
+The owner ran the operating room in the glasses for the first time (staging `0f577e5`, log `BKR-114` in `C:\overlord-staging-data\xr-diag`, 11.5 minutes, closed session). His words: "We're actually going in the right direction." This is a physical-device result; it is not visual acceptance and not faculty review.
+
+Measured on the device: 12.7 frames a second over the run (24 at first, 8 to 12 once the case ran), 117 interaction attempts of which 112 were logged as failed, hands lost for most of the session (one hand out of view), hands 1.5 to 2.0 m above the floor when pointing (the device's floor was wrong by roughly half a metre).
+
+Changed in answer (emulated checks only, `tools/xr_owner1_check.py` 18 of 18; the table is in `docs/pilot/AURA-TEST.md`): the floor (automatic standing height, Set floor, Lower me, Raise me, saved); the drug cart laid out by itself with a sign; a pinch on nothing puts down what you hold; the reservoir bag stays on the machine; the oxygen knob is a ratchet; a press on the monitor takes a blood pressure; the pool's mirror is no longer drawn in the operating room; hidden rooms' textures are freed per room; the picture is drawn smaller when frames are long and that helps.
+
+Still open from the run: the airway and emergency carts' drawers in the headset; setting things down on surfaces; taking things from further away; the simulation's slow motion below 20 frames a second; whether the frame rate on the device is now usable (needs the next run).
+
+## 0-prev. Update, 10 December 2026
 
 **Fourth round, same day (owner: movable screens by ray, legs that correspond with the game, movement with the XREAL puck).**
 `world/js/xr.js`: panels are dragged by a held pinch on an empty part and stay where put; the game's position, facing and place follow

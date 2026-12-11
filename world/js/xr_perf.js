@@ -46,7 +46,7 @@ function signature(mt) {
 const WHICH = (() => { try { const v = new URLSearchParams(location.search).get('xrperf'); if (v == null) return { refl: true, cheap: true, merge: true, light: true, tex: true }; const l = v.split(','); return { refl: l.includes('refl'), cheap: l.includes('cheap'), merge: l.includes('merge'), light: l.includes('light'), tex: l.includes('tex') }; } catch { return { refl: true, cheap: true, merge: true, light: true, tex: true }; } })();
 
 export function createXRPerf({ world, getRoom = () => (world.P && world.P.room) || null }) {
-  let on = false; const hiddenRefl = [], stats = { reflectorsHidden: 0, hiddenReason: null, cheapMaterials: 0, merged: null, lift: null, texCapped: null, texFreed: null };
+  let on = false, lastRoom, roomAt = 0, freedFor; const hiddenRefl = [], stats = { reflectorsHidden: 0, hiddenReason: null, cheapMaterials: 0, merged: null, lift: null, texCapped: null, texFreed: null };
   
   function reflectors() { const out = []; world.scene.traverse((o) => { if (o.isReflector) out.push(o); }); return out; }
   function hideReflectors() {
@@ -116,8 +116,12 @@ export function createXRPerf({ world, getRoom = () => (world.P && world.P.room) 
   }
   let freeT = 0;
   return {
-    sessionStart({ seeThrough = false } = {}) { on = true; if (seeThrough && WHICH.light && world.xrLift) { world.xrLift(AMB_AR, EXP_AR); stats.lift = [AMB_AR, EXP_AR]; } if (WHICH.refl) hideReflectors(); if (WHICH.merge) { try { mergeStatic(); } catch (err) { console.warn('xr perf: merge failed', err); } } if (WHICH.cheap && world.setXRCheap) stats.cheapMaterials = world.setXRCheap(true); if (WHICH.tex) { try { capTextures(); } catch (err) { console.warn('xr perf: textures', err); } clearTimeout(freeT); freeT = setTimeout(() => { try { if (on) freeHidden(); } catch (err) { console.warn('xr perf: free', err); } }, 2500); } },
-    sessionEnd() { on = false; clearTimeout(freeT); clearTimeout(capT); uncapTextures(); freed.clear(); stats.texFreed = null; if (world.xrLift) world.xrLift(1, 1); stats.lift = null; restoreReflectors(); unmerge(); if (world.setXRCheap) world.setXRCheap(false); stats.cheapMaterials = 0; },
+    sessionStart({ seeThrough = false } = {}) { on = true; if (seeThrough && WHICH.light && world.xrLift) { world.xrLift(AMB_AR, EXP_AR); stats.lift = [AMB_AR, EXP_AR]; } if (WHICH.refl) hideReflectors(); if (WHICH.merge) { try { mergeStatic(); } catch (err) { console.warn('xr perf: merge failed', err); } } if (WHICH.cheap && world.setXRCheap) stats.cheapMaterials = world.setXRCheap(true); if (WHICH.tex) { try { capTextures(); } catch (err) { console.warn('xr perf: textures', err); } freedFor = undefined; } },
+    /** Each frame: the pool is judged again when the room you are in changes. Until 11 Dec 2026 it was judged once, when the session began; the launch screen begins the session at the entrance (which sees the pool) and then takes you to the operating room, so the pool's mirror, and with it the whole building a second time, was drawn for the rest of the session (30 of 91 ms a frame in the emulated profile, and every material's program looked up twice a frame). */
+    tick() { if (!on) return; const r = getRoom(), now = performance.now(); if (r !== lastRoom) { lastRoom = r; roomAt = now; if (WHICH.refl) { restoreReflectors(); hideReflectors(); } }
+      // the GPU copies of textures that only hidden things use are freed once you have been in a room for 4 s, and again for each room you go to. It was done once, 2.5 s after the session began: with the launch screen that is while you are still at the entrance, so the operating room's own textures were freed just before you arrived and had to be sent again while you looked at it ("dark, or nothing there, and then it loads": owner, 11 Dec 2026)
+      if (WHICH.tex && freedFor !== r && now - roomAt > 4000) { freedFor = r; try { freeHidden(); } catch (err) { console.warn('xr perf: free', err); } } },
+    sessionEnd() { on = false; lastRoom = undefined; clearTimeout(freeT); clearTimeout(capT); uncapTextures(); freed.clear(); stats.texFreed = null; if (world.xrLift) world.xrLift(1, 1); stats.lift = null; restoreReflectors(); unmerge(); if (world.setXRCheap) world.setXRCheap(false); stats.cheapMaterials = 0; },
     state() { return { on, which: WHICH, ...stats }; },
   };
 }

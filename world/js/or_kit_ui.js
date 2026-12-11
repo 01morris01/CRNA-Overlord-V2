@@ -154,10 +154,12 @@ export async function mountOrKitUI({ world, hands, periop, machine }) {
     return null; }
 
   // ------------------------------------------------------------------ the carts in the room
+  /** In a headset a cart's drawers (flat sheets of the page) cannot be shown. Say so, and say where the drugs are: laid out on the drug cart beside the machine. */
+  function xrCart(name) { const bn = benchOf(); if (bn && !bn.opened) bn.open(); hands.say(`${name}'s drawers are not built for the headset yet. The vials, syringes and labels are on the small cart to the right of the anesthesia machine.`); }
   function cartThings() { const cl = ctx.clinical, room = ctx.room, P = cl && cl.pieces ? Object.entries(cl.pieces) : [], find = (re) => (P.find(([n, k]) => re.test(n) && k.userData.room === room) || [])[1];
     const sup = find(/^eq_supply_cart/), em = find(/^eq_emergency_cart/), m = ctx.machine;
-    if (sup) things.push(hands.add({ id: 'cart:airway', group: 'case', kind: 'press', obj: sup, reach: 3.0, whileHolding: false, label: 'Airway cart', verb: 'Open it', use: () => open('airway') }));
-    if (em) things.push(hands.add({ id: 'cart:emergency', group: 'case', kind: 'press', obj: em, reach: 3.8, whileHolding: false, label: 'Emergency cart: difficult airway, code, MH', verb: 'Open it', use: () => open('emergency') }));
+    if (sup) things.push(hands.add({ id: 'cart:airway', group: 'case', kind: 'press', obj: sup, reach: 3.0, whileHolding: false, label: 'Airway cart', verb: 'Open it', use: () => (world.xrOn ? xrCart('The airway cart') : open('airway')) }));
+    if (em) things.push(hands.add({ id: 'cart:emergency', group: 'case', kind: 'press', obj: em, reach: 3.8, whileHolding: false, label: 'Emergency cart: difficult airway, code, MH', verb: 'Open it', use: () => (world.xrOn ? xrCart('The emergency cart') : open('emergency')) }));
     if (m) { const at = new THREE.Vector3(0.4, 0.66, 0.3); things.push(hands.add({ id: 'cart:drugs', group: 'case', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.12, reach: 1.8, whileHolding: false, label: 'Drug drawer', verb: 'Open it', use: () => { const bn = benchOf(); if (world.xrOn && bn) bn.open(); else open('drugs'); } })); } }      // in a headset the flat sheet cannot be seen: the drawer lays the cart top out instead
 
   const kit = { name: 'orKitUI', open, close, get tab() { return tab; },

@@ -50,7 +50,7 @@ export function mountMonitorBig({ world, hands, clinical, layer }) {
   function register() {
     const cl = clinical(); if (!cl || !cl.has || !cl.screenIn || !hands) return false;
     for (const room of ROOMS) for (const [kind, word] of [['monitor', 'Patient monitor'], ['vent', 'Ventilator display']]) { const mesh = cl.screenIn(kind, room); if (!mesh) continue;
-      api.things.push(hands.add({ id: `bigscreen:${kind}@${room}`, group: 'room', kind: 'press', obj: mesh, reach: 5, label: word, verb: 'Enlarge', when: () => world.P.room === room, mark: () => !!(cl.live && (cl.live.room || 'or') === room), use: () => { open(); return true; } })); }
+      api.things.push(hands.add({ id: `bigscreen:${kind}@${room}`, group: 'room', kind: 'press', obj: mesh, reach: 5, label: word, verb: () => (world.xrOn && kind === 'monitor' ? 'Take a blood pressure now' : 'Enlarge'), when: () => world.P.room === room, mark: () => !!(cl.live && (cl.live.room || 'or') === room), use: () => { if (world.xrOn && kind === 'monitor' && world.xrMonitorPress) { world.xrMonitorPress(); return true; } open(); return true; } })); }
     return true;
   }
   let registered = register();

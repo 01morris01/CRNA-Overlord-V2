@@ -172,6 +172,8 @@ export async function createCase(entry, { sequence = 'standard', co2 = 'stores',
   C.airwayConfirmed = () => snap().airwayDevice === 'intubated' && ['etco2', 'chest', 'breath', 'epigastric', 'mist', 'secure'].some((id) => C.done[id]);
   if (kind === 'emergence') { Object.assign(C.mon, { spo2: true, nibp: true, ecg: true }); for (const id of ['ppe', 'timeout', 'spo2', 'nibp', 'ecg', 'baseline', 'tube', 'cuff', 'circuit', 'secure', 'eyes']) mark(id, 'in place when the case was handed to you'); }
   const cuff = () => { const s = snap(); C.nibp = { sbp: Math.round(s.sbp), dbp: Math.round(s.dbp), map: Math.round(s.map), t: T() }; C.nibpAt = T(); return C.nibp; };
+  /** A blood pressure taken now, when asked (the monitor's own start key; in a headset a press on the monitor: js/xr.js). Null when the cuff is not on. The reading is immediate: a real cuff's half minute is not modeled. */
+  C.cuffNow = () => (C.mon.nibp ? cuff() : null);
   const vitals = (s = snap()) => `HR ${Math.round(s.hr)}, SpO2 ${Math.round(s.spo2)}%, BP ${C.nibp ? C.nibp.sbp + '/' + C.nibp.dbp : 'not yet measured'}` + (s.capnogramPresent ? `, EtCO2 ${Math.round(s.etco2)}` : '');
   const intubated = () => snap().airwayDevice === 'intubated', drugGiven = (names) => C.given.filter((g) => names.includes(g.drug));
   // Tube position checks read the engine at that moment: is the tube in, and is any breath (ventilator, bag or the patient's own) moving gas?

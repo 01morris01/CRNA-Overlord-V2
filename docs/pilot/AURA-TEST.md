@@ -2,6 +2,25 @@
 
 8 December 2026. Everything described here was built and checked in an EMULATOR (IWER, `tools/xr_diag_check.py`). Nothing has been seen on a device. Four things stay separate: **emulated result** (the check), **physical-device result** (none yet), **your visual acceptance** (none), **faculty review** (none). The numbers the diagnostics show on the glasses are the first physical-device results.
 
+## After the first run in the glasses (11 December 2026)
+
+The owner ran staging `0f577e5` in the glasses for 11.5 minutes (log `BKR-114`, a closed session, hands and floor granted). This is the first PHYSICAL-DEVICE result for the operating room. What the log and the owner's words showed, and what was changed. Everything changed is checked in the EMULATOR only (`tools/xr_owner1_check.py`, 18 of 18); none of it has been seen in the glasses yet.
+
+| What happened in the glasses | What was found | What was changed |
+|---|---|---|
+| "It made my height super high" | The glasses' own floor was wrong: hands were logged 1.5 to 2.0 m up when pointing at a panel. | Your eyes are put at standing height when the device's floor gives an eye height outside 1.35 to 1.90 m. The panel has **Set floor** (stand straight, press it), **Lower me** and **Raise me** (2.5 cm a press). What you set is saved on the glasses. |
+| "There's no drugs to pull up" | The drug cart's top (vials, syringes, labels, drawn up by hand) existed but was opened from an unmarked spot on the machine. The airway and emergency carts open flat sheets that a headset cannot show: 34 presses on them did nothing visible. | The drug cart is laid out by itself beside the machine, with a DRUGS sign over it. The two carts now say where the drugs are. Their own drawers are still not built for the headset. |
+| "It stays in my hand", "I couldn't drop that or put it back" | A thing taken with the ray rode on the hand until a ringed place was hit; the only way back was a button on the panel. | A pinch on nothing puts it back where it lives. A pinch whose ray passes within 12 cm of a ringed place puts it there. Setting a thing down on any surface is not modeled. |
+| "A gray bag ... follows you around the room" | With the mask on, the flat page shows the reservoir bag in front of your eyes; the headset did the same. | In a headset the bag stays on the machine's bag arm. |
+| The oxygen knob "doesn't stay", "takes too much time" | 40 knob steps were logged to open the oxygen: the wrist coming back turned it back. | Within one hold the knob turns only the way it first turned (a ratchet). To turn it the other way, let go and take it again. |
+| "No way to press a button to run a blood pressure" | The monitor was pressed three times; in a headset that opened a flat screen and closed it again. | A press on the patient monitor takes a blood pressure now and reads it out on the panel. The reading is immediate (a real cuff's half minute is not modeled). |
+| "Buggy or laggy", "some areas would lag" | 24 frames a second at first, 8 to 12 once the case ran (72 Hz display, 1920 x 1200 an eye). In the emulated profile the courtyard pool's mirror was drawing the whole building a second time for the whole session: it was judged once, at the entrance, where the session now begins. | The mirror is judged again whenever the room changes (emulated, 4x CPU throttle: 91 to 42 ms a frame). If frames are still longer than 30 ms the picture is drawn smaller in two steps (0.85, 0.72), and a step that does not help is taken back. |
+| "Dark, or there's nothing there and then it loads" | Textures of hidden rooms were freed 2.5 s after the session began, which with the launch screen is before you reach the operating room. | They are freed after 4 s in a room, for the room you are in. Not confirmed as the cause: it needs the next run. |
+
+Not changed yet, from the same run: the ECG leads and other things can only be taken from within their reach (about 1.5 m); things cannot be set down on a surface; the laryngoscopy could not be tried because the drugs could not be given; the simulation runs slow when frames are longer than 50 ms (the step is capped).
+
+What the next log will show that this one could not: an event `floor` (the device's eye height and the correction), `put-down`, and `view-scale` (whether a smaller picture made frames shorter, which says whether the graphics chip or the processor is the limit).
+
 ## The front door (10 December 2026, after the owner's first run stayed on the flat page)
 
 The owner opened staging on the glasses and got a web page in a window. The server holds no XR log from that run, so no immersive session
