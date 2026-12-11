@@ -133,6 +133,8 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
   const lossTotalS = () => (loss.ms + ['left', 'right'].reduce((a, h) => a + (lossOpen[h] ? performance.now() - lossOpen[h].at : 0), 0)) / 1000;
 
   // ---------------------------------------------------------------- the numbers
+  /** Where the frame's time went since the last sample, in ms a frame (js/institute.js perfSplit): xr = reading the head and hands and the XR panels, step = the room's own frame (its parts in `parts`), render = the draw calls as the page sees them. Reset on each read. */
+  function splitNow() { const p = world.perfSplit; if (!p || !p.n) return null; const n = p.n, o = { xr: r2(p.xr / n), step: r2(p.step / n), render: r2(p.render / n), parts: {} }; for (const k in p.kits) { const v = p.kits[k] / n; if (v >= 0.05) o.parts[k] = r2(v); } p.n = 0; p.xr = p.step = p.render = 0; p.kits = {}; return o; }
   function measure() {
     const st = stats(), xr = getXR(), xh = getHands(); const L = layerInfo(), hp = heap();
     const gpuMs = gpu.ms.filter((q) => q[0] > performance.now() - 10000).map((q) => q[1]);
@@ -143,7 +145,7 @@ export function mountXRDiag({ world, hands, root, getXR, getHands, say = () => {
       handsL: !!left.tracked, handsR: !!right.tracked, jointsL: sm.some((s) => s.hand === 'left' && s.ok), jointsR: sm.some((s) => s.hand === 'right' && s.ok) };
   }
   function takeSample() {
-    const m = measure(), st = m.fps; samples.push({ t: nowT(), fps: r1(st.fps), low1: r1(st.low1), worstMs: r1(st.worst), stalls: st.stalls, medianMs: r1(st.median), cbMs: r2(st.cbMean), cbMax: r1(st.cbMax), renderMs: r2(st.rMean), gpuMs: r2(m.gpuMs), calls: m.calls, tris: m.tris, passes: m.passes, geometries: m.geometries, textures: m.textures, programs: m.programs, heapMb: m.heap ? m.heap.usedMb : null, L: m.handsL ? 1 : 0, R: m.handsR ? 1 : 0, lossN: loss.n, lossS: r1(lossTotalS()), fails: fails.n, fb: m.layer.fbW ? m.layer.fbW + 'x' + m.layer.fbH : null });
+    const m = measure(), st = m.fps; samples.push({ t: nowT(), fps: r1(st.fps), low1: r1(st.low1), worstMs: r1(st.worst), stalls: st.stalls, medianMs: r1(st.median), cbMs: r2(st.cbMean), cbMax: r1(st.cbMax), renderMs: r2(st.rMean), gpuMs: r2(m.gpuMs), calls: m.calls, tris: m.tris, passes: m.passes, geometries: m.geometries, textures: m.textures, programs: m.programs, heapMb: m.heap ? m.heap.usedMb : null, L: m.handsL ? 1 : 0, R: m.handsR ? 1 : 0, lossN: loss.n, lossS: r1(lossTotalS()), fails: fails.n, fb: m.layer.fbW ? m.layer.fbW + 'x' + m.layer.fbH : null, split: splitNow() });
     if (samples.length > MAX_SAMPLES) { const keep = samples.filter((_, i) => i % 2 === 0); samples.length = 0; samples.push(...keep); }
   }
   // ---------------------------------------------------------------- the panel's fields: every one is a value or "unavailable: <reason>"

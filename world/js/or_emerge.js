@@ -119,7 +119,7 @@ export function mountEmerge({ world, hands, periop }) {
       const px = M.peel[k]; root.add(px);
       const th = hands.add({ id: 'tape:peel:' + 'LR'[k], group: 'case', kind: 'take', obj: px, pad: 0.03, reach: 1.6, hand: { pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 },
         label: () => `Eye tape on the ${SIDE[k].toLowerCase()} lid`, verb: 'Pinch and pull', holdHint: 'Pull it away from the eye.',
-        when: () => xr() && !!C && !C.done.untape && stripOn(k),
+        when: () => xr() && !!C && !C.done.untape && stripOn(k) && (!!C.startedEmergence || C.kind === 'emergence'),      /* the tape stays on until emergence: a hand reaching for the mask or the mouth took it off (owner's glasses run, 11 Dec 2026) */
         onTake: () => { st.peeling = k; st.arm[k] = false; M.peelVis(true); log('peel_begun', { lid: 'LR'[k] }); return true; },
         onBack: () => { st.peeling = null; M.peelVis(false); log('peel_let_go', { lid: 'LR'[k], recovered: 'the strip stays on the lid' }); } });
       th.home = { parent: P.root, pos: V(), quat: new THREE.Quaternion(), scale: V(1, 1, 1) }; st.peelTh[k] = th; st.things.push('tape:peel:' + 'LR'[k]);

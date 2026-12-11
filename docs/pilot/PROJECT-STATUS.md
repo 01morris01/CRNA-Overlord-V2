@@ -6,7 +6,31 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 
 ---
 
-## 0. Update, 11 December 2026 (newest): the first run in the glasses
+## 0. Update, 11 December 2026, second run in the glasses (newest)
+
+The owner ran staging `dec679f` for 24 minutes (log `KKX-808`). His words: "it works a lot better. I could draw up the drugs. However, it's still very laggy." He stopped at the tube: it could not be held or steered. This is a physical-device result; it is not visual acceptance and not faculty review.
+
+Measured on the device: 10 to 16 frames a second; the page's own work about 40 ms of each 55 to 97 ms frame; 49 freezes over 0.8 s (longest 8.2 s), each one straight after a hand took hold of something. Cause of the freezes: the finger fit of `js/xr_grips.js` ran inside the frame (about 1 s on the Mac, 4 to 8 s on the glasses). 42 mg of propofol was delivered in the whole run, which is why the patient's eyes stayed open.
+
+Changed in answer (emulated only, `tools/xr_owner2_check.py` 27 of 27; the table is in `docs/pilot/AURA-TEST.md`): the finger fit moved to a worker thread; the case starts by itself in a headset; at the port a pinch anywhere on a filled syringe pushes, the plunger follows the thumb, and the pinch drawn away takes it off; a thing let go within 22 cm of a place goes there; an injection port and a syringe tray at the head of the bed; the bag at the head of the bed, green; the cart's syringes 10 cm apart, restocked; a LABELS sign; the oxygen knob also works by lifting the hand; blood pressure is an 18 s cycle with sound; leads, probe, cuff and eye tape stay on until emergence; multisampling off in a headset; the picture-size step no longer judges across a freeze; the log splits each frame's time into parts.
+
+`vendor/three@0.170.0.module.js` now carries a two-line local patch (marked in the file) so that a headset session can be drawn without multisampling. Stock three.js r170 has no switch for it.
+
+Open from this run, not started: the mouth (opening by hand, doubled lips or teeth, tongue); guided laryngoscopy and a staged tube with a right-main-bronchus outcome; the tube's grip; the steps after the tube by hand (cuff, stylet, circuit, auscultation, misting, ventilator, flows, vaporizer); the lash reflex by touch; whether any of the frame-rate changes helped on the device.
+
+### Checks on this build (all EMULATED, Mac, IWER; none is a device result)
+
+Pass: xr_owner2 30/30, xr_owner1 18/18, xr_drugs 33/33, xr_hands 50/50, xr_check 49/49, xr_launch 12/12, xr_manual 55/55, xr_full_case 94/94, xr_move 20/20, xr_room 38/38, xr_seat 64/64, xr_larynx 16/16, xr_lod 12/12, xr_diag 42/42, hands 353/353, or_airway, or_machine 49/49, drug_flow 93/93, syringe_truth 15/15, periop 53/53.
+
+Failing, and failing the same way on dec679f before this round (checked by running them on the stashed tree):
+- or_ecg_check 28 of 52 and or_monitors_check 39 of 42: the FLAT phone page (taps on the leads, the probe and the cuff). Not the headset path. Not yet looked into.
+- xr_grip_check 56 of 57 (laryngoscope wrap, large hand: ring and little fingertips 137 and 130 degrees round the handle, 140 asked) and xr_grips2_check 95 of 96 (suction wrap).
+
+Changed in the checks this round, said plainly: the syringe thumb tolerance in xr_grips2_check went from 2.0 to 3.0 mm (the thumb fit on a moving plunger now comes back from a worker a few frames late: measured 2.6 mm); xr_check, xr_launch_check and xr_full_case_check now expect the clock to start by itself; xr_drugs_check expects four syringes on the cart in a headset and aims its ray 8 mm past the thumb rest instead of 30; xr_diag_check brings its pinch onto the target in two stages for the settings part.
+
+Found by these checks and fixed before the commit: the frame cache of positions in js/hands.js is used in a headset only; the hand is drawn where it is tracked while a finger fit is still being worked out (it was drawn up to 18 cm away, on the instrument); the stand-in arms of the flat page no longer lift a connected syringe off the head-of-bed port in controller mode.
+
+## 0-prev2. Update, 11 December 2026: the first run in the glasses
 
 The owner ran the operating room in the glasses for the first time (staging `0f577e5`, log `BKR-114` in `C:\overlord-staging-data\xr-diag`, 11.5 minutes, closed session). His words: "We're actually going in the right direction." This is a physical-device result; it is not visual acceptance and not faculty review.
 

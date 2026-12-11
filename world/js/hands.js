@@ -56,7 +56,10 @@ export function mountHands({ world, sound = null, layer }) {
   function clear(group) { for (const th of [...things.values()]) if (th.group === group) remove(th.id); }
   const label = (th, withHeld = null) => (typeof th.label === 'function' ? th.label(withHeld) : th.label) || th.id;
   /** Where a thing is, in the room. */
-  function centre(th, out = V()) { if (th.at) { const p = th.at(); return p ? out.copy(p) : null; } if (!th.obj) return null; th.obj.updateWorldMatrix(true, true); box.setFromObject(th.obj); return box.isEmpty() ? th.obj.getWorldPosition(out) : box.getCenter(out); }
+  /* Asked several times a frame of every thing (the pointer, each hand, the rings): the answer is kept for the frame it was worked out in. On the glasses the boxes of some 150 things, measured four or five times a frame, were a good part of the frame (physical log KKX-808, 11 Dec 2026). */
+  let frameNo = 0;
+  function centre(th, out = V()) { if (!world.xrOn) return centre0(th, out);      /* kept for the frame in a headset only: on a flat screen a tap can move a thing and the next tap can come before the next frame */ if (th._cf === frameNo && th._cn !== undefined) return th._cn ? out.copy(th._c) : null; const r = centre0(th, out); th._cf = frameNo; th._cn = !!r; if (r) (th._c ||= V()).copy(r); return r; }
+  function centre0(th, out) { if (th.at) { const p = th.at(); return p ? out.copy(p) : null; } if (!th.obj) return null; th.obj.updateWorldMatrix(true, true); box.setFromObject(th.obj); return box.isEmpty() ? th.obj.getWorldPosition(out) : box.getCenter(out); }
   const size = (th) => { if (!th.obj || th.at) return th.pad || 0.03; box.setFromObject(th.obj); return box.isEmpty() ? 0.03 : box.getSize(tmp2).length() / 2; };
   const usable = (th) => { if (!on) return false; if (th.kind === 'place') return !!held && !!th.takes && th.takes(held) && th.when(held); if (held && th !== held) return th.kind !== 'take' && th.when(held) && (th.whileHolding !== false); return th !== held && th.when(null); };
 
@@ -119,7 +122,7 @@ export function mountHands({ world, sound = null, layer }) {
   function settle(obj, parent, { pos = [0, 0, 0], rot = [0, 0, 0], quat = null, scale = null } = {}, seconds = 0.22, done = null) { parent.attach(obj); tween(obj, { pos: new THREE.Vector3(...pos), quat: quat || new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), scale: scale ? new THREE.Vector3(...[].concat(scale, scale, scale).slice(0, 3)) : obj.scale.clone() }, seconds, done); }
 
   // ------------------------------------------------------------------ doing
-  function act(th, e = null) {
+  function act(th, e = null) { frameNo++;
     if (!th || !usable(th)) return false;
     if (th._far) { say(`${label(th, held)}: step closer.`); return true; }
     const no = th.why && th.why(held); if (no) { say(no); sfx('no'); emit('refused', th, { why: no }); return true; }
@@ -151,7 +154,7 @@ export function mountHands({ world, sound = null, layer }) {
   tip.addEventListener('click', (e) => { const b = e.target.closest('[data-turn]'); if (b && picked) turn(picked, +b.dataset.turn); });
 
   // ------------------------------------------------------------------ each frame
-  function update(dt) {
+  function update(dt) { frameNo++;
     if (!carrier) { const ins = world.insets || { r: 0, b: 0 }, w = innerWidth || 1, h = innerHeight || 1; const left = !!(held && held.hand && held.hand.side === 'L'); hand.position.x = left ? -Math.min(0.19, Math.tan(camera.fov * Math.PI / 360) * camera.aspect * -HAND_AT[2] * 0.62) + ((ins.l || 0) / w) * 0.5 : 0.19 - (ins.r / w) * 0.5;      /* a thing whose hold says side 'L' (the laryngoscope) is carried at the lower left, as in the left hand, and on a narrow upright picture no farther out than the picture's left edge allows (it used to be carried outside the picture there); everything else at the lower right */ hand.position.y = -0.17 + (ins.b / h) * 0.35; }      // keep what you hold out from under a panel that covers part of the screen
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t = Math.min(1, w.t + dt / w.dur); const k = w.t * w.t * (3 - 2 * w.t); w.obj.position.lerpVectors(w.from.pos, w.to.pos, k); w.obj.quaternion.slerpQuaternions(w.from.quat, w.to.quat, k); w.obj.scale.lerpVectors(w.from.scale, w.to.scale, k); if (w.t >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
     if (grab && !grab.turn) { grab.t += dt; grab.th.hold && grab.th.hold(dt, grab.t); }
@@ -205,6 +208,8 @@ export function mountHands({ world, sound = null, layer }) {
       out.sort((a, b2) => a.score - b2.score || a.dc - b2.dc); return out; },      /* within the 2 cm that score ignores, the nearer middle wins (vials stand 5 cm apart) */
     /** Act on a thing with the hand itself (no "step closer": the hand is where the thing is). take / place / press as a click does; hold(id) begins
      *  a press-and-hold and returns { id, kind } (end it with rayUp()); turnOn(id) chooses a knob and turnBy(id, steps) turns it; turnOff() lets go of it. */
+    /** XR (11 Dec 2026): the hand opened with something in it and no ringed place within the ordinary reach. The nearest place that takes it within r meters of the point gets it (a syringe let go a hand's width from the port went back to the cart: owner's glasses run). Returns the place's id or null. */
+    dropNear(p, r = 0.22) { if (!held || !on || !world.enabled) return null; let best = null, bd = r; const c = V(); for (const th of things.values()) { if (th.kind !== 'place' || !usable(th)) continue; const m = centre0(th, c); if (!m) continue; const d = m.distanceTo(p) / (th.pull || 1); if (d < bd) { bd = d; best = th; } } if (!best) return null; best._far = false;      /* pull: a place that is meant more often than its neighbours (the IV port beside the tray) counts as nearer by this factor */ const id = held.id; return act(best) && !(held && held.id === id) ? best.id : null; },
     direct: {
       act(id) { const th = things.get(id); if (!th || !usable(th)) return false; th._far = false; return act(th); },
       hold(id) { const th = things.get(id); if (!th || !usable(th) || th.kind !== 'hold') return null; th._far = false; const no = th.why && th.why(held); if (no) { say(no); sfx('no'); return null; } grab = { th, t: 0, id: 'hand', ray: true, moved: 0 }; th.start && th.start(held); emit('hold', th, { phase: 'start' }); return { id: th.id, kind: 'hold' }; },
@@ -216,7 +221,7 @@ export function mountHands({ world, sound = null, layer }) {
     marks() { const out = []; if (!on || !world.enabled) return out; for (const th of things.values()) { if (!usable(th) || !(th.kind === 'place' || th === hover || (th.mark && th.mark(held)))) continue; const c = centre(th, V()); if (!c) continue; const d = c.distanceTo(camera.position); if (d > th.reach + 2.5) continue; out.push({ id: th.id, kind: th.kind, at: c, r: Math.max(th.pad || 0, size(th)), far: d > th.reach, hover: th === hover }); } return out; },
     tip() { const th = hover || picked; if (!th || !on) return null; const no = !th._far && th.why ? th.why(held) : null; return { id: th.id, kind: th.kind, label: label(th, held), verb: th._far ? 'Step closer' : no || (typeof th.verb === 'function' ? th.verb(held) : th.verb) || KIND_WORD[th.kind], value: th.get ? th.get() : null, far: !!th._far, refused: !!no }; },
     /** Where a thing is on the screen, for checks and for pointing a learner at it. */
-    where(id) { const th = things.get(id); if (!th) return null; const c = centre(th, V()); if (!c) return { id, usable: false }; const s = eyeToScreen(c), d = c.distanceTo(camera.position), no = th.why ? th.why(held) : null; return { id, kind: th.kind, label: label(th, held), x: Math.round(s.x), y: Math.round(s.y), front: s.front, dist: +d.toFixed(3), reach: th.reach, usable: usable(th), why: no || null, at: c.toArray().map((v) => +v.toFixed(3)), value: th.get ? th.get() : null }; },
+    where(id) { const th = things.get(id); if (!th) return null; const c = centre0(th, V()); if (!c) return { id, usable: false }; const s = eyeToScreen(c), d = c.distanceTo(camera.position), no = th.why ? th.why(held) : null; return { id, kind: th.kind, label: label(th, held), x: Math.round(s.x), y: Math.round(s.y), front: s.front, dist: +d.toFixed(3), reach: th.reach, usable: usable(th), why: no || null, at: c.toArray().map((v) => +v.toFixed(3)), value: th.get ? th.get() : null }; },
     list(group = null) { return [...things.values()].filter((t) => !group || t.group === group).map((t) => api.where(t.id)); },
     update,
   };

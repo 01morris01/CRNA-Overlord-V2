@@ -267,9 +267,9 @@ def main(p):
             F.press_row("page:next", settle=400)
         ok("2: the bay's panel offers 'Go without a plan, as practice'", bool(skip), J(e["panel"]["rows"][:10]))
         F.press_row(skip[0], settle=1500); pg.wait_for_function("!!__ov.periop.case && !document.getElementById('wipe').className && !document.getElementById('caseHud').hidden", timeout=60000); F.wait(3500)
-        e = F.st(); ok("2: the case began from inside the session: still presenting, the case panel with its start button", e["presenting"] and e["inCase"] and "start:list" in e["panel"]["rows"], J({"rows": e["panel"]["rows"][:8], "place": e["place"]}))
-        F.press_row("start:list", settle=1200); F.wait(1000); e = F.st(); started = F.ev("__ov.periop.run.started")
-        ok("2: the clock is started from the room's panel and the step list is there", started and any(q.startswith("step:") for q in e["panel"]["rows"]), J(e["panel"]["rows"][:8]))
+        e = F.st(); ok("2: the case began from inside the session: still presenting, in the case", e["presenting"] and e["inCase"], J({"rows": e["panel"]["rows"][:8], "place": e["place"]}))
+        F.wait(1500); e = F.st(); started = F.ev("__ov.periop.run.started")
+        ok("2: the clock started by itself (since 11 Dec 2026, js/xr.js benchOut) and the step list is there", started and any(q.startswith("step:") for q in e["panel"]["rows"]), J(e["panel"]["rows"][:8]))
         r["how"] = "ray"; r["ok"] = bool(started); F.shot("case-started")
     if STOP <= 2: return F
     F.a = Airway(s)

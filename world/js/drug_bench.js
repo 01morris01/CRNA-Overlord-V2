@@ -58,6 +58,8 @@ export function mountBench({ world, hands, api }) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 192; const x = cv.getContext('2d'); x.fillStyle = '#10161c'; x.fillRect(0, 0, 1024, 192); x.fillStyle = '#f4f4f2'; x.font = '600 84px "Inter Tight", system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('DRUGS', 512, 92); x.font = '500 44px "Inter Tight", system-ui, sans-serif'; x.fillStyle = '#b9c0c8'; x.fillText('vials  ·  syringes  ·  labels', 512, 160);
       const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.0825), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); sign.name = 'drug_cart_sign'; sign.position.set(0, SHELF_Y + 0.2, SHELF_Z - 0.03); g.add(sign);
       for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 8), m.steel); post.position.set(sx * 0.2, SHELF_Y + 0.08, SHELF_Z - 0.032); g.add(post); }
+      { const c2 = document.createElement('canvas'); c2.width = 512; c2.height = 160; const y = c2.getContext('2d'); y.fillStyle = '#10161c'; y.fillRect(0, 0, 512, 160); y.textAlign = 'center'; y.fillStyle = '#f4f4f2'; y.font = '600 64px "Inter Tight", system-ui, sans-serif'; y.fillText('LABELS', 256, 70); y.fillStyle = '#b9c0c8'; y.font = '500 34px "Inter Tight", system-ui, sans-serif'; y.fillText('take one, put it on a syringe', 256, 126);
+        const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 4; const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.0406), new THREE.MeshBasicMaterial({ map: t2, toneMapped: false })); s2.name = 'drug_cart_label_sign'; s2.position.set(LABEL_X - 0.015, 0.03, SYR_ZC + 0.075); s2.rotation.x = -0.9; g.add(s2); }      // 11 Dec 2026: "it says unlabeled, and I don't see a place where I can label the drugs"
   }
   const toWorld = (lx, ly, lz) => root.localToWorld(V(lx, ly, lz));
   const quatIn = (basis) => new THREE.Quaternion().setFromRotationMatrix(basis).premultiply(frame.q);
@@ -69,7 +71,11 @@ export function mountBench({ world, hands, api }) {
   const SYR_X = { 3: [-0.17, -0.14], 5: [-0.105, -0.07], 10: [-0.03, 0.015], 20: [0.07, 0.13] };      // x of each syringe: side by side, none in front of another (a ray or a click meets each one on its own)
   /** A syringe lying on the cart: its axis along the cart's depth, tip toward you, label up; its middle at SYR_ZC whatever its length. */
   function lyingPose(size, copy) { const b = new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, -1, 0), V(0, 0, 1)), r = ({ 3: 0.0053, 5: 0.0066, 10: 0.0085, 20: 0.0105 })[size] || 0.009, [z0, z1] = api.span(size);
-    return { pos: toWorld(SYR_X[size][copy], r + 0.0015, SYR_ZC - (z0 + z1) / 2), q: quatIn(b) }; }
+    return { pos: toWorld(copy === 'xr' ? SYR_X_XR[size] : SYR_X[size][copy], r + 0.0015, SYR_ZC - (z0 + z1) / 2), q: quatIn(b) }; }
+  /* In a headset: ONE syringe of each size, 10 cm apart, and another appears where one was taken (as the labels do). 3 to 4.5 cm apart, a tracked pinch for the 10 mL syringe took its neighbour (owner's glasses run, 11 Dec 2026). */
+  const SYR_X_XR = { 3: -0.19, 5: -0.09, 10: 0.01, 20: 0.11 }; let xrLaid = false, stockT = 0;
+  function restock(dt) { if (!xrLaid || !opened) return; stockT -= dt; if (stockT > 0) return; stockT = 0.5;
+    for (const size of api.sizes) { const home = lyingPose(size, 'xr').pos; let there = false, n = 0; for (const row of api.rows.values()) { if (row.v.capacity !== size || !row.bench) continue; n++; if (row.s.blank && !row.docked && hands.held !== row.thing && row.g.getWorldPosition(V()).distanceTo(home) < 0.03) there = true; } if (!there && n < 8) api.newBlank(size, () => lyingPose(size, 'xr')); } }
   /** A syringe standing on a vial: tip down in the vial's adapter, label toward you. */
   function dockedPose(row, vial) { vial.g.updateWorldMatrix(true, false); const dock = vial.g.getObjectByName('dock'); if (dock) dock.updateWorldMatrix(true, false);
     const D = (dock || vial.g).getWorldPosition(V()), axis = V(0, 0, -1).transformDirection(vial.g.matrixWorld).normalize(), face = V(0, 0, 1).transformDirection(root.matrixWorld), y = face.clone().negate().addScaledVector(axis, face.dot(axis)).normalize(), x = new THREE.Vector3().crossVectors(y, axis).normalize();
@@ -86,7 +92,7 @@ export function mountBench({ world, hands, api }) {
     shelf.forEach((d, i) => { const g = api.makeVial({ drug: d.name, cls: d.cls, unit: d.unit, mgPerMl: d.mgPerMl }); if (!g) return; const s = spot(i), qv = frame.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2));
       g.quaternion.copy(qv); g.position.copy(toWorld(...s)); world.place(g, { at: g.position.clone(), room: ctx.room, envI: 0.5, shadow: false }); g.position.copy(toWorld(...s)); g.quaternion.copy(qv); g.updateMatrixWorld(true);
       const vial = { drug: d.name, conc: d.mgPerMl, unit: d.unit, cls: d.cls, g, fill, left: fill, docked: null }; vials.push(vial); api.setVialLeft(g, 1); addVialThings(vial); });
-    for (let copy = 0; copy < 2; copy++) for (const size of api.sizes) api.newBlank(size, () => lyingPose(size, copy));      // they become rows on the next update
+    xrLaid = !!world.xrOn; if (xrLaid) { for (const size of api.sizes) api.newBlank(size, () => lyingPose(size, 'xr')); } else for (let copy = 0; copy < 2; copy++) for (const size of api.sizes) api.newBlank(size, () => lyingPose(size, copy));      // they become rows on the next update
     addLabel(0);      // one blank label is out at a time; taking it brings the next off the roll
     opened = true; say(`The drug cart top: ${vials.length} vials (the drugs on this shelf with a concentration), two empty syringes of each size and blank labels.`); if (opt.look) look(); return true; }
   /** On a flat screen: step up to the cart (0.95 m in front of it, toward where you were) and face it, with the cart in the part of the picture the case panel
@@ -127,7 +133,7 @@ export function mountBench({ world, hands, api }) {
   function beginDraw(row) { if (!row.docked) return; row.drawing = { frac: row.left, from: row.left }; row.limitSaid = null; }
   function tick(row, dt) { const d = row.drawing; if (!d || !row.docked) return; d.frac += DRAW_ML_S * dt; const got = setVolume(row, d.frac); if (got < r1(d.frac) - 0.05) d.frac = got; }
   function endDraw(row) { const d = row.drawing; row.drawing = null; if (!d) return; const s = row.s, v = row.left, drawn = v - d.from; if (Math.abs(drawn) < 0.05) return;
-    say(`${s.drug || (row.docked && row.docked.drug)}: ${drawn > 0 ? `${mlTxt(drawn)} drawn` : `${mlTxt(-drawn)} pushed back`}; ${mlTxt(v)} in the ${row.v.capacity} mL syringe (${fmtDose(Math.round(v * (s.mgPerMl || 0) * 1e6) / 1e6, s.unit)}).${s.unlabelled ? ' It has no label.' : ''}`); }
+    say(`${s.drug || (row.docked && row.docked.drug)}: ${drawn > 0 ? `${mlTxt(drawn)} drawn` : `${mlTxt(-drawn)} pushed back`}; ${mlTxt(v)} in the ${row.v.capacity} mL syringe (${fmtDose(Math.round(v * (s.mgPerMl || 0) * 1e6) / 1e6, s.unit)}).${s.unlabelled ? (world.xrOn ? ' It has no label: the blank labels are at the right end of the cart.' : ' It has no label.') : ''}`); }
   /** A tracked hand pulls the plunger: the volume is the distance the plunger has been drawn back (m) over the syringe's own travel per mL. For the layer that reads the hand. */
   function pullBy(sid, meters) { const row = api.rows.get(sid); if (!row || !row.docked) return null; const got = setVolume(row, meters / row.v.perMl); return got; }
   const pullTo = (sid, mL) => { const row = api.rows.get(sid); return row && row.docked ? setVolume(row, mL) : null; };
@@ -144,7 +150,7 @@ export function mountBench({ world, hands, api }) {
   function partNear(p, loose = false) { let best = null;
     for (const [sid, row] of api.rows) { if (!(row.docked || row.connected) || !row.v) continue; const g = row.v.g; g.updateMatrixWorld(true); const geo = geoOf(row), sc = g.getWorldScale(V()).z || 1, l = g.worldToLocal(_l.copy(p)), r = Math.hypot(l.x, l.y) * sc, back = row.v.capacity * row.v.perMl * 2 + 0.08;      /* the rod is as long as the travel and the thumb pad sits beyond it */
       if (loose && (!best || r < best.r)) best = { part: null, sid, docked: !!row.docked, r: +r.toFixed(4), z: +l.z.toFixed(4), z0: +geo.z0.toFixed(4), z1: +geo.z1.toFixed(4), back: +back.toFixed(3) };
-      if (r > 0.045 || l.z > geo.z1 + 0.02 || l.z < geo.z0 - back) continue; if (!best || r < best.r) best = { part: l.z < geo.z0 + 0.004 ? 'plunger' : 'barrel', sid, docked: !!row.docked, r: +r.toFixed(4), z: +l.z.toFixed(4) }; }
+      if (r > 0.045 || l.z > geo.z1 + 0.02 || l.z < geo.z0 - back) continue; if (!best || r < best.r) best = { part: l.z < geo.z0 + 0.004 ? 'plunger' : 'barrel', sid, docked: !!row.docked, left: row.left || 0, empty: !!row.s.given || !(row.left > 1e-4), r: +r.toFixed(4), z: +l.z.toFixed(4) }; }
     return best; }
   /** The hand has closed on the plunger at p: from now the volume follows how far p has moved back along the syringe's axis (pullMove), from the volume it already holds. */
   function pullStart(sid, p) { const row = api.rows.get(sid); if (!row || !row.docked) return null; const g = row.v.g; g.updateMatrixWorld(true);
@@ -165,7 +171,7 @@ export function mountBench({ world, hands, api }) {
       // the way to the cart top on a flat screen (the Drugs sheet is left as it was): a press on the machine's drawer front just above the drug drawer
       const m = c.machine; if (m) { const at = V(0.4, 0.82, 0.3); addThing({ id: 'cart:bench', kind: 'press', at: () => m.localToWorld(at.clone()), pad: 0.1, reach: 1.8, whileHolding: false, label: 'Drug cart top: vials and syringes', verb: () => (opened ? 'Face the cart' : 'Lay them out on the cart'), use: () => { open({ look: true }); } }); } },
     end() { for (const id of ids) hands.remove(id); ids = []; for (const v of vials) { world.unplace(v.g); } vials = []; for (const l of labels) if (l) { l.g.parent && l.g.parent.remove(l.g); world.unplace(l.g); } labels = []; if (root) { world.unplace(root); root = null; } opened = false; ctx = null; },
-    update() { },
+    update(dt = 0.016) { restock(dt); },
     /** For checks. */
     state() { return { open: opened, vials: vials.map((v) => ({ drug: v.drug, mgPerMl: v.conc, unit: v.unit, fillMl: v.fill, leftMl: v.left, docked: v.docked ? v.docked.s.id : null, at: v.g.getWorldPosition(V()).toArray().map((x) => +x.toFixed(3)) })), labels: labels.filter(Boolean).length, cart: root ? root.getWorldPosition(V()).toArray().map((x) => +x.toFixed(3)) : null, drawRateMlPerS: DRAW_ML_S, stepMl: STEP_ML, last: lastMsg }; },
   };

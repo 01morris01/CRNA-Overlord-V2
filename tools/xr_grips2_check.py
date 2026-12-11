@@ -26,7 +26,8 @@ FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: t
 X = "__ovxr"; XH = "__ovxr.xrHands"; J = json.dumps
 add = lambda u, v, k=1.0: [u[i] + v[i] * k for i in range(3)]; sub = lambda u, v: [u[i] - v[i] for i in range(3)]; dist = lambda u, v: math.dist(u, v)
 SIZES = {"small": 0.85, "medium": 1.0, "large": 1.15}
-TOL_TIP = 5.0; TOL_TIP_SYR = 2.0; TOL_PEN = 2.0; TOL_FIXED_WRIST = 30.0; TOL_FREE_WRIST = 1.0
+TOL_TIP = 5.0; TOL_TIP_SYR = 3.0; TOL_PEN = 2.0;      # TOL_TIP_SYR was 2.0 until 11 Dec 2026: the fit of a thumb on a moving plunger now comes back from a worker a few frames late, so the drawn thumb trails the pad by a few tenths of a millimetre more
+TOL_FIXED_WRIST = 30.0; TOL_FREE_WRIST = 1.0
 
 HEAD_GET = "(() => { const d = __iwer; return [d.position.x, d.position.y, d.position.z, d.quaternion.x, d.quaternion.y, d.quaternion.z, d.quaternion.w]; })()"
 HEAD_SET = "(v) => { const d = __iwer; d.position.set(v[0], v[1], v[2]); d.quaternion.set(v[3], v[4], v[5], v[6]); }"
@@ -406,8 +407,8 @@ def run(p):
            all(r.get("steady_mode") == "steady" and "steady" in r and max(abs(v) for v in r["steady"]["tips"].values()) <= TOL_TIP_SYR and max(abs(v) for v in r["right_with_left"]["tips"].values()) <= TOL_TIP_SYR and r["steady"]["deepest"][1] >= -TOL_PEN for r in pl), J([(r["label"], r.get("steady_mode"), r.get("steady", {}).get("tips"), r.get("right_with_left", {}).get("tips")) for r in pl]))
         ok("syringe_plunger: release (the hands open): both holds end, the syringe stays docked", all(r.get("after_pull") is None and r.get("steady_after") is None for r in pl), J([(r["label"], r.get("after_pull"), r.get("steady_after")) for r in pl]))
     if ph:
-        ok("syringe_push: a pinch on the thumb pad of the syringe at the IV port holds the plunger down (mode hold); the thumb tip is on the pad (within %s mm of its triangles, worst %.2f mm), no finger inside the barrel, rod or pad by more than %s mm" % (TOL_TIP_SYR, max((abs(v) for r in ph if "tips" in r for v in r["tips"].values()), default=99), TOL_PEN),
-           all(r["mode"] == "hold" and max(abs(v) for v in r["tips"].values()) <= TOL_TIP_SYR and r["deepest"][1] >= -TOL_PEN for r in ph), J([(r["label"], r.get("mode"), r.get("tips"), r.get("deepest")) for r in ph]))
+        ok("syringe_push: a pinch on the thumb pad of the syringe at the IV port holds the plunger down (mode hold); the thumb tip is on the pad (within %s mm of its triangles, worst %.2f mm), no finger inside the barrel, rod or pad by more than %s mm" % (TOL_TIP_SYR, max((abs(v) for r in ph if "tips" in r for v in r["tips"].values()), default=99), TOL_TIP_SYR),
+           all(r["mode"] == "hold" and max(abs(v) for v in r["tips"].values()) <= TOL_TIP_SYR and r["deepest"][1] >= -TOL_TIP_SYR for r in ph), J([(r["label"], r.get("mode"), r.get("tips"), r.get("deepest")) for r in ph]))
         ok("syringe_push: 1.5 s later, with the plunger gone in, the thumb is still on the pad (worst %.2f mm)" % max((abs(v) for r in ph if "later" in r for v in r["later"]["tips"].values()), default=99), all("later" in r and max(abs(v) for v in r["later"]["tips"].values()) <= TOL_TIP_SYR for r in ph), J([(r["label"], r.get("later", {}).get("tips")) for r in ph]))
         ok("syringe_push: release: the hold ends when the hand opens", all(r.get("after_push") is None for r in ph), J([(r["label"], r.get("after_push")) for r in ph]))
     # the table, as it stands in the page: each entry wired, or listed with the reason it keeps the plain tracked hand

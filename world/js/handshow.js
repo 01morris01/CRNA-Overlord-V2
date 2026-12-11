@@ -334,7 +334,7 @@ export async function mountHandShow({ world, hands }) {
     if (!on) want = 'none';
     else if (prep) { row = prep.row; want = drawPhase(prep.phase) ? 'draw' : prep.phase === 'tray' ? 'tray' : 'label'; }
     else if (hr && sizeKey(hr)) { row = hr; want = 'hold'; }
-    else if (K.onPort && sizeKey(K.onPort) && K.hasLine) { const o = K.onPort; pushing = !!K.pushing && K.pushing.row === o; const inView = portInView(o); if (pushing || inView) portT = LINGER; else portT -= dt; if (portT > 0) { row = o; want = pushing ? 'push' : 'port'; } }
+    else if (K.onPort && sizeKey(K.onPort) && K.hasLine && !world.xrOn) {      /* not in a headset (11 Dec 2026): there the syringe sits on the port at the head of the bed (js/kit_drugs.js buildHead), and these stand-in arms lifted it off toward the valve on the arm */ const o = K.onPort; pushing = !!K.pushing && K.pushing.row === o; const inView = portInView(o); if (pushing || inView) portT = LINGER; else portT -= dt; if (portT > 0) { row = o; want = pushing ? 'push' : 'port'; } }
     if (want !== 'port' && want !== 'push' && engaged) release(calm);
     // ---- plans (made when a stage begins, when the window or the head's pitch changes, or when an arm runs out of range)
     replanT -= dt; const pitch = camPitch(), moved = Math.abs(pitch - lastPitch) > 8 * D2R;

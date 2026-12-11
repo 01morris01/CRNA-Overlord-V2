@@ -27385,7 +27385,7 @@ class WebXRManager extends EventDispatcher {
 				if ( session.renderState.layers === undefined ) {
 
 					const layerInit = {
-						antialias: attributes.antialias,
+						antialias: attributes.antialias && scope.overlordMSAA !== false,      /* LOCAL PATCH (CRNA Overlord, 11 Dec 2026): js/xr.js can turn multisampling off for a headset session. Stock three.js r170 has `attributes.antialias` here. */
 						alpha: true,
 						depth: attributes.depth,
 						stencil: attributes.stencil,
@@ -27448,7 +27448,7 @@ class WebXRManager extends EventDispatcher {
 							depthTexture: new DepthTexture( glProjLayer.textureWidth, glProjLayer.textureHeight, depthType, undefined, undefined, undefined, undefined, undefined, undefined, depthFormat ),
 							stencilBuffer: attributes.stencil,
 							colorSpace: renderer.outputColorSpace,
-							samples: attributes.antialias ? 4 : 0,
+							samples: ( attributes.antialias && scope.overlordMSAA !== false ) ? 4 : 0,      /* LOCAL PATCH (CRNA Overlord, 11 Dec 2026): as above. Stock: `attributes.antialias ? 4 : 0` */
 							resolveDepthBuffer: ( glProjLayer.ignoreDepthValues === false )
 						} );
 

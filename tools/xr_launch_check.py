@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok("2: hands and the floor were granted (emulated)", e["granted"].get("hand-tracking") and e["granted"].get("local-floor"), json.dumps(e["granted"]))
     ok("2: the launch screen is gone while the session runs", s.ev("!document.getElementById('xrLaunch')"))
     pg.wait_for_function("!!__ov.periop.case && !document.getElementById('wipe').className && __ovxr.state().inCase", timeout=60000); s.wait(3500); e = s.ev("__ovxr.state()"); pg.screenshot(path=os.path.join(OUT, "02-in-the-operating-room.png"))
-    ok("3: with no case running, bay 1's patient was taken to the operating room by itself: in a case, still presenting, 'Start with the step list' on the room's panel", e["presenting"] and e["inCase"] and "start:list" in e["panel"]["rows"], json.dumps({"rows": e["panel"]["rows"][:6], "place": e["place"]}))
+    ok("3: with no case running, bay 1's patient was taken to the operating room by itself: in a case, still presenting, and (since 11 Dec 2026) the case's clock already running with the step list on the room's panel", e["presenting"] and e["inCase"] and "start:list" not in e["panel"]["rows"] and any(q.startswith("step:") for q in e["panel"]["rows"]), json.dumps({"rows": e["panel"]["rows"][:24], "place": e["place"]}))
     ok("3: both hands are tracked as hands", sorted(q["handedness"] for q in e["sources"] if q["kind"] == "hand") == ["left", "right"], json.dumps([(q["handedness"], q["kind"]) for q in e["sources"]]))
     a = e["eyes"]; s.ev("(() => { __iwer.position.x += 0.8; })()"); s.wait(700); b = s.ev("__ovxr.state().eyes"); d = ((b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2) ** 0.5
     ok("4: a 0.8 m step of the head is a 0.8 m step in the room (within 2 cm)", abs(d - 0.8) < 0.02, f"{d:.3f} m")

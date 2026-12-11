@@ -37,6 +37,7 @@ export async function mountAirway({ world, hands, periop, machine }) {
   const [gm, gb] = await Promise.all([world.loadModel('models/airway/face_mask_adult.glb'), world.loadModel('models/airway/reservoir_bag_3l.glb')]);
   const mask = gm.scene, bag = gb.scene; mask.name = 'face_mask'; bag.name = 'reservoir_bag';
   let bagMesh = null; bag.traverse((q) => { if (q.isMesh) { q.castShadow = false; if (q.morphTargetDictionary && q.morphTargetDictionary.fill != null) bagMesh = q; } });
+  if (bagMesh) { bagMesh.material = bagMesh.material.clone(); bagMesh.material.color.set(0x2e8f5c); bagMesh.material.roughness = 0.55; bagMesh.material.metalness = 0; }      // a green bag (the owner, 11 Dec 2026: it read as a grey, flat shape in the glasses). A colour only; the model and its two shapes are unchanged
   const port = mask.getObjectByName('port');
   let ctx = null, C = null, inRoom = false, onFace = false, mach = null, stock = null, bagState = { fill: REST_FILL, squeeze: 0, squeezing: null, releasedAt: null, from: 0 }, things = null;
   const M = () => machine && machine.api;
@@ -59,7 +60,14 @@ export async function mountAirway({ world, hands, periop, machine }) {
   function bagInHandPoint(out) { const w = innerWidth || 1, h = innerHeight || 1, ins = world.insets || { l: 0, t: 0, r: 0, b: 0 }, x0 = ins.l || 0, x1 = w - (ins.r || 0), y1 = h - (ins.b || 0);
     const sx = x0 + (x1 - x0) * 0.8, sy = (ins.t || 0) + (y1 - (ins.t || 0)) * 0.66, depth = 0.62;      /* an arm's reach, nearer than anything on the mattress; the neck is here and the bag hangs down and in from it, partly out of the picture as a bag held low is */ out.set(sx / w * 2 - 1, -(sy / h) * 2 + 1, 0.5).applyMatrix4(cam.projectionMatrixInverse); return out.multiplyScalar(-depth / out.z); }
   function bagToHand() { if (bag.parent !== cam) cam.add(bag); bag.rotation.set(0.25, -0.35, 0.55); bag.position.copy(bagInHandPoint(inHandAt)).sub(tmpV.set(0, -0.1911, 0).applyEuler(bag.rotation)); }      /* the middle of the bag (where a hand squeezes it, the model's squeeze_center) at that point of the picture, whatever the picture's shape */
-  function bagToArm(m) { if (!m) return; if (bag.parent !== m) { m.add(bag); bag.position.fromArray(BAG_ON_ARM); bag.rotation.set(0, 0, 0); } }
+  function bagToArm(m) { if (!m) return; if (bag.parent !== m) { m.add(bag); bag.position.fromArray(BAG_ON_ARM); bag.rotation.set(0, 0, 0); bag.scale.set(1, 1, 1); } if (headAt) { headAt = null; if (hose) hose.visible = false; if (things && things.bag) things.bag.pad = 0; } }
+  /** In a headset, with the mask on the face: the bag hangs on a length of hose within reach of your right hand at the head of the bed (11 Dec 2026, the owner's second glasses run: on the machine's arm it was 1.4 m
+   *  from the face, and one person cannot hold the mask with the left hand and squeeze a bag that far away with the right). Where: an offset from the mouth in the room, the anesthetist's right being -x. ENGINEERING ASSUMPTION. */
+  const BAG_HEAD = [-0.47, 0.1, -0.2]; let hose = null, headAt = null;
+  function bagToHead(m, face) { if (!m) return; if (bag.parent !== world.scene || !headAt) { bagToArm(m); m.updateWorldMatrix(true, true); const armW = bag.getWorldPosition(V()); world.scene.attach(bag); headAt = V(face.x + BAG_HEAD[0], face.y + BAG_HEAD[1], face.z + BAG_HEAD[2]); bag.position.copy(headAt);
+      if (hose) { hose.geometry.dispose(); world.scene.remove(hose); } const pts = [headAt.clone().add(V(0, 0.01, 0)), headAt.clone().add(V(-0.1, 0.16, -0.05)), armW.clone().add(V(0.35, 0.22, 0.05)), armW.clone().add(V(0.06, 0.08, 0)), armW.clone()];
+      hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 40, 0.011, 8), new THREE.MeshStandardMaterial({ color: 0x9fb6bd, roughness: 0.6, transparent: true, opacity: 0.85 })); hose.name = 'bag_hose'; world.scene.add(hose); }
+    if (things && things.bag) things.bag.pad = 0.06; }
   function fitBag(m) { if (!m) return; bagToArm(m);
     stock = m.children.find((k) => k.material && k.material.name === 'anesthesia_machine_bag_and_tube_pump') || stock; if (stock) stock.visible = false; }
   function setBag(fill, squeeze) { if (!bagMesh) return; const d = bagMesh.morphTargetDictionary, inf = bagMesh.morphTargetInfluences; inf[d.fill] = Math.max(0, Math.min(1, fill)); inf[d.squeeze] = Math.max(0, Math.min(1, squeeze)); bagState.fill = inf[d.fill]; bagState.squeeze = inf[d.squeeze]; }
@@ -87,7 +95,7 @@ export async function mountAirway({ world, hands, periop, machine }) {
     end() { if (bagState.squeezing && M()) M().squeezeEnd(); bagState.squeezing = null; ctx = null; C = null; things = null; kit.things = null; if (inRoom) home(true); setBag(REST_FILL, 0); if (stock) stock.visible = true; },
     update() { if (!ctx || !C) return; const s = C.runner.snapshot(), held = hands && hands.held, A = M(), masked = !!(A && A.masked);
       if (ctx.machine && ctx.machine !== mach) { mach = ctx.machine; fitBag(mach); }
-      const face = onFace && ctx.P ? faceAt() : null, atHead = !!face && cam.getWorldPosition(tmpV).distanceTo(face) < 1.05; if (atHead && !world.xrOn) bagToHand(); else bagToArm(mach);      /* in a headset the bag stays on the machine's bag arm, where your own hand can reach it: a bag fixed in front of your eyes followed you round the room (owner's glasses run, 11 Dec 2026) */
+      const face = onFace && ctx.P ? faceAt() : null, atHead = !!face && cam.getWorldPosition(tmpV).distanceTo(face) < 1.05; const hf = world.xrOn && ctx.P ? faceAt() : null; if (hf) { bagToHead(mach, hf); if (hose) hose.visible = true; }      /* in a headset the bag is at the head of the bed for the whole case: it is squeezed through the mask and, later, through the tube */ else if (atHead && !world.xrOn) bagToHand(); else bagToArm(mach);      /* in a headset the bag stays on the machine's bag arm, where your own hand can reach it: a bag fixed in front of your eyes followed you round the room (owner's glasses run, 11 Dec 2026) */
       // the mask where the record says it is: on the face while the case has it on, home otherwise (unless it is in your hand)
       if (!(held && things && held === things.mask)) { const want = masked && s.airwayDevice === 'mask' && !s.intubationInProgress; if (want && !onFace && ctx.P) toFace(); else if (!want && onFace) home(); }
       // the bag
@@ -97,7 +105,7 @@ export async function mountAirway({ world, hands, periop, machine }) {
       let fill = REST_FILL; const p = C.runner.p || {};
       if (s.ventMode === 0 && masked && p.isBreathingSpontaneously && typeof p._breathPhase === 'number') { const ph = p._breathPhase, insp = ph < 0.4 ? Math.sin(ph / 0.4 * Math.PI) : 0; fill = REST_FILL - BREATH_FILL * insp; }
       setBag(fill, squeeze); },
-    state() { return { bagInHand: bag.parent === cam, onFace, bag: { fill: +bagState.fill.toFixed(3), squeeze: +bagState.squeeze.toFixed(3), squeezing: !!bagState.squeezing }, bagOnMachine: !!mach && bag.parent === mach, stockHidden: !!stock && !stock.visible, maskAt: mask.getWorldPosition(V()).toArray().map((v) => +v.toFixed(3)) }; },
+    state() { return { bagInHand: bag.parent === cam, onFace, bag: { fill: +bagState.fill.toFixed(3), squeeze: +bagState.squeeze.toFixed(3), squeezing: !!bagState.squeezing }, bagOnMachine: !!mach && bag.parent === mach, bagAtHead: !!headAt, bagAt: bag.getWorldPosition(V()).toArray().map((v) => +v.toFixed(3)), stockHidden: !!stock && !stock.visible, maskAt: mask.getWorldPosition(V()).toArray().map((v) => +v.toFixed(3)) }; },
   };
   return kit;
 }

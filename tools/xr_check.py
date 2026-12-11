@@ -179,9 +179,9 @@ def bare(p):
     ok("bare: with the floor and hand tracking refused the session still starts, on the 'local' space, and says what was refused", a["presenting"] and a["mode"] == "immersive-vr" and a["refType"] == "local" and a["granted"]["local-floor"] is False and a["granted"]["hand-tracking"] is False, json.dumps({"ref": a["refType"], "granted": a["granted"]}))
     ok("bare: with no known floor your eyes are put at the game's standing height (the device's own height, 1.25 m here, would mean nothing), over the place, and the controllers still point", abs(a["eyes"][1] - eye) < 0.005 and math.hypot(a["eyes"][0] - a["P"][0], a["eyes"][2] - a["P"][1]) < 0.005 and len(a["sources"]) == 2, json.dumps({"eyes": a["eyes"], "eye": round(eye, 3)}))
     pn = a["panel"]; at = s.ev("(i) => " + X + ".rowAt(i)", "start:list")
-    ok("bare: before the clock starts the room's panel says so and offers the step list; running from memory is said to need typing or speech", "start:list" in pn["rows"] and not any(q.startswith("step:") for q in pn["rows"]) and not s.ev("__ov.periop.run.started") and at is not None, json.dumps(pn["rows"]))
-    s.ev(AIM, ["right", at, 0]); s.wait(500); s.ev(TRIG, ["right", 1]); s.wait(250); s.ev(TRIG, ["right", 0]); s.wait(1500); b = st()
-    ok("bare: a select on 'Start with the step list' starts the case's clock from inside the session, and the panel becomes the step list", s.ev("__ov.periop.run.started && __ov.periop.run.mode") == "list" and sum(1 for q in b["panel"]["rows"] if q.startswith("step:")) >= 3 and "start:list" not in b["panel"]["rows"], json.dumps(b["panel"]["rows"][:9]))
+    # since 11 Dec 2026 the case's clock starts by itself in a headset (js/xr.js benchOut): the owner's monitor stayed blank for 9.6 minutes of a glasses run because the clock waited for a row on the panel
+    s.wait(1500); b = st()
+    ok("bare: the case's clock starts by itself inside the session (no row to press) and the panel is the step list", s.ev("__ov.periop.run.started && __ov.periop.run.mode") == "list" and sum(1 for q in b["panel"]["rows"] if q.startswith("step:")) >= 3 and "start:list" not in b["panel"]["rows"], json.dumps(b["panel"]["rows"][:9]))
     s.ev(AIM, ["right", "spo2probe", 0]); s.wait(500); s.ev(TRIG, ["right", 1]); s.wait(250); s.ev(TRIG, ["right", 0]); s.wait(700)
     ok("bare: and the ray takes a thing there too", st()["held"] == "spo2probe")
     s.ev(X + ".leave()"); pg.wait_for_function("!" + X + ".presenting", timeout=10000); s.wait(800)

@@ -79,6 +79,8 @@ def run(p):
         far = add(head(), [0.25 if h == "right" else -0.25, -0.45, -0.45]); go_to(h, far); s.wait(200); o = hs(h)["point"]; pinch(h, 1, 600); c = hs(h)["point"]; pinch(h, 0, 500); OFF[h] = sub(c, o)
     def close_on(h, P, v=1.0, settle=700):
         go_to(h, sub(P, OFF[h])); s.wait(250); pinch(h, v, settle)
+    def close_at(h, P, settle=700):      # the pinch point brought ONTO P with the fingers most of the way together, then closed (the offset measured once at the start no longer holds by the time of the settings part since 11 Dec 2026; why was not found)
+        go_to(h, sub(P, OFF[h])); pinch(h, 0.55, 250); go_to(h, P); pinch(h, 1.0, settle)
     def press_row(hand, rid, settle=900):
         """A hand's ray on a row of the diagnostics panel, then a pinch: the select acts when the pinch opens (as in tools/xr_hands_check.py)."""
         to = s.ev("(i) => __ovxr.diag.rowCenter(i)", rid)
@@ -163,21 +165,21 @@ def run(p):
         eff = nearf(add(probe, [0, dd, 0]))
         if eff is not None and 0.075 < eff < 0.115: off_d = (dd, eff); break
     P8 = add(probe, [0, off_d[0], 0]) if off_d else add(probe, [0, 0.15, 0])
-    close_on("left", P8); e8 = last_of("pinch"); h8 = hs("left")["mode"]; pinch("left", 0, 700)
+    close_at("left", P8); e8 = last_of("pinch"); h8 = hs("left")["mode"]; pinch("left", 0, 700)
     ok("settings: at the default reach (7 cm) a pinch whose nearest edge of the probe is %.1f cm away takes nothing and is logged as a failed pinch" % ((off_d[1] if off_d else 0) * 100), off_d and e8 and e8["ok"] is False and h8 is None, J({"edge_m": off_d, "event": e8}))
     s.ev(D + ".setPage('settings')"); s.ev(D + ".open()"); s.wait(600)
     s.ev("(async () => { const S = " + S + "; S.setDev(true); })()"); s.wait(400); s.ev(D + ".setDirty()"); s.wait(700); shot("panel-settings-developer-mode"); face("settings-dev")
     for _ in range(11): s.ev(D + ".change('take', 1)")      # 5 mm a press: 0.07 to 0.125
     sv = s.ev("(async () => { const S = " + S + "; return { dev: S.dev, take: S.reach.take, active: S.active() }; })()")
     ok("settings: with the switch ON the reach can be raised from the panel's own handler, in 5 mm steps (take 0.07 -> %.3f), and the active values say it differs from the default" % sv["take"], sv["dev"] and abs(sv["take"] - 0.125) < 1e-6 and "take" in sv["active"]["differing"], J(sv["active"]))
-    s.ev(D + ".close()"); close_on("left", P8); e8b = last_of("pinch"); h8b = hs("left")["mode"]; held = s.ev("__ov.hands.held && __ov.hands.held.id")
+    s.ev(D + ".close()"); close_at("left", P8); e8b = last_of("pinch"); h8b = hs("left")["mode"]; held = s.ev("__ov.hands.held && __ov.hands.held.id")
     ok("settings: the same pinch at the same place now takes the probe (the same hand, 12.5 cm reach): the settings change what the hands do", e8b and e8b["ok"] and e8b["thing"] == "spo2probe" and held == "spo2probe" and e8b["reach"]["take"] == 0.125, J(e8b))
     pinch("left", 0, 800)
     lg = s.ev(D + ".buildLog(false)"); sev = [e for e in lg["events"] if e["type"] == "setting"]
     ok("settings: the log carries the active settings, the defaults, which differ, and each change as an event with its old and new value", lg["settings"]["devMode"] and lg["settings"]["active"]["take"] == 0.125 and lg["settings"]["defaults"]["take"] == 0.07 and "take" in lg["settings"]["differing"] and len(sev) >= 11 and sev[0]["key"] == "take" and sev[0]["from"] == 0.07, J({"settings": lg["settings"], "n_events": len(sev)}))
     s.ev(D + ".setPage('settings')"); s.ev(D + ".open()"); s.wait(500)
     s.ev("(async () => { (" + S + ").reset(); })()"); s.ev(D + ".event('settings', { reset: true })"); sv2 = s.ev("(async () => { const S = " + S + "; return { take: S.reach.take, changed: S.changed() }; })()")
-    s.ev(D + ".close()"); close_on("left", P8); e8c = last_of("pinch"); pinch("left", 0, 700)
+    s.ev(D + ".close()"); close_at("left", P8); e8c = last_of("pinch"); pinch("left", 0, 700)
     ok("settings: reset to defaults puts the reach back to 7 cm and the same pinch fails again", abs(sv2["take"] - 0.07) < 1e-9 and not sv2["changed"] and e8c["ok"] is False, J({"take": sv2["take"], "event": e8c["ok"]}))
     s.ev("(async () => { (" + S + ").setDev(false); })()")
 

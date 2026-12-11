@@ -381,6 +381,10 @@ export class HandGrip {
   /** J, R: tracked joints and radii now. rig: { now() -> { g, u } , inst } (the instrument's grip frame in the room). shift: the old "carry the glove by this much" vector or null. */
   update(dt, J, R, rig, shift = null, frameW = null, Tover = null) {
     const T = Tover || handFrame(J, this.side); if (!T) return null; const now = rig.now(); if (!now) return null;
+    if (!this.sol && HandGrip.solver && !this.syncOnly) {      // off the drawing thread (js/xr_grips_worker.js): the hand is drawn as tracked until the answer arrives
+      if (!this.pending) { this.pending = true; let p = null; try { p = HandGrip.solver(J, R, this.side, this.def, { ...rig.inst, axisWorld: now.u, nWorld: now.n, sign: this.def.signFixed && !this.def.axisFromHand ? 1 : 0 }); } catch (e) { p = null; }
+        if (!p) this.syncOnly = true; else p.then((r) => { if (r && r.sol) { this.sol = r.sol; this.solveMs = r.ms; this.offThread = true; } else this.syncOnly = true; }, () => { this.syncOnly = true; }); }
+      if (!this.sol && !this.syncOnly) return null; }
     if (!this.sol) { const t0 = typeof performance !== 'undefined' ? performance.now() : 0; this.sol = solveGrip(J, R, this.side, this.def, { ...rig.inst, axisWorld: now.u, nWorld: now.n, sign: this.def.signFixed && !this.def.axisFromHand ? 1 : 0 }); this.solveMs = typeof performance !== 'undefined' ? performance.now() - t0 : 0; if (!this.sol) return null; }
     if (this.def.live && rig.live && this.sol.redo) { const nd = rig.live(); if (nd) { const sig = nd.reduce((t, q) => t + q.along[0] + q.along[1], 0); if (this.liveSig == null || Math.abs(sig - this.liveSig) > 0.0008) { this.liveSig = sig; this.sol.redo(this.def.live, nd); } } }      // a digit that stays on a part that moves (the thumb on the plunger's pad): solved again when the part has moved by about a millimetre, not every frame (a solve every frame costs the frame time that the case clock runs on)
     this.t += dt; this.w = this.holding ? smooth(this.t / CFG.blend) : Math.max(0, this.w - dt / CFG.blend);
@@ -388,7 +392,7 @@ export class HandGrip {
     this.wristDevM = dist(fit.frame.o, T.o); const pos = {};
     for (const n of JOINTS) { const lt = J[n] ? toLocal(T, J[n]) : null, lg = this.sol.loc[n] || lt; if (!lt && !lg) continue; pos[n] = toWorld(D, lerp(lt || lg, lg, this.w)); }
     const palmLocal = this.sol.palm; this.last = { pos, frame: D, palm: { c: toWorld(D, palmLocal.center), half: palmLocal.half, frame: D }, w: this.w, fitFrame: fit.frame }; return this.last; }
-  release() { this.holding = false; this.final = true; }
+  release() { this.holding = false; this.final = true; if (this.sol && this.sol.free) this.sol.free(); }
   /** For a hand that is drawn on a FIXED thing only while it is within reach (a knob, a plunger at the port): on = the displayed hand goes to the grip, off = it goes back to the tracked hand; both over CFG.blend and from wherever it is now. */
   setHolding(on) { if (on === this.holding || this.final) return; this.holding = on; if (on) { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (smooth(m) < this.w) lo = m; else hi = m; } this.t = (lo + hi) / 2 * CFG.blend; } }
   done() { return !!this.final && this.w <= 0; }
