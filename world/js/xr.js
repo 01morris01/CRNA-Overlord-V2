@@ -102,6 +102,11 @@ const CSS = `
 #xrCard .chip { min-height: 36px; } #xrCard .go { display: block; width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px; border: 0; background: #fff; color: #000; font: 500 15px/1 'Inter Tight', system-ui, sans-serif; }
 #xrCard .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; color: inherit; font-size: 20px; padding: 6px 8px; }
 @media (max-width: 820px) { #xrCard { right: 12px; left: 12px; width: auto; top: calc(56px + var(--sat, 0px)); } }
+#xrLaunch { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 24px; background: #0b0d10; color: #eef3f5; overflow: auto; }
+#xrLaunch .in { width: min(760px, 100%); display: grid; gap: 18px; text-align: center; } #xrLaunch h1 { font: 500 44px/1.1 'Inter Tight', system-ui, sans-serif; margin: 0; } #xrLaunch p { font-size: 20px; line-height: 1.45; margin: 0; color: #b9c0c4; }
+#xrLaunch .big { display: block; width: 100%; min-height: 128px; padding: 22px; border: 0; border-radius: 22px; background: #fff; color: #000; font: 500 34px/1.15 'Inter Tight', system-ui, sans-serif; cursor: pointer; } #xrLaunch .big span { display: block; margin-top: 8px; font-size: 19px; font-weight: 400; color: #3a4146; }
+#xrLaunch .big.two { min-height: 96px; background: none; color: #eef3f5; border: 1px solid rgba(255,255,255,.4); font-size: 26px; } #xrLaunch .big.two span { color: #b9c0c4; }
+#xrLaunch .flat { justify-self: center; min-height: 44px; padding: 8px 16px; border: 0; background: none; color: #b9c0c4; font-size: 16px; text-decoration: underline; cursor: pointer; } #xrLaunch .err { color: #ffb4a8; font-size: 18px; min-height: 1em; }
 #world:xr-overlay { background: transparent; } #world:xr-overlay #worldStage { visibility: hidden; }
 `;
 
@@ -175,7 +180,36 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (top && !top.querySelector('[data-xr]')) { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.dataset.xr = '1'; b.textContent = 'Enter XR'; b.onclick = (e) => { e.stopPropagation(); card(); }; top.appendChild(b); }
   }
   detectXR().then((s) => { Object.assign(support, s, { checked: true }); if (!support.ar && !support.vr) return;
-    new MutationObserver(offer).observe(document.body, { childList: true }); const hud = document.getElementById('caseHud'); if (hud) new MutationObserver(offer).observe(hud, { childList: true, subtree: true }); offer(); });
+    new MutationObserver(offer).observe(document.body, { childList: true }); const hud = document.getElementById('caseHud'); if (hud) new MutationObserver(offer).observe(hud, { childList: true, subtree: true }); offer(); launch(); });
+
+  // ------------------------------------------------------------------ the front door on a headset (10 Dec 2026)
+  // The owner's first run on the glasses stayed on the flat page: "Enter XR" was a chip in a corner, behind a case started from flat
+  // panels. Where the browser offers an immersive session the page is now covered by one screen with one large button. Pressing it IS the
+  // gesture the browser needs: the session starts, closed (VR) with the whole room drawn, and with no case running bay 1's patient is
+  // taken to the operating room as unplanned practice (the bay panel's own button), so the first thing to pinch is "Start with the step list". Leaving the session brings this screen back. `?flat` in the address,
+  // or "Use the flat page", keeps the page as it was. A driven browser (navigator.webdriver: the emulated checks, which set the flat page
+  // up first) gets it only with `?xrapp`. NOT SEEN ON A DEVICE.
+  const QS = new URLSearchParams(location.search); let launchOff = QS.has('flat') || (!!navigator.webdriver && !QS.has('xrapp')), launching = false;
+  function launch() {
+    let L = document.getElementById('xrLaunch'); if (launchOff || session || (!support.ar && !support.vr)) { if (L) L.remove(); return; } if (L) return;
+    L = document.createElement('div'); L.id = 'xrLaunch'; L.setAttribute('role', 'dialog'); L.setAttribute('aria-label', 'Enter the operating room');
+    L.innerHTML = `<div class="in"><h1>Operating room</h1><p>It opens around you at full size. Walk about, reach out and pinch to pick things up. Hands only.</p>
+      ${support.vr ? '<button class="big" data-go="vr">Enter the operating room<span>Closed view: the whole room is drawn</span></button>' : ''}
+      ${support.ar ? `<button class="big${support.vr ? ' two' : ''}" data-go="ar">${support.vr ? 'See-through' : 'Enter the operating room'}<span>The patient and equipment in your own room</span></button>` : ''}
+      <p class="err" data-err></p><button class="flat" data-flat>Use the flat page</button></div>`;
+    document.body.appendChild(L);
+    L.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b || launching) return;
+      if ('flat' in b.dataset) { launchOff = true; L.remove(); return; }
+      launching = true; prefs.mode = b.dataset.go; prefs.room = b.dataset.go === 'vr' ? 'show' : 'auto'; savePrefs(prefs);
+      if (places && places.isOpen && places.isOpen() && !pageEl() && places.close) places.close();      // a note left open on the flat page would refuse the session
+      const bay = !(periop && periop.case), ok = await enter(modeFor()); launching = false;
+      if (!ok) { L.querySelector('[data-err]').textContent = lastError || 'The session did not start.'; return; }
+      L.remove(); if (!bay) return;
+      let n = 0, n1 = 0; const t = setInterval(() => { if (!session || ++n > 120) return clearInterval(t); if (!placed) return; if (periop && periop.case) return clearInterval(t);
+        const E = pageEl(), skip = E && E.querySelector('[data-m="skip"]'); if (skip) { clearInterval(t); skip.click(); return; }      // the bay's own "Go without a plan, as practice": the patient is taken to the operating room
+        if (!E && !n1) { n1 = 1; openBay(1); } }, 100); });
+  }
+  listeners.push((what) => { if (what === 'end') launch(); });
 
   // ------------------------------------------------------------------ things drawn in the room (made on first entry)
   let perfX = null, diagX = null, ventSeen = false, xh = null, root = null, casePanel = null, vitMain = null, vitSmall = null, tipPanel = null, rings = [], markers = [], ctrls = [], active = 1, sel = null, hot = null, caseSig = '', vitSig = '', tipSig = '', scroll = null, hoverRow = -1, vitDrawn = null, caseModelNow = null;

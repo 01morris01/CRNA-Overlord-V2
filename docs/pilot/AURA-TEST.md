@@ -2,6 +2,25 @@
 
 8 December 2026. Everything described here was built and checked in an EMULATOR (IWER, `tools/xr_diag_check.py`). Nothing has been seen on a device. Four things stay separate: **emulated result** (the check), **physical-device result** (none yet), **your visual acceptance** (none), **faculty review** (none). The numbers the diagnostics show on the glasses are the first physical-device results.
 
+## The front door (10 December 2026, after the owner's first run stayed on the flat page)
+
+The owner opened staging on the glasses and got a web page in a window. The server holds no XR log from that run, so no immersive session
+was started: "Enter XR" was a small chip behind a case started from flat panels. Changed:
+
+- Where the browser offers an immersive session, the page is covered by one screen with one large button, **Enter the operating room**.
+  Pressing it starts the session at once, closed (VR), the whole room drawn at full size around you. A second button, **See-through**,
+  starts AR with the patient and equipment in your own room.
+- With no case running, bay 1's patient is taken to the operating room by itself (the bay panel's own "Go without a plan, as practice":
+  recorded as unplanned practice). You arrive at the head of the bed; the first thing to pinch is **Start with the step list** on the panel.
+- Walking is real walking, 1:1. The floor discs are for places your own room is too small to walk to.
+- Leaving the session brings the same screen back. "Use the flat page", or `?flat` at the end of the address, keeps the old page.
+- Still flat, once per address: the certificate warning, the sign-in, and the first choice of character. The browser will not start an
+  immersive session without one press on a page; no web page can skip that.
+- The page now carries an app manifest (full-screen, its own icon). "Add to Home screen" / "Install" is offered by the browser only on an
+  address whose certificate it trusts, which is the Tailscale name, not the home-network number.
+
+EMULATED only (`tools/xr_launch_check.py`, 12 of 12). Not seen on the glasses.
+
 ## Before you put the glasses on
 
 1. Open the game on the staging address in the Aura's browser and sign in (the log is sent under your account; signed out, it stays on the glasses only).

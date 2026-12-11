@@ -8,6 +8,13 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 
 ## 0. Update, 10 December 2026 (newest)
 
+**Third round, same day: the owner's first run on the glasses.** PHYSICAL-DEVICE RESULT, as reported by the owner: the page showed as a
+window, not as a room to stand in. The staging data holds no XR log from that evening, so no immersive session was started. Cause: the
+entry was a small "Enter XR" chip behind a case started from flat panels. Changed (`world/js/xr.js` launch(), `world/app.webmanifest`,
+`tools/xr_launch_check.py`): where an immersive session is offered, the page is one screen with one large button; one press starts a
+closed (VR) session with the room drawn, and bay 1's patient is taken to the operating room as unplanned practice. EMULATED 12 of 12; not
+seen on the glasses. Sign-in, the certificate warning and the first choice of character are still flat pages.
+
 Emulated and flat-screen results only. Nothing here has been seen on a headset. Nothing is accepted by the owner. Clinical numbers are engineering
 assumptions and need faculty review. Detail, pictures and method: `BLADE-IN-MOUTH.md` (10 December section) and
 `~/Developer/crna-builds/overlord-pilot/review/x6-20261210/`.
