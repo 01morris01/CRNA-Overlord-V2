@@ -92,7 +92,7 @@ export const SHOW = { JAW_AT_LIPS: 0.75, JAW_MAX: 1.5, JAW_SEAT: 1.25, LIPS_OUT_
         GLOTTIS_OPEN_UNRELAXED: the glottis_open morph when the engine's train-of-four ratio is above 0.7 (assumed). */
 // ---- how a hand takes hold (not anatomy)
 /*  The head for laryngoscopy (js/head_tilt.js). ENGINEERING ASSUMPTIONS, NEED FACULTY REVIEW: no source was read for these numbers. SNIFF_DEG: how far the face is tipped back
-    once "sniffing position" is done; SCOPE_DEG: with the laryngoscope in the hand or in the mouth (the head extended further as the mouth is opened); PAD_M: the pad under the head. */
+    once "sniffing position" is done; SCOPE_DEG: with the laryngoscope in the hand or in the mouth (the head extended further as the mouth is opened; 25 since 10 Dec 2026: at 35 the chin-to-chest distance nearly doubled and the owner called the neck deformed); PAD_M: the pad under the head. */
 /*  The blade between the teeth (scopeGeom). ENGINEERING ASSUMPTIONS, NEED FACULTY REVIEW. The drawn blade is turned about its tip so that its tongue side passes CLEAR_LOWER_M from the
     lower incisors: it rides on the tongue and the jaw, and the gap left between its back and the upper incisors is what the eye looks through. CLEAR_UPPER_M: it is never drawn nearer the
     upper incisors than this unless it is rocked back on them (the LEVER closes that to nothing). JAW_LIFT: the full lift opens the jaw to this much of the figure's jaw morph (1.3: 32 mm; it was 1.9, 47 mm); JAW_CAP: the most a tracked hand's own tilt of the handle can open it.
@@ -104,7 +104,7 @@ export const SHOW = { JAW_AT_LIPS: 0.75, JAW_MAX: 1.5, JAW_SEAT: 1.25, LIPS_OUT_
     8 and 16 mm, 2a at 17, 1 at 21), so it is given 0.04 (21 mm of the hand's 30) and the solver turns it about its tip to keep it off the teeth. Measured 9 Dec 2026: drawn moving the whole 30 mm in a head that stayed put, the blade crossed the line of the
     incisors 53 mm further toward the chin and was drawn through the lower teeth. TURN_MAX: the most the blade is turned from the line through the lips to clear the teeth. */
 export const TEETH = { CLEAR_UPPER_M: 0.003, CLEAR_LOWER_M: 0.002, JAW_LIFT: 1.3, JAW_CAP: 1.4, JAW_FWD_M: 0.012, FOLLOW_MAX: 8 * Math.PI / 180, FOLLOW_PER_S: 14, LIFT_IN_HEAD_M: { mac: 0.008, miller: 0.04 }, TURN_MAX: 30 * Math.PI / 180 };
-export const HEADPOSE = { SNIFF_DEG: 15, SCOPE_DEG: 35, PAD_M: 0.045, PER_S: 5 };
+export const HEADPOSE = { SNIFF_DEG: 15, SCOPE_DEG: 25, PAD_M: 0.045, PER_S: 5 };
 const CAPTURE_M = 0.02, REARM_M = 0.035, EXIT_M = 0.012, HOVER_M = 0.045, REACH_M = 1.3, GRAB_M = 0.15, LIFT_GAIN_2D = 0.5, TAP_PX = 8;
 const CSS = `#byHand { position: fixed; z-index: 4; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(58px + var(--sat, 0px)); max-width: min(330px, calc(100vw - 16px)); padding: 5px 9px; border-radius: 10px; background: var(--glass, rgba(12,14,18,.74)); color: var(--ink, #f4f4f2); font: 500 12px/1.3 'Inter Tight', system-ui, sans-serif; pointer-events: none; backdrop-filter: blur(10px); }
 #byHand[hidden] { display: none; } #byHand b { font-weight: 650; font-variant-numeric: tabular-nums; } #byHand i { display: block; font-style: normal; color: var(--dim, #b9c0c4); font-size: 10.5px; }
@@ -117,8 +117,12 @@ function bladeOutline(obj, tip) { const L = Math.hypot(tip.y, tip.z), cy = tip.y
   obj.traverse((o) => { if (!o.isMesh) return; let q = o, blade = false; while (q) { if (/^blade/.test(q.name)) blade = true; q = q.parent; } if (!blade) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, at = (k, out) => obj.worldToLocal(o.localToWorld(out.fromBufferAttribute(P, I ? I.getX(k) : k)));
     for (let t = 0; t + 2 < n; t += 3) for (let e = 0; e < 3; e++) { at(t + e, a); at(t + (e + 1) % 3, b); const m = Math.max(1, Math.ceil(Math.hypot(b.y - a.y, b.z - a.z) / STEP)); for (let k = 0; k <= m; k++) put(v.copy(a).lerp(b, k / m)); } });      /* along every edge, not only at the vertices: a straight blade has few vertices along it */
   const line = (m) => [...m.keys()].sort((x, y) => x - y).map((k) => V(0, m.get(k)[1], m.get(k)[2])); return [line(lo), line(hi)]; }
+/*  The Macintosh blade's model is 147 mm from hinge to tip; on this figure the vallecula is about 90 mm past the lower teeth, so some 60 mm of blade stood outside the mouth and the handle hung well above the face (owner, 10 Dec 2026:
+    "the blade still isn't in the mouth"). Drawn at 0.8 (118 mm, the length of a size 3) the heel comes to within about 30 mm of the teeth. ENGINEERING ASSUMPTION: the blade is sized to the figure, not chosen by a clinician. The Miller is left as it is. */
+const BLADE_SCALE = { mac: 0.8 };
 /** A laryngoscope from a model file: the object, and in its own frame the blade's tip, the lamp and the line of the handle. */
-async function loadBlade(world, key) { const g = await world.loadModel(BLADES[key].file), obj = g.scene; obj.name = 'laryngoscope'; obj.userData.blade = key; obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.setScalar(1); obj.updateMatrixWorld(true);
+async function loadBlade(world, key) { const g = await world.loadModel(BLADES[key].file), obj = g.scene; obj.name = 'laryngoscope'; obj.userData.blade = key; obj.position.set(0, 0, 0); obj.quaternion.identity(); obj.scale.setScalar(1);
+  { const k = BLADE_SCALE[key] || 1, bl = obj.getObjectByName('blade'); if (bl && k !== 1) { bl.scale.multiplyScalar(k); for (const n of ['blade_tip', 'lamp']) { const o = obj.getObjectByName(n); let inside = false; for (let q = o; q; q = q.parent) if (q === bl) inside = true; if (o && !inside) o.position.multiplyScalar(k); } } } obj.updateMatrixWorld(true);
   const at = (n, d) => { const o = obj.getObjectByName(n); return o ? obj.worldToLocal(o.getWorldPosition(V())) : d; }, tip = at('blade_tip', V(0, 0.029, 0.144)), grip = at('grip', V(0, 0.062, 0));
   return { key, obj, tip, outline: bladeOutline(obj, tip), lamp: at('lamp', tip.clone().multiplyScalar(0.6)), gripNode: obj.getObjectByName('grip'), chord: Math.atan2(tip.y, tip.z), handle: [grip.clone().multiplyScalar(0.55), grip.clone().multiplyScalar(2.5)] }; }      /* chord: the angle of the hinge-to-tip line from the model's +Z toward +Y; handle: the part of the handle a hand lifts by */
 

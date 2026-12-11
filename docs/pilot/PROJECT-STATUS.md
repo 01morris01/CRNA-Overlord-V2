@@ -25,6 +25,14 @@ Build: `pilot/integration` at the commit that contains this section. The Numbers
 - With a tracked hand, the head goes with the blade (up to 8 degrees, about the blade's tip) instead of the glove being left behind when the teeth stop the blade.
 - The tube's depth at the teeth is read on the plane of the incisors as it now stands.
 
+**Second round the same day** (owner on cd1a71c: "The neck looks deformed. The blade still isn't in the mouth", and the glasses' loading)
+
+- Head tipped back 25 degrees, not 35, and the turn is taken in the upper half of the neck.
+- The Macintosh blade is drawn at a size 3 length (118 mm, it was 147), so the base of the handle sits at the mouth.
+- Glasses at home: `https://192.168.1.78:8811/world/` on the home Wi-Fi, accepting the certificate warning once (`AURA-TEST.md`). The
+  Tailscale address is slow because Proton VPN on the 3080 forces Tailscale through a relay; nothing on the box was changed.
+- The results below are of this second build. Limitation 4 is now 40 to 42 degrees (Miller 47 to 54); limitation 5's 60 mm is now about 30 mm.
+
 **Checks on this build (Mac, emulated)**
 
 | Check | Result |
@@ -39,13 +47,13 @@ Build: `pilot/integration` at the commit that contains this section. The Numbers
 | xr_larynx_check | 16/16 |
 | xr_manual_check | 55/55 |
 | xr_check | 50/50 |
-| xr_full_case_check | 93/94, then 94/94 on a second run. The first run had the case panel 12% behind the surgeon at the head of the bed (limit 10%) |
+| xr_full_case_check | 94/94 (the build before it: 93/94 once, the case panel 12% behind the surgeon, then 94/94) |
 | xr_drugs_check | 33/33 |
 | xr_room_check | 38/38 |
 | or_machine_check | 49/49 |
 | periop_check | 53/53 |
 | hands_check (flat page) | 353/353 |
-| or_team_check | 68/70, then 69/70 on a second run. Both: one surgeon finger off the scalpel in one sampled frame (known). First run only: the team's wait for tube confirmation read no gate at the instant sampled |
+| or_team_check | 69/70: one surgeon finger off the scalpel in one sampled frame (known). On the build before it, one run of two also read no gate at the team's wait for tube confirmation |
 | xr_grips2_check | 95/96: Yankauer suction, now medium and large hands (it was large only) |
 | grip unit tests | 70/70 (three tolerances changed; listed in `BLADE-IN-MOUTH.md`) |
 

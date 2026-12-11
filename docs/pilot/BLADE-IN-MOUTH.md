@@ -178,3 +178,24 @@ round the head at each stage, and a ray cast at each thing in a picture to name 
 - Only the bay-1 figure was looked at. The other patients share the code and have not been rendered.
 - Rocking back on the upper teeth is still not read from a tracked hand.
 - Not seen on the Aura.
+
+## 10 December, second round: the neck, the blade's length, the glasses
+
+Owner, on cd1a71c: "The neck looks deformed. The blade still isn't in the mouth." Emulated and flat-screen only; not accepted; not faculty-reviewed.
+
+| Reported | What it was (wide renders from the side, three-quarter and above) | What changed |
+|---|---|---|
+| Neck deformed | The head was tipped back 35 degrees and the turn was spread over the whole neck down to the sternal notch. The chin-to-chest distance nearly doubled and the middle of the neck swung up into a thick slab | `HEADPOSE.SCOPE_DEG` 25 (it was 35). `head_tilt.js NECK.rotSpan` 0.5: the turn dies away over the upper half of the neck; the pad's lift and the blade's carry still die away over the whole neck. Four combinations were rendered side by side (35/0.5, 25/0.5, 25/1.0, 28/0.35) and 25/0.5 chosen by eye |
+| Blade not in the mouth | The Macintosh model is 147 mm from hinge to tip. On this figure the vallecula is about 90 mm past the lower teeth, so about 60 mm of blade stood outside the mouth and the handle hung above the face | The Macintosh blade is drawn at 0.8 (118 mm): `or_tube.js BLADE_SCALE`. The base of the handle now sits at the mouth. The Miller is unchanged |
+
+Measured after: handle 40 to 42 degrees above the bed for the Macintosh (it was 43 to 45 at 35 degrees of extension), 47 to 54 for the Miller;
+gap under the upper incisors 7.3, 11.3, 15.4 mm at no, half and full lift (the smaller blade leaves more room); cord view by lift unchanged (36 of 36).
+
+Tried and dropped: a second "window" lying in the mouth's own opening for viewers at the side. It read as a flat dark disc in the mouth.
+
+The driver for the flat-page checks (`airway_drive.py`) now puts a finger on the visible part of a thing whose middle is just under the
+panel's edge (the circuit on the mask in landscape was 18 px under it after the head angle changed); it asks the page whether a tap there is on
+that thing before tapping.
+
+Still wrong: the blade is sized to this figure, not chosen by a clinician; the handle is further from "1 o'clock" (60 degrees) than before;
+the neck is a bent surface with no spine; only the bay-1 patient was looked at.

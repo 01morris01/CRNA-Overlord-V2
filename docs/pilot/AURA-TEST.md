@@ -8,6 +8,24 @@
 2. Optional, for the settings and the resolution and foveation presets: open the page with `?xrdev=1` at the end of the address. Without it the adjusters are hidden and the defaults apply.
 3. Start a case from a pre-op bay as usual ("With the step list"), then **Enter XR** and choose See-through (AR). VR works too; the log says which one you ran.
 
+## At home: use the home-network address (fast, no Tailscale)
+
+10 December 2026. With the glasses on the same Wi-Fi as the 3080, open
+
+    https://192.168.1.78:8811/world/
+
+The browser will say the connection is not private, because the certificate is made out to the Tailscale name and not to this number. Choose
+**Advanced**, then **Proceed to 192.168.1.78**. It asks once. The page is then a secure page as far as the browser is concerned and Enter XR is
+offered. Sign in again there (a different address is a different sign-in).
+
+Measured from the Mac that day, the same 4.8 MB building file: 0.27 seconds over this address, 14.6 seconds over the Tailscale address.
+Not tried on the glasses. The page registers no service worker, which is the one thing a browser refuses after a certificate warning.
+
+**Why the Tailscale address is slow (found 10 December).** Proton VPN is running on the 3080. Tailscale on the box sends through the VPN, the
+VPN gives it a different outside address for every destination, and no direct path can be made, so everything goes through a relay in San
+Francisco. Nothing on the box was changed. To make the Tailscale address fast away from home, Proton VPN's split tunnelling would have to leave
+Tailscale out of the VPN (or the VPN be off while testing): the owner's setting to change.
+
 ## If the page sits on "loading"
 
 Measured from the Mac on 9 December 2026: the secure address (`https://3080-hub.tail9eadeb.ts.net:8811`) reaches the 3080 through a Tailscale

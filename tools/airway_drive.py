@@ -81,6 +81,11 @@ class Airway:
     # ---- picking up, putting, pressing, holding: a tap on the thing where it is in the open picture, otherwise its button in the "In reach" row
     def _inside(self, thing):
         q = self.s.where(thing); x0, y0, x1, y1 = self.open_area()
+        if q and q.get("front") and q.get("usable") and not (x0 + 10 < q["x"] < x1 - 10 and y0 + 10 < q["y"] < y1 - 10):
+            # 10 Dec 2026: a thing whose middle is just past the edge of the open picture (the circuit on the mask, in landscape, 18 px under the panel) still shows part of itself. A finger goes on the part that shows:
+            # the nearest point inside the picture, if a tap THERE is a tap on that same thing (the hands' own answer). Otherwise it is not on the picture.
+            cx, cy = max(x0 + 12, min(x1 - 12, q["x"])), max(y0 + 12, min(y1 - 12, q["y"]))
+            if abs(cx - q["x"]) <= 36 and abs(cy - q["y"]) <= 36 and self.s.ev("([x, y, id]) => { const e = document.elementFromPoint(x, y), h = e && e.tagName === 'CANVAS' ? __ov.hands.peek({ clientX: x, clientY: y }) : null; return !!h && (h.id === id || (h.thing && h.thing.id === id)); }", [cx, cy, thing]): q = dict(q, x=cx, y=cy)
         return q if q and q.get("front") and q.get("usable") and x0 + 10 < q["x"] < x1 - 10 and y0 + 10 < q["y"] < y1 - 10 and self.s.ev("([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.tagName === 'CANVAS'; }", [q["x"], q["y"]]) else None
     def take(self, thing):
         """Returns how it was reached: 'picture', 'in-reach row', or None when it was not offered."""
