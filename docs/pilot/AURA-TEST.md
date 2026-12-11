@@ -21,6 +21,26 @@ was started: "Enter XR" was a small chip behind a case started from flat panels.
 
 EMULATED only (`tools/xr_launch_check.py`, 12 of 12). Not seen on the glasses.
 
+## Moving, and moving the panels (10 December 2026, fourth round)
+
+EMULATED only (`tools/xr_move_check.py`, 20 of 20). Not seen on the glasses. What the XREAL puck reports to a web page is NOT KNOWN: the
+7 December test page listed one extra "controller or pointer" beside the two hands and the flat device test saw a mouse and a keyboard,
+nothing more. So the puck is given three routes and the first device run says which one it uses.
+
+- **Your legs.** A real step is the same step in the room, and the game now follows you: its own position and facing are your head's, and
+  walking onto a place's spot (within 0.7 m) makes it your place. Your legs are never stopped by furniture.
+- **The puck, route 1 (it has a touchpad or stick the page can read):** push forward or back to glide the way you look at 1.2 m/s; flick
+  left or right to turn 30 degrees.
+- **The puck, route 2 (it only presses):** a short press with its pointer on the floor stands you there; a press held longer than a third
+  of a second glides you the way you look until you let go. While both hands are tracked the puck takes and presses nothing else.
+- **The puck, route 3 (it acts as a keyboard):** arrow keys or W A S D.
+- A glide stops at furniture and walls. Speeds, the 30 degrees and the 0.7 m are engineering assumptions.
+- **Panels.** Point a hand's ray at an empty part of the case panel, the diagnostics panel, the large vital signs or the ventilator panel;
+  pinch and hold; it goes with the ray, turned to you, nearer or further as you draw the hand in or push it out. Let go and it stays in the
+  room. **Put the panels back** on the case panel undoes it. Not movable yet: the laryngoscopy teaching display and the small wrist vitals.
+- **What to report from the device:** in Diagnostics, Events, the `input-added` lines now carry `rayMode`, `buttons` and `axes` for every
+  source. Those three values for the puck decide which route is the real one. Each move is logged (`move-step`, `panel-moved`).
+
 ## Before you put the glasses on
 
 1. Open the game on the staging address in the Aura's browser and sign in (the log is sent under your account; signed out, it stays on the glasses only).

@@ -8,6 +8,11 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 
 ## 0. Update, 10 December 2026 (newest)
 
+**Fourth round, same day (owner: movable screens by ray, legs that correspond with the game, movement with the XREAL puck).**
+`world/js/xr.js`: panels are dragged by a held pinch on an empty part and stay where put; the game's position, facing and place follow
+the head every frame; a non-hand source glides, turns and steps you (axes, press, or keys: which one the puck gives is unknown until a
+device run). `tools/xr_move_check.py` EMULATED 20 of 20. Not seen on the glasses.
+
 **Third round, same day: the owner's first run on the glasses.** PHYSICAL-DEVICE RESULT, as reported by the owner: the page showed as a
 window, not as a room to stand in. The staging data holds no XR log from that evening, so no immersive session was started. Cause: the
 entry was a small "Enter XR" chip behind a case started from flat panels. Changed (`world/js/xr.js` launch(), `world/app.webmanifest`,

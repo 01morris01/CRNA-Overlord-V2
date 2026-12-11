@@ -233,7 +233,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
       c.palm = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), basic(0xf0b45a, 0.9)); c.grip.add(c.palm);      // where the hand is, when no controller model is drawn
       c.ray.addEventListener('connected', (e) => { c.raw = e.data || null; reclassify(); if (c.src && c.src.handedness === 'right') active = i; });
       c.ray.addEventListener('disconnected', () => { if (xh) xh.lost(i); if (sel && sel.i === i) endSelect(i, true); c.raw = null; c.src = null; c.stray = false; c.selecting = c.squeezing = false; reclassify(); });
-      c.ray.addEventListener('selectstart', () => { if (c.src) startSelect(i); }); c.ray.addEventListener('selectend', () => endSelect(i, false));
+      c.ray.addEventListener('selectstart', () => { if (c.src) startSelect(i); else if (c.stray) puckDown(i); }); c.ray.addEventListener('selectend', () => { if (!c.src && puck && puck.i === i) puckUp(i); endSelect(i, false); });      // the stray pointer beside two tracked hands (the puck) takes and presses nothing: it moves you
       c.ray.addEventListener('squeezestart', () => { if (!c.src) return; c.squeezing = true; if (xh && xh.begin(i, 'squeeze')) return; if (hands.held) { hands.back(); say('Put back.'); } }); c.ray.addEventListener('squeezeend', () => { c.squeezing = false; if (xh) xh.endSqueeze(i); });
       root.add(c.ray, c.grip, c.hand); ctrls.push(c);
     }
@@ -300,7 +300,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
    *  registered before it. */
   let ending = false;
   function ended() {
-    if (!session) return; if (xh) xh.reset(); if (diagX) diagX.sessionEnd(); if (perfX) perfX.sessionEnd(); session.removeEventListener('end', ended); session = null; ending = true;
+    if (!session) return; unpinAll(); puck = null; keysDown.clear(); if (xh) xh.reset(); if (diagX) diagX.sessionEnd(); if (perfX) perfX.sessionEnd(); session.removeEventListener('end', ended); session = null; ending = true;
     setTimeout(() => { ending = false;
       try { hands.rayUp(); hands.aim(null); hands.carryOn(null); } catch (e) { console.warn('xr: hands', e); }
       sel = null; hot = null; root.visible = false; for (const c of ctrls) { c.selecting = c.squeezing = false; c.dot.visible = false; }
@@ -315,11 +315,74 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
   function applyPlace() {
     const P = world.P, yaw = world.cam.yaw, right = tmp.set(1, 0, 0).applyQuaternion(head.quat), psi = Math.atan2(-right.z, right.x), theta = yaw + Math.PI - psi;
     const lift = refType === 'local-floor' && prefs.height !== 'standing' ? 0 : world.eyeHeight - head.pos.y;
-    W.makeTranslation(P.x, lift, P.z).multiply(new THREE.Matrix4().makeRotationY(theta)).multiply(new THREE.Matrix4().makeTranslation(-head.pos.x, 0, -head.pos.z)); Winv.copy(W).invert();
-    const p = V3(), q = new THREE.Quaternion(); Winv.decompose(p, q, tmp2);
-    renderer.xr.setReferenceSpace(baseRef.getOffsetReferenceSpace(new XRRigidTransform({ x: p.x, y: p.y, z: p.z, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w })));
-    needPlace = false; placed = true; anchorPanels();
+    W.makeTranslation(P.x, lift, P.z).multiply(new THREE.Matrix4().makeRotationY(theta)).multiply(new THREE.Matrix4().makeTranslation(-head.pos.x, 0, -head.pos.z)); rigYaw = theta; setRig();
+    needPlace = false; placed = true; lastP.set(P.x, 0, P.z); anchorPanels();
   }
+  /** Tell the session where the room is (W: the device's space to the room's). Every way of moving that is not your own legs ends here. */
+  function setRig() { Winv.copy(W).invert(); const p = V3(), q = new THREE.Quaternion(); Winv.decompose(p, q, tmp2);
+    renderer.xr.setReferenceSpace(baseRef.getOffsetReferenceSpace(new XRRigidTransform({ x: p.x, y: p.y, z: p.z, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w }))); }
+
+  // ------------------------------------------------------------------ moving: your legs, the puck, a stick, the keys (10 Dec 2026)
+  // LEGS. The session is 1:1 with the floor, so a real step was always a step in the picture. What did not follow was the GAME: it
+  // kept you at the place you last chose (world.P), so the room you were "in", the place marked as yours and where a panel was put
+  // were where you had been, not where you were. Every frame now the game is told where your head is (syncGame): world.P and the
+  // facing follow you, and the case's place becomes the one you have walked onto (within 0.7 m of its spot).
+  // THE PUCK. NOT SEEN ON A DEVICE, and what the XREAL puck reports to a web page is not known: on 7 Dec the Aura's browser listed,
+  // beside the two hands, one extra 'controller or pointer' source, and the flat device test saw a mouse and a keyboard. So three
+  // routes are taken, whichever the device gives: (1) a source that is not a hand and has stick or touchpad axes: push forward or
+  // back to glide where you look, flick left or right to turn 30 degrees; (2) a source that is not a hand and only presses (select):
+  // a short press with its ray on the floor steps you there, a press held glides you where you look until it is let go; (3) the
+  // arrow keys or W A S D. A glide stops at furniture and walls (the game's own free-floor test); your own legs are never stopped.
+  const MOVE = { speed: 1.2, hold: 0.35, snap: Math.PI / 6, dead: 0.25, flick: 0.6 }, lastP = V3(), keysDown = new Set(); let rigYaw = 0, puck = null, snapArmed = true, moved = { glideM: 0, steps: 0, turns: 0, by: null };
+  const eyesRoom = (out) => out.copy(head.pos).applyMatrix4(W);
+  function shift(dx, dz, dyaw = 0) { const e = eyesRoom(V3());
+    if (dyaw) { W.premultiply(new THREE.Matrix4().makeTranslation(-e.x, 0, -e.z)).premultiply(new THREE.Matrix4().makeRotationY(dyaw)).premultiply(new THREE.Matrix4().makeTranslation(e.x, 0, e.z)); rigYaw += dyaw; }
+    if (dx || dz) W.premultiply(new THREE.Matrix4().makeTranslation(dx, 0, dz)); setRig(); lastP.set(e.x + dx, 0, e.z + dz); }
+  function glide(sign, dt, by) { const f = V3(0, 0, -1).applyQuaternion(head.quat).transformDirection(W); f.y = 0; if (f.lengthSq() < 1e-4) return; f.normalize();
+    const e = eyesRoom(V3()), dx = f.x * sign * MOVE.speed * dt, dz = f.z * sign * MOVE.speed * dt, ok = (x, z) => !world.free || world.free(x, z) || !world.free(e.x, e.z);
+    if (ok(e.x + dx, e.z + dz)) shift(dx, dz); else if (ok(e.x + dx, e.z)) shift(dx, 0); else if (ok(e.x, e.z + dz)) shift(0, dz); else return; moved.glideM += Math.hypot(dx, dz); moved.by = by; }
+  function floorStep(r, by) { if (r.direction.y > -0.05) return false; const k = -r.origin.y / r.direction.y; if (k < 0.3 || k > 10) return false; const at = r.at(k, V3()), f = world.nearestFree(at.x, at.z), e = eyesRoom(V3()); shift(f[0] - e.x, f[1] - e.z); moved.steps++; moved.by = by; if (diagX) diagX.event('move-step', { by, distM: +Math.hypot(f[0] - e.x, f[1] - e.z).toFixed(2) }); return true; }
+  function turn(sgn, by) { shift(0, 0, -sgn * MOVE.snap); moved.turns++; moved.by = by; }
+  function puckDown(i) { if (!session || !placed) return; puck = { i, t0: t, glid: false }; }
+  function puckUp(i) { if (!puck || puck.i !== i) return; const k = puck; puck = null; if (k.glid) return; const c = ctrls[i]; if (c && c.ray.visible) floorStep(rayOf(c), 'press'); }
+  addEventListener('keydown', (e) => { if (!session || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'w', 's'].includes(k)) { keysDown.add(k); e.preventDefault(); } else if (!e.repeat && ['arrowleft', 'a'].includes(k)) { turn(-1, 'keys'); e.preventDefault(); } else if (!e.repeat && ['arrowright', 'd'].includes(k)) { turn(1, 'keys'); e.preventDefault(); } });
+  addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+  function moveFrame(dt) {
+    if (!placed || !head.ok || needPlace) return;
+    for (const q of ctrls) { const gp = q.raw && !q.raw.hand && q.raw.gamepad, a = gp && gp.axes; if (!a || a.length < 2) continue; let x = a[0], y = a[1]; if (a.length >= 4 && Math.hypot(a[2], a[3]) > Math.hypot(x, y)) { x = a[2]; y = a[3]; }
+      if (Math.abs(y) > MOVE.dead && Math.abs(y) >= Math.abs(x)) glide(-y, dt, 'axes'); else if (Math.abs(x) > MOVE.flick) { if (snapArmed) { snapArmed = false; turn(Math.sign(x), 'axes'); } } else if (Math.abs(x) < 0.3) snapArmed = true; }
+    if (puck && ctrls[puck.i] && ctrls[puck.i].raw && t - puck.t0 > MOVE.hold) { puck.glid = true; glide(1, dt, 'press'); } else if (puck && !(ctrls[puck.i] && ctrls[puck.i].raw)) puck = null;
+    if (keysDown.has('arrowup') || keysDown.has('w')) glide(1, dt, 'keys'); if (keysDown.has('arrowdown') || keysDown.has('s')) glide(-1, dt, 'keys');
+  }
+  /** The game is told where you are. A jump of the game's own position that this file did not make (a case beginning, a bay opened) is a move to a place: you are stood there. */
+  function syncGame() {
+    if (!placed || !head.ok || needPlace) return; const P = world.P;
+    if (Math.hypot(P.x - lastP.x, P.z - lastP.z) > 0.9) { needPlace = true; return; }
+    const e = eyesRoom(tmp), right = tmp2.set(1, 0, 0).applyQuaternion(head.quat), yaw = rigYaw - Math.PI + Math.atan2(-right.z, right.x);
+    P.x = e.x; P.z = e.z; P.vx = P.vz = 0; lastP.set(e.x, 0, e.z); world.cam.yaw = yaw; if ('yaw' in P) P.yaw = yaw;
+    if (ctx && periop && periop.views && periop.viewSpot && frames % 15 === 0) { let bk = null, bd = 0.7; for (const [k] of periop.views) { try { const sp = periop.viewSpot(k), f = world.nearestFree(sp[0], sp[1]), d = Math.hypot(f[0] - e.x, f[1] - e.z); if (d < bd) { bd = d; bk = k; } } catch { /* the room is still arriving */ } }
+      if (bk && periop.place !== bk) { periop.place = bk; caseSig = ''; } }
+  }
+
+  // ------------------------------------------------------------------ panels you can move (10 Dec 2026)
+  // Point a hand's ray (or the puck's) at an empty part of the case panel, the diagnostics panel, the large vital signs or the
+  // ventilator panel, pinch and hold, and it goes with the ray, turned to face you; nearer or further as the hand is drawn in or
+  // pushed out. Let go and it stays there, in the room: it no longer follows you from place to place. "Put the panels back" on the
+  // case panel undoes it. A pinch on a button still presses the button.
+  const homes = new Map(), anyPinned = () => !!(casePanel && (casePanel.pinned || vitMain.pinned || homes.size));
+  function unpinAll() { if (!casePanel) return; casePanel.pinned = vitMain.pinned = false; for (const [m, h] of homes) { m.position.copy(h.p); m.quaternion.copy(h.q); m.updateMatrixWorld(true); } homes.clear(); if (session && placed) anchorPanels(); caseSig = ''; }
+  /** The movable panel a ray is on where it has no button: { mesh, holder, point, distance } or null. */
+  function movableOn(r) {
+    const ph = panelHit(r); if (ph) return ph.row ? null : { mesh: ph.P.mesh, holder: ph.P === casePanel ? casePanel : null, point: ph.ph.point.clone(), distance: ph.ph.distance };
+    caster.ray.copy(r); caster.camera = camera; let best = null; const vent = world.scene.getObjectByName('xr_vent_panel');
+    for (const [mesh, holder] of [[vitMain.mesh, vitMain], [vent, null]]) { if (!mesh || !mesh.visible) continue; const hit = caster.intersectObject(mesh, false)[0]; if (hit && (!best || hit.distance < best.distance)) best = { mesh, holder, point: hit.point.clone(), distance: hit.distance }; }
+    return best;
+  }
+  function dragStart(i, mv) { const c = ctrls[i], r = rayOf(c); mv.mesh.updateWorldMatrix(true, false); if (!mv.holder && mv.mesh.name === 'xr_vent_panel' && !homes.has(mv.mesh)) homes.set(mv.mesh, { p: mv.mesh.position.clone(), q: mv.mesh.quaternion.clone() });
+    return { mesh: mv.mesh, holder: mv.holder, local: mv.mesh.worldToLocal(mv.point.clone()), d0: mv.distance, h0: Math.max(0.12, r.origin.distanceTo(camera.position)), from: mv.mesh.position.clone() }; }
+  function dragFrame(s) { const c = ctrls[s.i]; if (!c || !c.ray.visible) return; const r = rayOf(c), m = s.move, k = THREE.MathUtils.clamp((r.origin.distanceTo(camera.position) / m.h0) ** 2, 0.35, 3), at = r.at(THREE.MathUtils.clamp(m.d0 * k, 0.35, 6), V3());
+    m.mesh.position.copy(at); m.mesh.lookAt(camera.position); m.mesh.position.sub(tmp.copy(m.local).applyQuaternion(m.mesh.quaternion)); m.mesh.updateMatrixWorld(true); }
+  function dragEnd(s) { const m = s.move; if (m.holder) m.holder.pinned = true; caseSig = ''; if (diagX) diagX.event('panel-moved', { panel: m.mesh === casePanel.mesh ? 'case' : m.mesh === vitMain.mesh ? 'vitals' : m.mesh.name === 'xr_vent_panel' ? 'ventilator' : 'diagnostics', movedM: +m.mesh.position.distanceTo(m.from).toFixed(2) }); }
   function go(k) { if (!periop || !periop.case || !periop.setView) return false; periop.setView(k); needPlace = true; scroll = null; return true; }
   /** The case panel: 1.2 m from where you stand, to one side of where you face (the side further from the machine, the monitor and the patient), turned to you. */
   let anchorOutside = false;
@@ -332,12 +395,12 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     for (const wide of vA == null ? [PANEL.side] : [PANEL.side, 0.95, 1.25]) { for (const sgn of [1, -1]) { const a = yaw + sgn * (ctx ? wide : 0), at = V3(P.x + Math.sin(a) * PANEL.dist, PANEL.y, P.z + Math.cos(a) * PANEL.dist), d = keys.length ? Math.min(...keys.map((k) => Math.hypot(k.x - at.x, k.z - at.z))) : 1; if (apart(a) >= 0.62 && d > bestD + 0.05) { bestD = d; best = at; } } if (best) break; }
     if (!best) { const a = yaw + (ctx ? PANEL.side : 0); best = V3(P.x + Math.sin(a) * PANEL.dist, PANEL.y, P.z + Math.cos(a) * PANEL.dist); }
     ventSeen = !!(vent && vent.visible);
-    casePanel.mesh.position.copy(best); casePanel.mesh.lookAt(P.x, PANEL.y + 0.12, P.z); anchorOutside = !ctx;
+    if (!casePanel.pinned) { casePanel.mesh.position.copy(best); casePanel.mesh.lookAt(P.x, PANEL.y + 0.12, P.z); } anchorOutside = !ctx;
     anchorVitals();
   }
   const monitorScreen = () => { const cl = clinical(); try { return cl && (cl.screenIn ? cl.screenIn('monitor', (ctx && ctx.room) || 'or') : cl.screens && cl.screens.monitor) || null; } catch { return null; } };
   function anchorVitals() {
-    const scr = ctx ? monitorScreen() : null; vitMain.mesh.visible = !!ctx;
+    const scr = ctx ? monitorScreen() : null; vitMain.mesh.visible = !!ctx; if (vitMain.pinned) return;
     if (scr) { scr.updateWorldMatrix(true, false); const b = new THREE.Box3().setFromObject(scr), c = b.getCenter(V3()), nA = scr.geometry.attributes.normal, n = nA ? V3().fromBufferAttribute(nA, 0).transformDirection(scr.matrixWorld) : V3(1, 0, 0); if (ctx.TABLE && n.dot(V3(ctx.TABLE.x - c.x, 0, ctx.TABLE.z - 1.3 - c.z)) < 0) n.negate(); n.y = 0; n.normalize();
       vitMain.mesh.position.set(c.x + n.x * 0.04, b.max.y + 0.06 + VIT.h / 2, c.z + n.z * 0.04); vitMain.mesh.lookAt(vitMain.mesh.position.x + n.x, vitMain.mesh.position.y, vitMain.mesh.position.z + n.z); }
     else if (ctx && ctx.TABLE) { vitMain.mesh.position.set(ctx.TABLE.x, 1.95, ctx.TABLE.z + 0.9); vitMain.mesh.lookAt(ctx.TABLE.x, 1.6, ctx.TABLE.z - 1.26); }
@@ -397,7 +460,8 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     button(L, ph - 36 - 84, 168, 84, 'Leave XR', () => { leave(); }, { px: 30, id: 'leave' });
     if (m.end) button(L + 180, ph - 36 - 84, 200, 84, endArmed ? 'Press again' : m.endLabel || 'End the case', () => endCase(), { px: 30, on: !!endArmed, id: 'end' });
     if (diagX) button(L + 392, ph - 36 - 84, 168, 84, 'Diagnostics', () => { diagX.toggle(); caseSig = ''; }, { px: 30, on: diagX.open, id: 'diag' });      // the diagnostics panel (js/xr_diag.js)
-    g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Experimental. Drugs are in XR (draw up and push by hand). Not in XR, or not checked here: the machine checkout and carts, typing, speech.', LW, 2).forEach((l, i) => g.fillText(l, L, ph - 36 - 84 - 34 + i * 28));
+    if (anyPinned()) button(L, ph - 36 - 84 - 76, LW, 62, 'Put the panels back', () => unpinAll(), { px: 28, id: 'unpin' });
+    else { g.fillStyle = DIM; g.font = FONT(24); wrap(g, 'Pinch an empty part of a panel and drag to move it. Experimental. Not in XR, or not checked here: the machine checkout and carts, typing, speech.', LW, 2).forEach((l, i) => g.fillText(l, L, ph - 36 - 84 - 34 + i * 28)); }
     // ---- right column: the steps
     g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(RX - 22, 40, 2, ph - 80); let ry = 44;
     if (m.none || m.sheet) { g.fillStyle = DIM; g.font = FONT(36); wrap(g, m.sheet ? 'The debrief is not shown here: leave XR to read it.' : 'No case is running. Go to the pre-op bay to start one, or leave XR.', RW, 4).forEach((l, i) => g.fillText(l, RX, ry + 60 + i * 46));
@@ -464,15 +528,18 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
   }
   /** The row of the case panel hand i's ray is on (its id), or null: a pinch from that hand presses it (js/xr_hands.js does not grab an instrument for it). */
   function rayRow(i) { const c = ctrls[i]; if (!c || !c.src || !c.ray.visible || !casePanel || !panels().some((P) => P.mesh.visible)) return null; const hit = panelHit(rayOf(c)); return hit && hit.row ? hit.row.id : null; }
-  const rayOnButton = (i) => rayRow(i) != null;
+  const rayOnButton = (i) => { if (rayRow(i) != null) return true; const c = ctrls[i]; return !!(c && c.src && c.ray.visible && casePanel && movableOn(rayOf(c))); };      // a button, or an empty part of a panel that can be moved: either way the pinch is the ray's
   function startSelect(i) {
     const c = ctrls[i]; if (!c || !session) return; c.selecting = true; if (xh && xh.begin(i, 'select')) return; rayStart(i); }
   function rayStart(i) {
     const c = ctrls[i]; if (!c || !session || sel) return; active = i; const h = point(); sel = { i, grab: null, dir: rayOf(c).direction.clone(), acc: 0 };
+    const mv = movableOn(rayOf(c)); if (mv && (!h || h.type === 'marker' || (h.type === 'panel' && h.P.mesh === mv.mesh) || (h.type === 'thing' && mv.distance < h.d - 0.01))) { sel.move = dragStart(i, mv); return; }
     if (h && h.type === 'thing') sel.grab = hands.rayDown();      // a bag or a plunger is held from now; a knob is taken hold of
+    else if (!h && !hands.held && c.src && !c.src.hand) puckDown(i);      // a pointer that is not a hand, pressed on nothing: it moves you (see "moving")
   }
   function endSelect(i, lost) {
     const c = ctrls[i]; if (c) c.selecting = false; if (xh && xh.endSelect(i)) return; if (!sel || sel.i !== i) return; const s = sel; sel = null;
+    if (s.move) { dragEnd(s); return; } if (puck && puck.i === i) { puckUp(i); return; }
     if (s.grab) { hands.rayUp(); return; } if (lost || !session) return;
     const h = point(); if (diagX && !(h && h.type === 'panel' && h.P === diagX.panel)) diagX.event('ray-select', { hand: c && c.src ? c.src.handedness : null, hit: h ? h.type : null, id: h ? (h.id || (h.type === 'panel' ? ((h.P || casePanel).rows[h.row] || {}).id : h.k) || null) : null, distM: h && h.d ? +h.d.toFixed(2) : null, holding: hands.held ? hands.held.id : null }, !h && !hands.held);      // for the log: a select by ray, and whether it was on anything
     if (!h) { if (hands.held) hands.pick(); return; }
@@ -498,10 +565,11 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     if (uncover) { world.covered = false; uncover = false; }
     if (f && baseRef) { const vp = f.getViewerPose(baseRef); if (vp) { const p = vp.transform.position, o = vp.transform.orientation; head.pos.set(p.x, p.y, p.z); head.quat.set(o.x, o.y, o.z, o.w); head.ok = true; } }
     if (needPlace && head.ok) { const first = !placed; applyPlace(); if (first) uncover = true; }      // the next frame is the first one drawn from the place
+    else { syncGame(); moveFrame(dt); }
     for (const c of ctrls) { c.line.visible = !!c.src && c.i === active; c.palm.visible = !!c.src && c.grip.visible && !(xh && xh.drawn(c.i)); }
     reclassify(); if (xh) xh.frame(dt);
     if ((!ctrls[active] || !ctrls[active].src) && !sel) { const o = ctrls.findIndex((q) => q.src); if (o >= 0) active = o; }
-    const h = point(), c = ctrls[active];
+    const h = point(), c = ctrls[active]; if (sel && sel.move) dragFrame(sel);
     // a knob in the hand: sweeping the ray sideways turns it
     if (sel && sel.grab && sel.grab.kind === 'turn' && ctrls[sel.i]) { const d = rayOf(ctrls[sel.i]).direction, right = tmp2.setFromMatrixColumn(camera.matrixWorld, 0); sel.acc += tmp.copy(d).sub(sel.dir).dot(right); sel.dir.copy(d); while (Math.abs(sel.acc) >= TURN_STEP) { const sgn = Math.sign(sel.acc); sel.acc -= sgn * TURN_STEP; hands.turn(sel.grab.id, sgn); } }
     // the ray, its end, and the row under it
@@ -548,6 +616,7 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     /** For checks and for the device test: what is running and what is on the panels. */
     state() { const c = ctrls[active];
       return { support: { ...support }, presenting: !!session || ending, mode, see: session ? (seeThrough ? 'see-through' : 'opaque') : null, blend: session ? session.environmentBlendMode || null : null, refType, granted: { ...granted }, overlay, frames, placed, roomHidden, hiddenMeshes: kept ? kept.hidden.length : 0, background: scene.background ? 'sky' : 'none',
+        rigYaw: +rigYaw.toFixed(4), moved: { ...moved, glideM: +moved.glideM.toFixed(3) }, moving: sel && sel.move ? true : false, pinned: root ? { case: !!casePanel.pinned, vitals: !!vitMain.pinned, ventilator: homes.size > 0 } : null, panelPos: root ? { case: casePanel.mesh.position.toArray().map((v) => +v.toFixed(3)), vitals: vitMain.mesh.position.toArray().map((v) => +v.toFixed(3)) } : null,
         place: periop ? periop.place : null, inCase: !!ctx, P: [world.P.x, world.P.z], head: camera.position.toArray().map((v) => +v.toFixed(3)), eyes: head.ok ? V3().copy(head.pos).applyMatrix4(W).toArray().map((v) => +v.toFixed(3)) : null,      /* head: three's one camera for both eyes, which sits a few centimeters behind them; eyes: the point between the eyes as the device reports it */ facing: (() => { const f = V3(0, 0, -1).applyQuaternion(camera.quaternion); return [+f.x.toFixed(3), +f.y.toFixed(3), +f.z.toFixed(3)]; })(),
         sources: ctrls.filter((q) => q.src).map((q) => ({ slot: q.i, handedness: q.src.handedness, kind: kindOf(q.src), profiles: [...(q.src.profiles || [])], tracked: q.ray.visible, grip: q.grip.visible, active: q === c })),
         hot: hot ? { type: hot.type, id: hot.id || null, panel: hot.type === 'panel' ? (hot.P === casePanel ? 'case' : 'diag') : null, row: hot.type === 'panel' && (hot.P || casePanel).rows[hot.row] ? (hot.P || casePanel).rows[hot.row].id : null, k: hot.k || null } : null, selecting: !!sel, grab: sel && sel.grab ? sel.grab : null, held: hands.held ? hands.held.id : null, notice,
@@ -561,6 +630,9 @@ export function mountXR({ world, hands, periop = null, places = null, clinical =
     testSource(i, data) { const c = ctrls[i]; if (!c) return false; c.ray.dispatchEvent(data ? { type: 'connected', data } : { type: 'disconnected' }); return true; },
     testEvent(i, type) { const c = ctrls[i]; if (!c) return false; c.ray.dispatchEvent({ type }); return true; },
     rayRow(i) { return rayRow(i); },
+    /** For the emulated check: a point of a panel in the room (lx, ly in meters from its middle), a floor step along a made-up ray (the emulator's extra source has no pose), and the panels' own undo. */
+    panelAt(name, lx = 0, ly = 0) { if (!root) return null; const m = name === 'vitals' ? vitMain.mesh : name === 'ventilator' ? world.scene.getObjectByName('xr_vent_panel') : casePanel.mesh; if (!m) return null; m.updateWorldMatrix(true, false); return m.localToWorld(V3(lx, ly, 0)).toArray(); },
+    testStep(o, d) { return floorStep(new THREE.Ray(V3().fromArray(o), V3().fromArray(d).normalize()), 'test'); }, unpinAll,
     rowAt(id) { if (!root) return null; const r = casePanel.rows.find((q) => q.id === id); if (!r) return null; casePanel.mesh.updateWorldMatrix(true, false); return casePanel.mesh.localToWorld(V3(((r.x + r.w / 2) / PANEL.pw - 0.5) * PANEL.w, (0.5 - (r.y + r.h / 2) / PANEL.ph) * PANEL.h, 0)).toArray(); },
   };
   window.__ovxr = api;
