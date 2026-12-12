@@ -6,7 +6,24 @@ Visual work is **unaccepted** until the owner reviews it. Clinical content is **
 
 ---
 
-## 0. Update, 11 December 2026, second run in the glasses (newest)
+## 0. Update, 12 December 2026: the rest of the second run's list (newest)
+
+EMULATED ONLY. Nothing here has been seen in the glasses, accepted by the owner, or reviewed by faculty. The owner's words and the table of changes are in `AURA-TEST.md`, "The rest of the second run's list".
+
+**Found:** the eyelids and the jaw were drawn along the un-tilted face whenever the head was tilted (three.js builds its morph texture once per geometry; `js/head_tilt.js` now disposes the geometry when the tilt has changed 1.5 degrees). This is why the eyes stayed open in the glasses once the head was in the sniffing position, and it put the open jaw off its line under the blade.
+
+**Added (headset only):** mouth opened by a pinch at the chin; lash reflex by a fingertip; guided blade (seats itself, comes out when the hand draws back; `?xrfree` for the old free blade); tube aim held on the glottis with the depth on a sign; a sign over the chest with the case's last sentence; stethoscope with three sites, sounds and findings from the airway model; fogging on the tube; chest rise, misting and end-tidal CO2 registered by looking; tape for the tube; roller clamp on the line (a push stays in the line until it is open); with the blade out the airway model is not drawn round the tube and the mouth rests at 0.7.
+
+**Limits (stated to the owner):** hand breaths through the tube are heard and seen but do not ventilate (the engine takes none); a tube in a bronchus or the oesophagus is not given to the engine, the stethoscope's findings there are this build's assumption; no inspired-agent value exists in the engine (end-tidal rises toward the dial only while fresh gas flows: measured 0 to 1.05% in 180 s at a 2% dial with 2 + 2 L/min, 0 with the flows at zero).
+
+### Checks on this build (all EMULATED, Mac, IWER; none is a device result)
+
+* New: `xr_owner3_check.py` 37 of 37; with `mainstem` 23 of 23 (tube left in the right main bronchus: breath sounds on the right only, nothing registered).
+* Pass in full: xr_full_case 94, xr_seat 64, xr_manual 55, xr_larynx 16, lx_blade_teeth 26, xr_owner2 30, xr_drugs 33, xr_owner1 18, xr_hands 50, xr_check 49, xr_launch 12, xr_move 20, xr_room 38, xr_lod 12, xr_diag 42, hands 353, or_airway 209, or_machine 49, drug_flow 93, syringe_truth 15, periop 53.
+* Fail, and failed the same on `f5e403c`: xr_grip 56 of 57 and xr_grips2 95 of 96 (finger wrap on the laryngoscope for a large hand, and on the Yankauer); or_team 69 of 70 (staff hands on tool handles; first run this round, rerun on `f5e403c` with the same result). Not rerun this round: or_ecg and or_monitors (flat page, failing since before `dec679f`).
+* The older emulated checks set `__ovXrFree` (free blade, line clamp open) so that they test what they tested before; `xr_owner3_check.py` runs guided with the clamp closed.
+
+## 0. Update, 11 December 2026, second run in the glasses
 
 The owner ran staging `dec679f` for 24 minutes (log `KKX-808`). His words: "it works a lot better. I could draw up the drugs. However, it's still very laggy." He stopped at the tube: it could not be held or steered. This is a physical-device result; it is not visual acceptance and not faculty review.
 

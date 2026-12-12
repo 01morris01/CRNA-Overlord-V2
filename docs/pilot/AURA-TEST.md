@@ -2,6 +2,46 @@
 
 8 December 2026. Everything described here was built and checked in an EMULATOR (IWER, `tools/xr_diag_check.py`). Nothing has been seen on a device. Four things stay separate: **emulated result** (the check), **physical-device result** (none yet), **your visual acceptance** (none), **faculty review** (none). The numbers the diagnostics show on the glasses are the first physical-device results.
 
+## The rest of the second run's list (11 December 2026, night)
+
+Still from the owner's second run (staging `dec679f`, log `KKX-808`, a PHYSICAL-DEVICE result). Everything below was changed afterwards and is checked in the EMULATOR only (`tools/xr_owner3_check.py`: 37 of 37, and 23 of 23 with the tube left too deep). None of it has been seen in the glasses. Not accepted by the owner. Clinical statements are the owner's descriptions of practice or this build's own assumptions and are NOT faculty-reviewed.
+
+| What happened in the glasses | What was found | What was changed |
+|---|---|---|
+| "The eyes remained open", even after the step was pressed | A fault in the drawing, not the dose alone. On a tilted head (sniffing position 15 degrees, 25 with the laryngoscope in hand) the eyelids, and the jaw, were drawn moving along the UN-tilted face: three.js keeps its own copy of those movements and was never told they had turned. A lid that slides 25 degrees off its line does not cover the eye. In the first run the dose was also too small (42 mg of propofol). | The drawing's copy is rebuilt whenever the head has turned 1.5 degrees (`js/head_tilt.js`). Lids are closed at every tilt (pictures 02 and 04 of the check). The jaw now opens along the face as well. |
+| "You can't even open up the mouth with your hands" | Only the laryngoscope arriving at the lips opened it. | Pinch and hold at the chin: the mouth opens; draw the pinch away and it opens wider. An unresponsive patient's mouth stays open when you let go; a responsive one closes it. Registers "Open the mouth". |
+| "I should be able to use my pointer finger to check the eyelids" | No object for it. | A pointing fingertip (or a pinch) on the lashes gives the finding ("No eyelash reflex." or "still present"; a patient who still has it blinks). |
+| "Two lips or teeth, one is pink and floating", "the tongue looks weird" | Two causes. The jaw was drawn off its line (above). And with the blade out and the tube in, the airway model seen through the mouth's window was still drawn inside a mouth held wide. | With the blade out and the tube in, that model is not drawn and the mouth rests round the tube (jaw 0.7, was 1.2). With the blade in, the picture is the same as before apart from the jaw's direction. NOT YET JUDGED BY THE OWNER. |
+| "When you put the blade in, it's not very easy" | The blade followed the hand's exact position and angle. | Guided, by default: bring the blade to the lips and it goes over the tongue to its seat and lifts by itself, the drawn glove on its handle. It stays when you let go. To take it out, hold the handle and draw back 8 cm. `?xrfree` in the address gives the old free blade. |
+| Staged tube, "push it too far, it goes right main stem" | The stages were in the model already; nothing said them. | With the blade in, the tube's aim is held on the glottis; its depth is your hand's. A sign over the chest gives the depth at the teeth and what the eye can see pass the cords ("tip between the cords", "cuff at the cords", "cuff below the cords"). Pushed on, the tip enters the right main bronchus; the sign then gives the depth only. You find it with the stethoscope. |
+| Tube "flipped", through the hand | It had been taken with the ray (fixed in `f5e403c`). | Checked again: taken by a pinch it is held between thumb, index and middle finger (picture 06). |
+| Listening for the stomach and both lungs, misting | Buttons only. | A stethoscope lies on the head plate by the patient's left shoulder. Hold its chest piece on a ringed place (stomach, left chest, right chest) while a breath goes in: a sign and a sound give what is heard. The tube fogs outside the lips with each breath out. Head turned to the chest, the tube or the monitor for 1.2 s during a breath registers "chest rise", "misting", "end-tidal CO2". |
+| Securing the tube | A button only. | A strip of tape beside the roll, opened over the tube at the lips, registers "Secure the tube". |
+| Long line with a roller clamp | The head port gave the drug at once. | The roller clamp stands 11 cm to the left of the port, with a sign. Closed (as it starts), a push stays IN THE LINE and the patient has not had it; pinch the clamp to open it and the line flushes in. Open, a push goes straight in. Pinch again to close. |
+| "There's no way to advance without the menu" | Nothing in the case waits for the menu, but several steps could only be registered there. | A sign over the chest shows the case's last sentence for 6 s, whatever you did. Steps now done by hand or by looking: open the mouth, lash reflex, blade, tube, blade out, cuff, stylet, circuit, stomach, lungs, chest rise, misting, end-tidal CO2, secure, plus the eye tape and the emergence steps from before. |
+
+**Three things this build cannot do, stated plainly.**
+
+1. **Hand breaths through the tube do not ventilate the patient.** The physiology engine takes hand breaths by mask and breaths from the ventilator, not hand breaths through a tube. With the circuit on the tube, a squeeze of the bag is HEARD (stethoscope) and SEEN (fogging) from this build's airway model, so a misplaced tube can be found, but the chest does not rise and the monitor shows nothing until the ventilator is on. What you heard and saw during hand breaths is registered when the ventilator starts (within 4 minutes). The sign says this once.
+2. **A tube in a bronchus or the oesophagus is not given to the engine.** One-lung ventilation and gas in the stomach are not simulated. The stethoscope's findings there (one side only; gurgling over the stomach) come from where the tip is in this build's airway model: an engineering assumption that needs faculty review.
+3. **Inspired agent is not shown.** The engine reports the dial setting and the end-tidal agent; it has no inspired value, so none is displayed. The end-tidal value rises slowly toward the dial (emulated: 0 to 1.05% in three minutes at a 2% dial with 2 L of oxygen and 2 L of air) and ONLY while fresh gas is flowing: with both flows at zero no agent reaches the patient.
+
+**Not changed:** the APL valve after intubation (you said not to hold you to it: nothing was added), frame rate (waiting for the next log), spoken steps (time-out, ready, hand over), cricoid, train of four.
+
+### The sequence for the next run (about 15 minutes, no menu needed)
+
+1. Leads, probe, cuff as before. Pre-oxygenate with the mask.
+2. Draw up propofol and the relaxant, bring them to the tray on your right. Connect at the port, push with your thumb, then **pinch the roller clamp** (left of the port). Watch the eyes close.
+3. **Touch the lashes** with a fingertip. Tape the eyes (roll at the patient's left).
+4. Take the mask off. **Pinch and hold at the chin** to open the mouth.
+5. Laryngoscope in the left hand to the lips: it seats itself. Look at the teaching display.
+6. Tube in the right hand (pinch its shaft), tip to the right corner of the mouth, then move your hand toward the mouth. Read the sign: stop at "cuff below the cords". Try pushing on once, then draw back.
+7. Let go of the tube. Hold the blade's handle and draw back 8 cm; lay it down.
+8. Cuff syringe onto the pilot balloon, pinch and hold. Pinch the stylet's ring. Circuit onto the tube.
+9. Stethoscope: stomach, left, right, squeezing the bag with the other hand each time. Look at the tube for the fogging.
+10. Ventilator on (panel at the machine). Look at the chest, then the monitor. Tape the tube.
+11. Send the log code as before.
+
 ## After the second run in the glasses (11 December 2026, later the same day)
 
 The owner ran staging `dec679f` for 24 minutes (log `KKX-808`). This is a PHYSICAL-DEVICE result. What the log and the owner's words showed, and what was changed. Everything changed is checked in the EMULATOR only (`tools/xr_owner2_check.py`, 27 of 27); none of it has been seen in the glasses yet. Clinical statements below are the owner's descriptions of practice and are NOT faculty-reviewed.

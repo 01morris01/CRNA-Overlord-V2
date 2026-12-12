@@ -19,7 +19,7 @@ A = [a for a in sys.argv[1:] if not a.startswith("--")]; OUT = A[0]; ACC = json.
 QUAL = sys.argv[sys.argv.index("--quality") + 1] if "--quality" in sys.argv else "high"
 XRPERF = sys.argv[sys.argv.index("--xrperf") + 1] if "--xrperf" in sys.argv else None      # off, or a list of refl,cheap,merge,vial: which XR draw-cost changes are on (none given: all)
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; window.__ovXrFree = true; })();"
 X = "__ovxr"
 HEADTO = """(at) => { const T = __ov.world.camera.position.constructor, x = __ovxr, d = __iwer; const e = new T(...x.state().eyes), dir = new T(...at).sub(e).normalize();
   const Q = __ov.world.camera.quaternion.constructor, rq = new Q(...x.rigQuaternion()).invert(), dd = dir.applyQuaternion(rq); const q = new Q().setFromUnitVectors(new T(0, 0, -1), dd); d.quaternion.set(q.x, q.y, q.z, q.w); }"""

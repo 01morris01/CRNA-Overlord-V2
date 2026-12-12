@@ -27,7 +27,7 @@ from net_expect import filter_errors
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8310"; STOP = int(sys.argv[4]) if len(sys.argv) > 4 else 99; FAST = os.environ.get("XRFULL_FAST") == "1"; os.makedirs(OUT, exist_ok=True)      # FAST: a development shortcut (drugs given through the case's own calls instead of by hand); the run that is reported never sets it
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; window.__ovXrFree = true; })();"
 X = "__ovxr"; XH = "__ovxr.xrHands"; J = json.dumps; DRUGS = "__ov.periop.kits.find(k => k.name === 'drugs')"; TUBE = "__ov.periop.kits.find(q => q.name === 'orTube')"; MACH = "__ov.periop.kits.find(k => k.name === 'orMachine')"
 add = lambda u, v, k=1.0: [u[i] + v[i] * k for i in range(3)]; sub = lambda u, v: [u[i] - v[i] for i in range(3)]; unit = lambda v: [x / (math.hypot(*v) or 1) for x in v]; dist = lambda u, v: math.dist(u, v)
 

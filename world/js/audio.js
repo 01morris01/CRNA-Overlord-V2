@@ -45,6 +45,9 @@ function tone(freq, t0, dur, { type = 'sine', gain = 0.12, to = null, attack = 0
 }
 function burst(t0, dur, freq, gain, type = 'bandpass') { const s = ctx.createBufferSource(); s.buffer = burst.buf ||= noiseBuffer(0.4); const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = 1.2; const g = ctx.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); s.connect(f).connect(g); g.connect(master); send && g.connect(send); s.start(t0, Math.random() * 0.2, dur + 0.02); }
 const SFX = {
+  // js/or_steps.js (11 Dec 2026): what a stethoscope hears, as two synthetic noises (not recordings): a soft rush in and out over a lung, a few low bubbles over the stomach
+  breathsound: (t) => { burst(t, 0.75, 320, 0.22, 'lowpass'); burst(t + 0.95, 0.6, 230, 0.13, 'lowpass'); },
+  gurgle: (t) => { for (let i = 0; i < 6; i++) tone(70 + Math.random() * 60, t + i * 0.11 + Math.random() * 0.04, 0.09, { gain: 0.11, type: 'sine', to: 120 + Math.random() * 80 }); burst(t, 0.6, 180, 0.12, 'lowpass'); },
   tap: (t) => tone(660, t, 0.06, { gain: 0.05, type: 'triangle' }),
   correct: (t) => { tone(659, t, 0.16, { gain: 0.1 }); tone(988, t + 0.11, 0.28, { gain: 0.1 }); },
   wrong: (t) => { tone(233, t, 0.22, { gain: 0.09, type: 'triangle', to: 185 }); },

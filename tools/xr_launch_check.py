@@ -16,7 +16,7 @@ from auth_setup import ensure_account
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8304"; os.makedirs(OUT, exist_ok=True); R = []
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); d.primaryInputMode = 'hand'; window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); d.primaryInputMode = 'hand'; window.__iwer = d; window.__ovXrFree = true; })();"
 def ok(name, cond, detail=""): R.append(bool(cond)); print(("ok   " if cond else "FAIL ") + name + (("  " + str(detail)) if detail else ""), flush=True)
 COVER = "(() => { const L = document.getElementById('xrLaunch'); if (!L) return null; const r = L.getBoundingClientRect(), b = L.querySelector('[data-go=vr]'), q = b ? b.getBoundingClientRect() : null, top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { w: r.width, h: r.height, vw: innerWidth, vh: innerHeight, onTop: !!(top && L.contains(top)), btn: q ? [Math.round(q.width), Math.round(q.height)] : null, text: b ? b.firstChild.textContent.trim() : null }; })()"
 

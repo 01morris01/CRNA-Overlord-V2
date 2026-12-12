@@ -22,7 +22,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]; FLAGS = [a for a in 
 OUT = ARGS[0]; ACC = json.load(open(ARGS[1])); PORT = ARGS[2] if len(ARGS) > 2 else "8323"; os.makedirs(OUT, exist_ok=True); R = []
 ONLY = ARGS_ONLY = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None; PICTURES = "--pictures" in FLAGS; VIDEO = "--video" in FLAGS; QUICK = "--quick" in FLAGS      # --quick: one size and two orientations in the contact runs (for development; the full run is the evidence)
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; window.__ovXrFree = true; })();"
 X = "__ovxr"; XH = "__ovxr.xrHands"; J = json.dumps
 add = lambda u, v, k=1.0: [u[i] + v[i] * k for i in range(3)]; sub = lambda u, v: [u[i] - v[i] for i in range(3)]; unit = lambda v: [x / (math.hypot(*v) or 1) for x in v]; dist = lambda u, v: math.dist(u, v)
 TOL_TIP_MM = 3.0; TOL_PEN_MM = 1.5      # the owner's target: fingertip within 3 mm of the surface; no joint more than 1.5 mm inside it

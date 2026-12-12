@@ -25,7 +25,7 @@ from hands_drive import Session
 
 OUT = sys.argv[1]; ACC = json.load(open(sys.argv[2])); PORT = sys.argv[3] if len(sys.argv) > 3 else "8324"; os.makedirs(OUT, exist_ok=True); R = []
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; window.__ovXrFree = true; })();"
 HIDE = "(() => { let st = document.getElementById('teamHide'); if (!st) { st = document.createElement('style'); st.id = 'teamHide'; document.head.appendChild(st); } st.textContent = ''; })()"
 CSS = "#caseHud, .mark, #orKitBar, #orKit, #vitalsStrip, #reachBar, .tip, #xrCard, #world > :not(#worldStage) { visibility: hidden !important; }"
 TABLE = json.loads(open(os.path.join(HERE, "..", "world", "js", "or_team_data.json")).read()) if os.path.exists(os.path.join(HERE, "..", "world", "js", "or_team_data.json")) else None

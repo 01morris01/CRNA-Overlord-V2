@@ -22,7 +22,7 @@ OUT = ARGS[0]; ACC = json.load(open(ARGS[1])); PORT = ARGS[2] if len(ARGS) > 2 e
 DEBUG = "--debug" in FLAGS; VIDEO = "--video" in FLAGS; PICTURES = "--pictures" in FLAGS; QUICK = "--quick" in FLAGS; FORCE = "--force" in FLAGS
 ONLY = next((f.split("=", 1)[1].split(",") for f in FLAGS if f.startswith("--only=")), None)
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js")
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; window.__ovXrFree = true; })();"
 X = "__ovxr"; XH = "__ovxr.xrHands"; J = json.dumps
 add = lambda u, v, k=1.0: [u[i] + v[i] * k for i in range(3)]; sub = lambda u, v: [u[i] - v[i] for i in range(3)]; dist = lambda u, v: math.dist(u, v)
 SIZES = {"small": 0.85, "medium": 1.0, "large": 1.15}

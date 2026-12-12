@@ -29,6 +29,21 @@ same function the step's button calls (`C.act(id)`), exactly once.
 | Confirm stable for transfer (`stable`), Hand over (`handover`) | handover | stay buttons | Spoken. |
 | Reversal drugs | (no step) | by syringe, existing | Neostigmine and sugammadex are on the drug cart's shelf (`C.shelf`); they are drawn up and pushed at the IV port with the existing syringe hand actions. The emergence rubric has no step for them, only `+tof90`. Not changed. |
 
+## Added 11 December 2026 (`js/or_steps.js`, `js/or_tube.js` guided, `js/kit_drugs.js` clamp): EMULATED ONLY, not accepted, not faculty-reviewed
+
+| Step (action id) | In XR now | The hand action |
+|---|---|---|
+| Open the mouth (`open`) | **by hand** | Pinch and hold at the chin (within 4 cm); the jaw opens to 0.85 in 0.35 s and to 1.25 as the pinch is drawn 3.5 cm away. Registered at 0.6. |
+| Eyelash reflex (`lash`) | **by hand** | A pointing fingertip or a pinch within 1.8 cm of a lid. The finding is the case's own (engine status). |
+| Insert the blade (`blade`) | **by hand, guided** | The blade's tip brought to the lips: it is carried to its seat and lifted at the speeds of "Do it for me". Out: hold the handle, draw back 8 cm. `?xrfree` restores the hand-mapped blade. |
+| Pass the tube (`tube`) | **by hand, aim guided** | Depth follows the hand; the aim is held on the glottis while the blade is in. |
+| Listen over the stomach (`epigastric`), both lungs (`breath`) | **by hand** | Stethoscope chest piece within 7.5 cm of the site during a breath. Registered only when the engine has the tube and a breath moving (see the three limits in `AURA-TEST.md`). |
+| Chest rise (`chest`), misting (`mist`), end-tidal CO2 (`etco2`) | **by looking** | Head within 13 degrees of the target for 1.2 s during a breath. |
+| Secure the tube (`secure`) | **by hand** | The tube's tape strip opened within 5 cm of the tube at the lips. |
+| Flush the line (no step) | **by hand** | Roller clamp: a pinch or a fingertip toggles it. Closed, a push is held in the line. |
+
+Every number above is an engineering assumption. What the stethoscope hears is decided from the airway model's tube position (`HEARD` in `js/or_steps.js`): needs faculty review.
+
 ## What was built
 
 * `world/js/or_emerge.js`, a kit (`orEmerge`): the tape roll and strip, the two lids as places, the pinch-and-pull proxies, the Yankauer, the guard hooks, the record and a

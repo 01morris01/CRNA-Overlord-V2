@@ -21,6 +21,7 @@ export const NECK = { rotSpan: 0.5 };
 const SKIP = /^(airway_view|tracheal_tube|laryngoscope|iv_port)/, HEAD_LM = ['mouth', 'nose', 'chin', 'forehead', 'eyeL', 'eyeR', 'earL', 'earR'];
 const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
+const MORPH_REDO_DEG = 1.5;
 export function makeHeadTilt(P) {
   const lm = P && P.lm, api = { ok: false, deg: 0, padM: 0, matrix: new THREE.Matrix4(), set: () => false, restore: () => {} };
   if (!lm || !lm.chin || !lm.sternalNotch || !lm.earL || !lm.earR || (P.poser && P.poser.canPose)) return api;
@@ -57,7 +58,12 @@ export function makeHeadTilt(P) {
         if (wi === 1 && p.skin) { d.copy(v).applyMatrix4(M); if (!low || d.y < low.y) low = d.clone(); }
         if (N3 && p.nor) { d.set(p.nor[3 * i], p.nor[3 * i + 1], p.nor[3 * i + 2]); if (wi > 0) d.applyMatrix3(L3).normalize(); N3.setXYZ(i, d.x, d.y, d.z); }
         for (const m of p.morphs) { d.set(m.src[3 * i], m.src[3 * i + 1], m.src[3 * i + 2]); if (wi > 0) { if (p.rel) d.applyMatrix3(L3); else d.applyMatrix4(L); } m.a.setXYZ(i, d.x, d.y, d.z); } }
-      P3.needsUpdate = true; if (N3) N3.needsUpdate = true; for (const m of p.morphs) m.a.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); }
+      P3.needsUpdate = true; if (N3) N3.needsUpdate = true; for (const m of p.morphs) m.a.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox();
+      // THE EYELIDS STAYED OPEN ON A TILTED HEAD (found 11 Dec 2026; the owner, in the glasses: "the eyes remained open"). three.js r170 draws morph targets from a texture it builds ONCE per geometry (WebGLMorphtargets: rebuilt only when
+      // the number of targets changes, or when the geometry is disposed); `needsUpdate` on a morph attribute does not reach it. So the turned morphs written above were never drawn: on a head tilted 15 or 25 degrees the lids (and the jaw)
+      // still moved along the UN-tilted face, and a lid that slides 25 degrees off its line does not cover the eye. The geometry is disposed (its buffers and its morph texture are made again at the next draw, from the turned arrays)
+      // whenever the tilt has changed by MORPH_REDO_DEG since they were last made: a morph drawn at most that far off its line.
+      if (p.morphs.length && Math.abs(deg - (p.mDeg || 0)) >= MORPH_REDO_DEG) { p.mDeg = deg; g.dispatchEvent({ type: 'dispose' }); } }
     if (low) { if (api.floorY == null) api.floorY = low.y; api.rest = low; }      // where the back of the head is lowest now (the figure's frame): the pad goes under it; floorY: where it lay before anything was moved (on the mattress)
     rigid(1, deg, pad, api.matrix); for (const k of Object.keys(lm0)) lm[k].copy(lm0[k]).applyMatrix4(api.matrix); api.deg = deg; api.padM = pad;
   }

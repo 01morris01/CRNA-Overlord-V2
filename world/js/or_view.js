@@ -224,7 +224,7 @@ export async function mountLarynxView({ world }) {
     dirToAsset(dWorld, out = V()) { holder.updateWorldMatrix(true, false); return out.copy(dWorld).transformDirection(tmpM.copy(holder.matrixWorld).invert()); }, dirToWorld(a, out = V()) { holder.updateWorldMatrix(true, false); return (Array.isArray(a) ? out.set(a[0], a[1], a[2]) : out.copy(a)).transformDirection(holder.matrixWorld); },
     get matrixWorld() { holder.updateWorldMatrix(true, false); return holder.matrixWorld; },
     /** Show the airway (a blade or a tube is in the mouth), and hide the figure's own tongue while a blade holds it or a tube is seated (`bladePast` is true for either): the tongue drawn is then the asset's. */
-    show(on, bladePast = false) { holder.visible = !!on && !!reg; if (!on && xs.scr && xs.scr.group.visible) { xs.scr.group.visible = false; xs.sig = ''; } for (const t of figTongue) t.visible = !(on && bladePast); },
+    show(on, bladePast = false, hideTongue = false) { holder.visible = !!on && !!reg; if (!on && xs.scr && xs.scr.group.visible) { xs.scr.group.visible = false; xs.sig = ''; } for (const t of figTongue) t.visible = !((on && bladePast) || hideTongue); },
     ORDER,
     morphs(m) { for (const k of Object.keys(mucosa.morphTargetDictionary)) if (m[k] != null) setM(k, m[k]); },
     /** The lamp: where it is and where it points, in the room. */

@@ -28,7 +28,7 @@ RATES = [int(x) for x in sys.argv[sys.argv.index("--rates") + 1].split(",")] if 
 QUICK = "--quick" in FL; NOVR = "--no-vr" in FL; NOTHR = "--no-throttle" in FL
 QUAL = sys.argv[sys.argv.index("--quality") + 1] if "--quality" in sys.argv else "high"      # the page picks "low" on a touch device ((hover: none) and (pointer: coarse)); the owner's device may or may not match it: run both
 HERE = os.path.dirname(os.path.abspath(__file__)); IWER = os.path.join(HERE, "xr", "iwer-2.9.2.min.js"); PAGEJS = open(os.path.join(HERE, "xr_profile_page.js")).read()
-FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; })();"
+FULL = "(() => { const d = new IWER.XRDevice(IWER.metaQuest3, { stereoEnabled: true }); d.installRuntime({ forceInstall: true }); d.position.set(0, 1.6, 0); window.__iwer = d; window.__ovXrFree = true; })();"
 OBS = """(() => { window.__lt = []; window.__res = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {} })();"""
 X = "__ovxr"; N = 40 if QUICK else 120
 HEADTO = """(at) => { const T = __ov.world.camera.position.constructor, x = __ovxr, d = __iwer; const e = new T(...x.state().eyes), dir = new T(...at).sub(e).normalize();
